@@ -47,6 +47,8 @@ export interface Spiel {
   tode: Tod[] | null; objekte: Objekt[] | null; verlauf: Verlauf | null;
   /** Alles, was ich gekauft habe, ohne rückgängig gemachte Käufe. Fehlt bei Spielen, die vor dieser Funktion geladen wurden. */
   kaeufe?: { sek: number; id: number }[];
+  /** Sekunden, in denen ich und mein direkter Gegner einen Ward gestellt haben. Fehlt bei Spielen, die vor dieser Funktion geladen wurden. */
+  wards?: { ich: number[]; gegner: number[] | null };
   team: { champ: string; rolle: string; wir: boolean; k: number; d: number; a: number }[];
   medien: Medium[];
 }

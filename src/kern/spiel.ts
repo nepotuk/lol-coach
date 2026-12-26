@@ -124,7 +124,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
     ich: werte(ich), gegner: gegner ? werte(gegner) : null,
     teamObjekte: t ? (t.dragon?.kills ?? 0) + (t.baron?.kills ?? 0) + (t.riftHerald?.kills ?? 0) : null,
     meineObjekte: c ? (c.dragonTakedowns ?? 0) + (c.baronTakedowns ?? 0) + (c.riftHeraldTakedowns ?? 0) : null,
-    tode: frames.length ? tode : null, objekte: frames.length ? objekte : null, verlauf, ...(frames.length && { kaeufe: kaeufeVon(frames, ich.participantId) }),
+    tode: frames.length ? tode : null, objekte: frames.length ? objekte : null, verlauf, ...(frames.length && { kaeufe: kaeufeVon(frames, ich.participantId), wards: { ich: wardsVon(frames, ich.participantId), gegner: gegner ? wardsVon(frames, gegner.participantId) : null } }),
     team: [...team, ...p.filter((q) => q.teamId !== ich.teamId)].map((q) => ({
       champ: um.champName(q.championId, q.championName), rolle: q.teamPosition, wir: q.teamId === ich.teamId, k: q.kills, d: q.deaths, a: q.assists,
     })),
@@ -147,6 +147,14 @@ export function kaeufeVon(frames: any[], id: number): { sek: number; id: number 
     if (e.type === 'ITEM_UNDO' && e.beforeId) { const i = l.findLastIndex((k) => k.id === e.beforeId); if (i >= 0) l.splice(i, 1); }
   }
   return l;
+}
+/** Echte Wards. Riot meldet auch Fallen und Ähnliches als Ward, dort steht „UNDEFINED“ oder ein anderer Name. */
+const WARDS = new Set(['YELLOW_TRINKET', 'BLUE_TRINKET', 'SIGHT_WARD', 'CONTROL_WARD']);
+export const wardsVon = (frames: any[], id: number): number[] => frames.flatMap((f) => f.events ?? []).filter((e) => e.type === 'WARD_PLACED' && e.creatorId === id && WARDS.has(e.wardType)).map((e) => Math.round(e.timestamp / 1000));
+/** Nummer des direkten Gegners in Riots Daten. Riot zählt Blau 1 bis 5 und Rot 6 bis 10, `team` hat dieselbe Reihenfolge, aber mein Team steht vorn. */
+export function gegnerNummer(s: Pick<Spiel, 'team' | 'rolle'>, ich: number): number | null {
+  const i = s.team.filter((t) => !t.wir).findIndex((t) => t.rolle === s.rolle);
+  return i < 0 ? null : (ich <= 5 ? 6 : 1) + i;
 }
 function erstesItem(frames: any[], id: number, fertig: Set<number>): { sek: number; id: number } | null {
   const kaeufe: { t: number; id: number }[] = [];

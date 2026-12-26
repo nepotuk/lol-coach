@@ -41,7 +41,7 @@ export function Spiele() {
   </Seite>;
 }
 
-const WERTE: KennzahlId[] = ['cs10', 'cs15', 'csMin', 'gold10', 'gold15', 'xp10', 'xp15', 'killBeteiligung', 'schadensanteil', 'objekte', 'visionMin', 'controlWards', 'erstesItem'];
+const WERTE: KennzahlId[] = ['cs10', 'cs15', 'csMin', 'gold10', 'gold15', 'xp10', 'xp15', 'killBeteiligung', 'schadensanteil', 'objekte', 'visionMin', 'wards', 'wardPause', 'controlWards', 'erstesItem'];
 function Erklaerung({ id }: { id: string }) {
   if (!(ladeStatus.value?.claude || cockpit.value?.claude) || testmodus.value) return null;
   const k = kiAntwort(id), l = !!wartetAufLaden.value;

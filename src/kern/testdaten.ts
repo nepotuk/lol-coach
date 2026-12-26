@@ -16,7 +16,7 @@ export interface TestWunsch {
   nr: number; start: number; rolle: Rolle; champ: string; gegner: string; sieg: boolean; dauer?: number; queue?: number;
   /** Tode als [Minute, x, y] */
   tode?: [number, number, number][]; csProMin?: number; csDanach?: number; gegnerCs?: number; goldTasche?: number; goldVorteil?: number;
-  drachenGegner?: number[]; drachenWir?: number[]; baronGegner?: number[]; controlWards?: number; vision?: number; itemMinute?: number; remake?: boolean;
+  drachenGegner?: number[]; drachenWir?: number[]; baronGegner?: number[]; controlWards?: number; wards?: number[]; vision?: number; itemMinute?: number; remake?: boolean;
 }
 const STATIST: Record<Rolle, string[]> = { TOP: ['Garen', 'Malphite'], JUNGLE: ['LeeSin', 'Amumu'], MIDDLE: ['Ahri', 'Syndra'], BOTTOM: ['Ezreal', 'Caitlyn'], UTILITY: ['Leona', 'Lulu'] };
 
@@ -31,7 +31,7 @@ export function rohSpiel(w: TestWunsch) {
       participantId: i + 1, puuid: ich ? ICH : `test-${i}`, teamId: blau ? 100 : 200, teamPosition: rolle, championId: 0, championName: champ, win: blau === w.sieg,
       kills: Math.floor(r() * 6) + (blau === w.sieg ? 3 : 1), deaths: ich ? tode.length : 2 + Math.floor(r() * 5), assists: 3 + Math.floor(r() * 7),
       totalMinionsKilled: 0, neutralMinionsKilled: 0, goldEarned: 0, totalDamageDealtToChampions: Math.round((sup ? 6 : 15) * 1000 + r() * 9000),
-      visionScore: Math.round((ich ? w.vision ?? 0.7 : sup ? 1.9 : 0.75) * min), visionWardsBoughtInGame: ich ? w.controlWards ?? 1 : sup ? 5 : 1 + Math.floor(r() * 2),
+      visionScore: Math.round((ich ? w.vision ?? 0.7 : sup ? 1.9 : 0.75) * min), visionWardsBoughtInGame: ich ? w.controlWards ?? 1 : sup ? 5 : geg ? 1 : 1 + Math.floor(r() * 2),
       gameEndedInEarlySurrender: !!w.remake, challenges: ich ? { dragonTakedowns: (w.drachenWir ?? [8]).length > 1 ? (w.drachenWir ?? [8]).length - 1 : 1, baronTakedowns: 0, riftHeraldTakedowns: 0 } : undefined,
     };
   });
@@ -54,6 +54,9 @@ export function rohSpiel(w: TestWunsch) {
   for (const t of w.drachenWir ?? [8]) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 2, killerTeamId: 100, assistingParticipantIds: [ichIdx + 1] });
   ereignis(w.itemMinute ?? 13.5, { type: 'ITEM_PURCHASED', participantId: ichIdx + 1, itemId: 3031 });
   for (const [t, itemId] of [[0.2, 1055], [0.25, 2003], [4.8, 1036], [4.85, 1001], [8.9, 1037], [8.95, 1018]]) ereignis(t, { type: 'ITEM_PURCHASED', participantId: ichIdx + 1, itemId });
+  for (let m = 1; m < min; m += 4) ereignis(m, { type: 'WARD_PLACED', wardType: 'YELLOW_TRINKET', creatorId: ichIdx + 6 });
+  for (const m of w.wards ?? [...Array(Math.ceil(min / 4))].map((_, i) => 1 + i * 4)) if (m < min) ereignis(m, { type: 'WARD_PLACED', wardType: 'YELLOW_TRINKET', creatorId: ichIdx + 1 });
+  ereignis(2, { type: 'WARD_PLACED', wardType: 'UNDEFINED', creatorId: ichIdx + 1 });
   ereignis(13.2, { type: 'ITEM_PURCHASED', participantId: ichIdx + 6, itemId: 3031 });
   const letzte = frames.at(-1)!;
   teilnehmer.forEach((p) => { const f = letzte.participantFrames[p.participantId]; p.totalMinionsKilled = f.minionsKilled; p.neutralMinionsKilled = f.jungleMinionsKilled; p.goldEarned = f.totalGold; });

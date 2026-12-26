@@ -62,8 +62,8 @@ describe('Spiele laden', () => {
     const u = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, u.riot, DD as any)).neu).toBe(0); expect(u.geholt).toEqual([]);
     expect(ab.lies<any>('widget.json').letztes.champ).toBe('Ahri'); expect(ab.liste('rang').length).toBe(1);
     // Ein altes Spiel ohne Kaufverlauf bekommt ihn nachgetragen, der Rest bleibt gleich.
-    const { kaeufe, ...alt } = ab.lies<any>('spiele/EUW1_97.json'); expect(kaeufe.length).toBeGreaterThan(3); ab.schreib('spiele/EUW1_97.json', alt);
-    await ladeLauf(ordner, {}, server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }).riot, DD as any); expect(ab.lies<any>('spiele/EUW1_97.json')).toEqual({ ...alt, kaeufe });
+    const { kaeufe, wards, ...alt } = ab.lies<any>('spiele/EUW1_97.json'); expect(kaeufe.length).toBeGreaterThan(3); expect(wards.gegner.length).toBeGreaterThan(3); ab.schreib('spiele/EUW1_97.json', alt);
+    await ladeLauf(ordner, {}, server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }).riot, DD as any); expect(ab.lies<any>('spiele/EUW1_97.json')).toEqual({ ...alt, kaeufe, wards });
   });
   it('holt früher übersprungene Modi einmal nach und legt sie getrennt ab', async () => {
     konto(); const ids = IDS(12), q = (id: string) => ({ 0: 420, 1: 450, 2: 480, 3: 2400 })[Number(id.split('_')[1]) % 4]!;

@@ -75,6 +75,13 @@ describe('Fehlerregeln', () => {
   });
   it('Gold: spätes erstes Item', () => { expect(hat({ itemMinute: 17 }, 'itemSpaet')).toBe(true); expect(hat({ itemMinute: 13 }, 'itemSpaet')).toBe(false); });
   it('Vision: Score und Control Wards', () => { expect(hat({ vision: 0.2 }, 'vision')).toBe(true); expect(hat({ controlWards: 0 }, 'controlWards')).toBe(true); expect(hat({ controlWards: 0, dauer: 18 }, 'controlWards')).toBe(false); expect(hat({ controlWards: 1 }, 'controlWards')).toBe(false); });
+  it('Vision: ohne Käufe beim Gegner ist ein fehlender Control Ward kein Fehler', () => { const s = S({ controlWards: 0 }); s.gegner!.controlWards = 0; expect(regeln(s)).not.toContain('controlWards'); });
+  it('Vision: lange kein Ward gestellt, Fallen zählen nicht, Linse und alte Spiele fallen weg', () => {
+    expect(hat({}, 'wardPause')).toBe(false); expect(hat({ wards: [1, 8, 15, 22, 29] }, 'wardPause')).toBe(false);
+    const s = S({ wards: [1, 5, 13, 17, 21, 25] }); expect(s.wards!.ich).toEqual([60, 300, 780, 1020, 1260, 1500]); expect(regeln(s)).toContain('wardPause');
+    expect(werteAus(s, [s]).befunde.find((b) => b.regel === 'wardPause')!.was).toContain('Zwischen 5:00 und 13:00');
+    expect(regeln({ ...s, kaeufe: [{ sek: 900, id: 3364 }] })).not.toContain('wardPause'); expect(regeln({ ...s, wards: undefined })).not.toContain('wardPause');
+  });
   it('Wirkung: Kills, Schaden, Objectives', () => {
     const s = S(); s.ich.killBeteiligung = 0.2; s.gegner!.killBeteiligung = 0.6; s.ich.schadensanteil = 0.1; s.gegner!.schadensanteil = 0.3; s.teamObjekte = 4; s.meineObjekte = 1;
     expect(regeln(s)).toEqual(expect.arrayContaining(['killBeteiligung', 'schaden', 'objekte']));
@@ -96,5 +103,5 @@ describe('Fehlerregeln', () => {
     for (const s of alle) { const a = werteAus(s, alle); for (const b of a.befunde) { expect(b.was).toMatch(/\d/); expect(b.was).not.toMatch(/\.\./); expect(b.was).not.toMatch(/NaN|undefined|null/); expect(b.warum).toBeTruthy(); expect(b.naechstes).toBeTruthy(); } expect(wichtigste(a.befunde).length).toBeLessThanOrEqual(3); expect(a.minuten.length).toBeLessThanOrEqual(5); expect(a.gut).not.toMatch(/NaN|undefined/); }
     expect(new Set(REGELN.map((r) => r.id)).size).toBe(REGELN.length);
   });
-  it('Schnitt erst ab 3 Spielen', () => { expect(schnitt('cs10', [S(), S()])).toBeNull(); expect(schnitt('cs10', [S(), S(), S()])?.spiele).toBe(3); expect(Object.keys(KENNZAHLEN).length).toBe(20); });
+  it('Schnitt erst ab 3 Spielen', () => { expect(schnitt('cs10', [S(), S()])).toBeNull(); expect(schnitt('cs10', [S(), S(), S()])?.spiele).toBe(3); expect(Object.keys(KENNZAHLEN).length).toBe(22); });
 });

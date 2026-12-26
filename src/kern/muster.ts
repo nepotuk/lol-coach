@@ -1,6 +1,6 @@
 // Aus Befunden werden Muster, aus Mustern Ziele.
 import type { Rolle, Spiel } from './typen.ts';
-import { KENNZAHLEN, schnitt, wertVon, type KennzahlId } from './kennzahlen.ts';
+import { KENNZAHLEN, schnitt, WARD_PAUSE, wertVon, type KennzahlId } from './kennzahlen.ts';
 import { REGEL, REGELN, werteAus, type Auswertung, type MatchupFinder, type RegelId } from './regeln.ts';
 
 export const FENSTER = 10, AB_MUSTER = 3;
@@ -30,7 +30,7 @@ export function rollenBild(rolle: Rolle, alle: Spiel[], auswerter: Auswerter): R
 
 export interface Ziel { schema: 1; id: string; regel: RegelId; rolle: Rolle; kennzahl: KennzahlId; schwelle: number; anzahl: number; noetig: number; ab: number; beendet?: number }
 /** Kennzahlen, bei denen das Ziel eine Obergrenze ist */
-const GRENZE: Partial<Record<RegelId, number>> = { todeFrueh: 1, todeSerie: 0, todeObjekt: 0, todeTief: 2, goldTod: 0 };
+const GRENZE: Partial<Record<RegelId, number>> = { todeFrueh: 1, todeSerie: 0, todeObjekt: 0, todeTief: 2, goldTod: 0, wardPause: WARD_PAUSE };
 
 /** Ein messbares Ziel aus den eigenen Zahlen. null, wenn dafür die Daten fehlen. */
 export function zielFuer(regel: RegelId, rolle: Rolle, alle: Spiel[], ab = Date.now()): Ziel | null {
@@ -68,6 +68,7 @@ export function zielText(z: Pick<Ziel, 'regel' | 'kennzahl' | 'schwelle'>): stri
     case 'todeObjekt': return 'Kein Tod in der Minute vor einem gegnerischen Drachen oder Baron';
     case 'todeTief': return 'Höchstens zwei Tode in der gegnerischen Hälfte';
     case 'goldTod': return 'Kein Tod mit mehr als 1.300 ungenutztem Gold';
+    case 'wardPause': return 'Nie länger als 7 Minuten ohne neuen Ward';
     case 'controlWards': return z.schwelle === 1 ? 'Mindestens einen Control Ward kaufen' : `Mindestens ${n} Control Wards kaufen`;
     case 'killBeteiligung': return `An mindestens ${n} der Kills beteiligt sein`;
     case 'schadensanteil': return `Mindestens ${n} des Team-Schadens machen`;

@@ -4,7 +4,7 @@ import { minute, prozent, vorzeichen, zahl } from './format.ts';
 
 export type KennzahlId =
   | 'cs10' | 'cs15' | 'csMin' | 'csHalten' | 'gold10' | 'gold15' | 'xp10' | 'xp15' | 'tode' | 'todeFrueh' | 'todeSerie' | 'todeObjekt' | 'todeTief'
-  | 'killBeteiligung' | 'schadensanteil' | 'objekte' | 'visionMin' | 'controlWards' | 'goldTod' | 'erstesItem';
+  | 'killBeteiligung' | 'schadensanteil' | 'objekte' | 'visionMin' | 'controlWards' | 'wards' | 'wardPause' | 'goldTod' | 'erstesItem';
 
 export interface Kennzahl {
   id: KennzahlId; name: string; kurz: string; besser: 'hoch' | 'tief';
@@ -25,8 +25,8 @@ function halten(cs: (number | null)[] | undefined, dauer: number): number | null
   if (!cs || dauer < 22 * 60 || cs[15] == null || cs[15] === 0) return null;
   const ende = cs.at(-1);
   if (ende == null) return null;
-  // Die ersten 1,5 Minuten gibt es kaum Vasallen, deshalb zählen sie nicht als Farmzeit.
-  return ((ende - cs[15]) / (dauer / 60 - 15)) / (cs[15] / 13.5);
+  // Seit Patch 26.1 starten die Vasallen bei 0:30 und sind kurz vor Minute 1 auf der Lane. Davor ist keine Farmzeit.
+  return ((ende - cs[15]) / (dauer / 60 - 15)) / (cs[15] / 14.1);
 }
 export function todSerien(s: Spiel, fenster = 180) {
   const t = s.tode ?? [], serien: typeof t[] = [];
@@ -49,6 +49,16 @@ export function todeVorObjekt(s: Spiel) {
 export const VIEL_GOLD = 1300;
 export const todeMitGold = (s: Spiel) => s.tode?.filter((t) => (t.goldVorher ?? 0) >= VIEL_GOLD) ?? null;
 
+/** So lange dauert es höchstens, bis der gelbe Ward beide Ladungen wieder hat: zweimal 210 Sekunden (Patch 26.3, Level 1). Später geht es schneller. */
+export const WARD_PAUSE = 420;
+const FERNSICHT_ODER_LINSE = [3363, 3364];
+/** Längste Zeit ohne neuen Ward. null, wenn die Daten fehlen oder der gelbe Ward getauscht wurde, dann gelten andere Zeiten. */
+export function wardPause(s: Spiel): { ab: number; sek: number } | null {
+  if (!s.wards?.ich.length || s.kaeufe?.some((k) => FERNSICHT_ODER_LINSE.includes(k.id))) return null;
+  const t = [0, ...s.wards.ich, s.dauer];
+  return t.slice(1).map((x, i) => ({ ab: t[i], sek: x - t[i] })).reduce((a, b) => (b.sek > a.sek ? b : a));
+}
+
 const ganz = (n: number) => zahl(Math.round(n * 10) / 10, Number.isInteger(Math.round(n * 10) / 10) ? 0 : 1);
 const F: Rolle[] = ['JUNGLE', 'UTILITY'];
 export const KENNZAHLEN: Record<KennzahlId, Kennzahl> = {
@@ -70,6 +80,8 @@ export const KENNZAHLEN: Record<KennzahlId, Kennzahl> = {
   objekte: { id: 'objekte', name: 'Beteiligung an Drachen, Baronen und Herolden', kurz: 'Objectives', besser: 'hoch', wert: (s) => (s.teamObjekte && s.meineObjekte != null ? Math.min(1, s.meineObjekte / s.teamObjekte) : null), zeige: (n) => prozent(n) },
   visionMin: { id: 'visionMin', name: 'Vision Score pro Minute', kurz: 'Vision/Min', besser: 'hoch', wert: (s) => jeMin(s.ich, 'vision', s), gegner: (s) => jeMin(s.gegner, 'vision', s), zeige: (n) => zahl(n, 2) },
   controlWards: { id: 'controlWards', name: 'Gekaufte Control Wards', kurz: 'Control Wards', besser: 'hoch', wert: (s) => s.ich.controlWards, gegner: (s) => s.gegner?.controlWards ?? null, zeige: ganz },
+  wards: { id: 'wards', name: 'Gestellte Wards in 10 Minuten', kurz: 'Wards', besser: 'hoch', wert: (s) => (s.wards?.ich.length ? s.wards.ich.length / (min(s) / 10) : null), gegner: (s) => (s.wards?.gegner ? s.wards.gegner.length / (min(s) / 10) : null), zeige: (n) => zahl(n, 1) },
+  wardPause: { id: 'wardPause', name: 'Längste Zeit ohne neuen Ward', kurz: 'Ward-Pause', besser: 'tief', wert: (s) => wardPause(s)?.sek ?? null, zeige: (n) => `${minute(n)} Min.` },
   goldTod: { id: 'goldTod', name: 'Tode mit viel ungenutztem Gold', kurz: 'Gold beim Tod', besser: 'tief', wert: (s) => todeMitGold(s)?.length ?? null, zeige: ganz },
   erstesItem: { id: 'erstesItem', name: 'Erstes fertiges Item', kurz: '1. Item', besser: 'tief', wert: (s) => s.ich.erstesItem, gegner: (s) => s.gegner?.erstesItem ?? null, zeige: (n) => `${minute(n)} Min.`, ohne: ['UTILITY'] },
 };

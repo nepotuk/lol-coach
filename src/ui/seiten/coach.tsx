@@ -37,7 +37,7 @@ function Zuletzt() {
   const b = bildVon(r), m = b.muster.find((x) => x.istMuster), t = trend(spiele.value.filter((s) => s.rolle === r)), weg = b.abgestellt[0];
   if (b.zuWenig) return <Block titel="Das fällt mir auf"><Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p></Karte></Block>;
   return <Block titel="Das fällt mir auf"><p class="leise">Aus Ranked und Normal als {ROLLEN_NAME[r]}</p>
-    {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><p>Letzte 5 Spiele {KENNZAHLEN[t.id].zeige(t.jetzt)}, davor {KENNZAHLEN[t.id].zeige(t.vorher)}.</p></div></Karte>
+    {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><p>Letzte 5 Spiele {KENNZAHLEN[t.id].zeige(t.jetzt)}, davor {KENNZAHLEN[t.id].zeige(t.vorher).replace(/\.$/, '')}.</p></div></Karte>
       : weg && <Karte k="lob"><Icon n="haken" /><div><b>Abgestellt: {REGEL[weg.regel].titel}</b><p>Früher in {weg.vorher} von {weg.vorherVon} Spielen, jetzt in {weg.jetzt} von 10.</p></div></Karte>}
     {m ? <Karte k="lob mies"><Icon n="warnung" /><div><b>Dein häufigster Fehler: {REGEL[m.regel].titel}</b><p>In {m.anzahl} von {m.von} Spielen.</p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p></div></Karte>
       : <Karte><p>Kein Fehler kam in {AB_MUSTER} oder mehr der letzten 10 Spiele vor. Stark!</p></Karte>}

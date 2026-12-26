@@ -1,11 +1,11 @@
 // Fehlererkennung mit festen Regeln. Verglichen wird nur mit dem eigenen Durchschnitt und dem direkten Gegner, nie mit Rang-Werten.
 import type { Spiel } from './typen.ts';
-import { KENNZAHLEN, schnitt, todSerien, todeMitGold, todeVorObjekt, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
+import { KENNZAHLEN, schnitt, todSerien, todeMitGold, todeVorObjekt, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
 import { GEBIET_NAME } from './spiel.ts';
 import { liste, mehrzahl, minute, prozent, zahl } from './format.ts';
 
 export type RegelId = 'farm10' | 'farm15' | 'farmGesamt' | 'farmEinbruch' | 'laneGold' | 'laneXp' | 'todeFrueh' | 'todeSerie' | 'todeObjekt' | 'todeTief'
-  | 'killBeteiligung' | 'schaden' | 'objekte' | 'vision' | 'controlWards' | 'goldTod' | 'itemSpaet';
+  | 'killBeteiligung' | 'schaden' | 'objekte' | 'vision' | 'wardPause' | 'controlWards' | 'goldTod' | 'itemSpaet';
 export type Bereich = 'Farm' | 'Lane' | 'Tode' | 'Wirkung' | 'Vision' | 'Gold';
 
 export interface Befund {
@@ -182,21 +182,31 @@ export const REGELN: Regel[] = [
   {
     id: 'vision', bereich: 'Vision', titel: 'Wenig Sicht auf der Karte', kennzahl: 'visionMin',
     warum: 'Ohne Wards siehst du den gegnerischen Jungler nicht kommen. Viele Tode fangen damit an.',
-    naechstes: 'Setz deinen Ward, sobald er bereit ist, am besten in den Busch zwischen deiner Lane und dem Fluss.',
+    naechstes: 'Stell deinen Ward auf ein Feenlicht, einen Ring aus leuchtenden Pilzen. Dort siehst du kurz viel mehr von der Karte.',
     pruefe: (k) => {
       const h = hinten(k, 'visionMin', () => 0.25, 0.4);
       return h && { schwere: Math.min(2, schwere(h.stark)) as 1 | 2, was: `Dein Vision Score lag bei ${zahl(wertVon('visionMin', k.s)!, 2)} pro Minute. ${h.satz}.` };
     },
   },
   {
-    id: 'controlWards', bereich: 'Vision', titel: 'Keine Control Wards gekauft', kennzahl: 'controlWards',
-    warum: 'Ein Control Ward kostet nur 75 Gold, zeigt dir einen Bereich dauerhaft und schaltet gegnerische Wards aus.',
-    naechstes: 'Kauf bei jedem zweiten Einkauf einen Control Ward und stell ihn vor dem nächsten Drachen in den Fluss.',
+    id: 'wardPause', bereich: 'Vision', titel: 'Lange keinen Ward gestellt', kennzahl: 'wardPause',
+    warum: 'Dein gelber Ward ist kostenlos und lädt immer wieder auf. Liegt er voll in der Tasche, verschenkst du Sicht.',
+    naechstes: 'Schau jedes Mal auf deinen Ward, wenn du aus der Basis kommst. Ist er bereit, stell ihn auf dem Weg zur Lane.',
     pruefe: ({ s }) => {
-      const n = s.ich.controlWards, soll = s.rolle === 'UTILITY' ? 2 : 1;
-      if (n == null || s.dauer < 1200 || n >= soll) return null;
-      const g = s.gegner?.controlWards;
-      return { schwere: 1, was: `Du hast in ${Math.round(s.dauer / 60)} Minuten ${n === 0 ? 'keinen' : 'nur einen'} Control Ward gekauft.${g ? ` Dein Gegner kaufte ${g}.` : ''}` };
+      const p = wardPause(s);
+      if (!p || p.sek <= WARD_PAUSE) return null;
+      return { schwere: p.sek >= 600 ? 2 : 1, was: `Zwischen ${minute(p.ab)} und ${minute(p.ab + p.sek)} hast du keinen Ward gestellt. Nach spätestens 7 Minuten hättest du zwei gehabt.`, minuten: [{ sek: p.ab + WARD_PAUSE, text: 'Hier war dein Ward längst wieder bereit' }] };
+    },
+  },
+  {
+    // Außer Supports kauft kaum jemand Control Wards. Ein Hinweis ist das deshalb nur, wenn der direkte Gegner mehr gekauft hat.
+    id: 'controlWards', bereich: 'Vision', titel: 'Weniger Control Wards als dein Gegner', kennzahl: 'controlWards',
+    warum: 'Ein Control Ward kostet 75 Gold. Er bleibt stehen, bis ihn jemand zerstört, und schaltet gegnerische Wards aus.',
+    naechstes: 'Hast du beim Einkaufen 75 Gold übrig, nimm einen Control Ward mit und stell ihn vor dem nächsten Drachen in den Fluss.',
+    pruefe: ({ s }) => {
+      const n = s.ich.controlWards, g = s.gegner?.controlWards;
+      if (n == null || g == null || s.dauer < 1200 || g - n < (s.rolle === 'UTILITY' ? 2 : 1)) return null;
+      return { schwere: 1, was: `Du hast ${n === 0 ? 'keinen Control Ward' : mehrzahl(n, 'Control Ward', 'Control Wards')} gekauft, dein Gegner ${g}.` };
     },
   },
   {
