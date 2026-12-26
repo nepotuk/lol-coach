@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LADEN } from '../src/abgleich/abgleich.ts';
 import { vereine, type Lernstand, type Notiz } from '../src/kern/abgleich.ts';
 const N = (x: Partial<Notiz>): Notiz => ({ schema: 1, id: 'a', text: '', gefuehl: null, fehler: null, geaendert: {}, ...x });
 const basis = N({ text: 'Start', gefuehl: 3, geaendert: { text: 1 } });
@@ -14,3 +15,4 @@ describe('3-Wege-Abgleich', () => {
     const m = vereine(L({ versuche: [v(1, 'a')] }), L({ versuche: [v(1, 'a'), v(3, 'a')], kann: true, geaendert: { kann: 3 } }), L({ versuche: [v(1, 'a'), v(2, 'b')] })); expect(m.versuche.map((x) => x.t)).toEqual([1, 2, 3]); expect(m.kann).toBe(true);
   });
 });
+it('die App holt alle Ordner ab, die sie anzeigt, und sonst nichts', () => { for (const p of ['spiele/a.json', 'modi/a.json', 'meta/modus-aram.json', 'vergleich/a.json', 'status/laden.json']) expect(LADEN.test(p), p).toBe(true); for (const p of ['status/modi.json', 'inbox/a.json', 'werkzeug/a.mjs', 'fotos/a.jpg']) expect(LADEN.test(p), p).toBe(false); });
