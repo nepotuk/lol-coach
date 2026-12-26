@@ -4,6 +4,7 @@ import { STUFE } from '../../kern/rang.ts';
 import { englisch } from '../uebersetzen.ts';
 import { alleSpiele, cockpit, gesehen, konto, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden } from '../zustand.ts';
 import { Block, Icon, Leer, Seite, Zeile, type IconName } from '../teile.tsx';
+import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { ZielKarte } from './heute.tsx';
 
@@ -53,18 +54,21 @@ export function Kacheln({ gruppe }: { gruppe: Gruppe }) {
 /** Was unter „Mein Coach“ steht: immer der Stand dieser einen Person */
 function coachText(en: boolean) {
   const n = neueSpiele(), ich = meinRang.value;
+  if (anmeldungOffen()) return en ? 'Connect once' : 'Einmal verbinden';
   if (testmodus.value && !spiele.value.length) return en ? 'Your games and goals' : 'Partien, Fehler, Training';
   if (!testmodus.value && !konto.value) return en ? 'Connect once' : 'Einmal verbinden';
   if (wartetAufLaden.value) return en ? 'Loading …' : 'Wird geladen …';
   if (n) return en ? `${n} new` : `${n} neu`;
   return ich ? (en ? `Set up for ${englisch(STUFE[ich])}` : `Passend zu ${STUFE[ich]}`) : en ? 'Made for you' : 'Auf dich abgestimmt';
 }
-/** Vier Symbole: zwei große Bereiche, darunter der schnelle Weg vor dem Spiel und die Einstellungen. */
+/** Oben die Begrüßung, unten die Anmeldung. Dazwischen vier Symbole: zwei große Bereiche, darunter der schnelle Weg vor dem Spiel und die Einstellungen. */
 export function Start() {
   const en = sprache.value === 'en', K = (f: Fenster) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Icon n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.text}</span></a>;
   return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>LoL Coach</h1>
     <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></header>
+    <Begruessung />
     <nav class="bereiche" aria-label={en ? 'Areas' : 'Bereiche'}>{BEREICHE.map(K)}<div class="kleinere">{FENSTER.filter((f) => !f.gruppe).map(K)}</div></nav>
+    <Anmeldung />
   </div>;
 }
 /** Fehler, Ziel und Übungen an einem Ort: sehen, was falsch läuft, und direkt daran arbeiten. */

@@ -1,5 +1,6 @@
 import { vorWieLange } from '../../kern/format.ts';
 import { beispiel, cockpit, istGast, jetztLaden, konto, ladeStatus, lage, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { anmeldungOffen } from './anmeldung.tsx';
 import { Icon, Knopf, gehe, weg } from '../teile.tsx';
 
 export const LADE_FEHLER: Record<string, [string, string]> = {
@@ -35,10 +36,12 @@ export function Hinweise() {
   if (testmodus.value && cockpit.value) return <aside class="hinweis test"><p><b>Beispiel.</b> Alle Spiele und Zahlen hier sind erfunden, bis deine echten Spiele da sind.</p><button type="button" onClick={() => (beispiel.value = false)}>Ausblenden</button></aside>;
   // Beim ersten Einrichten führt die Seite selbst durch, eine Warnung würde nur erschrecken.
   if (weg.value === 'test' && (!zugang.value || !konto.value)) return null;
+  // Auf der Startseite steht die Anmeldung selbst, erfundene Zahlen gibt es dort keine.
+  if (weg.value === 'start' && !cockpit.value && testmodus.value) return null;
   if (testmodus.value) return <aside class="hinweis test"><p><b>Testdaten.</b> Alle Spiele und Zahlen hier sind erfunden.</p><a href="#/einrichtung">Einrichten</a></aside>;
   if (!zugang.value) return null;
   // Die letzte Meldung über das Konto ist überholt, sobald eine Riot-ID eingetragen ist und neu geladen wird.
-  const g = lage.value, alt = ladeStatus.value, s = alt?.fehler?.startsWith('konto') && konto.value && (alt.fehler === 'konto-fehlt' || wartetAufLaden.value) ? null : alt;
+  const g = lage.value, alt = ladeStatus.value, s = alt?.fehler?.startsWith('konto') && konto.value && (alt.fehler === 'konto-fehlt' || wartetAufLaden.value) || (weg.value === 'start' && alt?.fehler?.startsWith('konto') && anmeldungOffen()) ? null : alt;
   if (g.zustand === 'offline') return <aside class="hinweis"><p><b>Kein Internet.</b> Du siehst den letzten Stand{g.zuletzt ? ` (${vorWieLange(g.zuletzt)})` : ''}.{g.offen ? ` ${g.offen === 1 ? 'Eine Änderung wird' : `${g.offen} Änderungen werden`} später übertragen.` : ''}</p></aside>;
   const f = g.zustand === 'fehler' && g.fehler ? (istGast.value && GAST_FEHLER[g.fehler]) || GH_FEHLER[g.fehler] : s && !s.ok && s.fehler ? (istGast.value && GAST_FEHLER[s.fehler]) || (LADE_FEHLER[s.fehler] ?? LADE_FEHLER.unbekannt) : null;
   return f && <aside class="hinweis warn"><Icon n="warnung" /><p><b>{f[0]}.</b> {f[1]}</p><button type="button" onClick={() => gehe(s?.fehler?.startsWith('konto') && g.zustand !== 'fehler' ? 'mehr' : 'einrichtung')}>Beheben</button></aside>;

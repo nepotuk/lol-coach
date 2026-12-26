@@ -18,7 +18,7 @@ export function ModusReiter({ alle }: { alle: Kurz[] }) {
 /** „Alle“: jeder Modus in einer Zeile. Gemischte Mittelwerte über Modi hinweg wären sinnlos. */
 function Ueberblick({ alle }: { alle: Kurz[] }) {
   const da = MODI.filter((m) => anzahl(alle, m)); if (da.length < 2) return null;
-  return <Block titel="Deine Modi"><div class="karte liste">{da.map((m) => { const s = modusStatistik(alle.filter((x) => x.modus === m)); return <button type="button" class="zeile moduszeile" key={m} onClick={() => (modus.value = m)}><span class="zeilentext"><span class="zeilentitel">{MODUS_NAME[m]}</span><span class="leise">{`${mehrzahl(s.spiele, 'Spiel', 'Spiele')}, ${mehrzahl(s.siege, 'Sieg', 'Siege')}`}</span></span><Balken wert={s.quote} name={`Siegquote ${MODUS_NAME[m]}`} /><b class="zahlen">{prozent(s.quote)}</b></button>; })}</div></Block>;
+  return <div class="karte liste modiliste"><Klapp kopf={<span class="zeilentitel">Deine Modi im Vergleich</span>}>{da.map((m) => { const s = modusStatistik(alle.filter((x) => x.modus === m)); return <button type="button" class="zeile moduszeile" key={m} onClick={() => { modus.value = m; scrollTo(0, 0); }}><span class="zeilentext"><span class="zeilentitel">{MODUS_NAME[m]}</span><span class="leise">{`${mehrzahl(s.spiele, 'Spiel', 'Spiele')}, ${mehrzahl(s.siege, 'Sieg', 'Siege')}`}</span></span><Balken wert={s.quote} name={`Siegquote ${MODUS_NAME[m]}`} /><b class="zahlen">{prozent(s.quote)}</b></button>; })}</Klapp></div>;
 }
 export function ModusStand({ alle }: { alle: Kurz[] }) {
   const m = modus.value; if (m === 'alle') return <Ueberblick alle={alle} />;

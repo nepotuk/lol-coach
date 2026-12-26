@@ -1,3 +1,4 @@
+import { liesRiotId } from '../src/kern/riotid.ts';
 import { describe, expect, it } from 'vitest';
 import { rohSpiel, testSpiel, testSpiele, type TestWunsch } from '../src/kern/testdaten.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, gebietVon, gegnerHaelfte } from '../src/kern/spiel.ts';
@@ -104,4 +105,11 @@ describe('Fehlerregeln', () => {
     expect(new Set(REGELN.map((r) => r.id)).size).toBe(REGELN.length);
   });
   it('Schnitt erst ab 3 Spielen', () => { expect(schnitt('cs10', [S(), S()])).toBeNull(); expect(schnitt('cs10', [S(), S(), S()])?.spiele).toBe(3); expect(Object.keys(KENNZAHLEN).length).toBe(22); });
+});
+
+describe('Riot-ID', () => {
+  it('trennt Name und Kürzel und verzeiht Leerzeichen', () => {
+    expect(liesRiotId(' Test Name #EUW ')).toEqual({ name: 'Test Name', tag: 'EUW' }); expect(liesRiotId('Käse#1234')).toEqual({ name: 'Käse', tag: '1234' });
+    for (const x of ['', 'Test', 'Test#', '#EUW', 'Te#EUW', 'Test#ZULANG']) expect(liesRiotId(x), x).toBeNull();
+  });
 });

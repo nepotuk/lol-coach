@@ -5,14 +5,15 @@ import { vorWieLange, zahl } from '../../kern/format.ts';
 import { beispiel, champName, cockpit, design, istGast, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
+import { liesRiotId } from '../../kern/riotid.ts';
 import { GAST_FEHLER, GH_FEHLER, LADE_FEHLER, LadeKnopf } from './laden.tsx';
 
 export const DESIGNS: [Design, string, string][] = [['ios', 'iOS klassisch', 'Hell, klar, zurückhaltend'], ['glas', 'Glas', 'Tiefe und weiche Ebenen'], ['arena', 'Arena', 'Dunkel und spielerischer'], ['karte', 'Taktikkarte', 'Deine Tode auf der Karte']];
-const REGIONEN: [string, string][] = [['EUW', 'Europa West (EUW)'], ['EUNE', 'Europa Nord & Ost (EUNE)'], ['NA', 'Nordamerika (NA)'], ['KR', 'Korea (KR)'], ['BR', 'Brasilien (BR)'], ['TR', 'Türkei (TR)'], ['JP', 'Japan (JP)'], ['LAN', 'Lateinamerika Nord (LAN)'], ['LAS', 'Lateinamerika Süd (LAS)'], ['OCE', 'Ozeanien (OCE)'], ['RU', 'Russland (RU)']];
+export const REGIONEN: [string, string][] = [['EUW', 'Europa West (EUW)'], ['EUNE', 'Europa Nord & Ost (EUNE)'], ['NA', 'Nordamerika (NA)'], ['KR', 'Korea (KR)'], ['BR', 'Brasilien (BR)'], ['TR', 'Türkei (TR)'], ['JP', 'Japan (JP)'], ['LAN', 'Lateinamerika Nord (LAN)'], ['LAS', 'Lateinamerika Süd (LAS)'], ['OCE', 'Ozeanien (OCE)'], ['RU', 'Russland (RU)']];
 
 export function KontoFeld() {
   const k = konto.value, [id, setzeId] = useState(k ? `${k.name}#${k.tag}` : ''), [region, setzeR] = useState(k?.region ?? 'EUW'), [f, setzeF] = useState('');
-  return <form class="karte formular" onSubmit={(e) => { e.preventDefault(); const m = id.trim().match(/^(.{3,16})#([\p{L}\p{N}]{2,5})$/u); if (!m) { setzeF('Schreib sie mit Kürzel, zum Beispiel Name#EUW.'); return; } setzeF(''); void setzeKonto({ name: m[1].trim(), tag: m[2], region }); zeige('Gespeichert'); }}>
+  return <form class="karte formular" onSubmit={(e) => { e.preventDefault(); const m = liesRiotId(id); if (!m) { setzeF('Schreib sie mit Kürzel, zum Beispiel Name#EUW.'); return; } setzeF(''); void setzeKonto({ ...m, region }); zeige('Gespeichert'); }}>
     <label for="riotid">Riot-ID</label><input id="riotid" value={id} onInput={(e) => setzeId(e.currentTarget.value)} placeholder="Name#EUW" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck={false} aria-describedby="rf" aria-invalid={!!f} />
     <p id="rf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Du findest sie im Spiel, wenn du mit der Maus über deinen Namen gehst.'}</p>
     <Auswahl name="Region" wert={region} setze={setzeR} werte={REGIONEN} /><Knopf type="submit">Speichern</Knopf></form>;

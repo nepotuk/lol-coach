@@ -52,7 +52,7 @@ function App() {
   const w = weg.value, t = w.split('?')[0].split('/'), f = fensterVon(t[0]), d = design.value, s = schema.value;
   useLayoutEffect(() => {
     const h = document.documentElement; h.dataset.design = d; h.classList.toggle('im-cockpit', !!cockpit.value); h.dataset.schema = d === 'arena' ? 'dunkel' : s;
-    document.querySelector('meta[name="theme-color"]')!.setAttribute('content', getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
+    document.querySelector('meta[name="theme-color"]')!.setAttribute('content', f?.farbe || getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
   }, [d, s, w, cockpit.value]);
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
