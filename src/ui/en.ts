@@ -1516,5 +1516,6 @@ export const EN: Record<string, string> = {
   "Trag deine Riot-ID ein, zum Beispiel Name#EUW.": "Enter your Riot ID, for example Name#EUW.",
   "Mit deiner Riot-ID holt die App deine letzten Spiele. Dein Passwort brauchst du nicht.": "The app uses your Riot ID to get your recent games. You don't need your password.",
   "Hier einfügen": "Paste it here",
-  "Deine Modi im Vergleich": "Your modes compared"
+  "Deine Modi im Vergleich": "Your modes compared",
+  "Fassung vom {0}, {1}": "Version from {0}, {1}"
 };

@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   else if (u.origin === location.origin) e.respondWith((async () => {
     const c = await caches.open(HUELLE), seite = r.mode === 'navigate', schluessel = seite ? './' : r;
     if (!seite && u.pathname.includes('/assets/')) { const da = await c.match(r); if (da) return da; }
-    try { const a = await fetch(r, { signal: AbortSignal.timeout(seite ? 4000 : 15000) }); if (a.ok) c.put(schluessel, a.clone()); return a; }
+    try { const a = await (seite ? fetch(u.href, { cache: 'no-cache', signal: AbortSignal.timeout(4000) }) : fetch(r, { signal: AbortSignal.timeout(15000) })); if (a.ok) c.put(schluessel, a.clone()); return a; }
     catch { return (await c.match(schluessel)) ?? Response.error(); }
   })());
 });

@@ -2,7 +2,7 @@
 import KLASSEN from '../kern/itemklassen.json';
 import { bauAus, bauDatei, bauten, denkbar, type Bau, type BauDatei, type ItemKlasse } from '../kern/bau.ts';
 import { wissen } from '../kern/wissen.ts';
-import { haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
+import { erneuere, haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
 import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
 import type { PartieStand } from '../kern/partie.ts';
@@ -287,5 +287,8 @@ export async function starte() {
   };
   if ((!z || amMac) && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
   if (scriptable && !z) setTimeout(() => (bereit.value = true), 8000); else bereit.value = true;
-  addEventListener('online', los); document.addEventListener('visibilitychange', los); setInterval(los, 90e3);
+  addEventListener('online', los); document.addEventListener('visibilitychange', los);
+  // Bleibt die App im Hintergrund offen, holt sie sich beim Zurückkommen die neue Fassung. In Scriptable beim Start nicht, dort sorgt schon der Sprung dafür.
+  const neu = () => { if (!amMac && document.visibilityState === 'visible') void erneuere(imScriptable.value ? zugang.value : null); };
+  document.addEventListener('visibilitychange', neu); addEventListener('pageshow', (e) => { if (e.persisted) neu(); }); if (!scriptable) neu(); setInterval(los, 90e3);
 }

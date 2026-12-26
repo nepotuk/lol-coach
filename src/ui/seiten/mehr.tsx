@@ -1,7 +1,7 @@
 import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
-import { vorWieLange, zahl } from '../../kern/format.ts';
+import { datum, uhrzeit, vorWieLange, zahl } from '../../kern/format.ts';
 import { beispiel, champName, cockpit, design, istGast, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
@@ -34,6 +34,7 @@ export function Mehr() {
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
     </Liste></Block>
     <Blatt offen={daten} zu={() => setze(false)} titel="Datenstand"><dl class="stand-liste">
+      <dt>App</dt><dd>{`Fassung vom ${datum(__STAND__)}, ${uhrzeit(__STAND__)}`}</dd>
       <dt>Spiele</dt><dd>{s ? <>{s.letzterErfolg ? `Zuletzt ${vorWieLange(s.letzterErfolg)}` : 'Noch nie geladen'}{s.fehler && <span class="fehlertext">{(LADE_FEHLER[s.fehler] ?? LADE_FEHLER.unbekannt)[0]}</span>}</> : 'Noch keine Meldung'}</dd>
       <dt>Meta und Konter</dt><dd>{m ? <>{m.gezeigterPatch ? `Patch ${m.gezeigterPatch}` : 'Noch nichts zu sehen'}, {zahl(m.gesammelt)} Spiele gezählt, {vorWieLange(m.zeit)}{m.fehler && <span class="fehlertext">Letzter Versuch: {m.fehler === 'pruefung' ? 'Die Zahlen haben die Prüfung nicht bestanden. Die alten Daten bleiben.' : (LADE_FEHLER[m.fehler] ?? LADE_FEHLER.unbekannt)[0]}</span>}</> : testmodus.value ? 'Testdaten' : 'Noch nicht gesammelt'}</dd>
       {m?.pruefung && <><dt>Gegenprobe</dt><dd>{m.pruefung.ergebnis.length} zufällige Champions frisch bei Riot nachgesehen: {m.pruefung.ok ? 'alles gleich' : 'Abweichungen gefunden'}</dd></>}
