@@ -22,17 +22,22 @@ export function sichere(ordner: string, z: Zustand) { mkdirSync(ordner, { recurs
 export const aelter = (a: string, b: string) => { const [x, y] = [a, b].map((p) => p.split('.').map(Number)); return x[0] !== y[0] ? x[0] < y[0] : x[1] < y[1]; };
 const wahl = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[]) {
-  let seit = 0;
+  let seit = 0, daneben = 0;
+  // Lehnt Riot eine einzelne Anfrage ab (400), geht es mit der nächsten weiter. Erst 20 am Stück beenden den Lauf.
+  const frag = async <T,>(host: string, pfad: string): Promise<T | null> => {
+    try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
+    catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; console.log(gruppe, 'abgelehnt:', pfad.startsWith('/lol/league') ? pfad : pfad.split('/').slice(0, 5).join('/')); return null; }
+  };
   while (Date.now() < bis) {
     const [stufe, divisionen, seiten] = wahl(STUFEN), seite = 1 + Math.floor(Math.random() * seiten);
-    const spieler = ((await riot.get<any[]>(wahl(plattformen), `/lol/league/v4/entries/RANKED_SOLO_5x5/${stufe}/${wahl(divisionen)}?page=${seite}`)) ?? []).filter((e) => e.puuid).sort(() => Math.random() - 0.5).slice(0, 25);
+    const spieler = ((await frag<any[]>(wahl(plattformen), `/lol/league/v4/entries/RANKED_SOLO_5x5/${stufe}/${wahl(divisionen)}?page=${seite}`)) ?? []).filter((e) => e.puuid).sort(() => Math.random() - 0.5).slice(0, 25);
     for (const s of spieler) {
       if (Date.now() >= bis) return;
       const ab = z.grenze ? `&startTime=${Math.floor(z.grenze / 1000)}` : '';
-      const ids = ((await riot.get<string[]>(gruppe, `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=420&count=20${ab}`)) ?? []).filter((id) => !(id in z.spiele));
+      const ids = ((await frag<string[]>(gruppe, `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=420&count=20${ab}`)) ?? []).filter((id) => !(id in z.spiele));
       for (const id of ids) {
         if (Date.now() >= bis) return;
-        const m = await riot.get(gruppe, `/lol/match/v5/matches/${id}`), e = eintragAus(m);
+        const m = await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), e = m && eintragAus(m);
         if (!e) continue;
         // Älterer Patch: Alles davor ist auch älter. Merken, damit niemand mehr danach fragt.
         if (e.patch !== z.patch) { if (aelter(e.patch, z.patch)) z.grenze = Math.max(z.grenze, m.info.gameStartTimestamp); break; }
