@@ -1,14 +1,12 @@
 import { useState } from 'preact/hooks';
-import { brauchtPause, vorschlaege, zielStand, zielText, type Ziel } from '../../kern/muster.ts';
-import { REGEL, wichtigste, type Befund } from '../../kern/regeln.ts';
+import { vorschlaege, zielStand, zielText, type Ziel } from '../../kern/muster.ts';
+import { REGEL, type Befund } from '../../kern/regeln.ts';
 import { vorWieLange } from '../../kern/format.ts';
 import type { Notiz } from '../../kern/abgleich.ts';
 import type { Spiel } from '../../kern/typen.ts';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
-import { auswerter, beendeZiel, bildVon, champName, konto, nimmZiel, notizen, rolle, setzeNotiz, spiele, testmodus, ziel, zeige } from '../zustand.ts';
-import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
-import { SpielKarte } from '../diagramme.tsx';
-import { LadeKnopf } from './laden.tsx';
+import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeNotiz, spiele, sprache, ziel, zeige } from '../zustand.ts';
+import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T } from '../teile.tsx';
 
 export const kda = (s: Spiel) => [s.ich.k, s.ich.d, s.ich.a].map((n) => n ?? '–').join(' / ');
 export function DreiFragen({ b }: { b: Befund }) {
@@ -56,20 +54,7 @@ export function ZielKarte() {
   return <Block k="zielblock" titel="Dein Ziel"><Karte k="zielkarte">{innen}</Karte><ZielWahl offen={wahl} zu={() => setze(false)} /></Block>;
 }
 
-export function Heute() {
-  const [offen, setzeOffen] = useState<string | null>(null);
-  const s = spiele.value[0];
-  if (!s) return <Seite titel="Heute"><Leer titel="Noch keine Spiele" icon="heute"><p>{konto.value ? 'Lade deine letzten 50 Spiele. Beim ersten Mal dauert das ein paar Minuten.' : 'Verbinde die App einmal, dann kommen deine Spiele von selbst.'}</p>{konto.value ? <LadeKnopf gross /> : <Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf>}</Leer></Seite>;
-  const a = auswerter.value(s), b = wichtigste(a.befunde, 1)[0], n = notizen.value.get(s.id), frisch = Date.now() - s.start < 864e5 && n?.gefuehl == null;
-  return <Seite titel="Heute" neben={!testmodus.value && <LadeKnopf />}>
-    {brauchtPause(spiele.value) && <Karte k="pause"><Icon n="pause" /><div><b>Drei Niederlagen in Folge. Zeit für eine Pause?</b><p>Steh kurz auf und trink etwas. Danach spielst du meist wieder klarer.</p></div></Karte>}
-    <Block k="letzt" titel="Letztes Spiel"><a class={`karte letztes ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/spiele/${s.id}`}>
-      <Portrait id={s.ich.champ} k="gross" /><div class="wer"><Ergebnis sieg={s.sieg} /><b class="gross">{champName(s.ich.champ)}</b><span class="leise">{s.gegner ? `gegen ${champName(s.gegner.champ)} · ` : ''}{vorWieLange(s.start)}</span></div>
-      <div class="kda"><b>{kda(s)}</b><span class="leise">KDA</span></div></a>
-      {(frisch || offen === s.id) && (offen === s.id ? <Karte><Kurzabfrage s={s} n={n} /></Karte> : <Knopf art="sanft" onClick={() => setzeOffen(s.id)}>Wie war es für dich?</Knopf>)}
-    </Block>
-    {s.tode && s.tode.length > 0 && <Block k="ort" titel="Hier bist du gestorben" neben={<a class="mehr" href="#/fortschritt">Alle Spiele</a>}><Karte><SpielKarte key={s.id} tode={s.tode} /></Karte></Block>}
-    <Block k="wichtig" titel="Wichtigster Fehler" neben={b && <a class="mehr" href={`#/spiele/${s.id}`}>Alles ansehen</a>}><Karte k="fehler">{b ? <><h3>{REGEL[b.regel].titel}</h3><DreiFragen b={b} /></> : <p>In diesem Spiel ist nichts Auffälliges passiert. {a.vergleichSpiele < 3 && 'Mit mehr Spielen in dieser Rolle wird der Vergleich genauer.'}</p>}</Karte></Block>
-    <ZielKarte />
-  </Seite>;
-}
+/** Das letzte Spiel als große Karte. Antippen öffnet die Auswertung. */
+export const Letztes = ({ s }: { s: Spiel }) => <a class={`karte letztes ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/spiele/${s.id}`}>
+  <Portrait id={s.ich.champ} k="gross" /><div class="wer"><Ergebnis sieg={s.sieg} /><b class="gross">{champName(s.ich.champ)}</b><span class="leise">{s.gegner ? `${sprache.value === 'en' ? 'vs' : 'gegen'} ${champName(s.gegner.champ)} · ` : ''}{sprache.value === 'en' ? new Date(s.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : vorWieLange(s.start)}</span></div>
+  <div class="kda"><b>{kda(s)}</b><span class="leise">KDA</span></div></a>;

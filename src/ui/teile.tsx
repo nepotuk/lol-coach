@@ -5,11 +5,22 @@ import { zerlege, type Begriff } from './glossar.ts';
 import { champBild, champName } from './zustand.ts';
 
 type K = { children?: ComponentChildren };
-export const weg = signal(location.hash.slice(2) || 'heute');
-addEventListener('hashchange', () => { weg.value = location.hash.slice(2) || 'heute'; });
+export const weg = signal(location.hash.slice(2) || 'start');
+/** Von main.tsx gesetzt: zu welchem Symbol eine Seite gehört. Ohne Symbol ist es die Startseite. */
+export const fenster = { von: (_: string): string | undefined => undefined };
+addEventListener('hashchange', () => {
+  const neu = location.hash.slice(2) || 'start', a = fenster.von(weg.value), b = fenster.von(neu), h = document.documentElement, setze = () => { weg.value = neu; };
+  // Nur zwischen Startseite und Fenster wächst das Symbol. Innerhalb eines Fensters bleibt es ruhig.
+  if (!!a === !!b || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setze();
+  const symbol = () => (document.querySelector(`[data-kachel="${a ?? b}"] i`) as HTMLElement | null)?.style.setProperty('view-transition-name', 'fenster');
+  if (b) symbol(); h.classList.add('wechselt');
+  const v = document.startViewTransition(async () => { setze(); await new Promise((f) => setTimeout(f)); if (a) symbol(); });
+  v.finished.finally(() => { h.classList.remove('wechselt'); document.querySelectorAll<HTMLElement>('[data-kachel] i').forEach((i) => i.style.removeProperty('view-transition-name')); });
+});
 export const gehe = (p: string) => { location.hash = `#/${p}`; };
 
 const PFADE = {
+  tasche: 'M6 8h12l1 12H5L6 8ZM9 8V6a3 3 0 0 1 6 0v2', regler: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   zentrale: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
   heute: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   spiele: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10', fortschritt: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7',

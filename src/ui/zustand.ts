@@ -22,6 +22,7 @@ const speicher = new Speicher();
 const version = signal(0);
 export const bereit = signal(false), zugang = signal<Zugang | null>(null), testAus = signal(false), imScriptable = signal(false);
 export const lage = signal<Lage>({ zustand: 'bereit', fehler: null, offen: 0, zuletzt: null });
+export const sprache = signal<'de' | 'en'>('de');
 export const design = signal<Design>('arena'), schema = signal<'auto' | 'hell' | 'dunkel'>('auto');
 export const wartetAufLaden = signal<number | null>(null), meldung = signal<string | null>(null);
 export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(null);
@@ -93,6 +94,7 @@ export async function setzeKonto(k: Konto) { const t = Date.now(); await echt().
 export async function setzeSpiel(s: Spiel, entwurf?: Entwurf) { await lager().aendere(`spiele/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); await schreibeWidget(); }
 export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwuerfe/${e.id}.json`, { ...e, status: 'erledigt' }); }
 
+export async function setzeSprache(s: 'de' | 'en') { sprache.value = s; document.documentElement.lang = s; await speicher.setzeKv('sprache', s); }
 async function setzeAnsicht(f: { design?: Design; schema?: typeof schema.value }) {
   if (f.design) design.value = f.design; if (f.schema) schema.value = f.schema;
   await speicher.setzeKv('ansicht', { design: design.value, schema: schema.value });
@@ -180,6 +182,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
+  const sp = await speicher.kv<'de' | 'en'>('sprache'); if (sp === 'en') { sprache.value = sp; document.documentElement.lang = sp; }
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
   testAus.value = scriptable || !!(await speicher.kv('testAus')); imScriptable.value = scriptable;
   const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };
