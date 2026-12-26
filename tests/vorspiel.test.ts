@@ -19,6 +19,6 @@ describe('Vor dem Spiel', () => {
   it('kein Champion bekommt doppelte Vorschläge', () => { for (const c of Object.values<any>(ch)) { const v = vorschlaegeFuer(c, l('Aatrox', 'Soraka', 'Malphite', 'Leona', 'Zed'), ch.Zed).map((x) => x.id); expect(new Set(v).size).toBe(v.length); } });
   it('Hinweis zum Team und Reihenfolge der Plätze', () => {
     expect(teamHinweis(l('Jhin', 'Zed', 'Garen'))).toBeNull(); expect(teamHinweis(l('Annie', 'Lux', 'Brand', 'Ahri'))).toMatch(/magischen/);
-    expect(naechsterPlatz({ ich: 'BOTTOM', wir: {}, sie: {} })).toEqual(['wir', 'BOTTOM']); expect(naechsterPlatz({ ich: 'BOTTOM', wir: { BOTTOM: 'Jinx' }, sie: {} })).toEqual(['sie', 'BOTTOM']);
+    expect(naechsterPlatz({ ich: 'BOTTOM', wir: {}, sie: {} })).toEqual(['wir', 'TOP']); expect(naechsterPlatz({ ich: 'BOTTOM', wir: { TOP: 'Garen', JUNGLE: 'Vi', MIDDLE: 'Ahri', BOTTOM: 'Jinx', UTILITY: 'Lulu' }, sie: {} })).toEqual(['sie', 'TOP']);
   });
 });

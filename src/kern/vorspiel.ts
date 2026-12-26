@@ -53,8 +53,8 @@ export function teamHinweis(wir: Champion[]): string | null {
   if (!wir.some((c) => c.klassen[0] === 'Tank' || c.klassen[0] === 'Fighter')) return 'In deinem Team hält niemand viel aus. Geh nicht als Erstes in den Kampf.';
   return null;
 }
-/** Reihenfolge beim Eintragen: erst ich, dann mein Gegner auf der Lane, dann die übrigen Gegner, dann mein Team. */
+/** Reihenfolge beim Eintragen: erst das eigene Team von Top bis Support, dann die Gegner. */
 export function naechsterPlatz(t: Teams): ['wir' | 'sie', Rolle] | null {
-  const f: ['wir' | 'sie', Rolle][] = [['wir', t.ich], ['sie', t.ich], ...ROLLEN.map((r): ['sie', Rolle] => ['sie', r]), ...ROLLEN.map((r): ['wir', Rolle] => ['wir', r])];
-  return f.find(([s, r]) => !t[s][r]) ?? null;
+  for (const s of ['wir', 'sie'] as const) for (const r of ROLLEN) if (!t[s][r]) return [s, r];
+  return null;
 }

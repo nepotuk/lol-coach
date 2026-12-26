@@ -1,0 +1,29 @@
+name: Auf die Partie warten
+on:
+  push:
+    branches: [main]
+    paths: ['wache/**']
+permissions:
+  contents: write
+# Ein neuer Tipp in der App beendet den alten Lauf.
+concurrency:
+  group: partie
+  cancel-in-progress: true
+jobs:
+  warten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: |
+            werkzeug
+            einstellungen
+            wache
+            status
+            meta
+      - run: node werkzeug/partie.mjs
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+      - run: bash werkzeug/speichern.sh "Partie gefunden"

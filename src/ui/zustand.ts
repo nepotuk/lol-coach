@@ -2,6 +2,8 @@
 import { haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
 import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
+import type { PartieStand } from '../kern/partie.ts';
+import { teamsAus } from '../kern/partie.ts';
 import { duoDatei, type DuoDatei } from '../kern/duo.ts';
 import { ort } from '../kern/format.ts';
 import { spricht } from './uebersetzen.ts';
@@ -116,6 +118,29 @@ export async function merkeGesehen() { const n = alleSpiele.value[0]?.start; if 
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
 export async function setzeTeams(t: Teams) { teams.value = t; await speicher.setzeKv('teams', t); }
+
+// ---- Die Partie von selbst holen: Die Action fragt Riot alle paar Sekunden, bis das Spiel lädt. Hier wird nur auf ihre Antwort gewartet.
+export interface Wache { id: string; ab: number; stand: 'sucht' | PartieStand['zustand'] | 'zu-lang' | 'offline'; fehler?: string }
+export const wache = signal<Wache | null>(null);
+const WACHE_MAX = 16 * 6e4;
+export async function startePartie() {
+  if (!zugang.value) { zeige('Im Testmodus gibt es keine echte Partie.'); return; }
+  const w: Wache = { id: `${Date.now()}-${geraet}`, ab: Date.now(), stand: 'sucht' }; wache.value = w; await speicher.setzeKv('wache', w);
+  await abgleich.aendere('wache/auftrag.json', { id: w.id, zeit: w.ab }, 'ersetzen'); await abgleich.los();
+  if (abgleich.lage.fehler) { beendeWache({ stand: 'offline' }); return; } void schaueNachPartie(w.id);
+}
+export async function stoppePartie() { const w = wache.value; wache.value = null; await speicher.setzeKv('wache', undefined); if (w?.stand === 'sucht') await abgleich.aendere('wache/auftrag.json', { id: w.id, zeit: Date.now(), stopp: true }, 'ersetzen'); }
+function beendeWache(x: Partial<Wache>) { if (wache.value) wache.value = { ...wache.value, ...x }; void speicher.setzeKv('wache', undefined); }
+async function schaueNachPartie(id: string) {
+  while (wache.value?.id === id && wache.value.stand === 'sucht') {
+    if (Date.now() - wache.value.ab > WACHE_MAX) { beendeWache({ stand: 'zu-lang' }); return; }
+    if (document.visibilityState === 'visible') {
+      const z = zugang.value, f = z && await new GitHub(z.token, z.repo).datei('status/partie.json').catch(() => null), s = f ? JSON.parse(f.text) as PartieStand : null;
+      if (s?.auftrag === id && wache.value?.id === id) { if (s.zustand === 'da' && s.partie) await setzeTeams(teamsAus(s.partie, meta.value, teams.value.ich)); beendeWache({ stand: s.zustand, fehler: s.fehler }); return; }
+    }
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+}
 /** Namen und Beschreibungen der Champions auf Englisch, nur bei Bedarf geladen */
 type ChampText = Pick<Champion, 'name' | 'titel' | 'ressource' | 'faehigkeiten' | 'tippsGegen' | 'tippsMit'>;
 const champEn = signal<Record<string, ChampText> | null>(null);
@@ -219,7 +244,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null;
-  const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te;
+  const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
@@ -229,6 +254,7 @@ export async function starte() {
   if (amMac) { setzeBasis('/gh'); await frischeCockpit(); const r = cockpit.value?.repo; if (r) { z = { token: 'cockpit', repo: r }; } testAus.value = false; setInterval(frischeCockpit, 3e5); }
   if (z && !amMac && !scriptable && await zurVorschau(z, false)) return;
   if (z) await starteAbgleich(z);
+  if (z && wa && Date.now() - wa.ab < WACHE_MAX) { wache.value = wa; void schaueNachPartie(wa.id); }
   if (amMac && z) { await abgleich.los(); beispiel.value = !echteSpiele.value; if (!location.hash) location.hash = beispiel.value ? '#/zentrale' : '#/heute'; version.subscribe(() => { if (beispiel.peek() && echteSpiele.peek()) { beispiel.value = false; zeige('Deine ersten echten Spiele sind da'); } }); }
   champDaten.value = abgleich.lies('meta/champions.json') ?? (await fetch('./daten/champions.json').then((r) => r.json()).catch(() => null));
   // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.

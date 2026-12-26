@@ -3,7 +3,7 @@ import { vereine } from '../kern/abgleich.ts';
 import { GhFehler, zuBase64, type Fernlager, type GhArt } from './github.ts';
 import type { Datei, Offen, Speicher } from './speicher.ts';
 
-export const LADEN = /^(spiele|modi|notizen|ziele|lernen|einstellungen|meta|konter|vergleich|feedback|rang|ki|entwuerfe)\/[^/]+\.json$|^status\/(laden|meta)\.json$/;
+export const LADEN = /^(spiele|modi|notizen|ziele|lernen|einstellungen|meta|konter|vergleich|feedback|rang|ki|entwuerfe)\/[^/]+\.json$|^status\/(laden|meta|partie)\.json$/;
 export interface Lage { zustand: 'bereit' | 'laedt' | 'offline' | 'fehler'; fehler: GhArt | null; offen: number; zuletzt: number | null }
 
 export class Abgleich {
