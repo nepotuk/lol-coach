@@ -5,8 +5,8 @@ import { alsGegner } from '../../kern/konter.ts';
 import { zielText } from '../../kern/muster.ts';
 import { liste } from '../../kern/format.ts';
 import { naechsterPlatz, teamHinweis, vorschlaegeFuer, type Teams } from '../../kern/vorspiel.ts';
-import { champName, champions, konter, setzeTeams, spiele, teams, ziel } from '../zustand.ts';
-import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Wahl } from '../teile.tsx';
+import { champLade, champName, champions, konter, setzeTeams, spiele, teams, ziel } from '../zustand.ts';
+import { Blatt, Block, Icon, Karte, Klapp, Knopf, Seite, T, Wahl } from '../teile.tsx';
 import { Matchup } from './champions.tsx';
 import { Picker } from './konter.tsx';
 import { ItemBild, ItemText, useItems } from './items.tsx';
@@ -21,12 +21,15 @@ export function VorSpiel() {
   const meins = ich && Object.entries(spiele.value.filter((s) => s.ich.champ === ich.id && s.ich.erstesItemId).reduce<Record<string, number>>((a, s) => { a[s.ich.erstesItemId!] = (a[s.ich.erstesItemId!] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1])[0];
   const trage = (id: string) => { if (!platz) return; const neu: Teams = { ...t, [platz[0]]: { ...t[platz[0]], [platz[1]]: id } }, warVoll = !!t[platz[0]][platz[1]]; void setzeTeams(neu); setze(warVoll ? null : naechsterPlatz(neu)); };
   const leere = () => { if (!platz) return; const seite = { ...t[platz[0]] }; delete seite[platz[1]]; void setzeTeams({ ...t, [platz[0]]: seite }); setze(null); };
-  const Slot = ({ s, r }: { s: 'wir' | 'sie'; r: Rolle }) => { const c = ch(t[s][r]), bin = s === 'wir' && r === t.ich; return <button type="button" class={`slot ${s}${bin ? ' bin' : ''}`} onClick={() => setze([s, r])} aria-label={`${s === 'wir' ? 'Dein Team' : 'Gegner'}, ${LANE[r]}: ${c?.name ?? 'frei'}`}>{c ? <Portrait id={c.id} /> : <span class="frei"><Icon n="plus" /></span>}<span class="slotname">{c?.name ?? (bin ? 'Du' : 'Frei')}</span></button>; };
+  const seite = t.seite ?? 'blau', Reihe = ({ farbe }: { farbe: 'blau' | 'rot' }) => { const s = farbe === seite ? 'wir' : 'sie'; return <section class={`ladereihe ${farbe}`}>
+    <h2>{farbe === 'blau' ? 'Blaues Team' : 'Rotes Team'}<span>{s === 'wir' ? 'Dein Team' : 'Gegner'}</span></h2>
+    <div class="ladekarten">{ROLLEN.map((r) => { const c = ch(t[s][r]), bin = s === 'wir' && r === t.ich; return <button type="button" key={r} class={`ladekarte${bin ? ' bin' : ''}`} onClick={() => setze([s, r])} aria-label={`${farbe === 'blau' ? 'Blau' : 'Rot'}, ${LANE[r]}: ${c?.name ?? 'frei'}${bin ? ', das bist du' : ''}`}>
+      <span class="ladebild">{c ? <img src={champLade(c.id)} alt="" /> : <Icon n="plus" />}{bin && <em>Du</em>}</span><b>{c?.name ?? 'Frei'}</b><span class="leise">{LANE[r]}</span></button>; })}</div></section>; };
   return <Seite titel="Vor dem Spiel">
-    <div class="block"><h2>Deine Lane</h2><Wahl name="Deine Lane" wert={t.ich} setze={(r) => void setzeTeams({ ...t, ich: r })} werte={ROLLEN.map((r): [Rolle, string] => [r, LANE[r]])} /></div>
-    <div class="karte teams"><b>Dein Team</b><span /><b>Gegner</b>{ROLLEN.map((r) => <><Slot s="wir" r={r} /><span class="leise">{LANE[r]}</span><Slot s="sie" r={r} /></>)}</div>
-    {voll > 0 && <Knopf art="sanft" onClick={() => void setzeTeams({ ich: t.ich, wir: {}, sie: {} })}>Alles leeren</Knopf>}
-    {!ich || !sie.length ? <Karte><p>{!ich ? 'Tippe auf „Du“ und wähle deinen Champion.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
+    <div class="block"><h2>Deine Seite und Lane</h2><Wahl name="Deine Seite" wert={seite} setze={(x) => void setzeTeams({ ...t, seite: x })} werte={[['blau', 'Blau'], ['rot', 'Rot']]} /><Wahl name="Deine Lane" wert={t.ich} setze={(r) => void setzeTeams({ ...t, ich: r })} werte={ROLLEN.map((r): [Rolle, string] => [r, LANE[r]])} /></div>
+    <div class="ladeschirm"><Reihe farbe="blau" /><Reihe farbe="rot" /></div>
+    {voll > 0 && <Knopf art="sanft" onClick={() => void setzeTeams({ ...t, wir: {}, sie: {} })}>Alles leeren</Knopf>}
+    {!ich || !sie.length ? <Karte><p>{!ich ? 'Tippe auf die Karte mit „Du“ und wähle deinen Champion.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
       <Block titel="Diese Items passen">{v.length && items ? <div class="karte liste">{v.map((x) => { const i = items.items[x.id]; return i && <Klapp key={x.id} kopf={<><ItemBild id={x.id} /><span class="zeilentext"><span class="zeilentitel">{i.name}</span><span class="leise">{liste(x.gruende.map((g) => g.text))}</span></span></>}><ul class="punkte">{x.gruende.map((g) => <li key={g.bedarf}>{g.text}: {liste(g.wer.map(champName))}</li>)}</ul><ItemText i={i} /></Klapp>; })}</div> : <Karte><p>Gegen dieses Team fällt nichts Besonderes auf. Bau, was du sonst mit {ich.name} baust.</p></Karte>}
         {meins && items?.items[meins[0]] && <Karte k="itemkopf"><ItemBild id={meins[0]} /><p>Dein häufigstes erstes Item mit {ich.name}: <b>{items.items[meins[0]].name}</b></p></Karte>}
         {v.filter((x) => SCHUHE.has(x.id)).length > 1 && <p class="leise">Von den Schuhen geht nur ein Paar. Nimm das, was dir gerade mehr hilft.</p>}

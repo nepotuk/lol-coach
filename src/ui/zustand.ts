@@ -71,6 +71,8 @@ export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value
 export const champName = (id: string) => champions.value[id]?.name ?? id;
 export const champBild = (id: string) => `https://ddragon.leagueoflegends.com/cdn/${champDaten.value?.version ?? '16.24.1'}/img/champion/${id}.png`;
 export const champSzene = (id: string) => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
+/** Das hohe Bild aus dem Ladebildschirm */
+export const champLade = (id: string) => `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id === 'Fiddlesticks' ? 'FiddleSticks' : id}_0.jpg`;
 
 const geraet = (() => { const a = navigator.userAgent, n = /iPhone/.test(a) ? 'iphone' : /iPad/.test(a) ? 'ipad' : /Mac/.test(a) ? 'mac' : /Windows/.test(a) ? 'pc' : 'geraet'; return `${n}-${Math.random().toString(36).slice(2, 6)}`; })();
 

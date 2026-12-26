@@ -3,7 +3,8 @@
 import { ROLLEN, type Champion, type Rolle } from './typen.ts';
 
 export type Team = Partial<Record<Rolle, string>>;
-export interface Teams { ich: Rolle; wir: Team; sie: Team }
+/** `seite` ist die eigene Farbe. Wie im Ladebildschirm steht Blau immer oben und Rot unten. */
+export interface Teams { ich: Rolle; wir: Team; sie: Team; seite?: 'blau' | 'rot' }
 export type Art = 'schuetze' | 'magier' | 'kaempfer' | 'assassine' | 'tank' | 'verzauberer';
 export type Bedarf = 'ruestung' | 'magie' | 'heilung' | 'tanks' | 'schilde' | 'burst' | 'kontrolle';
 

@@ -72,11 +72,13 @@ main.main, main[data-seite] { margin-inline: auto; max-width: 46rem; padding-bot
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 @media (prefers-reduced-motion: reduce) { .kacheln i, .zu { transition: none; } }
 
-/* ---------- Vor dem Spiel: zwei Teams nebeneinander, je Lane ein Platz ---------- */
-.teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5rem .625rem; padding: .875rem; } .teams > b:last-of-type { text-align: right; } .teams > .leise { text-align: center; min-width: 3.25rem; }
-.slot { display: flex; align-items: center; gap: .625rem; min-height: 3.25rem; padding: .25rem; background: var(--flaeche2); border-radius: var(--radius-klein); transition: transform .12s var(--raus); } .slot.sie { flex-direction: row-reverse; text-align: right; } .slot:active { transform: scale(.97); }
-.slot.bin { box-shadow: inset 0 0 0 2px var(--akzent); } .slot .portrait, .frei { flex: none; width: 2.75rem; height: 2.75rem; } .frei { display: grid; place-items: center; color: var(--leise); } .slotname { font-size: .9375rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
-@media (max-width: 22rem) { .teams > .leise { min-width: 0; font-size: .75rem; } .slotname { font-size: .8125rem; } .slot .portrait, .frei { width: 2.25rem; height: 2.25rem; } }
+/* ---------- Vor dem Spiel: aufgebaut wie der Ladebildschirm, Blau oben, Rot unten ---------- */
+.ladeschirm { display: grid; gap: .375rem; } .ladereihe { display: grid; gap: .625rem; padding: .75rem .5rem .875rem; color: #f2f6fb; } .ladereihe.blau { --team: #4aa3ff; background: #0c2c52 linear-gradient(#0c2c52, #0a1d36); } .ladereihe.rot { --team: #ff5d5d; background: #56161c linear-gradient(#3a0f14, #56161c); }
+.ladereihe h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.125rem; color: var(--team); padding-inline: .25rem; } .ladereihe.rot h2 { color: #ff8f8f; } .ladereihe.blau h2 { color: #8cc6ff; } .ladereihe h2 span { font: 600 .875rem var(--schrift); color: #e3eaf2; text-transform: none; letter-spacing: 0; }
+.ladekarten { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3125rem; } .ladekarte { display: grid; align-content: start; justify-items: center; gap: .125rem; text-align: center; color: inherit; transition: transform .12s var(--raus); } .ladekarte:active { transform: scale(.97); }
+.ladebild { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 308 / 520; background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 55%, transparent); overflow: hidden; margin-bottom: .25rem; } .ladebild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; box-sizing: border-box; border: 1px solid var(--team); }
+.ladekarte.bin .ladebild { outline: 3px solid #ffe45c; outline-offset: -1px; } .ladebild em { position: absolute; inset: auto 0 0; padding: .125rem; background: #ffe45c; color: #16130a; font: 700 .8125rem/1.3 var(--schrift); } .ladekarte b { font-size: .75rem; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; } .ladekarte .leise { font-size: .75rem; color: #c3cedb; }
+@media (min-width: 60rem) { .ladereihe { padding: 1rem 1.25rem 1.25rem; } .ladekarten { gap: .75rem; } .ladekarte b { font-size: 1rem; } .ladekarte .leise { font-size: .875rem; } .ladebild { aspect-ratio: 308 / 420; } }
 
 /* ---------- Symbole anordnen, Zahl am Symbol, Käufe ---------- */
 .kachelfeld { display: grid; gap: .5rem; } .kacheln a { -webkit-touch-callout: none; -webkit-user-drag: none; } .kacheln i { position: relative; } .ordnen .kacheln { touch-action: none; }
