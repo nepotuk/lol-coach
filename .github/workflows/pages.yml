@@ -23,6 +23,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Die neue Fassung liegt daneben unter /vorschau/. Klappt ihr Bau nicht, bleibt die feste App davon unberührt.
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        with: { ref: umbau, path: neu }
+      - name: Vorschau dazulegen
+        continue-on-error: true
+        run: cd neu && npm ci && npm test && npm run build && cp -r dist ../dist/vorschau
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
       - id: pages

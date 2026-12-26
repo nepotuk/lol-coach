@@ -1,4 +1,5 @@
 // Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
+import { bleibHier, uebergebenerZugang, zurVorschau } from './kanal.ts';
 import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
 import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
@@ -198,15 +199,16 @@ export async function starte() {
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
   testAus.value = scriptable || !!(await speicher.kv('testAus')); imScriptable.value = scriptable;
   const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };
-  const amMac = new URLSearchParams(location.search).has('cockpit'); let z = amMac ? undefined : await speicher.kv<Zugang>('zugang');
+  const amMac = new URLSearchParams(location.search).has('cockpit'); let z = amMac ? undefined : uebergebenerZugang() ?? await speicher.kv<Zugang>('zugang');
   if (amMac) { setzeBasis('/gh'); await frischeCockpit(); const r = cockpit.value?.repo; if (r) { z = { token: 'cockpit', repo: r }; } testAus.value = false; setInterval(frischeCockpit, 3e5); }
+  if (z && !amMac && !scriptable && await zurVorschau(z, false)) return;
   if (z) await starteAbgleich(z);
   if (amMac && z) { await abgleich.los(); beispiel.value = !echteSpiele.value; if (!location.hash) location.hash = beispiel.value ? '#/zentrale' : '#/heute'; version.subscribe(() => { if (beispiel.peek() && echteSpiele.peek()) { beispiel.value = false; zeige('Deine ersten echten Spiele sind da'); } }); }
   champDaten.value = abgleich.lies('meta/champions.json') ?? (await fetch('./daten/champions.json').then((r) => r.json()).catch(() => null));
   // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.
   (window as any).lolCoach = {
-    verbinden: async (x: Zugang) => { imScriptable.value = true; const f = zugang.value?.token === x.token ? null : await verbinde(x, false); bereit.value = true; return f; },
-    foto: async (b64: string) => { location.hash = '#/neu'; await schickeFoto(b64); },
+    verbinden: async (x: Zugang) => { imScriptable.value = true; const f = zugang.value?.token === x.token ? null : await verbinde(x, false); bereit.value = true; if (!f) await zurVorschau(x, true); return f; },
+    foto: async (b64: string) => { bleibHier(); location.hash = '#/neu'; await schickeFoto(b64); },
   };
   if ((!z || amMac) && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
   if (scriptable && !z) setTimeout(() => (bereit.value = true), 8000); else bereit.value = true;
