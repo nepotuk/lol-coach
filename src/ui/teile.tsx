@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { zerlege, type Begriff } from './glossar.ts';
+import { spricht, tr } from './uebersetzen.ts';
 import { champBild, champName } from './zustand.ts';
 
 type K = { children?: ComponentChildren };
@@ -74,7 +75,7 @@ export function Blatt({ offen, zu, titel, children }: K & { offen: boolean; zu: 
 }
 export const begriff = signal<Begriff | null>(null);
 /** Text mit antippbaren Fachbegriffen */
-export const T = ({ t }: { t: string }) => <>{zerlege(t).map((x) => typeof x === 'string' ? x : <button type="button" class="begriff" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = x.begriff; }}>{x.wort}</button>)}</>;
+export const T = ({ t }: { t: string }) => <>{zerlege(tr(t), spricht.en).map((x) => typeof x === 'string' ? x : <button type="button" class="begriff" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = x.begriff; }}>{x.wort}</button>)}</>;
 export const BegriffBlatt = () => <Blatt offen={!!begriff.value} zu={() => (begriff.value = null)} titel={begriff.value?.name ?? 'Begriff'}><p>{begriff.value?.text}</p></Blatt>;
 export const Klapp = ({ kopf, children, offen = false, k = '' }: K & { kopf: ComponentChildren; offen?: boolean; k?: string }) => <details class={`klapp ${k}`} open={offen}><summary>{kopf}<Icon n="auf" k="pfeil" /></summary><div class="klappinhalt">{children}</div></details>;
 export const Balken = ({ wert, name, teile = 10 }: { wert: number; name: string; teile?: number }) => <div class="balken" style={{ '--teile': teile } as any} role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(wert * 100)}><i style={{ '--anteil': Math.max(0, Math.min(1, wert)) } as any} /></div>;

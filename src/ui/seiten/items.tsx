@@ -3,12 +3,16 @@ import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { meineChampions } from '../../kern/konter.ts';
 import { minute, mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { champName, spiele } from '../zustand.ts';
+import { champName, spiele, sprache } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Leer, Portrait, Seite } from '../teile.tsx';
 
 export interface Item { name: string; gold: number; werte: string[]; text: string; kurz: string; fertig: boolean }
-const daten = signal<{ version: string; items: Record<string, Item> } | null>(null); let laedt = false;
-export function useItems() { useEffect(() => { if (daten.value || laedt) return; laedt = true; fetch('./daten/items.json').then((a) => a.json()).then((d) => { daten.value = d; }, () => {}).finally(() => { laedt = false; }); }, []); return daten.value; }
+const daten = signal<{ version: string; items: Record<string, Item> } | null>(null); let laedt = '';
+export function useItems() {
+  const datei = sprache.value === 'en' ? 'items-en' : 'items';
+  useEffect(() => { if (laedt === datei) return; laedt = datei; fetch(`./daten/${datei}.json`).then((a) => a.json()).then((d) => { if (laedt === datei) daten.value = d; }, () => { laedt = ''; }); }, [datei]);
+  return daten.value;
+}
 export const ItemBild = ({ id }: { id: number | string }) => <img class="portrait" src={`https://ddragon.leagueoflegends.com/cdn/${daten.value?.version}/img/item/${id}.png`} alt="" width="48" height="48" />;
 export const ItemText = ({ i }: { i: Item }) => <><p><b>{zahl(i.gold)} Gold</b>{i.kurz && <>. {i.kurz.replace(/\.$/, '')}.</>}</p>{i.werte.length > 0 && <ul class="punkte">{i.werte.map((w) => <li key={w}>{w}</li>)}</ul>}{i.text && <p class="leise">{i.text}</p>}</>;
 

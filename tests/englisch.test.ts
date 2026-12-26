@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error reines JavaScript ohne Typen
+import { lesbar, sammleTexte } from '../werkzeug/texte.mjs';
+import { EN } from '../src/ui/en.ts';
+import { englisch } from '../src/ui/uebersetzen.ts';
+import { zerlege } from '../src/ui/glossar.ts';
+
+// Steht schon auf Englisch da oder ist gar kein Text für Menschen.
+const OHNE = /^(\.\/|\.\w|\(prefers|\[data|Arrow|de-DE|en-GB|serviceWorker|Fiddle|RGAPI|github_pat|GameComplete|LoL Coach (is a|isn)|(Marksman|Mage|Assassin|Fighter)$|Aatrox s:)|\/\{0\}|\.jpg$|\.json$|^\{\d\}( · LoL Coach)?$|^[a-z]+[A-Z][A-Za-z]*$/;
+const luecken = (t: string) => [...new Set(t.match(/\{\d\}/g) ?? [])].sort().join();
+
+describe('Englisch', () => {
+  it('kennt jeden Text der App', () => {
+    const start = new Set<string>(), fehlt: string[] = [];
+    for (const [k, wo] of sammleTexte() as Map<string, Set<string>>) if (lesbar(k) && !OHNE.test(k) && !Object.hasOwn(EN, k)) { if (wo.has('start.tsx') || wo.has('main.tsx')) start.add(k); else fehlt.push(k); }
+    expect(fehlt).toEqual([]);
+    // Startseite: beide Sprachen stehen dort nebeneinander, Deutsch darf hier nicht übrig sein.
+    expect([...start].filter((k) => /[äöüß]|\b(der|die|das|dein|deine|und|ist|ein|eine|Spiele?)\b/.test(k))).toEqual([]);
+  });
+  it('behält alle Lücken', () => { for (const [d, e] of Object.entries(EN)) expect(luecken(e), d).toBe(luecken(d)); });
+  it('setzt Lücken, Mengen und Aufzählungen ein', () => {
+    expect(englisch('Bei Minute 10 hattest du 52 CS. Dein Schnitt liegt bei 60 and dein Gegner hatte 70.')).toBe('At minute 10 you had 52 CS. Your average is 60 and your opponent had 70.');
+    expect(englisch('Spiele')).toBe('Games'); expect(englisch('12 Spiele')).toBe('12 games'); expect(englisch('Heute')).toBe('Today');
+    expect(englisch('Kein Deutsch: Ahri')).toBe('Kein Deutsch: Ahri');
+  });
+  it('kommt mit verschachtelten Sätzen klar', () => {
+    expect(englisch('Gegen deinen direkten Gegner: bei Minute 10 lagst du 619 Gold hinten and bei Minute 15 934 Gold.')).toBe('Against your direct opponent: at minute 10 you were 619 gold behind and at minute 15 934 gold.');
+    expect(englisch('Achte auf „Arcane Shift“ (E) von Ezreal (anfangs 26 Sekunden Abklingzeit). Direkt danach ist Ezreal verwundbar.')).toBe('Watch out for “Arcane Shift” (E) from Ezreal (26 seconds cooldown at first). Right after it, Ezreal is vulnerable.');
+    expect(englisch('Viele Betäubungen und Stopps: Briar, Ashe and Camille')).toBe('Lots of stuns and lockdown: Briar, Ashe and Camille');
+    expect(englisch('Tod 1 bei 5:24, auf der Midlane, beim Gegner, rund 1,700 Gold übrig')).toBe('Death 1 at 5:24, in the mid lane, on the enemy side, about 1,700 gold unspent');
+    expect(englisch('Blau, ADC: Jinx, das bist du')).toBe("Blue, ADC: Jinx, that's you");
+  });
+  it('findet Fachbegriffe auch im englischen Satz', () => { expect(zerlege('Place a ward before the next dragon.', true).flatMap((x) => (typeof x === 'string' ? [] : [x.begriff.id]))).toEqual(['ward', 'drache']); });
+});

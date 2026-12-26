@@ -49,7 +49,7 @@ function App() {
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
   useEffect(() => { if (bereit.value && t[0] === 'spiele') void merkeGesehen(); }, [w, bereit.value, spiele.value.length]);
-  useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent ?? 'Heute'} · LoL Coach`; }, [w, bereit.value]);
+  useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent || 'Start'} · LoL Coach`; }, [w, bereit.value]);
   const oben = !!f && t.length === 1 && t[0] === f.id;
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}
     <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
@@ -57,6 +57,8 @@ function App() {
       {bereit.value && <><Hinweise /><div class="wechsel" key={w}><Inhalt t={t} /></div></>}</main>
     <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}</span>}</div><BegriffBlatt /></>;
 }
-render(<App />, document.getElementById('app')!);
+/** Beim Umschalten der Sprache baut sich alles neu auf. */
+const Wurzel = () => <App key={sprache.value} />;
+render(<Wurzel />, document.getElementById('app')!);
 void starte();
 if ('serviceWorker' in navigator && !location.hostname.startsWith('localhost') && !new URLSearchParams(location.search).has('cockpit')) void navigator.serviceWorker.register('./sw.js').catch(() => {});

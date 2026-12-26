@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals';
 import { ROLLEN, ROLLEN_NAME, type Champion, type Herkunft, type Rolle } from '../../kern/typen.ts';
 import { bilanz, einstiegMid, konterBild, konterGeaendert, konterStand, meineChampions, metaZeilen, type Gegner, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
-import { liste, mehrzahl, prozent, zahl } from '../../kern/format.ts';
+import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
 import { champName, champSzene, champions, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile } from '../teile.tsx';
@@ -15,7 +15,7 @@ export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? ([...spiele.v
 export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => { rollenWahl.value = r; alle.value = false; }} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
 export function Quelle({ h }: { h: Herkunft }) {
   const tage = Math.floor((Date.now() - +new Date(h.abgerufen)) / 864e5);
-  return <p class="leise quelle">{h.test ? 'Erfundene Testdaten. ' : ''}Patch {h.patch ?? 'unbekannt'} · Stand {new Date(h.abgerufen).toLocaleDateString('de-DE')}{tage >= 10 ? ` (${tage} Tage alt)` : ''} · {zahl(h.spiele)} Ranked-Spiele{h.rang ? `, ${h.rang}` : ''}{h.regionen.length ? `, ${h.regionen.join(', ')}` : ''} · {h.quelle}</p>;
+  return <p class="leise quelle">{h.test ? 'Erfundene Testdaten. ' : ''}Patch {h.patch ?? 'unbekannt'} · Stand {tagKurz(h.abgerufen)}{tage >= 10 ? ` (${tage} Tage alt)` : ''} · {zahl(h.spiele)} Ranked-Spiele{h.rang ? `, ${h.rang}` : ''}{h.regionen.length ? `, ${h.regionen.join(', ')}` : ''} · {h.quelle}</p>;
 }
 export function KeineMeta() {
   const s = metaStatus.value;

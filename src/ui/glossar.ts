@@ -1,3 +1,4 @@
+import { EN } from './en.ts';
 /** Fachbegriffe, kurz erklärt. „suche“ sind Schreibweisen, die im Text antippbar werden. */
 export interface Begriff { id: string; name: string; text: string; suche: string[] }
 export const GLOSSAR: Begriff[] = [
@@ -26,11 +27,14 @@ export const GLOSSAR: Begriff[] = [
   { id: 'quote', name: 'Siegquote', suche: ['Siegquote', 'Siegquoten'], text: 'Wie viel Prozent der Spiele gewonnen wurden. 50 % ist ausgeglichen.' },
   { id: 'xp', name: 'XP', suche: ['XP'], text: 'Erfahrungspunkte. Damit steigst du im Spiel Level auf. Du bekommst sie, wenn Gegner in deiner Nähe sterben.' },
 ];
-const NACH = new Map(GLOSSAR.flatMap((b) => b.suche.map((s) => [s, b] as const)));
-const MUSTER = new RegExp(`(?<![\\p{L}-])(${[...NACH.keys()].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}-])`, 'gu');
+const bau = (wort: (s: string) => string, art: string) => {
+  const nach = new Map(GLOSSAR.flatMap((b) => b.suche.map((s) => [art.includes('i') ? wort(s).toLowerCase() : wort(s), b] as const)));
+  return { nach, muster: new RegExp(`(?<![\\p{L}-])(${[...nach.keys()].map((k) => k.replace(/[()]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}-])`, art) };
+};
+const DEUTSCH = bau((s) => s, 'gu'); let englisch: typeof DEUTSCH | undefined;
 /** Zerlegt einen Text. Jeder Begriff wird nur beim ersten Vorkommen antippbar. */
-export function zerlege(t: string): (string | { wort: string; begriff: Begriff })[] {
-  const aus: ReturnType<typeof zerlege> = [], schon = new Set<string>(); let ab = 0;
-  for (const m of t.matchAll(MUSTER)) { const b = NACH.get(m[0])!; if (schon.has(b.id)) continue; schon.add(b.id); if (m.index > ab) aus.push(t.slice(ab, m.index)); aus.push({ wort: m[0], begriff: b }); ab = m.index + m[0].length; }
+export function zerlege(t: string, en = false): (string | { wort: string; begriff: Begriff })[] {
+  const { nach, muster } = en ? (englisch ??= bau((s) => EN[s] ?? s, 'giu')) : DEUTSCH, aus: ReturnType<typeof zerlege> = [], schon = new Set<string>(); let ab = 0;
+  for (const m of t.matchAll(muster)) { const b = nach.get(en ? m[0].toLowerCase() : m[0])!; if (schon.has(b.id)) continue; schon.add(b.id); if (m.index > ab) aus.push(t.slice(ab, m.index)); aus.push({ wort: m[0], begriff: b }); ab = m.index + m[0].length; }
   if (ab < t.length) aus.push(t.slice(ab)); return aus;
 }

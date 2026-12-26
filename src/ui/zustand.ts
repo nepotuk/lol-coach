@@ -1,7 +1,9 @@
 // Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
 import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
-import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
+import { ort } from '../kern/format.ts';
+import { spricht } from './uebersetzen.ts';
+import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
 import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
@@ -63,8 +65,8 @@ export const feedback = liesEcht((l) => l.alle<Feedback>('feedback'));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
 export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
 export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });
-export const champions = computed(() => champDaten.value?.champions ?? {});
-export const auswerter = computed(() => macheAuswerter(spiele.value, matchupFinder(konter.value)));
+export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
+export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konter.value))));
 export const ziel = computed(() => aktuellesZiel(ziele.value));
 export const rolle = computed<Rolle | null>(() => ziel.value?.rolle ?? hauptrolle(spiele.value));
 export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value);
@@ -104,7 +106,14 @@ export async function merkeGesehen() { const n = spiele.value[0]?.start; if (n &
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
 export async function setzeTeams(t: Teams) { teams.value = t; await speicher.setzeKv('teams', t); }
-export async function setzeSprache(s: 'de' | 'en') { sprache.value = s; document.documentElement.lang = s; await speicher.setzeKv('sprache', s); }
+/** Namen und Beschreibungen der Champions auf Englisch, nur bei Bedarf geladen */
+type ChampText = Pick<Champion, 'name' | 'titel' | 'ressource' | 'faehigkeiten' | 'tippsGegen' | 'tippsMit'>;
+const champEn = signal<Record<string, ChampText> | null>(null);
+async function stelleSprache(s: 'de' | 'en') {
+  if (s === 'en' && !champEn.peek()) champEn.value = await fetch('./daten/champions-en.json').then((r) => r.json()).catch(() => null);
+  spricht.en = ort.en = s === 'en'; document.documentElement.lang = s; sprache.value = s;
+}
+export async function setzeSprache(s: 'de' | 'en') { await stelleSprache(s); await speicher.setzeKv('sprache', s); }
 async function setzeAnsicht(f: { design?: Design; schema?: typeof schema.value }) {
   if (f.design) design.value = f.design; if (f.schema) schema.value = f.schema;
   await speicher.setzeKv('ansicht', { design: design.value, schema: schema.value });
@@ -194,7 +203,8 @@ export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null;
   const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te;
-  const sp = await speicher.kv<'de' | 'en'>('sprache'); if (sp === 'en') { sprache.value = sp; document.documentElement.lang = sp; }
+  // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
+  const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
   testAus.value = scriptable || !!(await speicher.kv('testAus')); imScriptable.value = scriptable;
   const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };

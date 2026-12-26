@@ -17,7 +17,7 @@ export function Rueckmeldung() {
       <Wahl name="Art" wert={art} setze={setzeA} werte={ARTEN} />
       <label for="fb">{art === 'fehler' ? 'Was ist passiert, und auf welcher Seite?' : art === 'wunsch' ? 'Was hättest du gern?' : 'Was hast du nicht verstanden?'}</label><textarea id="fb" rows={4} maxLength={2000} value={text} onInput={(e) => setzeT(e.currentTarget.value)} />
       <Knopf type="submit" disabled={!text.trim()}>Abschicken</Knopf></form>}
-    {alt.length > 0 && <Block titel="Schon geschickt"><div class="karte liste">{alt.map((f) => <div class="zeile" key={f.id}><span class="zeilentext"><span class="zeilentitel">{f.text}</span><span class="leise">{ARTEN.find(([a]) => a === f.art)?.[1]}, {vorWieLange(f.zeit)}</span></span></div>)}</div></Block>}
+    {alt.length > 0 && <Block titel="Schon geschickt"><div class="karte liste">{alt.map((f) => <div class="zeile" key={f.id}><span class="zeilentext"><span class="zeilentitel" translate={false}>{f.text}</span><span class="leise">{ARTEN.find(([a]) => a === f.art)?.[1]}, {vorWieLange(f.zeit)}</span></span></div>)}</div></Block>}
   </Seite>;
 }
 

@@ -8,5 +8,7 @@ const voll = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${versi
 const daten = championsAus(voll);
 mkdirSync('public/daten', { recursive: true });
 writeFileSync('public/daten/champions.json', JSON.stringify({ ...daten, version }));
+const en = championsAus(await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/championFull.json`)).json()).champions;
+writeFileSync('public/daten/champions-en.json', JSON.stringify(Object.fromEntries(Object.entries(en).map(([id, { name, titel, ressource, faehigkeiten, tippsGegen, tippsMit }]) => [id, { name, titel, ressource, faehigkeiten, tippsGegen, tippsMit }]))));
 const ids = Object.keys(daten.champions);
 console.log(ids.length, 'Champions,', version, '| ohne Merkmale:', ids.filter((i) => !(i in MERKMALE)).join(', ') || 'keiner', '| Tabelle ohne Champion:', Object.keys(MERKMALE).filter((i) => !ids.includes(i)).join(', ') || 'keiner');

@@ -5,7 +5,7 @@ import { vorWieLange } from '../../kern/format.ts';
 import type { Notiz } from '../../kern/abgleich.ts';
 import type { Spiel } from '../../kern/typen.ts';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
-import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeNotiz, spiele, sprache, ziel, zeige } from '../zustand.ts';
+import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeNotiz, spiele, ziel, zeige } from '../zustand.ts';
 import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T } from '../teile.tsx';
 
 export const kda = (s: Spiel) => [s.ich.k, s.ich.d, s.ich.a].map((n) => n ?? '–').join(' / ');
@@ -56,5 +56,5 @@ export function ZielKarte() {
 
 /** Das letzte Spiel als große Karte. Antippen öffnet die Auswertung. */
 export const Letztes = ({ s }: { s: Spiel }) => <a class={`karte letztes ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/spiele/${s.id}`}>
-  <Portrait id={s.ich.champ} k="gross" /><div class="wer"><Ergebnis sieg={s.sieg} /><b class="gross">{champName(s.ich.champ)}</b><span class="leise">{s.gegner ? `${sprache.value === 'en' ? 'vs' : 'gegen'} ${champName(s.gegner.champ)} · ` : ''}{sprache.value === 'en' ? new Date(s.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : vorWieLange(s.start)}</span></div>
+  <Portrait id={s.ich.champ} k="gross" /><div class="wer"><Ergebnis sieg={s.sieg} /><b class="gross">{champName(s.ich.champ)}</b><span class="leise">{s.gegner ? `gegen ${champName(s.gegner.champ)} · ` : ''}{vorWieLange(s.start)}</span></div>
   <div class="kda"><b>{kda(s)}</b><span class="leise">KDA</span></div></a>;

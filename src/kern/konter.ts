@@ -1,4 +1,5 @@
 // Rechnet aus gezählten Spielen: Siegquoten, Einstufung, „stark gegen“ und „schwach gegen“.
+import { prozent, zahl } from './format.ts';
 import type { ChampionDaten, KonterRolle, MatchupWert, MetaRolle, Rolle, Spiel, Vergleich } from './typen.ts';
 import type { Matchup, MatchupFinder } from './regeln.ts';
 
@@ -70,7 +71,7 @@ export interface Einstieg { id: string; gruende: string[]; zeile: MetaZeile }
 export function einstiegMid(zeilen: MetaZeile[], ch: ChampionDaten['champions'], schon: string[]): Einstieg[] {
   return zeilen.filter((z) => ch[z.id] && z.stufe && 'SAB'.includes(z.stufe) && ch[z.id].schwierigkeit <= 5 && ch[z.id].reichweite >= 500 && !schon.includes(z.id))
     .map((z) => ({ z, punkte: z.quote * 100 - ch[z.id].schwierigkeit * 0.7 + 'BAS'.indexOf(z.stufe!) })).sort((a, b) => b.punkte - a.punkte).slice(0, 3)
-    .map(({ z }) => ({ id: z.id, zeile: z, gruende: [`${(z.quote * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} % Siegquote in ${z.spiele.toLocaleString('de-DE')} Spielen`, `Schwierigkeit ${ch[z.id].schwierigkeit} von 10 laut Riot`, `Fernkampf wie als AD Carry (Reichweite ${ch[z.id].reichweite})`] }));
+    .map(({ z }) => ({ id: z.id, zeile: z, gruende: [`${prozent(z.quote, 1)} Siegquote in ${zahl(z.spiele)} Spielen`, `Schwierigkeit ${ch[z.id].schwierigkeit} von 10 laut Riot`, `Fernkampf wie als AD Carry (Reichweite ${ch[z.id].reichweite})`] }));
 }
 
 /** Prüft Meta- und Konter-Daten. Liefert Klartext-Probleme, leer heißt in Ordnung. */
