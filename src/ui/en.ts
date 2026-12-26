@@ -1,7 +1,7 @@
 /** Wörterbuch Deutsch → Englisch. Schlüssel wie aus werkzeug/texte.mjs, {0} {1} … sind Platzhalter. */
 export const EN: Record<string, string> = {
   "Neue Fassung:": "New version:",
-  "Diese Version siehst nur du. Deine Tester nutzen noch die bisherige.": "Only you see this version. Your testers still use the previous one.",
+  "Änderungen landen zuerst hier bei dir. Deine Tester bekommen sie nach deiner Freigabe.": "Changes show up here first. Your testers get them once you approve.",
   "Wenn {0} angreift, hilft {1} mit {2}.": "When {0} attacks, {1} helps with {2}.",
   "So gewinnt ihr kurze Schlagabtausche.": "That's how you win short trades.",
   "Erst {0} von {1}, danach {2} von {3}.": "First {0} from {1}, then {2} from {3}.",
