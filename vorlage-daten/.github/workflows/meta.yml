@@ -26,7 +26,6 @@ jobs:
           sparse-checkout: |
             /*
             !/fotos/
-            !/spiele/
       - name: Bisherigen Zählstand holen
         run: |
           mkdir -p "$RUNNER_TEMP/sammler"

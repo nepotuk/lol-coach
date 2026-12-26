@@ -49,7 +49,9 @@ export interface Spiel {
   medien: Medium[];
 }
 
-export interface MatchupWert { id: string; spiele: number; siege: number }
+/** `url` steht nur an Werten aus der zweiten Quelle, sie muss dort verlinkt sein. */
+export interface MatchupWert { id: string; spiele: number; siege: number; url?: string }
+export interface Vergleich { schema: 1; rolle: Rolle; quelle: string; abgerufen: string; patch: string | null; paare: Record<string, { id: string; spiele: number; quote: number; url: string }[]> }
 export interface Herkunft { quelle: string; abgerufen: string; patch: string | null; rang: string | null; regionen: string[]; spiele: number; test?: boolean }
 export interface MetaChampion { id: string; spiele: number; siege: number; bans: number | null }
 export interface MetaRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; champions: MetaChampion[] }

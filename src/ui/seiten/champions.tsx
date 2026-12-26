@@ -7,8 +7,9 @@ import { lernId } from '../../kern/trainer.ts';
 import { champName, champSzene, champions, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile } from '../teile.tsx';
 import { TrainerStart } from './trainer.tsx';
+import { Konter } from './konter.tsx';
 
-export const metaRolle = signal<Rolle>('MIDDLE'); const ansicht = signal<'meta' | 'trainer'>('meta'), suche = signal(''), alle = signal(false);
+export const metaRolle = signal<Rolle>('MIDDLE'); const ansicht = signal<'konter' | 'meta' | 'trainer'>('konter'), suche = signal(''), alle = signal(false);
 export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => { metaRolle.value = r; alle.value = false; }} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
 export function Quelle({ h }: { h: Herkunft }) {
   const tage = Math.floor((Date.now() - +new Date(h.abgerufen)) / 864e5);
@@ -20,7 +21,7 @@ export function KeineMeta() {
 }
 
 export function Champions() {
-  return <Seite titel="Champions"><Wahl name="Ansicht" wert={ansicht.value} setze={(v) => (ansicht.value = v)} werte={[['meta', 'Meta'], ['trainer', 'Konter-Trainer']]} />{ansicht.value === 'meta' ? <Meta /> : <TrainerStart />}</Seite>;
+  return <Seite titel="Champions"><Wahl name="Ansicht" wert={ansicht.value} setze={(v) => (ansicht.value = v)} werte={[['konter', 'Konter'], ['meta', 'Meta'], ['trainer', 'Trainer']]} />{ansicht.value === 'konter' ? <Konter /> : ansicht.value === 'meta' ? <Meta /> : <TrainerStart />}</Seite>;
 }
 function Meta() {
   const r = metaRolle.value, m = meta.value[r], z = metaZeilen(m), spieleIch = new Map(meineChampions(spiele.value).map((c) => [c.id, c])), q = suche.value.trim().toLowerCase();
@@ -42,12 +43,14 @@ function Meta() {
   </>;
 }
 
-function Matchup({ ich, g, stark }: { ich: Champion; g: Gegner; stark: boolean }) {
+const VonMetabot = ({ url }: { url: string }) => <a href={url} target="_blank" rel="noopener">MetaBot.GG</a>;
+export function Matchup({ ich, g, stark, offen = false }: { ich: Champion; g: Gegner; stark: boolean; offen?: boolean }) {
   const geg = champions.value[g.id]; if (!geg) return null;
   const grund = stark ? begruende(ich, geg) : begruende(geg, ich), b = bilanz(spiele.value, (s) => s.ich.champ === ich.id && s.gegner?.champ === g.id);
-  return <Klapp kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{mehrzahl(g.spiele, 'Spiel', 'Spiele')}{!g.sicher && <span class="unsicher">unsicher</span>}</span></span><b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b></>}>
-    <p class="gemessen"><b>Gemessen:</b> {ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}</p>
-    <div class="erklaert"><b>Erklärung der App</b><p><T t={grund ?? OHNE_GRUND} /></p><p class="naechstes"><T t={tipp(ich, geg)} /></p></div>
+  return <Klapp offen={offen} kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{g.spiele ? mehrzahl(g.spiele, 'Spiel', 'Spiele') : 'Noch keine Zahlen'}{g.spiele > 0 && !g.sicher && <span class="unsicher">unsicher</span>}</span></span>{g.spiele > 0 && <b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b>}</>}>
+    {g.spiele > 0 ? <p class="gemessen"><b>Gemessen:</b> {ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />.</>}</p> : <p class="gemessen"><b>Gemessen:</b> Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
+    <div class="erklaert"><b>Erklärung der App</b>{g.spiele > 0 && <p><T t={grund ?? OHNE_GRUND} /></p>}<p class="naechstes"><T t={tipp(ich, geg)} /></p></div>
+    {geg.tippsGegen.length > 0 && <div class="erklaert"><b>Tipps von Riot gegen {geg.name}</b><ul class="punkte">{geg.tippsGegen.slice(0, 2).map((t) => <li key={t}>{t}</li>)}</ul></div>}
     {b.spiele > 0 && <p><b>Deine Bilanz:</b> {b.siege} S / {b.spiele - b.siege} N mit {ich.name} gegen {geg.name}</p>}
   </Klapp>;
 }

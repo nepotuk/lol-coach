@@ -27,6 +27,7 @@ export function LadeKnopf({ gross = false }: { gross?: boolean }) {
 export function Hinweise() {
   if (cockpit.value && /^(zentrale|einrichtung)/.test(weg.value)) return null;
   if (testmodus.value && cockpit.value) return <aside class="hinweis test"><p><b>Beispiel.</b> Alle Spiele und Zahlen hier sind erfunden, bis deine echten Spiele da sind.</p><button type="button" onClick={() => (beispiel.value = false)}>Ausblenden</button></aside>;
+  if (weg.value === 'test' && !zugang.value) return null;
   if (testmodus.value) return <aside class="hinweis test"><p><b>Testdaten.</b> Alle Spiele und Zahlen hier sind erfunden.</p><a href="#/einrichtung">Einrichten</a></aside>;
   if (!zugang.value) return null;
   const g = lage.value, s = ladeStatus.value;

@@ -1,0 +1,40 @@
+// Konter-Auswahl: Lane wählen, Champion wählen, sehen, wer ihn kontert und wen er kontert.
+import { signal } from '@preact/signals';
+import { useState } from 'preact/hooks';
+import { ROLLEN_NAME, type Champion, type Rolle } from '../../kern/typen.ts';
+import { alsGegner, konterBild, meineChampions, metaZeilen, type Gegner } from '../../kern/konter.ts';
+import { champName, champions, cockpit, konter, meta, metaStatus, spiele } from '../zustand.ts';
+import { Blatt, Block, Icon, Karte, Knopf, Portrait, Zeile } from '../teile.tsx';
+import { Matchup, metaRolle, Quelle, RollenWahl } from './champions.tsx';
+
+export const konterWahl = signal<Partial<Record<Rolle, string>>>({}), gegnerWahl = signal<string | null>(null);
+
+function Picker({ r, ohne, waehle }: { r: Rolle; ohne?: string; waehle: (id: string) => void }) {
+  const [q, setze] = useState(''), s = q.trim().toLowerCase(), ich = meineChampions(spiele.value.filter((x) => x.rolle === r)).map((c) => c.id), lane = [...(meta.value[r]?.champions ?? [])].sort((a, b) => b.spiele - a.spiele).map((c) => c.id);
+  const alle = Object.values(champions.value).sort((a, b) => a.name.localeCompare(b.name, 'de')).map((c) => c.id), da = (l: string[]) => l.filter((id) => id !== ohne && champions.value[id]);
+  const G = ({ ids }: { ids: string[] }) => <div class="gitter">{ids.map((id) => <button type="button" key={id} onClick={() => waehle(id)}><Portrait id={id} /><span>{champName(id)}</span></button>)}</div>;
+  const treffer = s ? da(alle).filter((id) => champName(id).toLowerCase().includes(s)) : [], eigene = da(ich), hier = da(lane).filter((id) => !ich.includes(id)), rest = da(alle).filter((id) => !ich.includes(id) && !lane.includes(id));
+  return <><label class="suche"><Icon n="suche" /><input type="search" placeholder="Champion suchen" aria-label="Champion suchen" autocomplete="off" autocorrect="off" spellcheck={false} enterkeyhint="search" value={q} onInput={(e) => setze(e.currentTarget.value)} /></label>
+    {s ? treffer.length ? <G ids={treffer} /> : <p>Keinen Champion mit diesem Namen gefunden.</p> : <>
+      {eigene.length > 0 && <><h3>Spielst du hier</h3><G ids={eigene} /></>}
+      {hier.length > 0 && <><h3>{ROLLEN_NAME[r]}</h3><G ids={hier} /></>}
+      {rest.length > 0 && <><h3>{hier.length || eigene.length ? 'Alle anderen' : 'Alle Champions'}</h3><G ids={rest} /></>}</>}</>;
+}
+const Paar = ({ titel, ich, liste, stark, leer }: { titel: string; ich: Champion; liste: Gegner[]; stark: boolean; leer: string }) => <Block titel={titel}>{liste.length ? <div class="karte liste">{liste.map((g) => <Matchup key={g.id} ich={ich} g={g} stark={stark} />)}</div> : <Karte><p>{leer}</p></Karte>}</Block>;
+
+export function Konter() {
+  const r = metaRolle.value, [offen, setze] = useState<'ich' | 'gegner' | null>(null), k = konter.value[r];
+  const id = konterWahl.value[r] ?? meineChampions(spiele.value.filter((s) => s.rolle === r))[0]?.id ?? metaZeilen(meta.value[r])[0]?.id, c = id ? champions.value[id] : undefined, b = id ? konterBild(k, id) : null;
+  const geg = gegnerWahl.value && gegnerWahl.value !== id ? champions.value[gegnerWahl.value] : undefined, wert = geg && k?.paare[id!]?.find((x) => x.id === geg.id), zaehlt = !!cockpit.value?.sammelt && !metaStatus.value?.gezeigterPatch;
+  const leer = zaehlt ? 'Die App zählt gerade noch. Schau in ein, zwei Stunden wieder rein.' : 'Dazu gibt es noch nicht genug Spiele.';
+  return <><RollenWahl />
+    <button type="button" class="karte konterkopf" onClick={() => setze('ich')}>{c ? <Portrait id={c.id} /> : <span class="symbol"><Icon n="champions" /></span>}<span class="zeilentext"><b class="kontername">{c?.name ?? 'Champion wählen'}</b><span class="leise">{ROLLEN_NAME[r]}</span></span><span class="wechseln">{c ? 'Ändern' : 'Wählen'}</span></button>
+    {c && b && <><div class="konterpaar">
+      <Paar titel={`Wer kontert ${c.name}?`} ich={c} liste={b.schwach} stark={false} leer={leer} />
+      <Paar titel={`Wen kontert ${c.name}?`} ich={c} liste={b.stark} stark leer={leer} /></div>
+      {k && k.herkunft.spiele > 0 && <Quelle h={k.herkunft} />}
+      <Block titel="Gegen einen bestimmten Champion">{geg ? <div class="karte liste"><Matchup key={`${c.id}${geg.id}`} ich={c} g={wert ? alsGegner(wert) : { id: geg.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /><Zeile onClick={() => setze('gegner')} titel="Anderen Gegner wählen" /></div> : <Knopf art="sanft" onClick={() => setze('gegner')}>Gegner wählen</Knopf>}</Block>
+      <p><a class="knopf sanft" href={`#/champions/${r}/${c.id}`}>Mehr zu {c.name}</a></p></>}
+    <Blatt offen={!!offen} zu={() => setze(null)} titel={offen === 'gegner' ? 'Gegner wählen' : 'Champion wählen'}><Picker key={`${offen}${r}`} r={r} ohne={offen === 'gegner' ? id : undefined} waehle={(x) => { if (offen === 'gegner') gegnerWahl.value = x; else konterWahl.value = { ...konterWahl.value, [r]: x }; setze(null); }} /></Blatt>
+  </>;
+}

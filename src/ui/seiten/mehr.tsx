@@ -26,6 +26,7 @@ export function Mehr() {
       <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
       <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
+      <Zeile href="#/feedback" titel="Rückmeldung" unter="Fehler melden oder etwas wünschen" />
       <Zeile href="#/glossar" titel="Glossar" unter="Alle Begriffe einfach erklärt" />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
     </Liste></Block>
@@ -35,7 +36,7 @@ export function Mehr() {
       {m?.pruefung && <><dt>Gegenprobe</dt><dd>{m.pruefung.ergebnis.length} zufällige Champions frisch bei Riot nachgesehen: {m.pruefung.ok ? 'alles gleich' : 'Abweichungen gefunden'}</dd></>}
       {m?.luecken && <><dt>Lücken</dt><dd>{m.luecken.ohneDaten.length ? `Ohne Zahlen: ${m.luecken.ohneDaten.map(champName).join(', ')}` : 'Jeder Champion hat Zahlen'}. {m.luecken.ohneSichereKonter.length} Champions noch ohne sichere Konter.</dd></>}
       <dt>Dieses Gerät</dt><dd>{lage.value.offen ? `${lage.value.offen} Änderungen warten auf Übertragung` : 'Alles übertragen'}</dd></dl>{zugang.value && <LadeKnopf gross />}</Blatt>
-    <footer class="rechtliches leise"><p>Champion-Zahlen: Riot-API, von dieser App selbst gezählt. Namen, Bilder und Fähigkeiten: Data Dragon.</p><p lang="en">LoL Coach isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
+    <footer class="rechtliches leise"><p>Champion-Zahlen: Riot-API, von dieser App selbst gezählt. Einzelne Duelle: <a href="https://metabot.gg/en/league" target="_blank" rel="noopener">MetaBot.GG</a>, dort jeweils verlinkt. Namen, Bilder und Fähigkeiten: Data Dragon.</p><p lang="en">LoL Coach isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
   </Seite>;
 }
 export const Glossar = () => <Seite titel="Glossar" zurueck={['mehr', 'Mehr']}><div class="karte liste">{[...GLOSSAR].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((g) => <Klapp key={g.id} kopf={<span class="zeilentitel">{g.name}</span>}><p>{g.text}</p></Klapp>)}</div></Seite>;

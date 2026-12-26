@@ -6,15 +6,15 @@ import { Block, Icon, Karte, Klapp, Knopf, Seite, gehe } from '../teile.tsx';
 import { KontoFeld } from './mehr.tsx';
 import { LADE_FEHLER } from './laden.tsx';
 
-const ANTRAG = `LoL Coach is a private, non-commercial learning tool for one person (me). It is not public and has no other users.
+const ANTRAG = `LoL Coach is a private, non-commercial learning tool. I use it myself, and one friend will test it and tell me what is missing. Everyone enters only their own Riot ID. It is not advertised, there are no accounts, ads or payments.
 
-What it does: after a game has ended, it loads my own match history and shows me what I can improve: CS and gold compared to my lane opponent, where and when I died, objective participation, vision and item timings. I set myself one goal at a time and see my progress over the last games. It also counts pick and win rates per champion and role from ranked games, as aggregate statistics only, to help me learn matchups before a game.
+What it does: after a game has ended, it loads the player's own match history and shows what they can improve: CS and gold compared to my lane opponent, where and when they died, objective participation, vision and item timings. The player sets one goal at a time and sees the progress over the last games. It also counts pick and win rates per champion and role from ranked games, as aggregate statistics only, to learn matchups before a game. For some matchups it shows a second figure from the public API of MetaBot.GG, with a link to the source. No websites are scraped.
 
 What it does not do: no help, overlay or information during a running game, no automation, no reading of game memory or files, no own ranking or MMR system, no data about other players shown by name.
 
-APIs used: ACCOUNT-V1 (my PUUID from my Riot ID), MATCH-V5 including timelines, LEAGUE-V4 (my own rank and ladder entries for the aggregate statistics), LOL-STATUS-V4, Data Dragon.
+APIs used: ACCOUNT-V1 (PUUID from the Riot ID), MATCH-V5 including timelines, LEAGUE-V4 (the player's own rank and ladder entries for the aggregate statistics), LOL-STATUS-V4, Data Dragon.
 
-Technical: a scheduled job runs about once per hour, respects the rate limit headers and stores results in a private repository. The API key is stored as an encrypted secret and never reaches the client.`;
+Technical: a scheduled job runs about once per hour, respects the rate limit headers and stores results in private repositories. The API key is stored as an encrypted secret and never reaches the client.`;
 async function kopiere(t: string) {
   try { await navigator.clipboard.writeText(t); } catch { const f = document.createElement('textarea'); f.value = t; document.body.append(f); f.select(); document.execCommand('copy'); f.remove(); }
   zeige('Kopiert');

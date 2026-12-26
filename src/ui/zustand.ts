@@ -1,8 +1,8 @@
 // Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
 import { computed, signal } from '@preact/signals';
-import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel } from '../kern/typen.ts';
+import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
 import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
-import { matchupFinder } from '../kern/konter.ts';
+import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { testMeta, testSpiele } from '../kern/testdaten.ts';
@@ -15,6 +15,7 @@ export interface Zugang { token: string; repo: string }
 export interface Konto { name: string; tag: string; region: string }
 export interface LadeStatus { zeit: number; ok: boolean; fehler: string | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean }
 export interface MetaStatus { zeit: number; ok: boolean; fehler: string | null; patch: string | null; gesammelt: number; gezeigterPatch: string | null; probleme: string[]; luecken: { ohneDaten: string[]; ohneSichereKonter: string[] } | null; pruefung: { zeit: number; ok: boolean; ergebnis: { champion: string; geprueft: number; gleich: number }[] } | null }
+export interface Feedback { schema: 1; id: string; art: 'fehler' | 'wunsch' | 'unklar'; text: string; zeit: number; geraet: string }
 export interface Entwurf { schema: 1; id: string; foto: string; zeit: number; status: 'bereit' | 'von-hand' | 'erledigt'; werte: Record<string, any> | null; meldung: string | null }
 
 const speicher = new Speicher();
@@ -56,9 +57,10 @@ export const ladeStatus = liesEcht((l) => l.lies<LadeStatus>('status/laden.json'
 export const metaStatus = liesEcht((l) => l.lies<MetaStatus>('status/meta.json'));
 export const raenge = lies((l) => l.alle<{ tag: string; zeit: number; stand: { queue: 'solo' | 'flex'; stufe: string; division: string; lp: number; siege: number; niederlagen: number }[] }>('rang').sort((a, b) => a.zeit - b.zeit));
 export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => e.status !== 'erledigt').sort((a, b) => b.zeit - a.zeit));
+export const feedback = liesEcht((l) => l.alle<Feedback>('feedback'));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
 export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
-export const konter = lies((l) => Object.fromEntries(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])) as Partial<Record<Rolle, KonterRolle>>);
+export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });
 export const champions = computed(() => champDaten.value?.champions ?? {});
 export const auswerter = computed(() => macheAuswerter(spiele.value, matchupFinder(konter.value)));
 export const ziel = computed(() => aktuellesZiel(ziele.value));
@@ -98,6 +100,8 @@ async function setzeAnsicht(f: { design?: Design; schema?: typeof schema.value }
 /** Das Design gilt auf allen Geräten, hell oder dunkel nur auf diesem. */
 export async function waehleDesign(d: Design) { await setzeAnsicht({ design: d }); await echt().aendere('einstellungen/design.json', { schema: 1, design: d, geaendert: { design: Date.now() } }); }
 export const waehleSchema = (s: typeof schema.value) => setzeAnsicht({ schema: s });
+
+export async function schickeFeedback(art: Feedback['art'], text: string) { const zeit = Date.now(), id = `${zeit}-${geraet}`; await abgleich.aendere(`feedback/${id}.json`, { schema: 1, id, art, text, zeit, geraet } satisfies Feedback, 'neu'); await abgleich.los(); }
 
 // ---- Aufträge an die Action
 async function auftrag(a: Record<string, unknown>, id = `${Date.now()}-${geraet}`) { await abgleich.aendere(`inbox/${id}.json`, { ...a, zeit: Date.now() }, 'neu'); await abgleich.los(); }

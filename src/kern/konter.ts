@@ -1,5 +1,5 @@
 // Rechnet aus gezählten Spielen: Siegquoten, Einstufung, „stark gegen“ und „schwach gegen“.
-import type { ChampionDaten, KonterRolle, MatchupWert, MetaRolle, Rolle, Spiel } from './typen.ts';
+import type { ChampionDaten, KonterRolle, MatchupWert, MetaRolle, Rolle, Spiel, Vergleich } from './typen.ts';
 import type { Matchup, MatchupFinder } from './regeln.ts';
 
 /** Darunter zeigen wir ein Matchup gar nicht erst an */
@@ -13,10 +13,10 @@ export function bereich(siege: number, n: number, z = 1.96): [number, number] {
   const p = siege / n, z2 = z * z, m = (p + z2 / (2 * n)) / (1 + z2 / n), h = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
   return [m - h, m + h];
 }
-export interface Gegner { id: string; quote: number; spiele: number; sicher: boolean }
-const alsGegner = (m: MatchupWert): Gegner => {
+export interface Gegner { id: string; quote: number; spiele: number; sicher: boolean; url?: string }
+export const alsGegner = (m: MatchupWert): Gegner => {
   const [u, o] = bereich(m.siege, m.spiele);
-  return { id: m.id, quote: m.siege / m.spiele, spiele: m.spiele, sicher: m.spiele >= MIN_SICHER && (u > 0.5 || o < 0.5) };
+  return { id: m.id, quote: m.siege / m.spiele, spiele: m.spiele, sicher: m.spiele >= MIN_SICHER && (u > 0.5 || o < 0.5), ...(m.url && { url: m.url }) };
 };
 export interface KonterBild { stark: Gegner[]; schwach: Gegner[]; sicherStark: Gegner[]; sicherSchwach: Gegner[] }
 export function konterBild(k: KonterRolle | undefined, champ: string): KonterBild {
@@ -25,6 +25,15 @@ export function konterBild(k: KonterRolle | undefined, champ: string): KonterBil
   const stark = alle.filter((m) => m.siege / m.spiele > 0.5).sort((a, b) => bereich(b.siege, b.spiele)[0] - bereich(a.siege, a.spiele)[0]).map(alsGegner);
   const schwach = alle.filter((m) => m.siege / m.spiele < 0.5).sort((a, b) => bereich(a.siege, a.spiele)[1] - bereich(b.siege, b.spiele)[1]).map(alsGegner);
   return { stark: stark.slice(0, 5), schwach: schwach.slice(0, 5), sicherStark: stark.filter((g) => g.sicher), sicherSchwach: schwach.filter((g) => g.sicher) };
+}
+
+/** Nimmt für jedes Duell die Quelle mit mehr Spielen. Beide werden nie zusammengezählt, weil dieselben Spiele in beiden stecken können. */
+export function mitVergleich(k: KonterRolle | undefined, v: Vergleich | undefined): KonterRolle | undefined {
+  if (!v) return k;
+  const paare: KonterRolle['paare'] = Object.fromEntries(Object.entries(k?.paare ?? {}).map(([c, p]) => [c, [...p]]));
+  const setze = (a: string, w: MatchupWert) => { const p = (paare[a] ??= []), i = p.findIndex((x) => x.id === w.id); if (i < 0) p.push(w); else if (p[i].spiele < w.spiele) p[i] = w; };
+  for (const [a, liste] of Object.entries(v.paare)) for (const d of liste) { const siege = d.quote * d.spiele; setze(a, { id: d.id, spiele: d.spiele, siege, url: d.url }); setze(d.id, { id: a, spiele: d.spiele, siege: d.spiele - siege, url: d.url }); }
+  return { schema: 1, rolle: v.rolle, herkunft: k?.herkunft ?? { quelle: v.quelle, abgerufen: v.abgerufen, patch: v.patch, rang: null, regionen: [], spiele: 0 }, paare };
 }
 
 export const matchupFinder = (konter: Partial<Record<Rolle, KonterRolle>>): MatchupFinder => (champ, gegner, rolle): Matchup | null => {
