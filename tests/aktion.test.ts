@@ -39,11 +39,11 @@ describe('Riot-Zugang', () => {
 
 const DD = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : p.includes('item') ? { data: {} } : { version: '16.24.1', data: { Ahri: { id: 'Ahri', key: '103', name: 'Ahri' } } };
 const konto = () => ab.schreib('einstellungen/konto.json', { konto: { name: 'Mia Müller', tag: 'EUW', region: 'EUW' } });
-function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => number } = {}) {
+function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => number; alt?: string[] } = {}) {
   const geholt: string[] = []; let n = 0;
   const f = mitHost((p, host) => {
     if (p.startsWith('/riot/account')) { expect(p).toContain('Mia%20M%C3%BCller/EUW'); return antwort({ puuid: 'test-ich' }); }
-    if (p.includes('/ids')) { expect(host).toBe('europe'); const s = Number(new URLSearchParams(p.split('?')[1]).get('start')); return antwort(ids.slice(s, s + 50)); }
+    if (p.includes('/ids')) { expect(host).toBe('europe'); const w = new URLSearchParams(p.split('?')[1]), s = Number(w.get('start')), l = w.has('queue') ? [...ids, ...(o.alt ?? [])].filter((x) => o.queue?.(x) === Number(w.get('queue'))) : ids; return antwort(l.slice(s, s + 50)); }
     if (p.includes('/league/')) { expect(host).toBe('euw1'); return antwort([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 40, wins: 10, losses: 9 }]); }
     const id = p.split('/')[5]; if (o.kaputtAb != null && n++ >= o.kaputtAb) return antwort({}, 403);
     const r = rohSpiel({ nr: Number(id.split('_')[1]), start: 1e12 - Number(id.split('_')[1]) * 36e5, rolle: 'MIDDLE', champ: 'Ahri', gegner: 'Zed', sieg: true, queue: o.queue?.(id) }); r.match.metadata.matchId = id;
@@ -69,6 +69,11 @@ describe('Spiele laden', () => {
     ab.schreib('status/erstladung.json', { fertig: true }); ab.schreib('status/uebersprungen.json', ids.filter((x) => q(x) !== 420)); ids.filter((x) => q(x) === 420).forEach((x) => ab.schreib(`spiele/${x}.json`, { quelle: 'riot', start: 1, kaeufe: [], ich: {}, id: x }));
     const s = server(ids, { queue: q }); await ladeLauf(ordner, {}, s.riot, DD as any); expect(s.geholt.length).toBe(9); expect(ab.liste('modi').length).toBe(9); expect(ab.liste('spiele').length).toBe(3); expect(ab.lies<any>('modi/EUW1_1.json')).toMatchObject({ modus: 'aram', queue: 450, champ: 'Ahri' });
     const t = server(ids, { queue: q }); await ladeLauf(ordner, {}, t.riot, DD as any); expect(t.geholt).toEqual([]);
+  });
+  it('fragt einmal gezielt nach älteren Spielen seltener Modi und merkt sich, warum eins fehlt', async () => {
+    konto(); const alt = IDS(60, 500), q = (id: string) => (Number(id.split('_')[1]) >= 500 ? 450 : id === 'EUW1_1' ? 870 : 420), s = server(IDS(4), { queue: q, alt }); await ladeLauf(ordner, {}, s.riot, DD as any);
+    expect(ab.liste('modi').length).toBe(50); const st = ab.lies<any>('status/modi.json'); expect(st.geholt).toContain(450); expect(Object.keys(st.weg)).toEqual(['EUW1_1']);
+    const t = server(IDS(4), { queue: q, alt }); await ladeLauf(ordner, {}, t.riot, DD as any); expect(t.geholt).toEqual([]);
   });
   it('macht nach einem Abbruch weiter und behält alles', async () => {
     konto(); const e = await ladeLauf(ordner, {}, server(IDS(80), { kaputtAb: 21 }).riot, DD as any); expect(e.fehler).toBe('schluessel-abgelaufen'); const n = ab.liste('spiele').length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(50);

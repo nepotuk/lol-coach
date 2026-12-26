@@ -11,6 +11,8 @@ export const MODUS_NAME: Record<ModusId, string> = { ranked: 'Ranked', normal: '
 export const MIT_ROLLE = new Set<ModusId>(['ranked', 'normal', 'swift']);
 const NACH_ART: Record<string, ModusId> = { SWIFTPLAY: 'swift', ARAM: 'aram', KIWI: 'chaos', CHERRY: 'arena', URF: 'urf', ARURF: 'urf' };
 const NACH_NUMMER: Record<number, ModusId> = { 480: 'swift', 450: 'aram', 720: 'aram', 2400: 'chaos', 1700: 'arena', 1710: 'arena', 1750: 'arena', 900: 'urf', 1010: 'urf', 1900: 'urf' };
+/** Nach diesen Warteschlangen fragt das Laden einmal gezielt. */
+export const SELTENE_QUEUES = [450, 2400, 720, 1700, 1710, 1750, 900, 1010, 1900, 1020, 1300, 1400, 2300, 700];
 const EINZELN: Record<number, string> = { 700: 'Clash', 720: 'ARAM-Clash', 1020: 'Einer für alle', 1300: 'Blitzpartie', 1400: 'Ultimatives Zauberbuch', 2300: 'Rauferei' };
 
 /** `art` ist der gameMode von Riot. Damit landen auch neue Warteschlangen eines bekannten Modus richtig. */
@@ -32,7 +34,7 @@ export interface ModusSpiel {
 /** null, wenn das Spiel in die Modus-Statistik gehört. Eigene Spiele, Bots und Training zählen nicht. */
 export function modusAusschluss(match: any, puuid: string): AusschlussGrund | null {
   const i = match.info, ich = i.participants.find((p: any) => p.puuid === puuid);
-  if (!i.queueId || ERLAUBTE_QUEUES.includes(i.queueId) || (i.gameType && i.gameType !== 'MATCHED_GAME') || ['STRAWBERRY', 'PRACTICETOOL'].includes(i.gameMode) || /^TUTORIAL/.test(i.gameMode ?? '') || i.participants.some((p: any) => p.puuid === 'BOT')) return 'anderer Modus';
+  if (!i.queueId || (i.queueId >= 820 && i.queueId < 900) || ERLAUBTE_QUEUES.includes(i.queueId) || (i.gameType && i.gameType !== 'MATCHED_GAME') || ['STRAWBERRY', 'PRACTICETOOL'].includes(i.gameMode) || /^TUTORIAL/.test(i.gameMode ?? '') || i.participants.some((p: any) => p.puuid === 'BOT')) return 'anderer Modus';
   if (!ich) return 'nicht dabei';
   if (i.endOfGameResult && i.endOfGameResult !== 'GameComplete') return 'abgebrochen';
   return ich.gameEndedInEarlySurrender || i.gameDuration < 180 ? 'Remake' : null;

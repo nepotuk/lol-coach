@@ -3,7 +3,7 @@ import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, kaeufeVon, type Umfeld } from '../src/kern/spiel.ts';
 import { widgetDaten } from '../src/kern/uebersicht.ts';
-import { baueModusSpiel, modusAusschluss } from '../src/kern/modus.ts';
+import { baueModusSpiel, modusAusschluss, SELTENE_QUEUES } from '../src/kern/modus.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
@@ -18,9 +18,9 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   const weg = new Set(ab.lies<string[]>('status/uebersprungen.json') ?? []), da = new Set(ab.liste('spiele').map((f) => f.slice(0, -5)));
   // Solange die ersten 50 Spiele nicht vollständig sind, geht es dort weiter, auch nach einem Abbruch.
   let fertig = ab.lies<{ fertig: boolean }>('status/erstladung.json')?.fertig ?? false, neu = 0;
-  const vorher = weg.size, modiWeg = new Set(ab.lies<string[]>('status/modi.json') ?? []), modiDa = new Set(ab.liste('modi').map((f) => f.slice(0, -5))), modiVorher = modiWeg.size;
+  const vorher = weg.size, modiStand = ab.lies<{ weg?: Record<string, string>; geholt?: number[] }>('status/modi.json'), modiWeg = new Map(Object.entries(modiStand?.weg ?? {})), geholt = new Set(modiStand?.geholt ?? []), modiDa = new Set(ab.liste('modi').map((f) => f.slice(0, -5))), modiVorher = modiWeg.size + geholt.size;
   // Andere Spielmodi kommen in den Ordner „modi“. Dort reicht das Spiel selbst, ohne Minutenverlauf.
-  const legeModus = (id: string, match: any) => { if (!match || modusAusschluss(match, acc.puuid)) modiWeg.add(id); else { ab.schreib(`modi/${id}.json`, baueModusSpiel(match, acc.puuid, umfeld)); modiDa.add(id); neu++; } };
+  const legeModus = (id: string, match: any) => { const grund = match ? modusAusschluss(match, acc.puuid) : 'nicht gefunden'; if (grund) modiWeg.set(id, `${grund}, ${match?.info.queueId ?? '?'} ${match?.info.gameMode ?? ''}`.trim()); else { ab.schreib(`modi/${id}.json`, baueModusSpiel(match, acc.puuid, umfeld)); modiDa.add(id); neu++; } };
   try {
     for (let start = 0; start < (fertig ? 200 : 400); start += 50) {
       const ids = (await riot.get<string[]>(r.gruppe, `/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=50`)) ?? [];
@@ -39,8 +39,16 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
     if (!fertig) fertig = true;
     ab.schreib('status/erstladung.json', { fertig });
     // Früher wurden andere Modi nur übersprungen. Diese Spiele werden einmal nachgeholt, die neuesten zuerst.
-    for (const id of [...weg].filter((x) => !modiDa.has(x) && !modiWeg.has(x)).sort((a, b) => Number(b.split('_')[1]) - Number(a.split('_')[1])).slice(0, MODI_NACHTRAG)) legeModus(id, await riot.get(r.gruppe, `/lol/match/v5/matches/${id}`));
-  } finally { if (weg.size !== vorher) ab.schreib('status/uebersprungen.json', [...weg].slice(-1000)); if (modiWeg.size !== modiVorher) ab.schreib('status/modi.json', [...modiWeg].slice(-1000)); }
+    let nachtrag = 0; const holeModus = async (id: string) => { nachtrag++; legeModus(id, await riot.get(r.gruppe, `/lol/match/v5/matches/${id}`)); };
+    for (const id of [...weg].filter((x) => !modiDa.has(x) && !modiWeg.has(x)).sort((a, b) => Number(b.split('_')[1]) - Number(a.split('_')[1])).slice(0, MODI_NACHTRAG)) await holeModus(id);
+    // Selten gespielte Modi liegen oft weiter zurück als die letzten Spiele. Riot wird deshalb je Modus einmal nach den letzten 50 gefragt.
+    for (const q of SELTENE_QUEUES) {
+      if (geholt.has(q) || nachtrag >= MODI_NACHTRAG) continue;
+      const neue = ((await riot.get<string[]>(r.gruppe, `/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?queue=${q}&start=0&count=50`)) ?? []).filter((id) => !modiDa.has(id) && !modiWeg.has(id)), jetzt = neue.slice(0, MODI_NACHTRAG - nachtrag);
+      for (const id of jetzt) await holeModus(id);
+      if (jetzt.length === neue.length) geholt.add(q);
+    }
+  } finally { if (weg.size !== vorher) ab.schreib('status/uebersprungen.json', [...weg].slice(-1000)); if (modiWeg.size + geholt.size !== modiVorher) ab.schreib('status/modi.json', { weg: Object.fromEntries([...modiWeg].slice(-1000)), geholt: [...geholt] }); }
 
   const rang = (await riot.get<any[]>(r.plattform, `/lol/league/v4/entries/by-puuid/${acc.puuid}`)) ?? [];
   const stand = rang.filter((e) => e.queueType === 'RANKED_SOLO_5x5' || e.queueType === 'RANKED_FLEX_SR').map((e) => ({ queue: e.queueType === 'RANKED_SOLO_5x5' ? 'solo' : 'flex', stufe: e.tier, division: e.rank, lp: e.leaguePoints, siege: e.wins, niederlagen: e.losses }));
