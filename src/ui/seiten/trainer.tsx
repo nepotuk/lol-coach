@@ -10,7 +10,7 @@ import { Auswahl, Balken, Blatt, Block, Icon, Karte, Knopf, Leer, Liste, Portrai
 import { KannIch, KeineMeta, metaRolle, RollenWahl } from './champions.tsx';
 
 type Spielart = 'karten' | 'schwach' | 'stark' | 'runde';
-const ARTEN: [Spielart, string, string, IconName][] = [['runde', 'Schnelle Runde', '10 Fragen, gemischt', 'blitz'], ['karten', 'Karteikarten', 'Erst überlegen, dann umdrehen', 'karten'], ['schwach', 'Wer kontert diesen Champion?', 'Finde den stärksten Gegner', 'champions'], ['stark', 'Gegen wen ist er stark?', 'Finde sein leichtes Matchup', 'ziel']];
+const ARTEN: [Spielart, string, string, IconName][] = [['runde', 'Schnelle Runde', '10 Fragen, gemischt', 'blitz'], ['karten', 'Karteikarten', 'Erst überlegen, dann umdrehen', 'karten'], ['schwach', 'Wer kontert diesen Champion?', 'Finde den stärksten Gegner', 'champions'], ['stark', 'Gegen wen ist er stark?', 'Finde das leichte Matchup', 'ziel']];
 const wahl = signal<Aus>({ art: 'meta' }), reihe = signal(0);
 const ids = (r: Rolle) => { const k = konter.value[r]; return k ? auswahlIds(wahl.value, meta.value[r], meineChampions(spiele.value).map((c) => c.id)).filter((id) => abfragbar(k, id, 'schwach') || abfragbar(k, id, 'stark')) : []; };
 
@@ -68,7 +68,7 @@ function Karten({ r }: { r: Rolle }) {
   const [id, setze] = useState(neue), [auf, dreh] = useState(false); if (!id) return null;
   const b = konterBild(k, id), weiter = (gewusst: boolean) => { void setzeLernen(lernId(r, id), {}, { r: gewusst, art: 'karte' }); dreh(false); setze(neue()); };
   const seite = (t: string, l: typeof b.stark, art: Art) => l.length > 0 && <Block titel={t}><Liste>{l.slice(0, 3).map((g) => <Zeile key={g.id} vorn={<Portrait id={g.id} />} titel={champName(g.id)} unter={grundFuer(id, g.id, art)} hinten={<b class="zahlen">{prozent(g.quote, 1)}</b>} />)}</Liste></Block>;
-  return <div class="quiz"><div class="fragekopf"><Portrait id={id} k="riesig" /><h2>{champName(id)}</h2><p class="leise">{auf ? 'Siegquoten gemessen, Begründung von der App' : 'Wer ist gegen ihn stark, und wen schlägt er?'}</p></div>
+  return <div class="quiz"><div class="fragekopf"><Portrait id={id} k="riesig" /><h2>{champName(id)}</h2><p class="leise">{auf ? 'Siegquoten gemessen, Begründung von der App' : 'Wer ist hier ein schwerer Gegner, wer ein leichter?'}</p></div>
     {auf ? <>{seite('Schwach gegen', b.sicherSchwach, 'schwach')}{seite('Stark gegen', b.sicherStark, 'stark')}<div class="knoepfe zwei"><Knopf art="sanft" onClick={() => weiter(false)}>Noch nicht</Knopf><Knopf onClick={() => weiter(true)}>Wusste ich</Knopf></div><KannIch id={id} r={r} /></> : <Knopf onClick={() => dreh(true)}>Umdrehen</Knopf>}
   </div>;
 }

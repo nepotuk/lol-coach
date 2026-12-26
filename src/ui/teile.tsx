@@ -55,9 +55,10 @@ export function Portrait({ id, k = '' }: { id: string; k?: string }) {
 
 // ---- Blatt: ein natives <dialog>, deshalb stimmen Fokus, Esc und Vorlesen von selbst.
 export function Blatt({ offen, zu, titel, children }: K & { offen: boolean; zu: () => void; titel: string }) {
-  const r = useRef<HTMLDialogElement>(null);
+  // Beim Schließen bleibt der letzte Inhalt stehen, bis das Blatt unten verschwunden ist.
+  const r = useRef<HTMLDialogElement>(null), letzter = useRef<[string, ComponentChildren] | null>(null); if (offen) letzter.current = [titel, children]; const [t, c] = letzter.current ?? [titel, null];
   useEffect(() => { const d = r.current!; if (offen && !d.open) d.showModal(); if (!offen && d.open) d.close(); }, [offen]);
-  return <dialog ref={r} class="blatt" aria-label={titel} onClose={zu} onClick={(e) => e.target === r.current && zu()}>{offen && <div class="blattinhalt"><div class="blattkopf"><h2>{titel}</h2><button type="button" class="rund" aria-label="Schließen" onClick={zu}><Icon n="kreuz" /></button></div>{children}</div>}</dialog>;
+  return <dialog ref={r} class="blatt" aria-label={t} onClose={zu} onClick={(e) => e.target === r.current && zu()}>{c && <div class="blattinhalt"><div class="blattkopf"><h2>{t}</h2><button type="button" class="rund" aria-label="Schließen" onClick={zu}><Icon n="kreuz" /></button></div>{c}</div>}</dialog>;
 }
 export const begriff = signal<Begriff | null>(null);
 /** Text mit antippbaren Fachbegriffen */
