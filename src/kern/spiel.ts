@@ -124,7 +124,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
     ich: werte(ich), gegner: gegner ? werte(gegner) : null,
     teamObjekte: t ? (t.dragon?.kills ?? 0) + (t.baron?.kills ?? 0) + (t.riftHerald?.kills ?? 0) : null,
     meineObjekte: c ? (c.dragonTakedowns ?? 0) + (c.baronTakedowns ?? 0) + (c.riftHeraldTakedowns ?? 0) : null,
-    tode: frames.length ? tode : null, objekte: frames.length ? objekte : null, verlauf,
+    tode: frames.length ? tode : null, objekte: frames.length ? objekte : null, verlauf, ...(frames.length && { kaeufe: kaeufeVon(frames, ich.participantId) }),
     team: [...team, ...p.filter((q) => q.teamId !== ich.teamId)].map((q) => ({
       champ: um.champName(q.championId, q.championName), rolle: q.teamPosition, wir: q.teamId === ich.teamId, k: q.kills, d: q.deaths, a: q.assists,
     })),
@@ -138,6 +138,16 @@ function goldNachKaeufen(vor: any, jetzt: any, bis: number, id: number): number 
   return gekauft ? null : vor.participantFrames[id]?.currentGold ?? null;
 }
 
+/** Alle Käufe eines Spielers in Reihenfolge. Rückgängig gemachte Käufe zählen nicht. */
+export function kaeufeVon(frames: any[], id: number): { sek: number; id: number }[] {
+  const l: { sek: number; id: number }[] = [];
+  for (const f of frames) for (const e of f.events ?? []) {
+    if (e.participantId !== id) continue;
+    if (e.type === 'ITEM_PURCHASED') l.push({ sek: Math.round(e.timestamp / 1000), id: e.itemId });
+    if (e.type === 'ITEM_UNDO' && e.beforeId) { const i = l.findLastIndex((k) => k.id === e.beforeId); if (i >= 0) l.splice(i, 1); }
+  }
+  return l;
+}
 function erstesItem(frames: any[], id: number, fertig: Set<number>): { sek: number; id: number } | null {
   const kaeufe: { t: number; id: number }[] = [];
   for (const f of frames) for (const e of f.events ?? []) {

@@ -95,6 +95,10 @@ export async function setzeKonto(k: Konto) { const t = Date.now(); await echt().
 export async function setzeSpiel(s: Spiel, entwurf?: Entwurf) { await lager().aendere(`spiele/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); await schreibeWidget(); }
 export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwuerfe/${e.id}.json`, { ...e, status: 'erledigt' }); }
 
+/** Reihenfolge der Symbole und wann „Letzte Spiele“ zuletzt offen war. Beides nur auf diesem Gerät. */
+export const ordnung = signal<string[]>([]), gesehen = signal<number | null>(null);
+export async function setzeOrdnung(o: string[]) { ordnung.value = o; await speicher.setzeKv('ordnung', o); }
+export async function merkeGesehen() { const n = spiele.value[0]?.start; if (n && n !== gesehen.value) { gesehen.value = n; await speicher.setzeKv('gesehen', n); } }
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
 export async function setzeTeams(t: Teams) { teams.value = t; await speicher.setzeKv('teams', t); }
@@ -186,6 +190,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
+  const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null;
   const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te;
   const sp = await speicher.kv<'de' | 'en'>('sprache'); if (sp === 'en') { sprache.value = sp; document.documentElement.lang = sp; }
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

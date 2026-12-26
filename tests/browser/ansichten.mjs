@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 setTimeout(() => { console.log('ABBRUCH: zu langsam'); process.exit(1); }, 90e3).unref();
 const [design, schema] = process.argv.slice(2), URL_ = process.env.URL ?? 'http://localhost:4173/', b = await chromium.launch(), funde = new Set();
-const SEITEN = ['start', 'vorspiel', 'vorspiel:voll', 'items', 'fehler', 'training', 'spiele', 'spiel', 'fortschritt', 'champions', 'champions:Meta', 'champions:Trainer', 'champions:Konter', 'champions/MIDDLE/Ahri', 'trainer/karten', 'trainer/runde', 'mehr', 'glossar', 'einrichtung', 'iphone', 'feedback', 'test', 'neu'];
+const SEITEN = ['start', 'vorspiel', 'vorspiel:voll', 'woche', 'items', 'fehler', 'training', 'spiele', 'spiel', 'fortschritt', 'champions', 'champions:Meta', 'champions:Trainer', 'champions:Konter', 'champions/MIDDLE/Ahri', 'trainer/karten', 'trainer/runde', 'mehr', 'glossar', 'einrichtung', 'iphone', 'feedback', 'test', 'neu'];
 for (const [w, h] of [[393, 852], [320, 640], [1360, 860]]) for (const leer of w === 393 ? [false, true] : [false]) {
   const k = await b.newContext({ viewport: { width: w, height: h }, colorScheme: schema === 'dunkel' ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await k.newPage(); p.on('pageerror', (e) => funde.add(`Fehler ${e}`)); p.on('console', (m) => m.type() === 'error' && funde.add(`Konsole ${m.text().slice(0, 140)}`));
   await p.goto(`${URL_}#/mehr`); await p.waitForSelector('.designs'); await p.click(`.designs button:nth-child(${['ios', 'glas', 'arena', 'karte'].indexOf(design) + 1})`); await p.waitForTimeout(500); if (leer) await p.click('text="Testdaten entfernen"');

@@ -4,10 +4,11 @@ import './ui/stil/token.css';
 import './ui/stil/basis.css';
 import './ui/stil/designs.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
-import { bereit, cockpit, design, meldung, rolle, schema, spiele, sprache, starte } from './ui/zustand.ts';
+import { bereit, cockpit, design, meldung, rolle, schema, merkeGesehen, spiele, sprache, starte } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
+import { WochenSeite } from './ui/seiten/woche.tsx';
 import { Items } from './ui/seiten/items.tsx';
 import { VorSpiel } from './ui/seiten/vorspiel.tsx';
 import { Fehler, Start, Training, fensterVon, name } from './ui/seiten/start.tsx';
@@ -29,7 +30,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
     case 'mehr': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
-    case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': return <Fehler />; case 'training': return <Training />;
+    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': return <Fehler />; case 'training': return <Training />;
     default: return <Start />;
   }
 }
@@ -47,6 +48,7 @@ function App() {
   }, [d, s, w, cockpit.value]);
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
+  useEffect(() => { if (bereit.value && t[0] === 'spiele') void merkeGesehen(); }, [w, bereit.value, spiele.value.length]);
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent ?? 'Heute'} · LoL Coach`; }, [w, bereit.value]);
   const oben = !!f && t.length === 1 && t[0] === f.id;
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}

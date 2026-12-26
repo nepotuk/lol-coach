@@ -60,6 +60,9 @@ describe('Spiele laden', () => {
     const t = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, t.riot, DD as any)).neu).toBe(2); expect(t.geholt).toEqual(['EUW1_97', 'EUW1_98']);
     const u = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, u.riot, DD as any)).neu).toBe(0); expect(u.geholt).toEqual([]);
     expect(ab.lies<any>('widget.json').letztes.champ).toBe('Ahri'); expect(ab.liste('rang').length).toBe(1);
+    // Ein altes Spiel ohne Kaufverlauf bekommt ihn nachgetragen, der Rest bleibt gleich.
+    const { kaeufe, ...alt } = ab.lies<any>('spiele/EUW1_97.json'); expect(kaeufe.length).toBeGreaterThan(3); ab.schreib('spiele/EUW1_97.json', alt);
+    await ladeLauf(ordner, {}, server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }).riot, DD as any); expect(ab.lies<any>('spiele/EUW1_97.json')).toEqual({ ...alt, kaeufe });
   });
   it('macht nach einem Abbruch weiter und behält alles', async () => {
     konto(); const e = await ladeLauf(ordner, {}, server(IDS(80), { kaputtAb: 21 }).riot, DD as any); expect(e.fehler).toBe('schluessel-abgelaufen'); const n = ab.liste('spiele').length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(50);

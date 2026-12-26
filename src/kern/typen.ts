@@ -45,6 +45,8 @@ export interface Spiel {
   /** Wie viele Drachen, Barone und Herolde mein Team geholt hat und an wie vielen ich beteiligt war */
   teamObjekte: number | null; meineObjekte: number | null;
   tode: Tod[] | null; objekte: Objekt[] | null; verlauf: Verlauf | null;
+  /** Alles, was ich gekauft habe, ohne rückgängig gemachte Käufe. Fehlt bei Spielen, die vor dieser Funktion geladen wurden. */
+  kaeufe?: { sek: number; id: number }[];
   team: { champ: string; rolle: string; wir: boolean; k: number; d: number; a: number }[];
   medien: Medium[];
 }

@@ -13,7 +13,7 @@ export function Picker({ r, ohne = [], waehle, nurIch = true }: { r: Rolle; ohne
   const [q, setze] = useState(''), s = q.trim().toLowerCase(), ich = !nurIch ? [] : meineChampions(spiele.value.filter((x) => x.rolle === r)).map((c) => c.id), lane = [...(meta.value[r]?.champions ?? [])].sort((a, b) => b.spiele - a.spiele).map((c) => c.id);
   const alle = Object.values(champions.value).sort((a, b) => a.name.localeCompare(b.name, 'de')).map((c) => c.id), da = (l: string[]) => l.filter((id) => !ohne.includes(id) && champions.value[id]);
   const G = ({ ids }: { ids: string[] }) => <div class="gitter">{ids.map((id) => <button type="button" key={id} onClick={() => waehle(id)}><Portrait id={id} /><span>{champName(id)}</span></button>)}</div>;
-  const treffer = s ? da(alle).filter((id) => champName(id).toLowerCase().includes(s)) : [], eigene = da(ich), hier = da(lane).filter((id) => !ich.includes(id)), rest = da(alle).filter((id) => !ich.includes(id) && !lane.includes(id));
+  const treffer = s ? da(alle).filter((id) => champName(id).toLowerCase().includes(s)).sort((a, b) => +champName(b).toLowerCase().startsWith(s) - +champName(a).toLowerCase().startsWith(s)) : [], eigene = da(ich), hier = da(lane).filter((id) => !ich.includes(id)), rest = da(alle).filter((id) => !ich.includes(id) && !lane.includes(id));
   return <><label class="suche"><Icon n="suche" /><input type="search" placeholder="Champion suchen" aria-label="Champion suchen" autocomplete="off" autocorrect="off" spellcheck={false} enterkeyhint="search" value={q} onInput={(e) => setze(e.currentTarget.value)} /></label>
     {s ? treffer.length ? <G ids={treffer} /> : <p>Keinen Champion mit diesem Namen gefunden.</p> : <>
       {eigene.length > 0 && <><h3>Spielst du hier</h3><G ids={eigene} /></>}

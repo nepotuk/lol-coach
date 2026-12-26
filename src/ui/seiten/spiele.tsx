@@ -9,6 +9,7 @@ import { KENNZAHLEN, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
 import { auswerter, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, notizen, setzeNotiz, spiele, testmodus, wartetAufLaden } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
+import { ItemBild, useItems } from './items.tsx';
 import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 
@@ -52,6 +53,13 @@ function Gold({ s }: { s: Spiel }) {
     <Linie punkte={punkte} null0 titel="Über der Mittellinie liegst du vorn" zeige={(n) => (Math.abs(n) >= 1000 ? `${n > 0 ? '+' : '−'}${zahl(Math.abs(n) / 1000, 1)}k` : vorzeichen(n))} achse={(x) => `Min. ${x}`} marken={s.tode?.map((t) => Math.round(t.sek / 60))} /></Karte></Block>;
 }
 
+/** Käufe, zusammengefasst je Besuch im Laden (höchstens 40 Sekunden Abstand). */
+function Kaeufe({ s }: { s: Spiel }) {
+  const d = useItems(); if (!d) return null;
+  const besuche: { sek: number; ids: number[] }[] = [];
+  for (const k of s.kaeufe!) { if (!d.items[k.id]) continue; const l = besuche.at(-1); if (l && k.sek - l.sek <= 40) l.ids.push(k.id); else besuche.push({ sek: k.sek, ids: [k.id] }); }
+  return besuche.length ? <Block titel="Deine Käufe"><div class="karte liste">{besuche.map((b) => <div class="zeile kauf" key={b.sek}><b class="zeit zahlen">{minute(b.sek)}</b><span class="kaufliste">{b.ids.map((id, i) => <span key={i} class={d.items[id].fertig && d.items[id].gold >= 2000 ? 'fertig' : ''}><ItemBild id={id} /><span>{d.items[id].name}</span></span>)}</span></div>)}</div></Block> : null;
+}
 export function SpielSeite({ id }: { id: string }) {
   const [regel, setzeRegel] = useState<RegelId | null>(null), karte = useRef<HTMLDivElement>(null);
   const s = spiele.value.find((x) => x.id === id);
@@ -69,6 +77,7 @@ export function SpielSeite({ id }: { id: string }) {
     </Block>
     {a.minuten.length > 0 && <Block titel="Im Replay ansehen"><Liste>{a.minuten.map((m) => <Zeile key={m.sek} vorn={<b class="zeit zahlen">{minute(Math.max(0, m.sek - 30))}</b>} titel={m.text} />)}</Liste><p class="leise">Die Zeiten liegen 30 Sekunden vor der Szene.</p></Block>}
     {s.verlauf && <Gold s={s} />}
+    {!!s.kaeufe?.length && <Kaeufe s={s} />}
     <Notizfeld s={s} />
     <Erklaerung id={s.id} />
     <Block><div class="karte liste"><Klapp kopf={<span class="zeilentitel">Alle Werte</span>}><table class="werte"><thead><tr><th scope="col">Wert</th><th scope="col">Du</th><th scope="col">Gegner</th></tr></thead><tbody>{WERTE.map((w) => { const x = wertVon(w, s), g = s.gegner && KENNZAHLEN[w].gegner?.(s); return x == null && g == null ? null : <tr key={w}><th scope="row"><T t={KENNZAHLEN[w].name} /></th><td>{x == null ? '–' : KENNZAHLEN[w].zeige(x)}</td><td>{g == null ? '–' : KENNZAHLEN[w].zeige(g)}</td></tr>; })}</tbody></table></Klapp>

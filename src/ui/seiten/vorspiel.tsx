@@ -12,6 +12,7 @@ import { Picker } from './konter.tsx';
 import { ItemBild, ItemText, useItems } from './items.tsx';
 
 const LANE: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
+const SCHUHE = new Set([3047, 3111]);
 type Platz = ['wir' | 'sie', Rolle];
 export function VorSpiel() {
   const t = teams.value, [platz, setze] = useState<Platz | null>(null), items = useItems(), ch = (id?: string) => (id ? champions.value[id] : undefined), da = (x: Teams['wir']) => ROLLEN.flatMap((r) => ch(x[r]) ?? []) as Champion[];
@@ -28,6 +29,7 @@ export function VorSpiel() {
     {!ich || !sie.length ? <Karte><p>{!ich ? 'Tippe auf „Du“ und wähle deinen Champion.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
       <Block titel="Diese Items passen">{v.length && items ? <div class="karte liste">{v.map((x) => { const i = items.items[x.id]; return i && <Klapp key={x.id} kopf={<><ItemBild id={x.id} /><span class="zeilentext"><span class="zeilentitel">{i.name}</span><span class="leise">{liste(x.gruende.map((g) => g.text))}</span></span></>}><ul class="punkte">{x.gruende.map((g) => <li key={g.bedarf}>{g.text}: {liste(g.wer.map(champName))}</li>)}</ul><ItemText i={i} /></Klapp>; })}</div> : <Karte><p>Gegen dieses Team fällt nichts Besonderes auf. Bau, was du sonst mit {ich.name} baust.</p></Karte>}
         {meins && items?.items[meins[0]] && <Karte k="itemkopf"><ItemBild id={meins[0]} /><p>Dein häufigstes erstes Item mit {ich.name}: <b>{items.items[meins[0]].name}</b></p></Karte>}
+        {v.filter((x) => SCHUHE.has(x.id)).length > 1 && <p class="leise">Von den Schuhen geht nur ein Paar. Nimm das, was dir gerade mehr hilft.</p>}
         <p class="leise">Die Vorschläge kommen aus festen Regeln zu den Fähigkeiten der Gegner. Das sind keine Siegquoten, du entscheidest.</p></Block>
       {lane && <Block titel="Dein Duell"><div class="karte liste"><Matchup key={`${ich.id}${lane.id}`} ich={ich} g={wert ? alsGegner(wert) : { id: lane.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /></div></Block>}
       {hinweis && <Block titel="Dein Team"><Karte><p>{hinweis}</p></Karte></Block>}

@@ -1,14 +1,14 @@
 // Läuft in der GitHub Action des privaten Repos: holt neue Spiele, Rang und bearbeitet den Ordner „inbox“.
 import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
-import { ausschluss, baueSpiel, fertigeItemsAus, type Umfeld } from '../src/kern/spiel.ts';
+import { ausschluss, baueSpiel, fertigeItemsAus, kaeufeVon, type Umfeld } from '../src/kern/spiel.ts';
 import { widgetDaten } from '../src/kern/uebersicht.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
 export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean }
 interface Konto { name: string; tag: string; region: string }
-const ERSTLADUNG = 50;
+const ERSTLADUNG = 50, NACHTRAG = 50;
 
 export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: Konto): Promise<number> {
   const r = REGIONEN[konto.region] ?? REGIONEN.EUW;
@@ -41,6 +41,12 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   const stand = rang.filter((e) => e.queueType === 'RANKED_SOLO_5x5' || e.queueType === 'RANKED_FLEX_SR').map((e) => ({ queue: e.queueType === 'RANKED_SOLO_5x5' ? 'solo' : 'flex', stufe: e.tier, division: e.rank, lp: e.leaguePoints, siege: e.wins, niederlagen: e.losses }));
   const tag = new Date().toISOString().slice(0, 10), alt = ab.liste('rang').at(-1), altStand = alt ? ab.lies<any>(`rang/${alt}`)?.stand : null;
   if (JSON.stringify(altStand) !== JSON.stringify(stand)) ab.schreib(`rang/${tag}.json`, { schema: 1, tag, zeit: Date.now(), stand });
+  // Ältere Spiele bekommen den Kaufverlauf nachgetragen, die neuesten zuerst. Alles andere an ihnen bleibt unberührt.
+  const ohne = [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && !s.kaeufe).sort((a, b) => b.start - a.start).slice(0, NACHTRAG);
+  for (const s of ohne) {
+    const t = await riot.get<any>(r.gruppe, `/lol/match/v5/matches/${s.id}/timeline`), ich = (t?.info?.participants?.find((p: any) => p.puuid === acc.puuid)?.participantId ?? (t?.metadata?.participants?.indexOf(acc.puuid) ?? -1) + 1);
+    ab.schreib(`spiele/${s.id}.json`, { ...s, kaeufe: ich ? kaeufeVon(t.info.frames ?? [], ich) : [] });
+  }
   return neu;
 }
 

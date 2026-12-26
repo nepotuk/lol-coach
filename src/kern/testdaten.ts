@@ -49,6 +49,7 @@ export function rohSpiel(w: TestWunsch) {
   for (const t of w.baronGegner ?? []) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'BARON_NASHOR', killerId: 7, killerTeamId: 200 });
   for (const t of w.drachenWir ?? [8]) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 2, killerTeamId: 100, assistingParticipantIds: [ichIdx + 1] });
   ereignis(w.itemMinute ?? 13.5, { type: 'ITEM_PURCHASED', participantId: ichIdx + 1, itemId: 3031 });
+  for (const [t, itemId] of [[0.2, 1055], [0.25, 2003], [4.8, 1036], [4.85, 1001], [8.9, 1037], [8.95, 1018]]) ereignis(t, { type: 'ITEM_PURCHASED', participantId: ichIdx + 1, itemId });
   ereignis(13.2, { type: 'ITEM_PURCHASED', participantId: ichIdx + 6, itemId: 3031 });
   const letzte = frames.at(-1)!;
   teilnehmer.forEach((p) => { const f = letzte.participantFrames[p.participantId]; p.totalMinionsKilled = f.minionsKilled; p.neutralMinionsKilled = f.jungleMinionsKilled; p.goldEarned = f.totalGold; });
@@ -56,7 +57,7 @@ export function rohSpiel(w: TestWunsch) {
     metadata: { matchId: `TEST_${w.nr}` },
     info: { mapId: 11, gameMode: 'CLASSIC', queueId: w.queue ?? 420, gameDuration: w.remake ? 200 : min * 60, gameStartTimestamp: w.start, gameVersion: '16.24.1.1', endOfGameResult: 'GameComplete', participants: teilnehmer, teams: [{ teamId: 100, objectives: { dragon: { kills: (w.drachenWir ?? [8]).length }, baron: { kills: 0 }, riftHerald: { kills: 0 } } }] },
   };
-  return { match, timeline: { info: { frames } }, puuid: ICH };
+  return { match, timeline: { metadata: { participants: teilnehmer.map((p) => p.puuid) }, info: { frames } }, puuid: ICH };
 }
 export function testSpiel(w: TestWunsch): Spiel {
   const { match, timeline, puuid } = rohSpiel(w);
