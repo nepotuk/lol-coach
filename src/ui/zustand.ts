@@ -159,15 +159,19 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 }
 
 export async function starte() {
+  const scriptable = new URLSearchParams(location.search).has('scriptable');
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
-  testAus.value = !!(await speicher.kv('testAus'));
+  testAus.value = scriptable || !!(await speicher.kv('testAus')); imScriptable.value = scriptable;
+  const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };
   const z = await speicher.kv<Zugang>('zugang');
   if (z) await starteAbgleich(z);
   champDaten.value = abgleich.lies('meta/champions.json') ?? (await fetch('./daten/champions.json').then((r) => r.json()).catch(() => null));
-  if (!z && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
-  bereit.value = true;
-  const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };
-  addEventListener('online', los); document.addEventListener('visibilitychange', los); setInterval(los, 90e3);
   // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.
-  (window as any).lolCoach = { verbinden: async (x: Zugang) => { imScriptable.value = true; return zugang.value?.token === x.token ? null : verbinde(x, false); }, aktualisieren: los, melde: zeige, foto: async (b64: string) => { location.hash = '#/neu'; await schickeFoto(b64); } };
+  (window as any).lolCoach = {
+    verbinden: async (x: Zugang) => { imScriptable.value = true; const f = zugang.value?.token === x.token ? null : await verbinde(x, false); bereit.value = true; return f; },
+    foto: async (b64: string) => { location.hash = '#/neu'; await schickeFoto(b64); },
+  };
+  if (!z && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
+  if (scriptable && !z) setTimeout(() => (bereit.value = true), 8000); else bereit.value = true;
+  addEventListener('online', los); document.addEventListener('visibilitychange', los); setInterval(los, 90e3);
 }
