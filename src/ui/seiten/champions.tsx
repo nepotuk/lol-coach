@@ -1,13 +1,15 @@
 import { computed, signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { anleitung } from '../../kern/wissen.ts';
+import { anleitung, duellMit } from '../../kern/wissen.ts';
+import { BAU } from '../../kern/bau.ts';
+import { BauLeiste } from './bau.tsx';
 import { RangZeile, Spielen, Zusammen } from './wissen.tsx';
 import { ROLLEN, ROLLEN_NAME, type Champion, type Herkunft, type Rolle } from '../../kern/typen.ts';
 import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegner, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { champName, champSzene, champions, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
+import { bauFuer, champName, champSzene, champions, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
@@ -30,12 +32,12 @@ export function Champions() {
 }
 
 const VonMetabot = ({ url }: { url: string }) => <a href={url} target="_blank" rel="noopener">MetaBot.GG</a>;
-export function Matchup({ ich, g, stark, offen = false }: { ich: Champion; g: Gegner; stark: boolean; offen?: boolean }) {
+export function Matchup({ ich, g, r, stark, offen = false }: { ich: Champion; g: Gegner; r: Rolle; stark: boolean; offen?: boolean }) {
   const geg = champions.value[g.id]; if (!geg) return null;
-  const grund = stark ? begruende(ich, geg) : begruende(geg, ich), b = bilanz(spiele.value, (s) => s.ich.champ === ich.id && s.gegner?.champ === g.id);
+  const grund = stark ? begruende(ich, geg) : begruende(geg, ich), b = bilanz(spiele.value, (s) => s.ich.champ === ich.id && s.gegner?.champ === g.id), { b: bau, ueblich, gemessen } = bauFuer(ich.id, r), d = duellMit(ich, bau, geg, r);
   return <Klapp offen={offen} kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{g.spiele ? mehrzahl(g.spiele, 'Spiel', 'Spiele') : 'Noch keine Zahlen'}{g.spiele > 0 && !g.sicher && <Unsicher />}</span></span>{g.spiele > 0 && <b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b>}</>}>
-    {g.spiele > 0 ? <p class="gemessen"><b>Gemessen:</b> {ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />, nicht nur aus deinem Rang.</>}</p> : <p class="gemessen"><b>Gemessen:</b> Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
-    <div class="erklaert"><b>Erklärung der App</b>{g.spiele > 0 && <p><T t={grund ?? OHNE_GRUND} /></p>}<p class="naechstes"><T t={tipp(ich, geg)} /></p></div>
+    {g.spiele > 0 ? <p class="gemessen"><b>Gemessen:</b> {ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />, nicht nur aus deinem Rang.</>}{bau !== ueblich && (gemessen ? ` Darin zählen alle Builds zusammen, die meisten spielen ${BAU[ueblich].name}.` : ' Darin zählen alle Builds zusammen, nicht nur deiner.')}</p> : <p class="gemessen"><b>Gemessen:</b> Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
+    <div class="erklaert"><b>Erklärung der App</b>{g.spiele > 0 && (grund || !d) && <p><T t={grund ?? OHNE_GRUND} /></p>}{d && <><p class="naechstes"><b>Mit {BAU[bau].name}:</b> <T t={d.kampf} /></p><p><T t={d.spaeter} /></p></>}<p><T t={tipp(ich, geg)} /></p></div>
     {geg.tippsGegen.length > 0 && <div class="erklaert"><b>Tipps von Riot gegen {geg.name}</b><ul class="punkte">{geg.tippsGegen.slice(0, 2).map((t) => <li key={t}>{t}</li>)}</ul></div>}
     {b.spiele > 0 && <p><b>Deine Bilanz:</b> {b.siege} S / {b.spiele - b.siege} N mit {ich.name} gegen {geg.name}</p>}
   </Klapp>;
@@ -46,16 +48,17 @@ export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Roll
   if (!c) return <Seite titel="Champion" zurueck={zurueck}><Leer titel="Diesen Champion gibt es nicht" /></Seite>;
   const k = konter.value[r], b = konterBild(k, id), z = metaZeilen(meta.value[r]).find((x) => x.id === id), lid = lernId(r, id), l = lernen.value.get(lid), neu = l?.kann ? konterGeaendert(l.konter as KonterStand | null, konterStand(k, id)) : null;
   const mit = bilanz(spiele.value, (s) => s.ich.champ === id), gegen = bilanz(spiele.value, (s) => s.gegner?.champ === id), andere = ROLLEN.filter((x) => x !== r && meta.value[x]?.champions.some((y) => y.id === id));
-  return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
+  return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r, bauFuer(id, r).b, c)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
     <div class="szene"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
     {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(k, id) })}>Gesehen</Knopf></div></Karte>}
     <Wahl name="Ansicht" wert={sicht} setze={setze} werte={[['spielen', 'Spielen'], ['zusammen', 'Zu zweit'], ['konter', 'Konter']]} />
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/${von}/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}
+    {sicht !== 'zusammen' && <BauLeiste c={c} r={r} />}
     {sicht === 'spielen' ? <Spielen c={c} r={r} /> : sicht === 'zusammen' ? <Zusammen c={c} r={r} /> : <><RangZeile r={r} />
     {z ? <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{prozent(z.quote, 1)}</dd></div><div><dt><T t="Pickrate" /></dt><dd>{prozent(z.pick, 1)}</dd></div><div><dt><T t="Bannrate" /></dt><dd>{z.bann == null ? '–' : prozent(z.bann, 1)}</dd></div></dl> : <Karte><p>{meta.value[r] ? `${c.name} wird als ${ROLLEN_NAME[r]} zu selten gespielt. Dafür gibt es keine verlässlichen Zahlen.` : `Die Zahlen zu ${c.name} kommen mit der ersten Zählung bei Riot. Sie ist noch nicht fertig.`}</p></Karte>}
     {(z || b.schwach.length > 0 || b.stark.length > 0) && <>
-      <Block titel="Schwach gegen">{b.schwach.length ? <div class="karte liste">{b.schwach.map((g) => <Matchup key={g.id} ich={c} g={g} stark={false} />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}</Block>
-      <Block titel="Stark gegen">{b.stark.length ? <div class="karte liste">{b.stark.map((g) => <Matchup key={g.id} ich={c} g={g} stark />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}{k && <Quelle h={k.herkunft} />}</Block></>}
+      <Block titel="Schwach gegen">{b.schwach.length ? <div class="karte liste">{b.schwach.map((g) => <Matchup key={g.id} ich={c} g={g} r={r} stark={false} />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}</Block>
+      <Block titel="Stark gegen">{b.stark.length ? <div class="karte liste">{b.stark.map((g) => <Matchup key={g.id} ich={c} g={g} r={r} stark />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}{k && <Quelle h={k.herkunft} />}</Block></>}
     <Block titel="Deine Bilanz"><Liste><Zeile titel={`Mit ${c.name}`} hinten={<b class="zahlen">{mit.spiele ? `${mit.siege} S / ${mit.spiele - mit.siege} N` : 'Noch nie'}</b>} /><Zeile titel={`Gegen ${c.name}`} hinten={<b class="zahlen">{gegen.spiele ? `${gegen.siege} S / ${gegen.spiele - gegen.siege} N` : 'Noch nie'}</b>} /></Liste></Block>
     {z && <KannIch id={id} r={r} />}</>}
   </Seite>;

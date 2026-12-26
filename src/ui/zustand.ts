@@ -1,4 +1,7 @@
 // Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
+import KLASSEN from '../kern/itemklassen.json';
+import { bauAus, bauDatei, bauten, denkbar, type Bau, type BauDatei, type ItemKlasse } from '../kern/bau.ts';
+import { wissen } from '../kern/wissen.ts';
 import { haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
 import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
@@ -14,7 +17,7 @@ import { meinRang as rangAus } from '../kern/rang.ts';
 import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { alleKurz, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
-import { testMeta, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
+import { testMeta, testBauten, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
 import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
 import { GhFehler, GitHub, setzeBasis } from '../abgleich/github.ts';
 import { Speicher } from '../abgleich/speicher.ts';
@@ -78,6 +81,20 @@ export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').fil
 /** Gemessene Duos, je Datei ein Rollenpaar */
 export const duos = lies((l) => Object.fromEntries(l.alle<DuoDatei>('meta').filter((m) => m.duo).map((m) => [duoDatei(...m.duo, m.gegen), m])));
 export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });
+/** Gezählte Builds (AP, AD, Tank …) je Rolle */
+export const bauZahlen = lies((l) => Object.fromEntries(l.alle<BauDatei>('meta').filter((m) => m.bauRolle).map((m) => [m.bauRolle, m])) as Partial<Record<Rolle, BauDatei>>);
+export const itemArt = (id: number) => (KLASSEN as Record<string, ItemKlasse>)[id];
+/** Der gewählte Build je Rolle und Champion. Bleibt nur auf diesem Gerät. */
+export const bauWahl = signal<Record<string, Bau>>({});
+export async function setzeBau(id: string, r: Rolle, b: Bau) { bauWahl.value = { ...bauWahl.value, [`${r} ${id}`]: b }; await speicher.setzeKv('bauwahl', bauWahl.value); }
+const bauIn = (s: Spiel) => bauAus([...(s.kaeufe ?? []).map((k) => k.id), ...(s.kaeufe?.length || !s.ich.erstesItemId ? [] : [s.ich.erstesItemId])], itemArt);
+/** Was zur Auswahl steht und was gerade gilt: die eigene Wahl, sonst der zuletzt gespielte Build, sonst der übliche. */
+export function bauFuer(id: string, r: Rolle) {
+  const c = champions.value[id], meine = spiele.value.filter((s) => s.ich.champ === id), eigener = [...meine.filter((s) => s.rolle === r), ...meine].map(bauIn).find((b) => b) ?? null, d = bauZahlen.value[r];
+  const liste = bauten(d, id, denkbar(id, wissen(id)?.typ, c?.schaden ?? '', r), eigener), wahl = bauWahl.value[`${r} ${id}`], b = wahl && liste.some((x) => x.b === wahl) ? wahl : eigener ?? liste[0].b, x = liste.find((y) => y.b === b)!;
+  const eigene = meine.filter((s) => bauIn(s) === b), gebaut = [...eigene.flatMap((s) => [...new Set(s.kaeufe?.map((k) => k.id) ?? [])]).reduce((m, i) => (itemArt(i) ? m.set(i, (m.get(i) ?? 0) + 1) : m), new Map<number, number>())].sort((x, y) => y[1] - x[1]).slice(0, 5);
+  return { liste, b, eigene: eigene.length, gebaut, eigener, ueblich: liste[0].b, gemessen: !!liste[0].zahl, anteil: x.anteil, zahl: x.zahl, gezaehlt: !!d, rang: d?.herkunft.rang ?? null };
+}
 export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
 export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konter.value))));
 export const ziel = computed(() => aktuellesZiel(ziele.value));
@@ -239,6 +256,7 @@ export const aktualisiereJetzt = () => abgleich.los().then(uebernimm).then(ladeW
 function fuelleTest(gemerkt: [string, any][] = []) {
   test = new Testlager(); testSpiele().forEach((s) => test.d.set(`spiele/${s.id}.json`, s)); testModi().forEach((s) => test.d.set(`modi/${s.id}.json`, s)); testModiMeta(champions.value).forEach((m) => test.d.set(`meta/modus-${m.modus}.json`, m));
   const m = testMeta(champions.value); m.meta.forEach((x) => test.d.set(`meta/${x.rolle}.json`, x)); m.konter.forEach((x) => test.d.set(`konter/${x.rolle}.json`, x)); m.duos.forEach((x) => test.d.set(`meta/${duoDatei(...x.duo, x.gegen)}.json`, x));
+  testBauten(champions.value, m.meta).forEach((x) => test.d.set(`meta/${bauDatei(x.bauRolle)}.json`, x));
   test.d.set('status/laden.json', { zeit: Date.now(), ok: true, fehler: null, letzterErfolg: Date.now(), neu: 0, spiele: 27, patch: '16.24', claude: false } satisfies LadeStatus);
   gemerkt.forEach(([k, v]) => test.d.set(k, v)); version.value++;
 }
@@ -246,7 +264,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null;
-  const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; const wa = await speicher.kv<Wache>('wache');
+  const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

@@ -1,4 +1,6 @@
 // Klar markierte Testdaten: erfundene Spiele im Rohformat von Riot. Sie laufen durch dieselbe Auswertung wie echte Spiele.
+import { denkbar, type Bau, type BauDatei } from './bau.ts';
+import { wissen } from './wissen.ts';
 import { DUOS, type DuoDatei } from './duo.ts';
 import type { Champion, KonterRolle, MetaRolle, Rolle, Spiel } from './typen.ts';
 import { ROLLEN } from './typen.ts';
@@ -131,4 +133,9 @@ export function testModi(jetzt = Date.now()): ModusSpiel[] {
 }
 export function testModiMeta(champions: Record<string, Champion>, jetzt = Date.now()): ModusMeta[] {
   return (['aram'] as const).map((modus, n) => { const r = zufall(99 + n); return { schema: 1, modus, herkunft: HERKUNFT(jetzt), champions: Object.keys(champions).map((id): [string, number, number] => { const s = 40 + Math.round(r() * 600); return [id, s, Math.round(s * (0.43 + r() * 0.14))]; }) }; });
+}
+const TEST_ITEMS: Record<Bau, [number[], number]> = { A: [[3115, 3089, 3157, 6655, 3135], 3020], K: [[3031, 6672, 3036, 3094, 3072], 3006], H: [[3153, 6672, 3124, 3091, 3302], 3006], L: [[6697, 3142, 6694, 6695, 3814], 3158], F: [[3071, 6333, 3053, 3078, 3161], 3047], T: [[3068, 3075, 3065, 3143, 3110], 3047], S: [[6617, 3107, 3504, 3190, 3222], 3158] };
+/** Erfundene Builds, damit der Testmodus alles zeigt */
+export function testBauten(champions: Record<string, Champion>, meta: MetaRolle[]): BauDatei[] {
+  return meta.map((m) => { const r = zufall(m.rolle.length * 13 + 5); return { schema: 1, bauRolle: m.rolle, herkunft: m.herkunft, champions: Object.fromEntries(m.champions.map(({ id, spiele }) => [id, denkbar(id, wissen(id)?.typ, champions[id].schaden, m.rolle).map((b, i) => { const n = Math.round(spiele * [0.7, 0.2, 0.08][i]), [items, schuh] = TEST_ITEMS[b]; return { b, spiele: n, siege: Math.round(n * (0.45 + r() * 0.1)), items: items.map((x, j): [number, number] => [x, Math.round(n * (0.8 - j * 0.13))]), schuhe: [[schuh, Math.round(n * 0.6)]] as [number, number][] }; })])) }; });
 }

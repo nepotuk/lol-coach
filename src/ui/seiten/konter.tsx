@@ -6,6 +6,7 @@ import { alsGegner, konterBild, meineChampions, metaZeilen, MIN_ZEIGEN, type Geg
 import { champName, champions, cockpit, konter, meta, metaStatus, spiele } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Knopf, Portrait, Zeile } from '../teile.tsx';
 import { RangZeile } from './wissen.tsx';
+import { BauLeiste } from './bau.tsx';
 import { Matchup, metaRolle, Quelle, RollenWahl } from './champions.tsx';
 
 export const konterWahl = signal<Partial<Record<Rolle, string>>>({}), gegnerWahl = signal<string | null>(null);
@@ -21,7 +22,7 @@ export function Picker({ r, ohne = [], waehle, nurIch = true }: { r: Rolle; ohne
       {hier.length > 0 && <><h3>{ROLLEN_NAME[r]}</h3><G ids={hier} /></>}
       {rest.length > 0 && <><h3>{hier.length || eigene.length ? 'Alle anderen' : 'Alle Champions'}</h3><G ids={rest} /></>}</>}</>;
 }
-const Paar = ({ titel, ich, liste, stark, leer }: { titel: string; ich: Champion; liste: Gegner[]; stark: boolean; leer: string }) => <Block titel={titel}>{liste.length ? <div class="karte liste">{liste.map((g) => <Matchup key={g.id} ich={ich} g={g} stark={stark} />)}</div> : <Karte><p>{leer}</p></Karte>}</Block>;
+const Paar = ({ titel, ich, r, liste, stark, leer }: { titel: string; r: Rolle; ich: Champion; liste: Gegner[]; stark: boolean; leer: string }) => <Block titel={titel}>{liste.length ? <div class="karte liste">{liste.map((g) => <Matchup key={g.id} ich={ich} g={g} r={r} stark={stark} />)}</div> : <Karte><p>{leer}</p></Karte>}</Block>;
 
 export function Konter() {
   const r = metaRolle.value, [offen, setze] = useState<'ich' | 'gegner' | null>(null), k = konter.value[r];
@@ -30,11 +31,11 @@ export function Konter() {
   const leer = zaehlt ? 'Die App zählt gerade noch. Schau in ein, zwei Stunden wieder rein.' : (k?.paare[id ?? ''] ?? []).some((x) => x.spiele >= MIN_ZEIGEN) ? 'Kein Duell ist hier deutlich genug.' : 'Dazu gibt es noch nicht genug Spiele.';
   return <><RollenWahl /><RangZeile r={r} />
     <button type="button" class="karte konterkopf" onClick={() => setze('ich')}>{c ? <Portrait id={c.id} /> : <span class="symbol"><Icon n="champions" /></span>}<span class="zeilentext"><b class="kontername">{c?.name ?? 'Champion wählen'}</b><span class="leise">{ROLLEN_NAME[r]}</span></span><span class="wechseln">{c ? 'Ändern' : 'Wählen'}</span></button>
-    {c && b && <><div class="konterpaar">
-      <Paar titel={`Wer kontert ${c.name}?`} ich={c} liste={b.schwach} stark={false} leer={leer} />
-      <Paar titel={`Wen kontert ${c.name}?`} ich={c} liste={b.stark} stark leer={leer} /></div>
+    {c && b && <><BauLeiste c={c} r={r} /><div class="konterpaar">
+      <Paar titel={`Wer kontert ${c.name}?`} ich={c} r={r} liste={b.schwach} stark={false} leer={leer} />
+      <Paar titel={`Wen kontert ${c.name}?`} ich={c} r={r} liste={b.stark} stark leer={leer} /></div>
       {k && k.herkunft.spiele > 0 && <Quelle h={k.herkunft} />}
-      <Block titel="Gegen einen bestimmten Champion">{geg ? <div class="karte liste"><Matchup key={`${c.id}${geg.id}`} ich={c} g={wert ? alsGegner(wert) : { id: geg.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /><Zeile onClick={() => setze('gegner')} titel="Anderen Gegner wählen" /></div> : <Knopf art="sanft" onClick={() => setze('gegner')}>Gegner wählen</Knopf>}</Block>
+      <Block titel="Gegen einen bestimmten Champion">{geg ? <div class="karte liste"><Matchup key={`${c.id}${geg.id}`} ich={c} r={r} g={wert ? alsGegner(wert) : { id: geg.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /><Zeile onClick={() => setze('gegner')} titel="Anderen Gegner wählen" /></div> : <Knopf art="sanft" onClick={() => setze('gegner')}>Gegner wählen</Knopf>}</Block>
       <p><a class="knopf sanft" href={`#/champions/${r}/${c.id}`}>Mehr zu {c.name}</a></p></>}
     <Blatt offen={!!offen} zu={() => setze(null)} titel={offen === 'gegner' ? 'Gegner wählen' : 'Champion wählen'}><Picker key={`${offen}${r}`} r={r} ohne={offen === 'gegner' && id ? [id] : []} nurIch={offen !== 'gegner'} waehle={(x) => { if (offen === 'gegner') gegnerWahl.value = x; else konterWahl.value = { ...konterWahl.value, [r]: x }; setze(null); }} /></Blatt>
   </>;

@@ -5,11 +5,13 @@ import { alsGegner } from '../../kern/konter.ts';
 import { PARTNER } from '../../kern/team.ts';
 import { zielText } from '../../kern/muster.ts';
 import { liste } from '../../kern/format.ts';
-import { naechsterPlatz, teamHinweis, vorschlaegeFuer, type Teams } from '../../kern/vorspiel.ts';
+import { mitBau, naechsterPlatz, teamHinweis, vorschlaegeFuer, type Teams } from '../../kern/vorspiel.ts';
 import { bannTipps, macheSuche, tausche, verteile, type Bann } from '../../kern/aufstellung.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
-import { champLade, champName, champions, duos, konter, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, ziel } from '../zustand.ts';
+import { BAU, bauAus } from '../../kern/bau.ts';
+import { BauItems, BauLeiste } from './bau.tsx';
+import { bauFuer, champLade, champName, champions, duos, itemArt, konter, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, ziel } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
@@ -57,9 +59,10 @@ export function VorSpiel() {
 }
 function Aufstellung() {
   const t = teams.value, [platz, setze] = useState<Platz | null>(null), [sicht, setzeSicht] = useState<'lane' | 'jungler' | 'team' | 'items'>('lane'), items = useItems(), ch = (id?: string) => (id ? champions.value[id] : undefined), da = (x: Teams['wir']) => ROLLEN.flatMap((r) => ch(x[r]) ?? []) as Champion[];
-  const ich = ch(t.wir[t.ich]), sie = da(t.sie), wir = da(t.wir), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, v = ich ? vorschlaegeFuer(ich, sie, lane) : [], hinweis = teamHinweis(wir);
+  const ich = ch(t.wir[t.ich]), bau = ich ? bauFuer(ich.id, t.ich).b : null, sie = da(t.sie), wir = da(t.wir).map((c) => (c === ich ? mitBau(c, bau) : c)), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, v = ich ? vorschlaegeFuer(ich, sie, lane, bau) : [], hinweis = teamHinweis(wir);
   const wert = ich && lane && konter.value[t.ich]?.paare[ich.id]?.find((x) => x.id === lane.id);
-  const meins = ich && Object.entries(spiele.value.filter((s) => s.ich.champ === ich.id && s.ich.erstesItemId).reduce<Record<string, number>>((a, s) => { a[s.ich.erstesItemId!] = (a[s.ich.erstesItemId!] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1])[0];
+  const meins = ich && Object.entries(spiele.value.filter((s) => s.ich.champ === ich.id && s.ich.erstesItemId && bauAus([s.ich.erstesItemId], itemArt) === bau).reduce<Record<string, number>>((a, s) => { a[s.ich.erstesItemId!] = (a[s.ich.erstesItemId!] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1])[0];
+  const gezaehlt = !!ich && !!bauFuer(ich.id, t.ich).zahl, oft = ich && bau && <BauItems c={ich} r={t.ich} titel={`Oft gebaut mit ${BAU[bau].name}`} />;
   const trage = (id: string) => { if (!platz) return; const neu: Teams = { ...t, [platz[0]]: { ...t[platz[0]], [platz[1]]: id } }, warVoll = !!t[platz[0]][platz[1]]; void setzeTeams(neu); setze(warVoll ? null : naechsterPlatz(neu)); }, wechsle = (r: Rolle) => { if (platz) void setzeTeams(tausche(t, platz[0], platz[1], r)); setze(null); };
   const leere = () => { if (!platz) return; const seite = { ...t[platz[0]] }; delete seite[platz[1]]; void setzeTeams({ ...t, [platz[0]]: seite }); setze(null); };
   const seite = t.seite ?? 'blau', Reihe = ({ farbe }: { farbe: 'blau' | 'rot' }) => { const s = farbe === seite ? 'wir' : 'sie'; return <section class={`ladereihe ${farbe}`}>
@@ -72,18 +75,19 @@ function Aufstellung() {
     {voll > 0 && <p class="leise">Falsche Lane? Tippe auf den Champion und tausche.</p>}
     {voll > 0 && <Knopf art="sanft" onClick={() => { wache.value = null; void setzeTeams({ ...t, seite: 'blau', wir: {}, sie: {} }); }}>Neues Spiel</Knopf>}
     {!ich || !sie.length ? <Karte><p>{!ich ? 'Sobald dein Champion und ein Gegner eingetragen sind, steht hier dein Plan.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
+      <BauLeiste c={ich} r={t.ich} />
       <Wahl name="Ansicht" wert={sicht} setze={setzeSicht} werte={[['lane', t.ich === 'JUNGLE' ? 'Ganks' : 'Lane'], ['jungler', 'Jungler'], ['team', 'Kampf'], ['items', 'Items']]} />
       {sicht === 'lane' && <>
-        {lane ? <Block titel="Dein Duell"><div class="karte liste"><Matchup key={`${ich.id}${lane.id}`} ich={ich} g={wert ? alsGegner(wert) : { id: lane.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /></div><AchteAuf g={lane} /></Block> : <Karte><p>Trage deinen Gegner auf der Lane ein, dann steht hier euer Duell.</p></Karte>}
+        {lane ? <Block titel="Dein Duell"><div class="karte liste"><Matchup key={`${ich.id}${lane.id}`} ich={ich} r={t.ich} g={wert ? alsGegner(wert) : { id: lane.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /></div><AchteAuf g={lane} /></Block> : <Karte><p>Trage deinen Gegner auf der Lane ein, dann steht hier euer Duell.</p></Karte>}
         {t.ich === 'JUNGLE' ? <Ganks t={t} /> : PARTNER[t.ich] && <BotLane t={t} />}
         {ziel.value && <Block titel="Dein Ziel"><Karte><p class="ziel"><T t={zielText(ziel.value)} /></p></Karte></Block>}</>}
       {sicht === 'jungler' && <Jungler t={t} />}
       {sicht === 'team' && <Teamkampf wir={wir} sie={sie} hinweis={hinweis} />}
       {sicht !== 'items' && <p class="leise">Die Combos erklärt die App aus Riots Beschreibungen der Fähigkeiten. Nur bei „Gemessen“ stehen Zahlen aus echten Spielen.</p>}
-      {sicht === 'items' && <Block titel="Diese Items passen">{v.length && items ? <div class="karte liste">{v.map((x) => { const i = items.items[x.id]; return i && <Klapp key={x.id} kopf={<><ItemBild id={x.id} /><span class="zeilentext"><span class="zeilentitel">{i.name}</span><span class="leise">{liste(x.gruende.map((g) => g.text))}</span></span></>}><ul class="punkte">{x.gruende.map((g) => <li key={g.bedarf}>{g.text}: {liste(g.wer.map(champName))}</li>)}</ul><ItemText i={i} /></Klapp>; })}</div> : <Karte><p>Gegen dieses Team fällt nichts Besonderes auf. Bau, was du sonst mit {ich.name} baust.</p></Karte>}
-        {meins && items?.items[meins[0]] && <Karte k="itemkopf"><ItemBild id={meins[0]} /><p>Dein häufigstes erstes Item mit {ich.name}: <b>{items.items[meins[0]].name}</b></p></Karte>}
+      {sicht === 'items' && <>{gezaehlt && oft}<Block titel="Gegen dieses Team">{v.length && items ? <div class="karte liste">{v.map((x) => { const i = items.items[x.id]; return i && <Klapp key={x.id} kopf={<><ItemBild id={x.id} /><span class="zeilentext"><span class="zeilentitel">{i.name}</span><span class="leise">{liste(x.gruende.map((g) => g.text))}</span></span></>}><ul class="punkte">{x.gruende.map((g) => <li key={g.bedarf}>{g.text}: {liste(g.wer.map(champName))}</li>)}</ul><ItemText i={i} /></Klapp>; })}</div> : <Karte><p>Gegen dieses Team fällt nichts Besonderes auf. Bau, was du sonst mit {ich.name} baust.</p></Karte>}
+        {meins && items?.items[meins[0]] && <Karte k="itemkopf"><ItemBild id={meins[0]} /><p>Dein häufigstes erstes Item mit {ich.name} als {BAU[bau!].name}: <b>{items.items[meins[0]].name}</b></p></Karte>}
         {v.filter((x) => SCHUHE.has(x.id)).length > 1 && <p class="leise">Von den Schuhen geht nur ein Paar. Nimm das, was dir gerade mehr hilft.</p>}
-        <p class="leise">Die Vorschläge kommen aus festen Regeln zu den Fähigkeiten der Gegner. Das sind keine Siegquoten, du entscheidest.</p></Block>}</>}
+        <p class="leise">Die Vorschläge kommen aus festen Regeln zu den Fähigkeiten der Gegner. Das sind keine Siegquoten, du entscheidest.</p></Block>{!gezaehlt && oft}</>}</>}
     <Blatt offen={!!platz} zu={() => setze(null)} titel={platz ? `${platz[0] === 'sie' ? 'Gegner' : platz[1] === t.ich ? 'Du' : 'Dein Team'}: ${LANE[platz[1]]}` : 'Champion'}>{platz && <>{t[platz[0]][platz[1]] && <div class="tausch"><b>Lane tauschen</b><div class="wahl">{ROLLEN.filter((r) => r !== platz[1]).map((r) => <button type="button" key={r} onClick={() => wechsle(r)}>{LANE[r]}</button>)}</div><Knopf art="text" onClick={leere}>Platz leeren</Knopf></div>}<Picker key={platz.join()} r={platz[1]} ohne={[...Object.values(t.wir), ...Object.values(t.sie)].filter((x) => x !== t[platz[0]][platz[1]])} waehle={trage} nurIch={platz[0] === 'wir' && platz[1] === t.ich} /></>}</Blatt>
   </>;
 }

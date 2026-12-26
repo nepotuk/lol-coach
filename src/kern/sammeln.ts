@@ -4,8 +4,8 @@ import { ROLLEN } from './typen.ts';
 import { patchVon } from './spiel.ts';
 import type { ModusEintrag, ModusId } from './modus.ts';
 
-/** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen */
-export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1];
+/** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen, Items am Ende je Platz. Einträge von vor dem 26.12.2026 haben keine Items. */
+export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1, items?: number[][]];
 export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>> }
 
 /** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
@@ -13,12 +13,12 @@ export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | nu
   const i = match?.info;
   if (!i || i.queueId !== 420 || i.mapId !== 11 || i.gameDuration < 300 || i.participants.length !== 10 || i.participants.some((p: any) => p.gameEndedInEarlySurrender)) return null;
   if (i.endOfGameResult && i.endOfGameResult !== 'GameComplete') return null;
-  const champs: number[] = [];
-  for (const team of [100, 200]) for (const r of ROLLEN) { const p = i.participants.filter((q: any) => q.teamId === team && q.teamPosition === r); if (p.length !== 1) return null; champs.push(p[0].championId); }
+  const champs: number[] = [], items: number[][] = [];
+  for (const team of [100, 200]) for (const r of ROLLEN) { const p = i.participants.filter((q: any) => q.teamId === team && q.teamPosition === r); if (p.length !== 1) return null; champs.push(p[0].championId); items.push([0, 1, 2, 3, 4, 5].map((n) => p[0][`item${n}`]).filter((n) => n > 0)); }
   const patch = patchVon(i.gameVersion);
   if (!patch) return null;
   const bans = [...new Set<number>(i.teams.flatMap((t: any) => t.bans.map((b: any) => b.championId)).filter((n: number) => n > 0))];
-  return { patch, eintrag: [champs, bans, i.teams.find((t: any) => t.teamId === 100).win ? 1 : 0] };
+  return { patch, eintrag: [champs, bans, i.teams.find((t: any) => t.teamId === 100).win ? 1 : 0, items] };
 }
 
 export function zaehle(eintraege: Eintrag[], id: (key: number) => string | undefined, herkunft: Omit<Herkunft, 'spiele'>, minMatchup = 10): { meta: MetaRolle[]; konter: KonterRolle[] } {

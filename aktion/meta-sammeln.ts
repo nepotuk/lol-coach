@@ -6,6 +6,7 @@ import type { MetaRolle } from '../src/kern/typen.ts';
 import { championsAus } from '../src/kern/merkmale.ts';
 import { luecken, pruefeDaten } from '../src/kern/konter.ts';
 import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
+import { bauDatei, itemKlasse, zaehleBauten } from '../src/kern/bau.ts';
 import { eintragAus, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { EINZELN, meinRang, zaehlung, type RangStand } from '../src/kern/rang.ts';
@@ -65,7 +66,7 @@ export async function gegenprobe(riot: Riot, z: Zustand, name: (k: number) => st
     let gleich = 0; const anders: string[] = [];
     for (const [id, alt] of probe) {
       const gruppe = /^(EUW|EUN|TR|RU)/.test(id) ? 'europe' : /^(NA|BR|LA)/.test(id) ? 'americas' : /^(OC|SG|TW|VN|PH|TH)/.test(id) ? 'sea' : 'asia', neu = eintragAus(await riot.get(gruppe, `/lol/match/v5/matches/${id}`));
-      if (neu && JSON.stringify(neu.eintrag) === JSON.stringify(alt)) gleich++; else anders.push(id);
+      if (neu && JSON.stringify(neu.eintrag.slice(0, alt.length)) === JSON.stringify(alt)) gleich++; else anders.push(id);
     }
     ergebnis.push({ champion: name(k) ?? String(k), geprueft: probe.length, gleich, anders });
   }
@@ -98,7 +99,10 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
       const herkunft = { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }, { meta, konter } = zaehle(eintraege, name, herkunft);
       st.probleme = pruefeDaten(ch.champions, meta, konter);
       if (st.probleme.length) st.fehler = 'pruefung';
-      else { meta.forEach((m: MetaRolle) => ab.schreib(`meta/${m.rolle}.json`, m)); konter.forEach((k) => ab.schreib(`konter/${k.rolle}.json`, k)); zaehleDuos(eintraege, name, herkunft).forEach((d) => ab.schreib(`meta/${duoDatei(...d.duo, d.gegen)}.json`, d)); st.gezeigterPatch = patch; st.gezeigterRang = rangName; st.luecken = luecken(ch.champions, meta, konter); st.pruefung = await gegenprobe(riot, z, name, 10, 3, rang); }
+      else { meta.forEach((m: MetaRolle) => ab.schreib(`meta/${m.rolle}.json`, m)); konter.forEach((k) => ab.schreib(`konter/${k.rolle}.json`, k)); zaehleDuos(eintraege, name, herkunft).forEach((d) => ab.schreib(`meta/${duoDatei(...d.duo, d.gegen)}.json`, d)); st.gezeigterPatch = patch; st.gezeigterRang = rangName;
+        // Builds aus den Items am Spielende. Klappt die Item-Liste nicht, bleiben die übrigen Zahlen davon unberührt.
+        const it = await dd<any>(`/cdn/${version}/data/de_DE/item.json`).catch(() => null); if (it?.data) zaehleBauten(eintraege, name, (i) => (it.data[i] ? itemKlasse(i, it.data[i]) : null), herkunft).forEach((d) => d.herkunft.spiele && ab.schreib(`meta/${bauDatei(d.bauRolle)}.json`, d));
+        st.luecken = luecken(ch.champions, meta, konter); st.pruefung = await gegenprobe(riot, z, name, 10, 3, rang); }
     }
     st.ok = !st.fehler;
   } catch (e) { st.fehler = e instanceof RiotFehler ? e.art : 'unbekannt'; if (z) { st.gesammelt = Object.keys(topf(z, rang)).length; sichere(ordner, z); } console.log('Fehler:', st.fehler, e instanceof RiotFehler ? e.message : e); }
