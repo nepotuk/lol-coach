@@ -1,11 +1,11 @@
 /** Wörterbuch Deutsch → Englisch. Schlüssel wie aus werkzeug/texte.mjs, {0} {1} … sind Platzhalter. */
 export const EN: Record<string, string> = {
   "Wähle deine Rolle. Dann siehst du, wer dort gerade am meisten gewinnt.": "Pick your role. Then you see who wins the most there right now.",
-  "Die Zahl rechts ist die Siegquote. S ist am stärksten, D am schwächsten.": "The number on the right is the win rate. S is the strongest, D the weakest.",
+  "Rechts stehen Siegquote und gezählte Spiele. S ist am stärksten, D am schwächsten. Bei wenigen Spielen ist die App vorsichtig und stuft tiefer ein.": "On the right: win rate and counted games. S is the strongest, D the weakest. With few games, the app is careful and rates lower.",
   "So stehen deine Champions": "How your champions are doing",
   "Rechts steht, wie oft alle Spieler mit ihm gewinnen.": "On the right you see how often all players win with them.",
   "Du: {0} von {1} gewonnen": "You: {0} of {1} won",
-  "Es zählt nur, wie oft ein Champion gewinnt. Bei wenigen Spielen rückt die App ihn vorsichtig zur Mitte, damit Zufall niemanden nach oben bringt.": "Only how often a champion wins counts. With few games, the app moves them carefully towards the middle, so luck pushes nobody to the top.",
+  "Es zählt nur, wie oft ein Champion gewinnt. Bei wenigen Spielen rückt die App ihn vorsichtig zur Mitte, damit Zufall niemanden nach oben bringt. Siehst du kein S, sticht gerade niemand klar heraus.": "Only how often a champion wins counts. With few games, the app moves them carefully towards the middle, so luck pushes nobody to the top. If you see no S, nobody clearly stands out right now.",
   "Ein „?“ heißt: Auf dieser Lane gibt es zu wenige Spiele mit ihm. Dann sagt die Siegquote zu wenig aus.": "A “?” means there are too few games with them in this lane. Then the win rate says too little.",
   "Zu lernen": "To learn",
   "Beste Zeit": "Best time",

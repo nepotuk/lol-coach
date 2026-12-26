@@ -52,13 +52,15 @@ export type Stufe = 'S' | 'A' | 'B' | 'C' | 'D';
 export interface MetaZeile { id: string; stufe: Stufe | null; quote: number; pick: number; bann: number | null; spiele: number }
 /** Unter 1 % der Spiele auf der Lane gilt ein Champion dort als selten. Seine Quote sagt mehr über ein paar Könner als über den Champion. */
 export const UEBLICH = 0.01;
-/** Einstufung nach fester Regel: die Siegquote, bei wenigen Spielen zur Mitte gezogen (wie 150 zusätzliche Spiele mit 50 %). So wird niemand hoch oder tief eingestuft, nur weil es wenige Spiele gibt. */
+/** Siegquote, bei wenigen Spielen zur Mitte gezogen, wie 500 zusätzliche Spiele mit 50 %. Der Wert ist aus den eigenen Daten geschätzt (26.12.2026: Eisen 549, Smaragd 1061), damit Zufall niemanden nach oben bringt. */
+export const vorsichtig = (siege: number, spiele: number) => (siege + 250) / (spiele + 500);
+/** Einstufung nach fester Regel aus der vorsichtigen Siegquote. */
 export function metaZeilen(m: MetaRolle | undefined, mindestens = 50): MetaZeile[] {
   if (!m) return [];
   return m.champions.map((c): MetaZeile => {
-    const w = (c.siege + 75) / (c.spiele + 150), stufe: Stufe | null = c.spiele < mindestens || c.spiele < m.herkunft.spiele * UEBLICH ? null : w >= 0.52 ? 'S' : w >= 0.507 ? 'A' : w >= 0.493 ? 'B' : w >= 0.48 ? 'C' : 'D';
+    const w = vorsichtig(c.siege, c.spiele), stufe: Stufe | null = c.spiele < mindestens || c.spiele < m.herkunft.spiele * UEBLICH ? null : w >= 0.515 ? 'S' : w >= 0.505 ? 'A' : w >= 0.495 ? 'B' : w >= 0.485 ? 'C' : 'D';
     return { id: c.id, stufe, quote: c.siege / c.spiele, pick: c.spiele / m.herkunft.spiele, bann: c.bans == null ? null : c.bans / m.herkunft.spiele, spiele: c.spiele };
-  }).filter((z) => z.spiele >= MIN_ZEIGEN).sort((a, b) => 'SABCD'.indexOf(a.stufe ?? 'D') - 'SABCD'.indexOf(b.stufe ?? 'D') || +(a.stufe == null) - +(b.stufe == null) || b.quote - a.quote);
+  }).filter((z) => z.spiele >= MIN_ZEIGEN).sort((a, b) => 'SABCD'.indexOf(a.stufe ?? 'D') - 'SABCD'.indexOf(b.stufe ?? 'D') || +(a.stufe == null) - +(b.stufe == null) || vorsichtig(b.quote * b.spiele, b.spiele) - vorsichtig(a.quote * a.spiele, a.spiele));
 }
 
 export interface Bilanz { spiele: number; siege: number }
@@ -74,15 +76,15 @@ export interface Einstieg { id: string; gruende: string[]; zeile: MetaZeile }
 /** Höchstens drei Midlane-Champions für den Einstieg: gemessen gut, nicht schwer, mit Fernkampf wie als AD Carry. */
 export function einstiegMid(zeilen: MetaZeile[], ch: ChampionDaten['champions'], schwer: (id: string) => number, schon: string[]): Einstieg[] {
   return zeilen.filter((z) => ch[z.id] && z.stufe && 'SAB'.includes(z.stufe) && schwer(z.id) < 3 && ch[z.id].reichweite >= 500 && !schon.includes(z.id))
-    .map((z) => ({ z, punkte: ((z.quote * z.spiele + 75) / (z.spiele + 150)) * 100 - schwer(z.id) * 2 })).sort((a, b) => b.punkte - a.punkte).slice(0, 3)
+    .map((z) => ({ z, punkte: vorsichtig(z.quote * z.spiele, z.spiele) * 100 - schwer(z.id) })).sort((a, b) => b.punkte - a.punkte).slice(0, 3)
     .map(({ z }) => ({ id: z.id, zeile: z, gruende: [`Gewinnt ${prozent(z.quote, 1)} von ${zahl(z.spiele)} Spielen`, schwer(z.id) === 1 ? 'Leicht zu lernen, mit Fernkampf wie als ADC' : 'Mit etwas Übung gut spielbar, mit Fernkampf wie als ADC'] }));
 }
 
 /** Champions, die in der eigenen Zählung oft gewinnen und nicht zu schwer sind. In niedrigen Rängen zählt „leicht“ mehr. */
 export function passend(m: MetaRolle | undefined, ch: ChampionDaten['champions'], schwer: (id: string) => number, stufe: string | null, schon: string[], max = 3): { id: string; quote: number; leicht: boolean }[] {
-  if (!m) return []; const last = stufe && ['IRON', 'BRONZE', 'SILVER'].includes(stufe) ? 0.015 : 0.006;
+  if (!m) return []; const last = stufe && ['IRON', 'BRONZE', 'SILVER'].includes(stufe) ? 0.01 : 0.004;
   return m.champions.filter((c) => ch[c.id] && !schon.includes(c.id) && c.spiele >= Math.max(MIN_SICHER, m.herkunft.spiele * 0.01) && c.siege / c.spiele > 0.5 && schwer(c.id) < 3)
-    .map((c) => ({ id: c.id, quote: c.siege / c.spiele, leicht: schwer(c.id) === 1, punkte: (c.siege + 100) / (c.spiele + 200) - schwer(c.id) * last })).sort((a, b) => b.punkte - a.punkte).slice(0, max).map(({ punkte: _, ...c }) => c);
+    .map((c) => ({ id: c.id, quote: c.siege / c.spiele, leicht: schwer(c.id) === 1, punkte: vorsichtig(c.siege, c.spiele) - schwer(c.id) * last })).sort((a, b) => b.punkte - a.punkte).slice(0, max).map(({ punkte: _, ...c }) => c);
 }
 /** Prüft Meta- und Konter-Daten. Liefert Klartext-Probleme, leer heißt in Ordnung. */
 export function pruefeDaten(ch: ChampionDaten['champions'], meta: MetaRolle[], konter: KonterRolle[]): string[] {
