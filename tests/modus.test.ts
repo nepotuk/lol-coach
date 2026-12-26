@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alleKurz, baueModusSpiel, modusAusschluss, modusEintrag, modusStatistik, modusVon, modusWert, starkImModus, zaehleModus, type ModusEintrag } from '../src/kern/modus.ts';
+import { NUR_VON_HAND, ZAEHL_MODI, alleKurz, baueModusSpiel, modusAusschluss, modusEintrag, modusStatistik, modusVon, modusWert, starkImModus, zaehleModus, type ModusEintrag } from '../src/kern/modus.ts';
 import { rohSpiel, testModi, testSpiele } from '../src/kern/testdaten.ts';
 
 const roh = (queue: number, art: string, aendern?: (i: any) => void) => { const r = rohSpiel({ nr: 9, start: 5, rolle: 'MIDDLE', champ: 'Ahri', gegner: 'Zed', sieg: true, queue }); const match: any = r.match; match.info.gameMode = art; match.info.gameType = 'MATCHED_GAME'; aendern?.(match.info); return { match, puuid: r.puuid }; };
@@ -33,5 +33,9 @@ describe('Spielmodi', () => {
     const e: ModusEintrag[] = [...Array(40)].map((_, i) => [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], i < 30 ? 1 : 0]), m = zaehleModus('aram', e, (k) => `C${k}`, { quelle: 'q', abgerufen: 'x', patch: '1', rang: null, regionen: [] });
     expect(m.herkunft.spiele).toBe(40); expect(modusWert(m, 'C1')).toMatchObject({ spiele: 40, quote: 0.75 }); expect(modusWert(m, 'C10')).toMatchObject({ quote: 0.25 }); expect(modusWert(m, 'X')).toBeNull(); expect(starkImModus(m).map((g) => g.id).sort()).toEqual(['C1', 'C2', 'C3', 'C4', 'C5']);
     const r = roh(450, 'ARAM'); expect(modusEintrag(r.match)!.eintrag[0].length).toBe(10); r.match.info.gameDuration = 200; expect(modusEintrag(r.match)).toBeNull(); expect(modusEintrag(null)).toBeNull();
+  });
+  it('nimmt selbst eingetragene Spiele ohne alle Werte an und fragt Riot nicht nach Chaos', () => {
+    const [vorlage] = testModi(), hand = { ...vorlage, id: 'hand-1', modus: 'chaos' as const, quelle: 'hand' as const, queue: null, k: 9, d: null, a: null, schaden: null, killBeteiligung: null, team: [], items: [] };
+    expect(modusStatistik(alleKurz([], [hand]))).toMatchObject({ spiele: 1, k: 9, d: null, schadenMin: null }); expect(NUR_VON_HAND).toBe('chaos'); expect(ZAEHL_MODI).toEqual({ aram: 450 });
   });
 });

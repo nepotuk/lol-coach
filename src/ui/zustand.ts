@@ -105,6 +105,7 @@ export async function nimmZiel(z: Ziel) {
 export async function beendeZiel() { const z = ziel.value; if (z) { await lager().aendere(`ziele/${z.id}.json`, { ...z, beendet: Date.now(), geaendert: { beendet: Date.now() } }); await schreibeWidget(); } }
 const schreibeWidget = async () => { if (!testmodus.value) await abgleich.aendere('widget.json', widgetDaten(spiele.value, ziele.value, champName), 'ersetzen'); };
 export async function setzeKonto(k: Konto) { const t = Date.now(); await echt().aendere('einstellungen/konto.json', { schema: 1, konto: k, geaendert: { konto: t } }); if (zugang.value && (!cockpit.value || cockpit.value.riot)) await jetztLaden(); }
+export const setzeModusSpiel = async (s: ModusSpiel, entwurf?: Entwurf) => { await lager().aendere(`modi/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); };
 export async function setzeSpiel(s: Spiel, entwurf?: Entwurf) { await lager().aendere(`spiele/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); await schreibeWidget(); }
 export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwuerfe/${e.id}.json`, { ...e, status: 'erledigt' }); }
 

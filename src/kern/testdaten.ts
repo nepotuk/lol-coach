@@ -130,5 +130,5 @@ export function testModi(jetzt = Date.now()): ModusSpiel[] {
   return aus;
 }
 export function testModiMeta(champions: Record<string, Champion>, jetzt = Date.now()): ModusMeta[] {
-  return (['aram', 'chaos'] as const).map((modus, n) => { const r = zufall(99 + n); return { schema: 1, modus, herkunft: HERKUNFT(jetzt), champions: Object.keys(champions).map((id): [string, number, number] => { const s = 40 + Math.round(r() * 600); return [id, s, Math.round(s * (0.43 + r() * 0.14))]; }) }; });
+  return (['aram'] as const).map((modus, n) => { const r = zufall(99 + n); return { schema: 1, modus, herkunft: HERKUNFT(jetzt), champions: Object.keys(champions).map((id): [string, number, number] => { const s = 40 + Math.round(r() * 600); return [id, s, Math.round(s * (0.43 + r() * 0.14))]; }) }; });
 }

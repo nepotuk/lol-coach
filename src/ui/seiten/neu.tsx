@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel, type Werte } from '../../kern/typen.ts';
-import { champions, cockpit, entwuerfe, holeFoto, imScriptable, ladeStatus, rolle, schickeFoto, setzeSpiel, testmodus, verwirfEntwurf, wartetAufLaden, zeige } from '../zustand.ts';
+import { MIT_ROLLE, MODUS_NAME, type ModusId } from '../../kern/modus.ts';
+import { modus } from './modi.tsx';
+import { champions, cockpit, entwuerfe, holeFoto, imScriptable, ladeStatus, rolle, schickeFoto, setzeModusSpiel, setzeSpiel, testmodus, verwirfEntwurf, wartetAufLaden, zeige } from '../zustand.ts';
 import { Auswahl, Block, Icon, Karte, Knopf, Leer, Seite, T, Wahl, gehe } from '../teile.tsx';
 
 const glatt = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -11,6 +13,8 @@ export async function alsJpeg(d: Blob): Promise<string> {
   c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.86).split(',')[1];
 }
 const FELDER: [string, string][] = [['k', 'Kills'], ['d', 'Tode'], ['a', 'Hilfen'], ['cs', 'CS'], ['gold', 'Gold'], ['schaden', 'Schaden'], ['vision', 'Vision Score'], ['controlWards', 'Control Wards']];
+/** „normal“ steht hier für die Kluft mit voller Auswertung. */
+const EINTRAGBAR: ModusId[] = ['normal', 'swift', 'aram', 'chaos', 'arena'];
 const leer = (champ: string): Werte => ({ champ, k: null, d: null, a: null, cs: null, gold: null, schaden: null, vision: null, controlWards: null, killBeteiligung: null, schadensanteil: null, cs10: null, cs15: null, gold10: null, gold15: null, xp10: null, xp15: null, erstesItem: null, erstesItemId: null });
 const lokal = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 
@@ -28,25 +32,32 @@ export function Neu({ id }: { id?: string }) {
 function Formular({ e }: { e?: (typeof entwuerfe.value)[number] }) {
   const w = e?.werte ?? {}, txt = (n: unknown) => (n == null ? '' : String(n));
   const [f, setzeF] = useState<Record<string, string>>(() => ({ champ: champions.value[finde(txt(w.meinChampion)) ?? '']?.name ?? '', gegner: champions.value[finde(txt(w.gegnerChampion)) ?? '']?.name ?? '', min: txt(w.dauerMinuten), sek: txt(w.dauerSekunden), start: lokal(e?.zeit ?? Date.now()), ...Object.fromEntries(FELDER.map(([k]) => [k, txt(w[k])])) }));
-  const [sieg, setzeS] = useState<'ja' | 'nein' | ''>(w.sieg == null ? '' : w.sieg ? 'ja' : 'nein'), [r, setzeR] = useState<Rolle>(rolle.value ?? 'MIDDLE'), [fehler, setzeFehler] = useState(''), [bild, setzeB] = useState<string | null>(null);
+  const [sieg, setzeS] = useState<'ja' | 'nein' | ''>(w.sieg == null ? '' : w.sieg ? 'ja' : 'nein'), [r, setzeR] = useState<Rolle>(rolle.value ?? 'MIDDLE'), [m, setzeM] = useState<ModusId>(() => (EINTRAGBAR.includes(modus.value as ModusId) ? (modus.value as ModusId) : 'normal')), [platz, setzeP] = useState('4'), [fehler, setzeFehler] = useState(''), [bild, setzeB] = useState<string | null>(null);
   useEffect(() => { let u: string | null = null; if (e) void holeFoto(e.foto).then((x) => { u = x; setzeB(x); }); return () => { if (u) URL.revokeObjectURL(u); }; }, [e?.id]);
   const namen = useMemo(() => Object.values(champions.value).map((c) => c.name).sort(), [champions.value]);
   const feld = (k: string, name: string, mehr: object = {}) => <div class={e && f[k] === '' ? 'feld-eins offen' : 'feld-eins'}><label for={`n-${k}`}><T t={name} /></label><input id={`n-${k}`} value={f[k]} onInput={(x) => setzeF({ ...f, [k]: x.currentTarget.value })} autocomplete="off" {...mehr} /></div>;
   const z = (k: string) => { const t = f[k].replace(/[.\s]/g, ''); return t === '' ? null : Number(t); };
   const sichere = async () => {
     const champ = finde(f.champ), gegner = finde(f.gegner), dauer = z('min'), start = +new Date(f.start);
-    const p = !champ ? 'Welchen Champion hast du gespielt?' : f.gegner.trim() && !gegner ? 'Den Gegner kennt die App nicht. Prüf die Schreibweise oder lass das Feld leer.' : !sieg ? 'Hast du gewonnen oder verloren?' : !dauer || dauer < 5 || dauer > 120 ? 'Wie viele Minuten hat das Spiel gedauert?' : !start || start > Date.now() + 36e5 ? 'Prüf Datum und Uhrzeit.' : FELDER.some(([k]) => { const n = z(k); return n != null && (!Number.isInteger(n) || n < 0); }) ? 'In den Zahlenfeldern stehen nur ganze Zahlen.' : '';
+    const p = !champ ? 'Welchen Champion hast du gespielt?' : MIT_ROLLE.has(m) && f.gegner.trim() && !gegner ? 'Den Gegner kennt die App nicht. Prüf die Schreibweise oder lass das Feld leer.' : !sieg ? 'Hast du gewonnen oder verloren?' : !dauer || dauer < 5 || dauer > 120 ? 'Wie viele Minuten hat das Spiel gedauert?' : !start || start > Date.now() + 36e5 ? 'Prüf Datum und Uhrzeit.' : FELDER.some(([k]) => { const n = z(k); return n != null && (!Number.isInteger(n) || n < 0); }) ? 'In den Zahlenfeldern stehen nur ganze Zahlen.' : '';
     if (p) { setzeFehler(p); return; }
+    if (m !== 'normal') {
+      const id = e ? e.id : `hand-${Date.now()}`;
+      await setzeModusSpiel({ schema: 1, id, quelle: e ? 'foto' : 'hand', modus: m, queue: null, start, dauer: dauer! * 60 + (z('sek') ?? 0), patch: null, sieg: sieg === 'ja', platz: m === 'arena' ? Number(platz) : null, rolle: MIT_ROLLE.has(m) ? r : null, champ: champ!, gegner: MIT_ROLLE.has(m) ? gegner : null, k: z('k'), d: z('d'), a: z('a'), cs: z('cs'), gold: z('gold'), schaden: z('schaden'), heilung: 0, killBeteiligung: null, schadensanteil: null, items: [], team: [], medien: e ? [{ art: 'foto', pfad: e.foto }] : [] }, e);
+      zeige('Spiel gespeichert'); gehe(`spiele/${id}`); return;
+    }
     const s: Spiel = { schema: 1, id: e ? e.id : `hand-${Date.now()}`, quelle: e ? 'foto' : 'hand', start, dauer: dauer! * 60 + (z('sek') ?? 0), queue: null, patch: null, sieg: sieg === 'ja', rolle: r, ich: { ...leer(champ!), ...Object.fromEntries(FELDER.map(([k]) => [k, z(k)])) }, gegner: gegner ? leer(gegner) : null, teamObjekte: null, meineObjekte: null, tode: null, objekte: null, verlauf: null, team: [], medien: e ? [{ art: 'foto', pfad: e.foto }] : [] };
     await setzeSpiel(s, e); zeige('Spiel gespeichert'); gehe(`spiele/${s.id}`);
   };
   return <Block titel={e ? 'Stimmen die Werte?' : 'Von Hand'}>{e && <><p class="leise">{e.meldung ?? w.hinweis ?? 'Markierte Felder waren nicht lesbar. Du kannst sie leer lassen.'}</p>{bild && <a href={bild} target="_blank" rel="noopener"><img class="beleg" src={bild} alt="Dein Foto vom Endbildschirm" /></a>}</>}
     <form class="karte formular" onSubmit={(x) => { x.preventDefault(); void sichere(); }}><datalist id="champs">{namen.map((n) => <option value={n} key={n} />)}</datalist>
+      <Auswahl name="Spielmodus" wert={m} setze={setzeM} werte={EINTRAGBAR.map((x): [ModusId, string] => [x, x === 'normal' ? 'Normal oder Ranked' : MODUS_NAME[x]])} />
       <Wahl name="Ergebnis" wert={sieg as 'ja'} setze={setzeS as any} werte={[['ja', 'Sieg'], ['nein' as 'ja', 'Niederlage']]} />
-      <div class="felder">{feld('champ', 'Dein Champion', { list: 'champs' })}{feld('gegner', 'Direkter Gegner', { list: 'champs', placeholder: 'freiwillig' })}</div>
-      <Auswahl name="Rolle" wert={r} setze={setzeR} werte={ROLLEN.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} />
+      <div class="felder">{feld('champ', 'Dein Champion', { list: 'champs' })}{MIT_ROLLE.has(m) && feld('gegner', 'Direkter Gegner', { list: 'champs', placeholder: 'freiwillig' })}</div>
+      {m === 'arena' && <Auswahl name="Platz" wert={platz} setze={setzeP} werte={[1, 2, 3, 4, 5, 6, 7, 8].map((n): [string, string] => [String(n), `Platz ${n}`])} />}
+      {MIT_ROLLE.has(m) && <Auswahl name="Rolle" wert={r} setze={setzeR} werte={ROLLEN.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} />}
       <div class="felder">{feld('min', 'Dauer: Minuten', { inputMode: 'numeric' })}{feld('sek', 'Sekunden', { inputMode: 'numeric', placeholder: 'freiwillig' })}</div>
-      <div class="felder drei">{FELDER.slice(0, 3).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div><div class="felder">{FELDER.slice(3).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div>
+      <div class="felder drei">{FELDER.slice(0, 3).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div><div class="felder">{FELDER.slice(3, MIT_ROLLE.has(m) ? undefined : 6).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div>
       {feld('start', 'Wann?', { type: 'datetime-local' })}
       {fehler && <p class="fehlertext" role="alert">{fehler}</p>}<Knopf type="submit">{e ? 'Bestätigen' : 'Spiel speichern'}</Knopf>{e && <Knopf art="text" onClick={async () => { await verwirfEntwurf(e); gehe('spiele'); }}>Foto verwerfen</Knopf>}</form></Block>;
 }

@@ -6,13 +6,15 @@ import { ERLAUBTE_QUEUES, patchVon, QUEUE_NAME, type AusschlussGrund, type Umfel
 
 export type ModusId = 'ranked' | 'normal' | 'swift' | 'aram' | 'chaos' | 'arena' | 'urf' | 'andere';
 export const MODI: ModusId[] = ['ranked', 'normal', 'swift', 'aram', 'chaos', 'arena', 'urf', 'andere'];
-export const MODUS_NAME: Record<ModusId, string> = { ranked: 'Ranked', normal: 'Normal', swift: 'Swiftplay', aram: 'ARAM', chaos: 'ARAM: Chaos', arena: 'Arena', urf: 'U.R.F.', andere: 'Andere Modi' };
+export const MODUS_NAME: Record<ModusId, string> = { ranked: 'Ranked', normal: 'Normal', swift: 'Swiftplay', aram: 'ARAM', chaos: 'ARAM: Mayhem', arena: 'Arena', urf: 'U.R.F.', andere: 'Andere Modi' };
+/** Riot hält diesen Modus absichtlich geheim: Die Spiele fehlen in der Liste, einzeln kommt 403 (RiotGames/developer-relations, Nr. 1109). Er hat deshalb immer einen Reiter, gefüllt wird er von Hand. */
+export const NUR_VON_HAND: ModusId = 'chaos';
 /** Modi mit festen Rollen und Lanes */
 export const MIT_ROLLE = new Set<ModusId>(['ranked', 'normal', 'swift']);
 const NACH_ART: Record<string, ModusId> = { SWIFTPLAY: 'swift', ARAM: 'aram', KIWI: 'chaos', CHERRY: 'arena', URF: 'urf', ARURF: 'urf' };
 const NACH_NUMMER: Record<number, ModusId> = { 480: 'swift', 450: 'aram', 720: 'aram', 2400: 'chaos', 1700: 'arena', 1710: 'arena', 1750: 'arena', 900: 'urf', 1010: 'urf', 1900: 'urf' };
 /** Nach diesen Warteschlangen fragt das Laden einmal gezielt. */
-export const SELTENE_QUEUES = [450, 2400, 720, 1700, 1710, 1750, 900, 1010, 1900, 1020, 1300, 1400, 2300, 700];
+export const SELTENE_QUEUES = [450, 720, 1700, 1710, 1750, 900, 1010, 1900, 1020, 1300, 1400, 2300, 700];
 const EINZELN: Record<number, string> = { 700: 'Clash', 720: 'ARAM-Clash', 1020: 'Einer für alle', 1300: 'Blitzpartie', 1400: 'Ultimatives Zauberbuch', 2300: 'Rauferei' };
 
 /** `art` ist der gameMode von Riot. Damit landen auch neue Warteschlangen eines bekannten Modus richtig. */
@@ -25,9 +27,10 @@ export const modusName = (m: ModusId, queue: number | null) => (queue != null &&
 
 export interface ModusSpieler { champ: string; wir: boolean; k: number; d: number; a: number; schaden: number; platz: number | null }
 export interface ModusSpiel {
-  schema: 1; id: string; modus: ModusId; queue: number; start: number; dauer: number; patch: string | null;
+  schema: 1; id: string; modus: ModusId; queue: number | null; start: number; dauer: number; patch: string | null;
   sieg: boolean; /** Nur Arena */ platz: number | null; rolle: Rolle | null;
-  champ: string; gegner: string | null; k: number; d: number; a: number; cs: number; gold: number; schaden: number; heilung: number;
+  champ: string; gegner: string | null; k: number | null; d: number | null; a: number | null; cs: number | null; gold: number | null; schaden: number | null; heilung: number;
+  /** Fehlt bei Spielen von Riot. */ quelle?: 'hand' | 'foto'; medien?: { art: 'foto'; pfad: string }[];
   killBeteiligung: number | null; schadensanteil: number | null; items: number[]; team: ModusSpieler[];
 }
 
@@ -71,7 +74,7 @@ export function modusStatistik(l: Kurz[]): ModusStatistik {
 }
 
 // ---- Champion-Zahlen je Modus, selbst über Riot gezählt. Nur ganze Champions: Siegquoten zu Augments und Arena-Items erlaubt Riot nicht.
-export const ZAEHL_MODI: Partial<Record<ModusId, number>> = { aram: 450, chaos: 2400 };
+export const ZAEHL_MODI: Partial<Record<ModusId, number>> = { aram: 450 };
 export interface ModusMeta { schema: 1; modus: ModusId; herkunft: Herkunft; champions: [string, number, number][] }
 export type ModusEintrag = [champs: number[], blauSiegt: 0 | 1];
 export function modusEintrag(match: any): { patch: string; eintrag: ModusEintrag } | null {

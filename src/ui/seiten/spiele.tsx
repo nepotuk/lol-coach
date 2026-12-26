@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel } from '../../kern/typen.ts';
 import { QUEUE_NAME } from '../../kern/spiel.ts';
-import { MIT_ROLLE, type Kurz } from '../../kern/modus.ts';
+import { MIT_ROLLE, NUR_VON_HAND, type Kurz } from '../../kern/modus.ts';
 import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../../kern/format.ts';
 import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
 import { todeZu } from '../../kern/orte.ts';
@@ -19,7 +19,7 @@ const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg
 export const SpielZeile = ({ s }: { s: Kurz }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={champName(s.champ)} unter={<>{!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
 
 export function Spiele() {
-  const alle = alleSpiele.value; if (modus.value !== 'alle' && !alle.some((s) => s.modus === modus.value)) modus.value = 'alle';
+  const alle = alleSpiele.value; if (modus.value !== 'alle' && (modus.value !== NUR_VON_HAND || !alle.length) && !alle.some((s) => s.modus === modus.value)) modus.value = 'alle';
   const m = modus.value, hier = m === 'alle' ? alle : alle.filter((s) => s.modus === m), champs = [...new Set(hier.map((s) => s.champ))].sort((a, b) => champName(a).localeCompare(champName(b), 'de')), rollen = ROLLEN.filter((r) => hier.some((s) => s.rolle === r));
   // Ein Filter, den es im gewählten Modus nicht gibt, gilt dort auch nicht.
   const rolle = rollen.includes(fRolle.value as Rolle) ? fRolle.value : 'alle', champ = champs.includes(fChamp.value) ? fChamp.value : 'alle';
@@ -31,13 +31,13 @@ export function Spiele() {
     {entwuerfe.value.length > 0 && <Liste>{entwuerfe.value.map((e) => <Zeile key={e.id} href={`#/neu/${e.id}`} vorn={<span class="symbol"><Icon n="kamera" /></span>} titel="Foto prüfen" unter={e.status === 'bereit' ? 'Werte sind ausgelesen. Stimmen sie?' : 'Bitte von Hand ausfüllen'} />)}</Liste>}
     <ModusReiter alle={alle} />
     <ModusStand alle={alle} />
-    {alle.length > 0 && <div class="filter">{rollen.length > 0 && <Auswahl name="Rolle" wert={rolle} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...rollen.map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />}
+    {hier.length > 0 && <div class="filter">{rollen.length > 0 && <Auswahl name="Rolle" wert={rolle} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...rollen.map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />}
       <Auswahl name="Ergebnis" wert={fErgebnis.value} setze={(v) => (fErgebnis.value = v)} werte={[['alle', 'Alle Ergebnisse'], ['sieg', 'Nur Siege'], ['niederlage', 'Nur Niederlagen']]} />
       <Auswahl name="Champion" wert={champ} setze={(v) => (fChamp.value = v)} werte={[['alle', 'Alle Champions'], ...champs.map((c): [string, string] => [c, champName(c)])]} /></div>}
     {[...tage].map(([t, s]) => <Block titel={t} key={t}><Liste>{s.map((x) => <SpielZeile s={x} key={x.id} />)}</Liste></Block>)}
     {gefiltert.length > wieViele.value && <Knopf art="sanft" onClick={() => (wieViele.value += 25)}>Mehr anzeigen</Knopf>}
     {!alle.length ? <Leer titel="Noch keine Spiele"><p>Deine Spiele aus allen Modi erscheinen hier von selbst.</p>{testmodus.value ? null : <LadeKnopf gross />}<Knopf art="text" onClick={() => gehe('neu')}>Spiel von Hand eintragen</Knopf></Leer>
-      : !gefiltert.length && filter && <Leer titel="Nichts gefunden" icon="suche"><p>Zu diesen Filtern gibt es kein Spiel.</p><Knopf art="sanft" onClick={() => { fRolle.value = 'alle'; fErgebnis.value = 'alle'; fChamp.value = 'alle'; }}>Filter zurücksetzen</Knopf></Leer>}
+      : hier.length > 0 && !gefiltert.length && filter && <Leer titel="Nichts gefunden" icon="suche"><p>Zu diesen Filtern gibt es kein Spiel.</p><Knopf art="sanft" onClick={() => { fRolle.value = 'alle'; fErgebnis.value = 'alle'; fChamp.value = 'alle'; }}>Filter zurücksetzen</Knopf></Leer>}
   </Seite>;
 }
 
