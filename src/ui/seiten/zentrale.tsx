@@ -6,15 +6,15 @@ import { Block, Icon, Karte, Klapp, Knopf, Seite, gehe } from '../teile.tsx';
 import { KontoFeld } from './mehr.tsx';
 import { LADE_FEHLER } from './laden.tsx';
 
-const ANTRAG = `LoL Coach is a private, non-commercial learning tool. I use it myself, and one friend will test it and tell me what is missing. Everyone enters only their own Riot ID. It is not advertised, there are no accounts, ads or payments.
+const ANTRAG = `LoL Coach is a private, non-commercial learning tool. I use it myself, and one friend will test it. Everyone enters only their own Riot ID. No accounts, ads, payments or advertising.
 
-What it does: after a game has ended, it loads the player's own match history and shows what they can improve: CS and gold compared to my lane opponent, where and when they died, objective participation, vision and item timings. The player sets one goal at a time and sees the progress over the last games. It also counts pick and win rates per champion and role from ranked games, as aggregate statistics only, to learn matchups before a game. Before a game the player can type in the champions of both teams by hand; the tool then lists several fitting items with reasons, based on fixed rules and Data Dragon only. The player decides. For some matchups it shows a second figure from the public API of MetaBot.GG, with a link to the source. No websites are scraped.
+What it does: after a game has ended, it loads the player's own match history and shows what to improve: CS and gold compared to the lane opponent, deaths, objectives, vision and item timings. The player sets one goal and sees the progress. It also counts pick and win rates per champion and role from ranked games, as aggregate statistics only. Before a game, the player can type in the champions of both teams by hand and sees several fitting items with reasons, based on fixed rules and Data Dragon. The player decides.
 
-What it does not do: no help, overlay or information during a running game, no automation, no reading of game memory or files, no own ranking or MMR system, no data about other players shown by name.
+What it does not do: no help or overlay during a running game, no automation, no reading of game memory, no own ranking or MMR system, no names of other players.
 
-APIs used: ACCOUNT-V1 (PUUID from the Riot ID), MATCH-V5 including timelines, LEAGUE-V4 (the player's own rank and ladder entries for the aggregate statistics), LOL-STATUS-V4, Data Dragon.
+APIs used: ACCOUNT-V1, MATCH-V5 including timelines, LEAGUE-V4, LOL-STATUS-V4, Data Dragon.
 
-Technical: a scheduled job runs about once per hour, respects the rate limit headers and stores results in private repositories. The API key is stored as an encrypted secret and never reaches the client.`;
+Technical: a scheduled job runs about once per hour and respects the rate limits. Results are stored in private repositories. The API key is an encrypted secret and never reaches the client.`;
 async function kopiere(t: string) {
   try { await navigator.clipboard.writeText(t); } catch { const f = document.createElement('textarea'); f.value = t; document.body.append(f); f.select(); document.execCommand('copy'); f.remove(); }
   zeige('Kopiert');
