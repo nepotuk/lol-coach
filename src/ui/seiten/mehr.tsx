@@ -2,10 +2,10 @@ import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
 import { vorWieLange, zahl } from '../../kern/format.ts';
-import { beispiel, champName, cockpit, design, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { beispiel, champName, cockpit, design, istGast, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
-import { GH_FEHLER, LADE_FEHLER, LadeKnopf } from './laden.tsx';
+import { GAST_FEHLER, GH_FEHLER, LADE_FEHLER, LadeKnopf } from './laden.tsx';
 
 export const DESIGNS: [Design, string, string][] = [['ios', 'iOS klassisch', 'Hell, klar, zurückhaltend'], ['glas', 'Glas', 'Tiefe und weiche Ebenen'], ['arena', 'Arena', 'Dunkel und spielerischer'], ['karte', 'Taktikkarte', 'Deine Tode auf der Karte']];
 const REGIONEN: [string, string][] = [['EUW', 'Europa West (EUW)'], ['EUNE', 'Europa Nord & Ost (EUNE)'], ['NA', 'Nordamerika (NA)'], ['KR', 'Korea (KR)'], ['BR', 'Brasilien (BR)'], ['TR', 'Türkei (TR)'], ['JP', 'Japan (JP)'], ['LAN', 'Lateinamerika Nord (LAN)'], ['LAS', 'Lateinamerika Süd (LAS)'], ['OCE', 'Ozeanien (OCE)'], ['RU', 'Russland (RU)']];
@@ -17,16 +17,18 @@ export function KontoFeld() {
     <p id="rf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Du findest sie im Spiel, wenn du mit der Maus über deinen Namen gehst.'}</p>
     <Auswahl name="Region" wert={region} setze={setzeR} werte={REGIONEN} /><Knopf type="submit">Speichern</Knopf></form>;
 }
+const Bild = ({ n }: { n: Parameters<typeof Icon>[0]['n'] }) => <span class="symbol"><Icon n={n} /></span>;
 export function Mehr() {
   const s = ladeStatus.value, m = metaStatus.value, [daten, setze] = useState(false);
   return <Seite titel="Einstellungen">
-    <Block titel="Design"><div class="designs" role="radiogroup" aria-label="Design">{DESIGNS.map(([id, t, u]) => <button type="button" role="radio" aria-checked={design.value === id} key={id} onClick={() => waehleDesign(id)}><span class={`probe p-${id}`} aria-hidden="true"><i /><i /><i /></span><b>{t}</b><span class="leise">{u}</span></button>)}</div>
-      {design.value === 'arena' ? <p class="leise">Arena ist immer dunkel.</p> : <Wahl name="Hell oder dunkel" wert={schema.value} setze={waehleSchema} werte={[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']]} />}</Block>
+    <Block titel="Hilfe"><Liste><Zeile href="#/glossar" vorn={<Bild n="karten" />} titel="Glossar" unter="Alle Begriffe einfach erklärt" /><Zeile href="#/feedback" vorn={<Bild n="stift" />} titel="Rückmeldung" unter="Fehler melden oder etwas wünschen" /></Liste></Block>
     {testmodus.value ? <Block titel="Testdaten"><Karte><p>Du siehst gerade erfundene Spiele und Zahlen. Mit einem Klick sind sie weg.</p><Knopf art="gefahr" onClick={() => { if (cockpit.value) beispiel.value = false; else void testdatenWeg(); zeige('Testdaten entfernt'); }}>Testdaten entfernen</Knopf></Karte></Block>
       : zugang.value && <Block titel="Dein Konto"><KontoFeld key={konto.value ? `${konto.value.name}${konto.value.region}` : ''} /></Block>}
+    <Block titel="Design"><div class="designs" role="radiogroup" aria-label="Design">{DESIGNS.map(([id, t, u]) => <button type="button" role="radio" aria-checked={design.value === id} key={id} onClick={() => waehleDesign(id)}><span class={`probe p-${id}`} aria-hidden="true"><i /><i /><i /></span><b>{t}</b><span class="leise">{u}</span></button>)}</div>
+      {design.value === 'arena' ? <p class="leise">Arena ist immer dunkel.</p> : <Wahl name="Hell oder dunkel" wert={schema.value} setze={waehleSchema} werte={[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']]} />}</Block>
     <Block titel="App"><Liste>
-      <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
-      <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />
+      <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={istGast.value ? 'Verbunden' : zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
+      {!istGast.value && <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />}
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
     </Liste></Block>
@@ -39,7 +41,7 @@ export function Mehr() {
     <footer class="rechtliches leise">{istVorschau && <p><b>Neue Fassung:</b> Änderungen landen zuerst hier bei dir. Deine Tester bekommen sie nach deiner Freigabe.</p>}<p>Champion-Zahlen: Riot-API, von dieser App selbst gezählt. Einzelne Duelle: <a href="https://metabot.gg/en/league" target="_blank" rel="noopener">MetaBot.GG</a>, dort jeweils verlinkt. Namen, Bilder und Fähigkeiten: Data Dragon.</p><p lang="en">LoL Coach isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
   </Seite>;
 }
-export const Glossar = () => <Seite titel="Glossar" zurueck={['hilfe', 'Hilfe']}><div class="karte liste">{[...GLOSSAR].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((g) => <Klapp key={g.id} kopf={<span class="zeilentitel">{g.name}</span>}><p>{g.text}</p></Klapp>)}</div></Seite>;
+export const Glossar = () => <Seite titel="Glossar" zurueck={['mehr', 'Einstellungen']}><div class="karte liste">{[...GLOSSAR].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((g) => <Klapp key={g.id} kopf={<span class="zeilentitel">{g.name}</span>}><p>{g.text}</p></Klapp>)}</div></Seite>;
 
 const standardRepo = () => { const n = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1]; return n ? `${n}/lol-coach-daten` : ''; };
 const Aussen = ({ href, children }: { href: string; children: string }) => <a class="knopf sanft" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -53,7 +55,22 @@ export function IPhone() {
     <Block titel="3. Verbinden oder ansehen"><Karte><p>Beim ersten Start fragt das Skript nach deinem Token. Hast du noch keinen, tippe auf <b>Nur ansehen</b>.</p></Karte></Block>
   </Seite>;
 }
+/** Für Eingeladene: nur, ob es klappt, und ein Feld für einen neuen Code. */
+function GastEinrichtung() {
+  const [code, setze] = useState(''), [f, setzeF] = useState(''), [l, setzeL] = useState(false), g = lage.value.fehler, art = g ? GAST_FEHLER[g] ?? GH_FEHLER[g] : null, z = zugang.value!;
+  return <Seite titel="Einrichtung" zurueck={['mehr', 'Einstellungen']}>
+    <Block titel="Verbindung"><Karte><p>{art ? <><b>{art[0]}.</b> {art[1]}</> : <><Icon n="haken" /> Dieses Gerät ist verbunden.</>}</p><Knopf art="sanft" onClick={async () => { await aktualisiereJetzt(); zeige(lage.value.fehler ? 'Hat nicht geklappt' : 'Alles aktuell'); }}>Verbindung prüfen</Knopf></Karte></Block>
+    {!konto.value && <Block titel="Deine Riot-ID"><KontoFeld /></Block>}
+    <Block titel="Neuer Code"><form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!code.trim()) { setzeF('Füg zuerst den Code ein, den du bekommen hast.'); return; } setzeL(true); const x = await verbinde({ token: code.trim(), repo: z.repo }); setzeL(false); setzeF(x ? 'Der Code passt nicht. Ist er vollständig kopiert und noch gültig?' : ''); if (!x) { setze(''); zeige('Verbunden'); } }}>
+      <label for="neucode">Dein Zugangscode</label><input id="neucode" type="password" value={code} onInput={(e) => setze(e.currentTarget.value)} autocomplete="off" autocapitalize="none" spellcheck={false} aria-describedby="nf" aria-invalid={!!f} />
+      <p id="nf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Nur nötig, wenn dein alter Code nicht mehr geht.'}</p><Knopf type="submit" disabled={l}>{l ? 'Prüft …' : 'Ersetzen'}</Knopf></form></Block>
+    <Block titel="Abmelden"><Karte><p>Löscht den Code und alle Kopien nur auf diesem Gerät.</p><Knopf art="gefahr" onClick={() => { if (!lage.value.offen || confirm(tr('Es gibt Änderungen, die noch nicht übertragen sind. Sie gehen dabei verloren. Trotzdem löschen?'))) { void trenne(); zeige('Abgemeldet'); gehe('test'); } }}>Dieses Gerät abmelden</Knopf></Karte></Block>
+  </Seite>;
+}
 export function Einrichtung() {
+  return istGast.value ? <GastEinrichtung /> : <EigeneEinrichtung />;
+}
+function EigeneEinrichtung() {
   const z = zugang.value, [token, setzeT] = useState(''), [repo, setzeR] = useState(standardRepo), [f, setzeF] = useState(''), [l, setzeL] = useState(false), r = z?.repo ?? repo, g = lage.value.fehler;
   return <Seite titel="Einrichtung" zurueck={['mehr', 'Einstellungen']} unter={z ? undefined : 'Einmal pro Gerät, dauert etwa drei Minuten.'}>
     {z ? <><Block titel="Verbindung"><Karte><p>{g && GH_FEHLER[g] ? <><b>{GH_FEHLER[g][0]}.</b> {GH_FEHLER[g][1]}</> : <><Icon n="haken" /> Dieses Gerät ist mit <b>{z.repo}</b> verbunden.</>}</p><div class="knoepfe"><Knopf art="sanft" onClick={async () => { await aktualisiereJetzt(); zeige(lage.value.fehler ? 'Hat nicht geklappt' : 'Alles aktuell'); }}>Verbindung prüfen</Knopf><Knopf art="gefahr" onClick={() => { if (!lage.value.offen || confirm(tr('Es gibt Änderungen, die noch nicht übertragen sind. Sie gehen dabei verloren. Trotzdem löschen?'))) { void trenne(); zeige('Token gelöscht'); } }}>Token löschen</Knopf></div><p class="leise">Löscht Token und Kopien nur auf diesem Gerät. Deine Daten bei GitHub bleiben.</p></Karte></Block>

@@ -11,7 +11,7 @@ import { Hinweise } from './ui/seiten/laden.tsx';
 import { WochenSeite } from './ui/seiten/woche.tsx';
 import { Items } from './ui/seiten/items.tsx';
 import { VorSpiel } from './ui/seiten/vorspiel.tsx';
-import { Fehler, Start, Training, fensterVon, name } from './ui/seiten/start.tsx';
+import { Start, Training, fensterVon, name } from './ui/seiten/start.tsx';
 import { Spiele, SpielSeite } from './ui/seiten/spiele.tsx';
 import { Fortschritt } from './ui/seiten/fortschritt.tsx';
 import { Champions, ChampionSeite } from './ui/seiten/champions.tsx';
@@ -21,7 +21,7 @@ import { Trainer } from './ui/seiten/trainer.tsx';
 import { Einrichtung, Glossar, IPhone, Mehr } from './ui/seiten/mehr.tsx';
 import { Zentrale } from './ui/seiten/zentrale.tsx';
 import { Coach } from './ui/seiten/coach.tsx';
-import { Hilfe, Infos } from './ui/seiten/infos.tsx';
+import { Statistik } from './ui/seiten/statistik.tsx';
 import { Neu } from './ui/seiten/neu.tsx';
 import { Rueckmeldung, Testzugang } from './ui/seiten/test.tsx';
 
@@ -29,7 +29,7 @@ fenster.von = (w) => fensterVon(w.split('?')[0].split('/')[0])?.id;
 fenster.tiefe = (w) => { const f = fensterVon(w.split('?')[0].split('/')[0]); return !f ? 0 : f.gruppe ? 2 : 1; };
 function Inhalt({ t }: { t: string[] }) {
   switch (t[0]) {
-    case 'infos': return <Infos />; case 'coach': return <Coach />; case 'hilfe': return <Hilfe />;
+    case 'statistik': case 'infos': return <Statistik />; case 'coach': return <Coach />;
     case 'zentrale': return <Zentrale />;
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
     case 'fortschritt': return <Fortschritt />;
@@ -37,8 +37,8 @@ function Inhalt({ t }: { t: string[] }) {
     case 'meta': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;
     case 'champs': return t[2] ? <ChampionSeite von="champs" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Wissensliste />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
-    case 'mehr': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
-    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': return <Fehler />; case 'training': return <Training />;
+    case 'mehr': case 'hilfe': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
+    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': case 'training': return <Training />;
     default: return <Start />;
   }
 }

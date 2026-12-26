@@ -43,8 +43,9 @@ async function schluessel(x: { schluessel?: string; konto?: { name: string; tag:
     if (x.konto) { const k = await riot(`https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(x.konto.name)}/${encodeURIComponent(x.konto.tag)}`); konto = k.ok ? true : k.status === 404 ? false : null; }
   } catch { return { ok: false, text: 'Riot ist gerade nicht erreichbar. Prüf dein Internet und versuch es gleich noch einmal.' }; }
   try { await gh(['secret', 'set', 'RIOT_API_KEY', '-R', await meinRepo()], s); } catch { return { ok: false, text: 'GitHub hat den Schlüssel nicht gespeichert. Versuch es gleich noch einmal.' }; }
-  // Gibt es einen Testzugang für einen Freund, bekommt er denselben Schlüssel.
-  for (const g of ['lol-coach-gast', 'lol-coach-gast-2']) try { const gast = (await meinRepo()).replace(/lol-coach-daten$/, g); await gh(['api', `repos/${gast}`, '--jq', '.name']); await gh(['secret', 'set', 'RIOT_API_KEY', '-R', gast], s); } catch { /* kein Testzugang */ }
+  // Alle eingeladenen Personen bekommen denselben Schlüssel, auch später dazugekommene.
+  const ich = (await meinRepo()).split('/')[0], gaeste = await gh(['repo', 'list', ich, '--limit', '200', '--json', 'name', '--jq', '.[].name']).then((t) => String(t).split('\n').filter((n) => /^lol-coach-gast(-\d+)?$/.test(n)), () => []);
+  for (const g of gaeste) try { const gast = `${ich}/${g}`; await gh(['secret', 'set', 'RIOT_API_KEY', '-R', gast], s); } catch { /* kein Testzugang */ }
   return { ok: true, konto, text: konto === false ? 'Schlüssel gespeichert. Aber Riot kennt deine Riot-ID nicht, prüf die Schreibweise.' : 'Schlüssel gespeichert. Deine Spiele werden jetzt geladen.' };
 }
 const env = () => { const e = { ...process.env }; for (const k of Object.keys(e)) if (/^(CLAUDE|ANTHROPIC|GEHEIM)/.test(k)) delete e[k]; return e; };

@@ -100,6 +100,8 @@ export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.va
 export const ziel = computed(() => aktuellesZiel(ziele.value));
 export const rolle = computed<Rolle | null>(() => ziel.value?.rolle ?? hauptrolle(spiele.value));
 export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value);
+/** Eingeladene Person: hat nur einen Code bekommen und braucht nichts über Token, Schlüssel oder Repos zu wissen. */
+export const istGast = computed(() => /\/lol-coach-gast(-\d+)?$/.test(zugang.value?.repo ?? ''));
 export const champName = (id: string) => champions.value[id]?.name ?? id;
 export const champBild = (id: string) => `https://ddragon.leagueoflegends.com/cdn/${champDaten.value?.version ?? '16.24.1'}/img/champion/${id}.png`;
 export const champSzene = (id: string) => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;

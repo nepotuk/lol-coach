@@ -6,13 +6,13 @@ import { Block, Icon, Karte, Knopf, Seite, Wahl, gehe } from '../teile.tsx';
 import { KontoFeld } from './mehr.tsx';
 
 const besitzer = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1];
-/** Jeder Tester hat sein eigenes privates Repo. Der Code passt nur zu einem davon, daran erkennt die App, wer es ist. */
-export const GAESTE = ['lol-coach-gast', 'lol-coach-gast-2'];
+/** Jede eingeladene Person hat ihren eigenen privaten Platz. Der Code passt nur zu einem davon, daran erkennt die App, wer es ist. */
+export const GAESTE = ['lol-coach-gast', ...Array.from({ length: 11 }, (_, i) => `lol-coach-gast-${i + 2}`)];
 const ARTEN: [Feedback['art'], string][] = [['fehler', 'Fehler'], ['wunsch', 'Wunsch'], ['unklar', 'Unklar']];
 
 export function Rueckmeldung() {
   const [art, setzeA] = useState<Feedback['art']>('fehler'), [text, setzeT] = useState(''), alt = [...feedback.value].sort((a, b) => b.zeit - a.zeit);
-  return <Seite titel="Rückmeldung" zurueck={['hilfe', 'Hilfe']} unter="Was stört dich, was fehlt dir? Ein Satz reicht.">
+  return <Seite titel="Rückmeldung" zurueck={['mehr', 'Einstellungen']} unter="Was stört dich, was fehlt dir? Ein Satz reicht.">
     {!zugang.value ? <Karte><p>Rückmeldungen gehen erst, wenn die App verbunden ist.</p></Karte> : <form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!text.trim()) return; await schickeFeedback(art, text.trim()); setzeT(''); zeige('Danke, ist angekommen'); }}>
       <Wahl name="Art" wert={art} setze={setzeA} werte={ARTEN} />
       <label for="fb">{art === 'fehler' ? 'Was ist passiert, und auf welcher Seite?' : art === 'wunsch' ? 'Was hättest du gern?' : 'Was hast du nicht verstanden?'}</label><textarea id="fb" rows={4} maxLength={2000} value={text} onInput={(e) => setzeT(e.currentTarget.value)} />

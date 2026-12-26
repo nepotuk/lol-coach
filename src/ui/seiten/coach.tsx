@@ -23,20 +23,20 @@ function Aufbau() {
     <Punkt s={geladen ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{!geladen ? 'Dein Rang' : ich ? `Dein Rang: ${STUFE[ich]}` : 'Du hast noch keinen Rang'}</Punkt>
     <Punkt s={n ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{n ? `${mehrzahl(n, 'Spiel', 'Spiele')} ausgewertet` : 'Deine letzten 50 Spiele'}</Punkt>
     <Punkt s={!geladen ? 'offen' : zahlen === soll ? 'fertig' : 'laeuft'}>{geladen ? `Champion-Zahlen aus ${soll}` : 'Champion-Zahlen für deinen Rang'}</Punkt></ul>
-    <p class="leise">{n ? 'Die Zahlen für deinen Rang werden noch gezählt. Du kannst alles schon benutzen.' : 'Beim ersten Mal dauert das ein paar Minuten. Unter „Infos“ kannst du schon stöbern.'}</p>{!n && !laedt && <LadeKnopf gross />}</Karte>;
+    <p class="leise">{n ? 'Die Zahlen für deinen Rang werden noch gezählt. Du kannst alles schon benutzen.' : 'Beim ersten Mal dauert das ein paar Minuten. Unter „Statistiken“ kannst du schon stöbern.'}</p>{!n && !laedt && <LadeKnopf gross />}</Karte>;
 }
 /** Rang und die letzten fünf Spiele auf einen Blick */
 function Kopf() {
-  const st = raenge.value.at(-1)?.stand, x = st?.find((s) => s.queue === 'solo') ?? st?.[0], l = spiele.value.slice(0, 5), siege = l.filter((s) => s.sieg).length, r = rolle.value;
+  const st = raenge.value.at(-1)?.stand, x = st?.find((s) => s.queue === 'solo') ?? st?.[0], l = alleSpiele.value.slice(0, 5), siege = l.filter((s) => s.sieg).length, r = rolle.value;
   return <Karte k="coachkopf"><div><b class="gross">{x ? `${STUFE[x.stufe] ?? x.stufe} ${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(x.stufe) ? '' : x.division}` : 'Noch kein Rang'}</b><span class="leise">{x && `${x.lp} LP`}{x && r && ' · '}{r && ROLLEN_NAME[r]}</span></div>
-    <div class="serie"><span class="leise">{siege} von {l.length} gewonnen</span><ol aria-label="Deine letzten Spiele, das neueste zuerst">{l.map((s) => <li key={s.id} class={s.sieg ? 'gut' : 'schlecht'}><a href={`#/spiele/${s.id}`} aria-label={s.sieg ? `Sieg mit ${champName(s.ich.champ)}` : `Niederlage mit ${champName(s.ich.champ)}`}><Portrait id={s.ich.champ} /></a></li>)}</ol></div></Karte>;
+    <div class="serie"><span class="leise">Zuletzt {siege} von {l.length} gewonnen</span><ol aria-label="Deine letzten Spiele, das neueste zuerst">{l.map((s) => <li key={s.id} class={s.sieg ? 'gut' : 'schlecht'}><a href={`#/spiele/${s.id}`} aria-label={s.sieg ? `Sieg mit ${champName(s.champ)}` : `Niederlage mit ${champName(s.champ)}`}><Portrait id={s.champ} /></a></li>)}</ol></div></Karte>;
 }
 /** Was zuletzt gut lief und was am meisten gekostet hat. Nur aus den eigenen Spielen. */
 function Zuletzt() {
   const r = rolle.value; if (!r) return null;
   const b = bildVon(r), m = b.muster.find((x) => x.istMuster), t = trend(spiele.value.filter((s) => s.rolle === r)), weg = b.abgestellt[0];
-  if (b.zuWenig) return <Block titel="Das fällt mir auf"><Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]}. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p></Karte></Block>;
-  return <Block titel="Das fällt mir auf">
+  if (b.zuWenig) return <Block titel="Das fällt mir auf"><Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p></Karte></Block>;
+  return <Block titel="Das fällt mir auf"><p class="leise">Aus Ranked und Normal als {ROLLEN_NAME[r]}</p>
     {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><p>Letzte 5 Spiele {KENNZAHLEN[t.id].zeige(t.jetzt)}, davor {KENNZAHLEN[t.id].zeige(t.vorher)}.</p></div></Karte>
       : weg && <Karte k="lob"><Icon n="haken" /><div><b>Abgestellt: {REGEL[weg.regel].titel}</b><p>Früher in {weg.vorher} von {weg.vorherVon} Spielen, jetzt in {weg.jetzt} von 10.</p></div></Karte>}
     {m ? <Karte k="lob mies"><Icon n="warnung" /><div><b>Dein häufigster Fehler: {REGEL[m.regel].titel}</b><p>In {m.anzahl} von {m.von} Spielen.</p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p></div></Karte>
@@ -47,12 +47,12 @@ export function Coach() {
   const s = spiele.value[0], r = rolle.value;
   if (!alleSpiele.value.length) return <Seite titel="Mein Coach"><Aufbau />{(!zugang.value || !konto.value) && <Leer titel="Dein Coach kennt dich noch nicht" icon="ziel"><p>Verbinde die App einmal mit deinem Konto. Dann richtet sich hier alles nach deinem Rang und deinen Spielen.</p><Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf></Leer>}</Seite>;
   return <Seite titel="Mein Coach"><Aufbau />
-    {s && <Kopf />}
+    <Kopf />
     <Kacheln gruppe="coach" />
-    {s && brauchtPause(spiele.value) && <Karte k="pause"><Icon n="pause" /><div><b>Drei Niederlagen in Folge. Zeit für eine Pause?</b><p>Steh kurz auf und trink etwas. Danach spielst du meist wieder klarer.</p></div></Karte>}
+    {brauchtPause(alleSpiele.value) && <Karte k="pause"><Icon n="pause" /><div><b>Drei Niederlagen in Folge. Zeit für eine Pause?</b><p>Steh kurz auf und trink etwas. Danach spielst du meist wieder klarer.</p></div></Karte>}
     <Zuletzt />
     {s && <ZielKarte />}
-    {s && <Block titel="Letztes Spiel" neben={!testmodus.value && <LadeKnopf />}><Letztes s={s} /><LadeStand /></Block>}
+    {s && <Block titel="Zuletzt ausgewertet" neben={!testmodus.value && <LadeKnopf />}><Letztes s={s} /><LadeStand /></Block>}
     {r && <PasstZuDir r={r} ziel="champs" />}
   </Seite>;
 }

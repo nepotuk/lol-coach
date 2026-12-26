@@ -11,7 +11,7 @@ import { OBEN, STUFE, zaehlung } from '../../kern/rang.ts';
 import { REGEL } from '../../kern/regeln.ts';
 import { sauber } from '../../kern/merkmale.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bauFuer, bildVon, champName, champions, duos, meinRang, meta, spiele, sprache, testmodus } from '../zustand.ts';
+import { bauFuer, bildVon, champName, champions, duos, meinRang, meta, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Wahl, Zeile } from '../teile.tsx';
 import { metaRolle, RollenWahl } from './champions.tsx';
 import { ComboKarte, Gemessen, Keine } from './zusammenspiel.tsx';
@@ -23,7 +23,7 @@ const LANE: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid
 /** Steht überall dort, wo Zahlen zu Champions stehen: aus welchem Rang sie kommen und ob das der eigene ist. */
 export function RangZeile({ r }: { r: Rolle }) {
   const h = meta.value[r]?.herkunft, ich = meinRang.value; if (!h || h.test || testmodus.value) return null;
-  if (!ich) return <p class="rangzeile"><Icon n="fortschritt" /><span>Du hast noch keinen Rang. Bis dahin gelten Zahlen aus: <b>{h.rang}</b></span></p>;
+  if (!ich) return <p class="rangzeile"><Icon n="fortschritt" />{ladeStatus.value?.letzterErfolg ? <span>Du hast noch keinen Rang. Bis dahin gelten Zahlen aus: <b>{h.rang}</b></span> : <span>Dein Rang ist noch nicht geladen. Bis dahin gelten Zahlen aus: <b>{h.rang}</b></span>}</p>;
   const soll = zaehlung(ich); return <p class="rangzeile"><Icon n="fortschritt" />{h.rang === soll ? <span>Passend zu deinem Rang: <b>{soll}</b></span> : <span>Dein Rang ist {STUFE[ich]}. Dafür wird noch gezählt, bis dahin gelten Zahlen aus: <b>{h.rang ?? OBEN}</b></span>}</p>;
 }
 /** Vorschläge aus dem eigenen Rang: gewinnen dort oft und sind nicht zu schwer. */

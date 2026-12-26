@@ -100,8 +100,8 @@ export function vorschlaege(bild: RollenBild, alle: Spiel[], ab = Date.now()): V
 
 /** Spieltag: Er endet erst um 5 Uhr morgens, damit eine lange Nacht ein Tag bleibt. */
 const spieltag = (ms: number) => new Date(ms - 5 * 36e5).toDateString();
-export function brauchtPause(alle: Spiel[], jetzt = Date.now()): boolean {
-  const drei = nachZeit(alle).slice(0, 3);
+export function brauchtPause(alle: { start: number; sieg: boolean }[], jetzt = Date.now()): boolean {
+  const drei = [...alle].sort((a, b) => b.start - a.start).slice(0, 3);
   return drei.length === 3 && drei.every((s) => !s.sieg && spieltag(s.start) === spieltag(jetzt));
 }
 /** Rolle, die ich zuletzt am meisten spiele */
