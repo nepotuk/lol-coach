@@ -21,7 +21,7 @@ describe('Champion-Wissen', () => {
   it('erklärt für jede Rolle, wie man den Champion spielt', () => {
     for (const id of Object.keys(W)) for (const r of ROLLEN) for (const x of Object.values(anleitung(id, r, null, ch[id])!)) expect(x, `${id} ${r}`).toBeTruthy();
     const a = (id: string, r: any, b: any = null) => artMit(id, r, b, ch[id]); expect([a('Lux', 'UTILITY'), a('Malphite', 'UTILITY'), a('Lulu', 'MIDDLE'), a('Jinx', 'BOTTOM')]).toEqual(['SP', 'FA', 'MK', 'SC']);
-    expect([a('Twitch', 'BOTTOM', 'K'), a('Twitch', 'BOTTOM', 'A'), a('Malphite', 'TOP', 'A'), a('Varus', 'BOTTOM', 'L'), a('Nasus', 'TOP', 'T'), a('Senna', 'UTILITY', 'T')]).toEqual(['SC', 'AX', 'MN', 'LX', 'TA', 'HF']);
+    expect([a('Twitch', 'BOTTOM', 'K'), a('Twitch', 'BOTTOM', 'A'), a('Malphite', 'TOP', 'A'), a('Varus', 'BOTTOM', 'L'), a('Nasus', 'TOP', 'T'), a('Volibear', 'TOP', 'A'), a('Locke', 'MIDDLE')]).toEqual(['SC', 'AX', 'MN', 'LX', 'TA', 'KA', 'AS']);
     expect(duellMit(ch.Twitch, 'A', ch.Jinx, 'BOTTOM')!.kampf).not.toBe(duellMit(ch.Twitch, 'K', ch.Jinx, 'BOTTOM')!.kampf);
   });
   it('hat für jede Rolle Tipps und Partner', () => { for (const r of ROLLEN) { expect(LANE_TIPPS[r]).toHaveLength(3); expect(PARTNER_WAHL[r].length).toBeGreaterThan(0); expect(PARTNER_WAHL[r]).not.toContain(r); } });

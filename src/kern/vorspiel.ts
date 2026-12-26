@@ -18,11 +18,11 @@ export function artVon(c: Champion): Art {
 /** Der gewählte Build entscheidet, welche Items passen, nicht die Klasse des Champions. */
 export const ART_BAU: Record<Bau, Art> = { A: 'magier', K: 'schuetze', H: 'treffer', L: 'assassine', F: 'kaempfer', T: 'tank', S: 'verzauberer' };
 /** Derselbe Champion mit dem Schaden seines Builds, für den Blick auf das ganze Team */
-export const mitBau = (c: Champion, b: Bau | null): Champion => (!b ? c : b === 'A' ? { ...c, schaden: 'magisch' } : 'KLF'.includes(b) ? { ...c, schaden: 'physisch' } : b === 'T' ? { ...c, klassen: ['Tank'] } : c);
+export const mitBau = (c: Champion, b: Bau | null): Champion => (!b ? c : b === 'A' ? { ...c, schaden: 'magisch', klassen: ['Mage'] } : 'KLF'.includes(b) ? { ...c, schaden: 'physisch' } : b === 'T' ? { ...c, klassen: ['Tank'] } : c);
 /** Welche Items welchen Bedarf decken, je nach Art des Champions. Ein Test prüft jeden Eintrag gegen Riots Beschreibung. */
 export const TABELLE: Record<Bedarf, Partial<Record<Art, number[]>>> = {
   ruestung: { schuetze: [3047, 3026], magier: [3157, 3047], kaempfer: [6333, 3047, 3026], assassine: [3026, 3047], tank: [3143, 3110, 3068], verzauberer: [3109, 3047], treffer: [3047, 3026] },
-  magie: { schuetze: [3156, 3091, 3111], magier: [3102, 3111], kaempfer: [3156, 3091, 3111], assassine: [3156, 3111], tank: [2504, 4401, 3065], verzauberer: [3190, 3111], treffer: [3091, 3156, 3111] },
+  magie: { schuetze: [3156, 3139, 3111], magier: [3102, 3111], kaempfer: [3156, 3091, 3111], assassine: [3156, 3111], tank: [2504, 4401, 3065], verzauberer: [3190, 3111], treffer: [3091, 3156, 3111] },
   heilung: { schuetze: [3033], treffer: [3033], magier: [3165], kaempfer: [6609], assassine: [6609], tank: [3075], verzauberer: [3165] },
   tanks: { schuetze: [3036, 3153], magier: [3135, 6653], kaempfer: [3071, 3153], assassine: [6694], treffer: [3153, 3302] },
   schilde: { schuetze: [6695], kaempfer: [6695], assassine: [6695] },
@@ -32,9 +32,11 @@ export const TABELLE: Record<Bedarf, Partial<Record<Art, number[]>>> = {
 export interface Grund { bedarf: Bedarf; text: string; wer: string[] }
 export interface Vorschlag { id: number; gruende: Grund[] }
 
+/** Tanks und Beschützer machen wenig Schaden. Ob ein Team eher physisch oder magisch trifft, entscheiden die anderen. */
+const macher = (l: Champion[]) => l.filter((c) => c.klassen[0] !== 'Tank' && (c.klassen[0] !== 'Support' || c.schaden === 'physisch'));
 export function gruendeVon(gegner: Champion[], lane: Champion | undefined): Grund[] {
-  const n = gegner.length, g: Grund[] = [], mit = (f: (c: Champion) => boolean) => gegner.filter(f).map((c) => c.id), dazu = (bedarf: Bedarf, text: string, wer: string[]) => g.push({ bedarf, text, wer });
-  const viele = Math.max(2, Math.ceil(n * 0.6)), phys = mit((c) => c.schaden === 'physisch'), mag = mit((c) => c.schaden === 'magisch');
+  const g: Grund[] = [], mit = (f: (c: Champion) => boolean) => gegner.filter(f).map((c) => c.id), dazu = (bedarf: Bedarf, text: string, wer: string[]) => g.push({ bedarf, text, wer });
+  const m = macher(gegner), viele = Math.max(2, Math.ceil(m.length * 0.6)), von = (s: Champion['schaden']) => m.filter((c) => c.schaden === s).map((c) => c.id), phys = von('physisch'), mag = von('magisch');
   if (phys.length >= viele) dazu('ruestung', 'Viel physischer Schaden', phys);
   if (mag.length >= viele) dazu('magie', 'Viel magischer Schaden', mag);
   const heil = mit((c) => !!c.merkmale.heilung); if (heil.length >= 2 || (lane && heil.includes(lane.id))) dazu('heilung', 'Heilt sich oder andere stark', heil);
@@ -53,8 +55,9 @@ export function vorschlaegeFuer(ich: Champion, gegner: Champion[], lane?: Champi
 /** Hinweis zum eigenen Team, erst ab vier bekannten Champions. */
 export function teamHinweis(wir: Champion[]): string | null {
   if (wir.length < 4) return null;
-  if (!wir.some((c) => c.schaden !== 'physisch')) return 'Dein Team macht fast nur physischen Schaden. Die Gegner können sich mit Rüstung leicht schützen.';
-  if (!wir.some((c) => c.schaden !== 'magisch')) return 'Dein Team macht fast nur magischen Schaden. Die Gegner können sich mit Magieresistenz leicht schützen.';
+  const m = macher(wir);
+  if (m.length > 2 && m.every((c) => c.schaden === 'physisch')) return 'Dein Team macht fast nur physischen Schaden. Die Gegner können sich mit Rüstung leicht schützen.';
+  if (m.length > 2 && m.every((c) => c.schaden === 'magisch')) return 'Dein Team macht fast nur magischen Schaden. Die Gegner können sich mit Magieresistenz leicht schützen.';
   if (!wir.some((c) => c.klassen[0] === 'Tank' || c.klassen[0] === 'Fighter')) return 'In deinem Team hält niemand viel aus. Geh nicht als Erstes in den Kampf.';
   return null;
 }

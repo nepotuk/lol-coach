@@ -22,3 +22,10 @@ describe('Vor dem Spiel', () => {
     expect(naechsterPlatz({ ich: 'BOTTOM', wir: {}, sie: {} })).toEqual(['wir', 'TOP']); expect(naechsterPlatz({ ich: 'BOTTOM', wir: { TOP: 'Garen', JUNGLE: 'Vi', MIDDLE: 'Ahri', BOTTOM: 'Jinx', UTILITY: 'Lulu' }, sie: {} })).toEqual(['sie', 'TOP']);
   });
 });
+describe('Schaden eines Teams', () => {
+  it('zählt nur, wer wirklich Schaden macht', () => {
+    const t = (...n: string[]) => gruendeVon(n.map((x) => ch[x]), undefined).map((g) => g.bedarf);
+    expect(t('Garen', 'Amumu', 'Yasuo', 'Jinx', 'Leona')).toContain('ruestung'); expect(t('Garen', 'Amumu', 'Yasuo', 'Jinx', 'Leona')).not.toContain('magie');
+    expect(t('Teemo', 'Diana', 'Ekko', 'Jinx', 'Thresh')).toContain('magie'); expect(teamHinweis([ch.Garen, ch.Zed, ch.Jinx, ch.Leona])).toMatch(/physischen/);
+  });
+});

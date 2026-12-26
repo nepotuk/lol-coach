@@ -26,7 +26,7 @@ export type SpielArt = Art | 'SP' | 'AX' | 'LX';
 /** Die Spielweise mit einem bestimmten Build: Malphite mit AP ist kein Tank mehr, Twitch mit AP kein gewöhnlicher Schütze. */
 export function artMit(id: string, r: Rolle, b: Bau | null, c: { schaden: string; reichweite: number }): SpielArt | null {
   const t = wissen(id)?.typ; if (!t) return null; const haupt = denkbar(id, t, c.schaden, r)[0], fern = c.reichweite >= 400, x = b ?? haupt;
-  if (NATUR[t].includes(x) || (x === haupt && !['TA', 'FA', 'HF'].includes(t) && !(t === 'SC' && 'AL'.includes(x)))) return spielArt(t, r);
+  if (NATUR[t].includes(x) || (x === haupt && x !== 'T' && !['TA', 'FA', 'HF'].includes(t) && !(t === 'SC' && 'AL'.includes(x)))) return spielArt(t, r);
   if (x === 'T' && t === 'SC') return 'HF'; if (x === 'T') return r === 'UTILITY' ? 'FA' : 'TA'; if (x === 'S') return 'HF';
   if (x === 'A') return r === 'UTILITY' && fern ? 'SP' : t === 'SC' ? 'AX' : t === 'HF' ? 'MK' : t === 'AS' ? 'MB' : fern ? 'MK' : 'MN';
   if (x === 'L') return fern ? 'LX' : 'AS'; return fern ? 'SC' : 'KA';

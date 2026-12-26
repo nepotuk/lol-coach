@@ -93,7 +93,7 @@ export function bauFuer(id: string, r: Rolle) {
   const c = champions.value[id], meine = spiele.value.filter((s) => s.ich.champ === id), eigener = [...meine.filter((s) => s.rolle === r), ...meine].map(bauIn).find((b) => b) ?? null, d = bauZahlen.value[r];
   const liste = bauten(d, id, denkbar(id, wissen(id)?.typ, c?.schaden ?? '', r), eigener), wahl = bauWahl.value[`${r} ${id}`], b = wahl && liste.some((x) => x.b === wahl) ? wahl : eigener ?? liste[0].b, x = liste.find((y) => y.b === b)!;
   const eigene = meine.filter((s) => bauIn(s) === b), gebaut = [...eigene.flatMap((s) => [...new Set(s.kaeufe?.map((k) => k.id) ?? [])]).reduce((m, i) => (itemArt(i) ? m.set(i, (m.get(i) ?? 0) + 1) : m), new Map<number, number>())].sort((x, y) => y[1] - x[1]).slice(0, 5);
-  return { liste, b, eigene: eigene.length, gebaut, eigener, ueblich: liste[0].b, gemessen: !!liste[0].zahl, anteil: x.anteil, zahl: x.zahl, gezaehlt: !!d, rang: d?.herkunft.rang ?? null };
+  return { liste, b, eigene: eigene.length, gebaut, eigener, ueblich: liste[0].b, gemessen: !!liste[0].zahl, anteil: x.anteil, zahl: x.zahl, gezaehlt: !!d, selten: !x.zahl && (d?.champions[id]?.reduce((n, y) => n + y.spiele, 0) ?? 0) >= 30, rang: d?.herkunft.rang ?? null };
 }
 export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
 export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konter.value))));

@@ -17,14 +17,19 @@ export const MERKMALE: Record<string, Champion['merkmale']> = Object.fromEntries
 }));
 
 export const sauber = (t: string) => t.replace(/%i:\w+%\s?/g, '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+// Riots Fähigkeitstexte markieren die Schadensart. Wo sie beides nennen, zählt Riots grobe Bewertung. Diese hier lagen damit falsch: verglichen mit den Items aus gezählten Spielen.
+const SCHADEN: Record<string, 'magisch' | 'physisch' | 'gemischt'> = { Qiyana: 'physisch', Belveth: 'physisch', Irelia: 'physisch', Yorick: 'physisch', Gnar: 'physisch', Fizz: 'magisch', Malphite: 'magisch', Blitzcrank: 'magisch', Volibear: 'gemischt', Kaisa: 'gemischt', KogMaw: 'gemischt', Warwick: 'gemischt' };
+export function schadensart(c: any): 'magisch' | 'physisch' | 'gemischt' {
+  const t = c.spells.map((s: any) => s.tooltip ?? '').join(' '), m = /<magicDamage>/i.test(t), p = /<physicalDamage>/i.test(t), magie = c.info.magic - c.info.attack;
+  return SCHADEN[c.id] ?? (m && !p ? 'magisch' : p && !m ? 'physisch' : magie >= 3 ? 'magisch' : magie <= -3 ? 'physisch' : 'gemischt');
+}
 /** Aus championFull.json (de_DE) von Data Dragon */
 export function championsAus(voll: any, abgerufen = new Date().toISOString()): ChampionDaten {
   const champions: ChampionDaten['champions'] = {};
   for (const c of Object.values<any>(voll.data)) {
-    const magie = c.info.magic - c.info.attack;
     champions[c.id] = {
       id: c.id, key: Number(c.key), name: sauber(c.name), titel: sauber(c.title), klassen: c.tags, schwierigkeit: c.info.difficulty, reichweite: c.stats.attackrange, ressource: c.partype,
-      schaden: magie >= 3 ? 'magisch' : magie <= -3 ? 'physisch' : 'gemischt',
+      schaden: schadensart(c),
       faehigkeiten: [{ taste: 'P', name: sauber(c.passive.name), abklingzeit: [], text: sauber(c.passive.description) },
         ...c.spells.map((s: any, i: number) => ({ taste: 'QWER'[i], name: sauber(s.name), abklingzeit: [...new Set(s.cooldown as number[])], text: sauber(s.description) }))],
       merkmale: MERKMALE[c.id] ?? {}, tippsGegen: (c.enemytips ?? []).map(sauber), tippsMit: (c.allytips ?? []).map(sauber),
