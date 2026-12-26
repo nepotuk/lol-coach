@@ -13,17 +13,17 @@ import { Spiele, SpielSeite } from './ui/seiten/spiele.tsx';
 import { Fortschritt } from './ui/seiten/fortschritt.tsx';
 import { Champions, ChampionSeite } from './ui/seiten/champions.tsx';
 import { Trainer } from './ui/seiten/trainer.tsx';
-import { Einrichtung, Glossar, Mehr } from './ui/seiten/mehr.tsx';
+import { Einrichtung, Glossar, IPhone, Mehr } from './ui/seiten/mehr.tsx';
 import { Neu } from './ui/seiten/neu.tsx';
 
-const REITER: [string, string, IconName, string[]][] = [['heute', 'Heute', 'heute', []], ['spiele', 'Spiele', 'spiele', ['neu']], ['fortschritt', 'Fortschritt', 'fortschritt', []], ['champions', 'Champions', 'champions', ['trainer']], ['mehr', 'Mehr', 'mehr', ['einrichtung', 'glossar']]];
+const REITER: [string, string, IconName, string[]][] = [['heute', 'Heute', 'heute', []], ['spiele', 'Spiele', 'spiele', ['neu']], ['fortschritt', 'Fortschritt', 'fortschritt', []], ['champions', 'Champions', 'champions', ['trainer']], ['mehr', 'Mehr', 'mehr', ['einrichtung', 'glossar', 'iphone']]];
 function Inhalt({ t }: { t: string[] }) {
   switch (t[0]) {
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
     case 'fortschritt': return <Fortschritt />;
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
-    case 'mehr': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return <Einrichtung />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
+    case 'mehr': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return <Einrichtung />; case 'iphone': return <IPhone />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
     default: return <Heute />;
   }
 }

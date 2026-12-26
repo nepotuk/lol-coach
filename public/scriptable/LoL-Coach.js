@@ -1,12 +1,12 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: blue; icon-glyph: chart-line;
+// icon-color: green; icon-glyph: chart-line;
 
 // LoL Coach fürs iPhone: öffnet die App im Vollbild, macht Fotos und zeigt das Widget.
 const APP = "https://nepotuk.github.io/lol-coach/";
 const REPO = APP.match(/\/\/([\w-]+)\.github\.io/)[1] + "/lol-coach-daten";
 const SCHLUESSEL = "lol-coach-token";
-const HILFE = "https://github.com/settings/personal-access-tokens/new";
+const HILFE = "https://github.com/settings/personal-access-tokens/new?name=LoL+Coach+iPhone&expires_in=365&contents=write";
 
 async function hinweis(titel, text) { const a = new Alert(); a.title = titel; a.message = text; a.addAction("OK"); await a.present(); }
 
@@ -14,12 +14,13 @@ async function hinweis(titel, text) { const a = new Alert(); a.title = titel; a.
 async function holeToken() {
   if (Keychain.contains(SCHLUESSEL)) return Keychain.get(SCHLUESSEL);
   const a = new Alert();
-  a.title = "GitHub-Token einfügen";
-  a.message = "Einmalig. Er gilt nur für lol-coach-daten und bleibt im Schlüsselbund dieses iPhones.";
+  a.title = "LoL Coach verbinden";
+  a.message = "Füg einmal deinen GitHub-Token ein. Er bleibt im Schlüsselbund dieses iPhones. Oder schau dir die App erst mit Testdaten an.";
   a.addSecureTextField("github_pat_…");
-  a.addAction("Speichern"); a.addAction("Token erstellen"); a.addCancelAction("Abbrechen");
+  a.addAction("Speichern"); a.addAction("Token erstellen"); a.addAction("Nur ansehen (Testdaten)"); a.addCancelAction("Abbrechen");
   const wahl = await a.present();
   if (wahl === 1) { Safari.open(HILFE); return null; }
+  if (wahl === 2) return "ansehen";
   const t = wahl === 0 ? a.textFieldValue(0).trim() : "";
   if (!t) return null;
   Keychain.set(SCHLUESSEL, t);
@@ -94,15 +95,16 @@ const gibFoto = (w, b64) => w.evaluateJavaScript(`window.lolCoach.foto(${JSON.st
 async function oeffne(mitFoto) {
   const token = await holeToken();
   if (!token) return;
-  const foto = mitFoto ? await macheFoto() : null;
+  const ansehen = token === "ansehen", foto = mitFoto && !ansehen ? await macheFoto() : null;
   const w = new WebView();
   w.shouldAllowRequest = (r) => {
     if (r.url.startsWith("lolcoach://foto")) { macheFoto().then((b) => { if (b) return gibFoto(w, b); }).catch((e) => console.error(e)); return false; }
     if (r.url.startsWith(APP) || r.url.startsWith("about:") || r.url.startsWith("blob:")) return true;
     Safari.open(r.url); return false;
   };
-  try { await w.loadURL(APP + "?scriptable=1"); }
+  try { await w.loadURL(ansehen ? APP : APP + "?scriptable=1"); }
   catch (e) { await hinweis("Kein Internet", "Hier braucht die App beim Öffnen Internet. Ohne Netz geht sie über das Symbol, das du mit Safari auf den Home-Bildschirm legst."); return; }
+  if (ansehen) { await w.present(true); return; }
   const fehler = await w.evaluateJavaScript(`(async () => {
     for (let i = 0; i < 100 && !window.lolCoach; i++) await new Promise((r) => setTimeout(r, 100));
     completion(window.lolCoach ? await window.lolCoach.verbinden(${JSON.stringify({ token, repo: REPO })}) : "Die App antwortet nicht. Versuch es gleich noch einmal.");

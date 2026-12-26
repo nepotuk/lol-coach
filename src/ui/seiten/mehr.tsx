@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { vorWieLange, zahl } from '../../kern/format.ts';
 import { champName, design, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
@@ -24,6 +24,7 @@ export function Mehr() {
       : zugang.value && <Block titel="Dein Konto"><KontoFeld key={konto.value ? `${konto.value.name}${konto.value.region}` : ''} /></Block>}
     <Block titel="App"><Liste>
       <Zeile href="#/einrichtung" titel="Einrichtung" unter={zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
+      <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
       <Zeile href="#/glossar" titel="Glossar" unter="Alle Begriffe einfach erklärt" />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
@@ -41,12 +42,22 @@ export const Glossar = () => <Seite titel="Glossar" zurueck={['mehr', 'Mehr']}><
 
 const standardRepo = () => { const n = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1]; return n ? `${n}/lol-coach-daten` : ''; };
 const Aussen = ({ href, children }: { href: string; children: string }) => <a class="knopf sanft" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+/** Kopiert das Scriptable-Skript mit einem Tipp. Es ist vorher geladen, weil Safari nur direkt beim Tippen kopieren lässt. */
+export function IPhone() {
+  const [code, setze] = useState<string | null>(null), [da, setzeDa] = useState(false), [f, setzeF] = useState(false);
+  useEffect(() => { fetch('./scriptable/LoL-Coach.js').then((r) => (r.ok ? r.text() : Promise.reject())).then(setze, () => setzeF(true)); }, []);
+  return <Seite titel="iPhone" zurueck={['mehr', 'Mehr']} unter="Mit der App Scriptable, dauert etwa zwei Minuten.">
+    <Block titel="1. Skript kopieren"><Karte>{f ? <><p>Das Kopieren klappt hier nicht. Öffne das Skript, tippe lange auf den Text und wähle „Alles auswählen“, dann „Kopieren“.</p><Aussen href="./scriptable/LoL-Coach.js">Skript öffnen</Aussen></> : <><Knopf disabled={!code} onClick={() => navigator.clipboard.writeText(code!).then(() => { setzeDa(true); zeige('Skript kopiert'); }, () => setzeF(true))}>{da ? 'Noch einmal kopieren' : 'Skript kopieren'}</Knopf>{da && <p><Icon n="haken" /> Liegt in deiner Zwischenablage.</p>}</>}</Karte></Block>
+    <Block titel="2. In Scriptable einfügen"><Karte><ol class="schritte"><li>Öffne Scriptable und tippe oben rechts auf <b>+</b>.</li><li>Tippe lange ins leere Feld und wähle <b>Einsetzen</b>.</li><li>Gib dem Skript oben den Namen <b>LoL Coach</b>.</li><li>Tippe unten rechts auf <b>▶</b>.</li></ol><a class="knopf sanft" href="scriptable:///">Scriptable öffnen</a></Karte></Block>
+    <Block titel="3. Verbinden oder ansehen"><Karte><p>Beim ersten Start fragt das Skript nach deinem Token. Hast du noch keinen, tippe auf <b>Nur ansehen</b>.</p></Karte></Block>
+  </Seite>;
+}
 export function Einrichtung() {
   const z = zugang.value, [token, setzeT] = useState(''), [repo, setzeR] = useState(standardRepo), [f, setzeF] = useState(''), [l, setzeL] = useState(false), r = z?.repo ?? repo, g = lage.value.fehler;
   return <Seite titel="Einrichtung" zurueck={['mehr', 'Mehr']} unter={z ? undefined : 'Einmal pro Gerät, dauert etwa drei Minuten.'}>
     {z ? <><Block titel="Verbindung"><Karte><p>{g && GH_FEHLER[g] ? <><b>{GH_FEHLER[g][0]}.</b> {GH_FEHLER[g][1]}</> : <><Icon n="haken" /> Dieses Gerät ist mit <b>{z.repo}</b> verbunden.</>}</p><div class="knoepfe"><Knopf art="sanft" onClick={async () => { await aktualisiereJetzt(); zeige(lage.value.fehler ? 'Hat nicht geklappt' : 'Alles aktuell'); }}>Verbindung prüfen</Knopf><Knopf art="gefahr" onClick={() => { if (!lage.value.offen || confirm('Es gibt Änderungen, die noch nicht übertragen sind. Sie gehen dabei verloren. Trotzdem löschen?')) { void trenne(); zeige('Token gelöscht'); } }}>Token löschen</Knopf></div><p class="leise">Löscht Token und Kopien nur auf diesem Gerät. Deine Daten bei GitHub bleiben.</p></Karte></Block>
       {!konto.value && <Block titel="Deine Riot-ID"><KontoFeld /></Block>}</>
-      : <Block titel="1. GitHub-Token erstellen"><Karte><ol class="schritte"><li>Öffne die Token-Seite mit dem Knopf unten.</li><li>Name: <b>LoL Coach</b> und dein Gerät. Ablauf: am besten 1 Jahr.</li><li>Bei „Repository access“: <b>Only select repositories</b>, dann <b>lol-coach-daten</b>.</li><li>Bei „Permissions“: <b>Contents</b> auf <b>Read and write</b>. Sonst nichts.</li><li>„Generate token“ tippen und den Token kopieren.</li></ol><Aussen href="https://github.com/settings/personal-access-tokens/new">Token-Seite öffnen</Aussen></Karte></Block>}
+      : <Block titel="1. GitHub-Token erstellen"><Karte><ol class="schritte"><li>Öffne die Token-Seite mit dem Knopf unten.</li><li>Name, Ablauf und Rechte sind schon ausgefüllt.</li><li>Bei „Repository access“: <b>Only select repositories</b>, dann <b>lol-coach-daten</b>.</li><li>Bei „Permissions“ steht <b>Contents: Read and write</b>. Mehr braucht es nicht.</li><li>„Generate token“ tippen und den Token kopieren.</li></ol><Aussen href="https://github.com/settings/personal-access-tokens/new?name=LoL+Coach&expires_in=365&contents=write">Token-Seite öffnen</Aussen></Karte></Block>}
     <Block titel={z ? 'Token ersetzen' : '2. Token einfügen'}><form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!/^[\w-]+\/[\w.-]+$/.test(r)) { setzeF('Das Repo hat die Form Name/lol-coach-daten.'); return; } if (!token.trim()) { setzeF('Füg zuerst den Token ein.'); return; } setzeL(true); const x = await verbinde({ token: token.trim(), repo: r }); setzeL(false); setzeF(x ?? ''); if (!x) { setzeT(''); zeige('Verbunden'); if (!z) gehe('einrichtung'); } }}>
       {!z && <><label for="repo">Daten-Repo</label><input id="repo" value={repo} onInput={(e) => setzeR(e.currentTarget.value.trim())} autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck={false} placeholder="dein-name/lol-coach-daten" /></>}
       <label for="token">Token</label><input id="token" type="password" value={token} onInput={(e) => setzeT(e.currentTarget.value)} autocomplete="off" autocapitalize="none" spellcheck={false} placeholder="github_pat_…" aria-describedby="tf" aria-invalid={!!f} />
