@@ -96,8 +96,8 @@ describe('Meta sammeln', () => {
   });
   it('lässt Remakes, andere Modi und unklare Rollen weg', () => { const m = () => ranked('EUW1_1'); expect(eintragAus(m())).not.toBeNull(); for (const f of [(x: any) => (x.info.queueId = 440), (x: any) => (x.info.gameDuration = 200), (x: any) => (x.info.participants[0].teamPosition = ''), (x: any) => (x.info.participants[1].teamPosition = 'TOP')]) { const x = m(); f(x); expect(eintragAus(x)).toBeNull(); } expect(eintragAus(null)).toBeNull(); });
   it('vergleicht Patches als Zahlen', () => { expect(aelter('16.9', '16.24')).toBe(true); expect(aelter('16.24', '16.9')).toBe(false); expect(aelter('15.24', '16.1')).toBe(true); expect(aelter('16.24', '16.24')).toBe(false); });
-  const metaServer = (o: { status?: number; patch?: string } = {}) => { let z = 0; const geholt: string[] = []; return { geholt, riot: new Riot('k', 1e7, mitHost((p) => {
-    if (o.status) return antwort({}, o.status);
+  const metaServer = (o: { status?: number; patch?: string; jede?: number } = {}) => { let z = 0, n = 0; const geholt: string[] = []; return { geholt, riot: new Riot('k', 1e7, mitHost((p) => {
+    if (o.status) return antwort({}, o.status); if (o.jede && ++n % o.jede === 0) return antwort({}, 400);
     if (p.includes('/league/')) return antwort([...Array(5)].map((_, i) => ({ puuid: `p${i}` })));
     if (p.includes('/ids')) return antwort([...Array(20)].map(() => `EUW1_${z++}`));
     const id = p.split('/').pop()!; geholt.push(id); return antwort(ranked(id, o.patch)); }), async (ms) => { zeit += ms; await new Promise((r) => setTimeout(r)); }, uhr) }; };
@@ -105,6 +105,10 @@ describe('Meta sammeln', () => {
     const sam = join(ordner, 'sammler'), a = await metaLauf(ordner, sam, {}, 0.004, metaServer().riot, ddMeta as any, 20);
     expect(a).toMatchObject({ ok: true, fehler: null, gezeigterPatch: '16.24', probleme: [] }); expect(a.pruefung.ok).toBe(true); expect(a.pruefung.ergebnis.length).toBe(10); expect(ab.lies<any>('meta/MIDDLE.json').herkunft).toMatchObject({ patch: '16.24', rang: 'Smaragd und höher' });
     const vor = Object.keys(liesZustand(sam)!.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
+  });
+  it('einzelne abgelehnte Anfragen beenden die Zählung nicht, dauerhafte schon', async () => {
+    expect((await metaLauf(ordner, join(ordner, 's1'), {}, 0.004, metaServer({ jede: 7 }).riot, ddMeta as any, 1e6)).gesammelt).toBeGreaterThan(20);
+    expect(await metaLauf(ordner, join(ordner, 's2'), {}, 0.004, metaServer({ status: 400 }).riot, ddMeta as any, 20)).toMatchObject({ ok: false, fehler: 'unbekannt', gesammelt: 0 });
   });
   it('Gegenprobe findet Abweichungen', async () => { const z = { schema: 1 as const, patch: '16.24', grenze: 0, spiele: { EUW1_1: [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9], [], 1] as Eintrag } }; expect((await gegenprobe(metaServer().riot, z, String)).ok).toBe(false); });
   it('bei Fehlern bleiben alte Daten erhalten', async () => { ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.23' }); const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer({ status: 403 }).riot, ddMeta as any, 5); expect(a).toMatchObject({ ok: false, fehler: 'schluessel-abgelaufen', gezeigterPatch: '16.23' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); });

@@ -1,6 +1,6 @@
 // Schlanker Riot-API-Zugang mit Rücksicht auf die Limits (persönlicher Schlüssel: 20 pro Sekunde, 100 pro 2 Minuten, je Region).
 export type FehlerArt = 'schluessel-fehlt' | 'schluessel-abgelaufen' | 'konto-fehlt' | 'konto-unbekannt' | 'riot-stoerung' | 'unbekannt';
-export class RiotFehler extends Error { constructor(public art: FehlerArt, text: string) { super(text); } }
+export class RiotFehler extends Error { constructor(public art: FehlerArt, text: string, public status?: number) { super(text); } }
 export const REGIONEN: Record<string, { plattform: string; gruppe: string }> = {
   EUW: { plattform: 'euw1', gruppe: 'europe' }, EUNE: { plattform: 'eun1', gruppe: 'europe' }, TR: { plattform: 'tr1', gruppe: 'europe' }, RU: { plattform: 'ru', gruppe: 'europe' },
   NA: { plattform: 'na1', gruppe: 'americas' }, BR: { plattform: 'br1', gruppe: 'americas' }, LAN: { plattform: 'la1', gruppe: 'americas' }, LAS: { plattform: 'la2', gruppe: 'americas' },
@@ -41,7 +41,7 @@ export class Riot {
       if (a.ok) return (await a.json()) as T;
       if (a.status === 404) return null;
       if (a.status === 401 || a.status === 403) throw new RiotFehler('schluessel-abgelaufen', 'Riot lehnt den Schlüssel ab.');
-      if (a.status !== 429 && a.status < 500) throw new RiotFehler('unbekannt', `Riot meldet Fehler ${a.status}.`);
+      if (a.status !== 429 && a.status < 500) throw new RiotFehler('unbekannt', `Riot meldet Fehler ${a.status}.`, a.status);
       if (versuch >= 5) throw new RiotFehler('riot-stoerung', `Riot meldet Fehler ${a.status}.`);
       await this.warte(a.status === 429 ? (Number(a.headers.get('retry-after')) || 10) * 1000 + 500 : 2000 * 2 ** versuch);
     }
