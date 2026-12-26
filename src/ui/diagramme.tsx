@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Tod } from '../kern/typen.ts';
 import { GEBIET_NAME, KARTE } from '../kern/spiel.ts';
 import { haeufigstesGebiet, type TodImSpiel } from '../kern/orte.ts';
@@ -8,9 +8,11 @@ import { champDaten, champName } from './zustand.ts';
 export interface Punkt { x: number; y: number; name: string; text: string }
 /** Eine Linie, eine Achse. Finger oder Maus zeigt den genauen Wert, die Tabelle darunter alle. */
 export function Linie({ punkte, titel, zeige, null0 = false, bezug, marken = [], achse }: { punkte: Punkt[]; titel: string; zeige: (n: number) => string; null0?: boolean; bezug?: { y: number; name: string }; marken?: number[]; achse: (x: number) => string }) {
-  const [an, setze] = useState<number | null>(null), r = useRef<SVGSVGElement>(null);
+  const [an, setze] = useState<number | null>(null), r = useRef<SVGSVGElement>(null), [B, setzeB] = useState(340);
+  // Zeichnet in echter Breite, damit Schrift und Linien am Rechner nicht mitwachsen.
+  useLayoutEffect(() => { const e = r.current; if (!e) return; const m = () => setzeB(Math.max(260, Math.round(e.clientWidth))), o = new ResizeObserver(m); m(); o.observe(e); return () => o.disconnect(); }, [punkte.length < 2]);
   if (punkte.length < 2) return <p class="leise">Dafür gibt es noch zu wenige Werte.</p>;
-  const B = 340, H = 180, L = 46, R = 12, O = 12, U = 24;
+  const H = B > 520 ? 240 : 180, L = 46, R = 12, O = 12, U = 24;
   const xs = punkte.map((p) => p.x), ys = [...punkte.map((p) => p.y), ...(bezug ? [bezug.y] : []), ...(null0 ? [0] : [])];
   let min = Math.min(...ys), max = Math.max(...ys); const luft = (max - min || Math.abs(max) || 1) * 0.12; min -= luft; max += luft;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), X = (v: number) => L + ((v - x0) / (x1 - x0 || 1)) * (B - L - R), Y = (v: number) => O + ((max - v) / (max - min)) * (H - O - U);

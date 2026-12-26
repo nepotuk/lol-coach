@@ -92,7 +92,8 @@ describe('Fehlerregeln', () => {
   });
   it('jeder Hinweis beantwortet drei Fragen, höchstens drei Verbesserungen', () => {
     const alle = testSpiele(1.8e12);
-    for (const s of alle) { const a = werteAus(s, alle); for (const b of a.befunde) { expect(b.was).toMatch(/\d/); expect(b.was).not.toMatch(/NaN|undefined|null/); expect(b.warum).toBeTruthy(); expect(b.naechstes).toBeTruthy(); } expect(wichtigste(a.befunde).length).toBeLessThanOrEqual(3); expect(a.minuten.length).toBeLessThanOrEqual(5); expect(a.gut).not.toMatch(/NaN|undefined/); }
+    for (const s of alle) { const a = werteAus(s, alle); expect(a.gut).not.toMatch(/\.\./); if (a.befunde.some((b) => b.regel === 'itemSpaet')) expect(a.gut).not.toMatch(/erstes Item/); }
+    for (const s of alle) { const a = werteAus(s, alle); for (const b of a.befunde) { expect(b.was).toMatch(/\d/); expect(b.was).not.toMatch(/\.\./); expect(b.was).not.toMatch(/NaN|undefined|null/); expect(b.warum).toBeTruthy(); expect(b.naechstes).toBeTruthy(); } expect(wichtigste(a.befunde).length).toBeLessThanOrEqual(3); expect(a.minuten.length).toBeLessThanOrEqual(5); expect(a.gut).not.toMatch(/NaN|undefined/); }
     expect(new Set(REGELN.map((r) => r.id)).size).toBe(REGELN.length);
   });
   it('Schnitt erst ab 3 Spielen', () => { expect(schnitt('cs10', [S(), S()])).toBeNull(); expect(schnitt('cs10', [S(), S(), S()])?.spiele).toBe(3); expect(Object.keys(KENNZAHLEN).length).toBe(20); });

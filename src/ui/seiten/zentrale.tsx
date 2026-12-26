@@ -25,11 +25,11 @@ function SchluesselFeld() {
   const [s, setze] = useState(''), [f, setzeF] = useState(''), [l, setzeL] = useState(false);
   return <form class="formular" onSubmit={async (e) => { e.preventDefault(); if (l) return; setzeL(true); setzeF(''); const a = await setzeSchluessel(s); setzeL(false); if (a.ok) { setze(''); zeige(a.text); } else setzeF(a.text); }}>
     <label for="schluessel">Riot-Schlüssel</label><input id="schluessel" type="password" value={s} onInput={(e) => setze(e.currentTarget.value)} placeholder="RGAPI-…" autocomplete="off" spellcheck={false} aria-describedby="sf" aria-invalid={!!f} />
-    <p id="sf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Das Cockpit prüft ihn bei Riot und legt ihn verschlüsselt bei GitHub ab. Auf dem Mac bleibt nichts.'}</p>
+    <p id="sf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || (l && 'Einen Moment. Bei einem ganz neuen Schlüssel kann das eine halbe Minute dauern.') || 'Das Cockpit prüft ihn bei Riot und legt ihn verschlüsselt bei GitHub ab. Auf dem Mac bleibt nichts.'}</p>
     <Knopf type="submit" disabled={l || !s.trim()}>{l ? 'Prüft …' : 'Prüfen und speichern'}</Knopf></form>;
 }
-type Ampel = 'gut' | 'offen' | 'fehler' | 'frei';
-const WORT: Record<Ampel, string> = { gut: 'Bereit', offen: 'Fehlt noch', fehler: 'Problem', frei: 'Wartet' };
+type Ampel = 'gut' | 'offen' | 'fehler' | 'frei' | 'laeuft';
+const WORT: Record<Ampel, string> = { gut: 'Bereit', offen: 'Fehlt noch', fehler: 'Problem', frei: 'Wartet', laeuft: 'Läuft' };
 function useStand() {
   const c = cockpit.value, s = ladeStatus.value, k = konto.value, m = metaStatus.value;
   // Eine alte Fehlermeldung zählt nicht mehr, wenn der Schlüssel danach neu gesetzt wurde.
@@ -46,9 +46,9 @@ function Schritt({ x }: { x: ReturnType<typeof useStand> }) {
   if (x.schritt === 'id') return <><h3>{x.id === 'fehler' ? 'Riot kennt diese Riot-ID nicht' : 'Wie heißt du im Spiel?'}</h3><KontoFeld key={x.k ? 'alt' : 'neu'} /></>;
   if (x.schritt === 'schluessel') return <><h3>{x.riot === 'fehler' ? 'Dein Riot-Schlüssel ist abgelaufen' : 'Riot-Schlüssel holen'}</h3><ol class="schritte"><li>Öffne Riot und melde dich dort mit deinem Riot-Konto an.</li><li>Kopiere den „Development API Key“ von der Startseite.</li><li>Füg ihn hier ein.</li></ol><Aussen href="https://developer.riotgames.com/">Riot öffnen</Aussen><SchluesselFeld /></>;
   if (x.schritt === 'laden') return <><h3>Alles angeschlossen</h3><p>{x.f ? `${(LADE_FEHLER[x.f] ?? LADE_FEHLER.unbekannt)[0]}. ${(LADE_FEHLER[x.f] ?? LADE_FEHLER.unbekannt)[1]}` : 'Jetzt holt das Cockpit deine letzten Spiele. Das dauert ein paar Minuten.'}</p><Knopf disabled={laedt} onClick={() => void jetztLaden()}>{laedt ? 'Lädt …' : 'Spiele laden'}</Knopf></>;
-  return <><h3>Alles läuft</h3><p>Neue Spiele kommen jede Stunde von selbst. {x.s?.letzterErfolg ? `Zuletzt ${vorWieLange(x.s.letzterErfolg)}.` : ''}</p><div class="knoepfe"><Knopf onClick={() => gehe('heute')}>Letztes Spiel ansehen</Knopf><Knopf art="sanft" disabled={laedt} onClick={() => void jetztLaden()}>{laedt ? 'Lädt …' : 'Jetzt laden'}</Knopf></div></>;
+  return <><h3>Alles läuft</h3><p>Neue Spiele kommen jede Stunde von selbst. {x.s?.letzterErfolg ? `Zuletzt ${vorWieLange(x.s.letzterErfolg).replace(/\.$/, '')}.` : ''}</p><div class="knoepfe"><Knopf onClick={() => gehe('heute')}>Letztes Spiel ansehen</Knopf><Knopf art="sanft" disabled={laedt} onClick={() => void jetztLaden()}>{laedt ? 'Lädt …' : 'Jetzt laden'}</Knopf></div></>;
 }
-const Anschluss = ({ a, titel, children }: { a: Ampel; titel: string; children: preact.ComponentChildren }) => <li class="zeile"><span class={`ampel ${a}`} aria-hidden="true"><Icon n={a === 'gut' ? 'haken' : a === 'fehler' ? 'warnung' : a === 'frei' ? 'pause' : 'plus'} /></span><span class="zeilentext"><span class="zeilentitel">{titel}</span><span class="leise">{children}</span></span><b class={`ampelwort ${a}`}>{WORT[a]}</b></li>;
+const Anschluss = ({ a, titel, children }: { a: Ampel; titel: string; children: preact.ComponentChildren }) => <li class="zeile"><span class={`ampel ${a}`} aria-hidden="true"><Icon n={a === 'gut' ? 'haken' : a === 'fehler' ? 'warnung' : a === 'frei' ? 'pause' : a === 'laeuft' ? 'laden' : 'plus'} /></span><span class="zeilentext"><span class="zeilentitel">{titel}</span><span class="leise">{children}</span></span><b class={`ampelwort ${a}`}>{WORT[a]}</b></li>;
 const Weg = ({ icon, titel, marke, art, children }: { icon: 'laden' | 'kamera' | 'pause' | 'spiele'; titel: string; marke: string; art: string; children: preact.ComponentChildren }) => <article class={`karte weg ${art}`}><div class="wegkopf"><Icon n={icon} /><span>{marke}</span></div><h3>{titel}</h3>{children}</article>;
 
 export function Zentrale() {
@@ -61,8 +61,8 @@ export function Zentrale() {
         <Anschluss a={x.id} titel="Riot-ID">{x.k ? `${x.k.name}#${x.k.tag}` : 'Dein Name im Spiel, zum Beispiel Name#EUW'}</Anschluss>
         <Anschluss a={x.riot} titel="Riot-Schlüssel">{x.c?.riot ? `Eingetragen ${vorWieLange(x.c.riot)}` : 'Kostenlos, damit Riot deine Spiele herausgibt'}</Anschluss>
         <Anschluss a={x.c?.claude ? 'gut' : 'offen'} titel="Claude">{x.c?.claude ? 'Liest Fotos und erklärt Spiele über dein Abo' : 'Claude Code fehlt auf diesem Mac'}</Anschluss>
-        <Anschluss a={m?.gezeigterPatch ? 'gut' : 'frei'} titel="Meta und Konter">{m?.gezeigterPatch ? `Patch ${m.gezeigterPatch}, ${zahl(m.gesammelt)} Spiele gezählt` : x.riot === 'gut' ? 'Die Sammlung kann starten' : 'Braucht zuerst den Riot-Schlüssel'}</Anschluss>
-      </ul>{x.riot === 'gut' && !m?.gezeigterPatch && <Knopf art="sanft" disabled={sammelt} onClick={async () => { setze(true); if (!(await sammleMeta())) setze(false); }}>{sammelt ? 'Sammlung gestartet' : 'Meta jetzt sammeln'}</Knopf>}
+        <Anschluss a={m?.gezeigterPatch ? 'gut' : x.c?.sammelt ? 'laeuft' : 'frei'} titel="Meta und Konter">{m?.gezeigterPatch ? `Patch ${m.gezeigterPatch}, ${zahl(m.gesammelt)} Spiele gezählt` : x.c?.sammelt ? 'Wird gerade gezählt, dauert etwa zwei Stunden' : x.riot === 'gut' ? 'Die Sammlung kann starten' : 'Braucht zuerst den Riot-Schlüssel'}</Anschluss>
+      </ul>{x.riot === 'gut' && !m?.gezeigterPatch && !x.c?.sammelt && <Knopf art="sanft" disabled={sammelt} onClick={async () => { setze(true); if (!(await sammleMeta())) setze(false); }}>{sammelt ? 'Sammlung gestartet' : 'Meta jetzt sammeln'}</Knopf>}
         <p class="leise">Dein Riot-Passwort brauche ich nie. Gib es nur auf der Seite von Riot ein.</p></Block>
     </div>
     <Block titel="So kommen deine Spiele herein"><div class="wege">

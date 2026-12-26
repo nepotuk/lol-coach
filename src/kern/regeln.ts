@@ -35,7 +35,7 @@ function hinten({ s, o }: Kontext, id: KennzahlId, abSchnitt: (avg: number) => n
   if (avg && a > 0) teile.push(`dein Schnitt liegt bei ${k.zeige(avg.wert)}`);
   if (g != null && b > 0) teile.push(`dein Gegner hatte ${k.zeige(g)}`);
   const satz = liste(teile);
-  return { stark, satz: satz.charAt(0).toUpperCase() + satz.slice(1) };
+  return { stark, satz: satz.charAt(0).toUpperCase() + satz.slice(1).replace(/\.$/, '') };
 }
 const schwere = (stark: number): 1 | 2 | 3 => (stark >= 2.2 ? 3 : stark >= 1.5 ? 2 : 1);
 const matchupSatz = (m: Matchup | null) => (m?.schwer ? ` Das Matchup war laut Konter-Daten schwer (${prozent(m.quote, 1)} Siegquote), das ist schon eingerechnet.` : '');
@@ -256,7 +256,7 @@ export function werteAus(s: Spiel, alle: Spiel[], finde?: MatchupFinder): Auswer
   }).sort((a, b) => b.schwere - a.schwere || GEWICHT.indexOf(REGEL[a.regel].bereich) - GEWICHT.indexOf(REGEL[b.regel].bereich));
   const minuten = befunde.flatMap((b) => b.minuten).sort((a, b) => a.sek - b.sek)
     .filter((m, i, a) => i === 0 || m.sek - a[i - 1].sek > 45).slice(0, 5);
-  return { befunde, gut: wasGutLief(k), matchup, vergleichSpiele: basis.length, minuten, ohneTimeline: !s.verlauf };
+  return { befunde, gut: wasGutLief(k, befunde), matchup, vergleichSpiele: basis.length, minuten, ohneTimeline: !s.verlauf };
 }
 const GEWICHT: Bereich[] = ['Tode', 'Lane', 'Farm', 'Gold', 'Wirkung', 'Vision'];
 
@@ -272,16 +272,18 @@ const LOB: Partial<Record<KennzahlId, { ab: number; satz: (w: string) => string 
   visionMin: { ab: 0.2, satz: (w) => `Gute Übersicht: Vision Score ${w} pro Minute` }, tode: { ab: 2, satz: (w) => `Sicher gespielt: nur ${w} ${w === '1' ? 'Tod' : 'Tode'}` },
   erstesItem: { ab: 60, satz: (w) => `Schnelles erstes Item: fertig bei ${w}` }, gold15: { ab: 500, satz: (w) => `Lane gewonnen: ${w} Gold gegen deinen Gegner bei Minute 15` },
 };
-function wasGutLief({ s, o }: Kontext): string {
+/** Lobt nie etwas, das im selben Spiel als Fehler auftaucht. */
+function wasGutLief({ s, o }: Kontext, befunde: Befund[]): string {
+  const fehler = new Set(befunde.map((b) => { const k = REGEL[b.regel].kennzahl; return k?.startsWith('tode') ? 'tode' : k; }));
   let best: { stark: number; satz: string } | null = null;
   for (const [id, l] of Object.entries(LOB) as [KennzahlId, NonNullable<(typeof LOB)[KennzahlId]>][]) {
     const k = KENNZAHLEN[id], w = wertVon(id, s);
-    if (w == null) continue;
+    if (w == null || fehler.has(id)) continue;
     const dir = k.besser === 'hoch' ? 1 : -1, avg = o(id), g = k.gegner?.(s) ?? (id === 'gold15' ? 0 : null);
     const stark = Math.max(avg ? ((w - avg.wert) * dir) / l.ab : 0, g != null ? ((w - g) * dir) / (l.ab * 1.3) : 0);
     if (stark >= 0.8 && (!best || stark > best.stark)) {
       const mehr = avg && (w - avg.wert) * dir > 0 ? `. Dein Schnitt: ${k.zeige(avg.wert)}.` : g != null && id !== 'gold15' ? `. Dein Gegner: ${k.zeige(g)}.` : '.';
-      best = { stark, satz: l.satz(k.zeige(w)) + mehr };
+      best = { stark, satz: (l.satz(k.zeige(w)) + mehr).replace(/\.\.(?=\s|$)/g, '.') };
     }
   }
   if (best) return best.satz;

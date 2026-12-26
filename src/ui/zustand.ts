@@ -25,7 +25,7 @@ export const design = signal<Design>('arena'), schema = signal<'auto' | 'hell' |
 export const wartetAufLaden = signal<number | null>(null), meldung = signal<string | null>(null);
 export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(null);
 /** Nur im Mac-Cockpit gesetzt. `beispiel` zeigt dort Testdaten, solange noch kein echtes Spiel da ist. */
-export interface Cockpit { ok: boolean; repo: string | null; riot: number | null; claude: boolean }
+export interface Cockpit { ok: boolean; repo: string | null; riot: number | null; claude: boolean; sammelt?: boolean }
 export const cockpit = signal<Cockpit | null>(null), beispiel = signal(false);
 export const testmodus = computed(() => beispiel.value || (!zugang.value && !testAus.value));
 
@@ -123,7 +123,7 @@ function warteBis(fertig: () => boolean, sek: number, text: () => string | null)
 async function imCockpit(art: 'schluessel' | 'claude' | 'meta', x: unknown = {}): Promise<any> { try { return await (await fetch(`/${art}`, { method: 'POST', body: JSON.stringify(x) })).json(); } catch { return { ok: false, text: 'Das Cockpit antwortet nicht. Schließ das Fenster und öffne es neu.' }; } }
 export async function frischeCockpit() { try { cockpit.value = await (await fetch('/lage')).json(); } catch { /* alter Stand bleibt */ } }
 export async function setzeSchluessel(s: string): Promise<{ ok: boolean; text: string }> { const a = await imCockpit('schluessel', { schluessel: s, konto: konto.value }); if (a.ok) { await frischeCockpit(); if (konto.value) void jetztLaden(); } return a; }
-export async function sammleMeta() { const a = await imCockpit('meta'); zeige(a.ok ? 'Die Sammlung läuft, das dauert etwa zwei Stunden' : 'GitHub hat die Sammlung nicht gestartet. Versuch es gleich noch einmal.'); return !!a.ok; }
+export async function sammleMeta() { const a = await imCockpit('meta'); if (a.ok) cockpit.value = { ...cockpit.value!, sammelt: true }; zeige(a.ok ? 'Die Sammlung läuft, das dauert etwa zwei Stunden' : 'GitHub hat die Sammlung nicht gestartet. Versuch es gleich noch einmal.'); return !!a.ok; }
 export async function erklaere(id: string) {
   if (cockpit.value?.claude) { const s = spiele.value.find((x) => x.id === id); if (!s) return; wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'erklaeren', spiel: s, alle: spiele.value.slice(0, 60) }); wartetAufLaden.value = null; await abgleich.aendere(`ki/${id}.json`, a.ok ? { schema: 1, id, status: 'fertig', zeit: Date.now(), ...a.antwort } : { schema: 1, id, status: 'fehler', meldung: a.text }, 'ersetzen'); zeige(a.ok ? 'Die Erklärung ist da' : a.text); return; }
   const alt = JSON.stringify(kiAntwort(id)); await auftrag({ art: 'erklaeren', id }); warteBis(() => JSON.stringify(kiAntwort(id)) !== alt, 300, () => 'Die Erklärung ist da'); }

@@ -36,8 +36,10 @@ async function schluessel(x: { schluessel?: string; konto?: { name: string; tag:
   const riot = (u: string) => fetch(u, { headers: { 'X-Riot-Token': s }, signal: AbortSignal.timeout(12000) });
   let konto: boolean | null = null;
   try {
-    const a = await riot('https://euw1.api.riotgames.com/lol/status/v4/platform-data');
-    if (a.status === 401 || a.status === 403) return { ok: false, text: 'Riot nimmt diesen Schlüssel nicht an. Ist er abgelaufen? Hol dir auf der Riot-Seite einen neuen.' };
+    const frage = () => riot('https://euw1.api.riotgames.com/lol/status/v4/platform-data');
+    // Ein frisch erzeugter Schlüssel gilt bei Riot oft erst nach einigen Sekunden.
+    let a = await frage(); for (let n = 0; n < 6 && (a.status === 401 || a.status === 403); n++) { await new Promise((r) => setTimeout(r, 5000)); a = await frage(); }
+    if (a.status === 401 || a.status === 403) return { ok: false, text: 'Riot nimmt diesen Schlüssel nicht an. Ist er ganz neu? Dann warte eine Minute und versuch es noch einmal. Sonst hol dir auf der Riot-Seite einen neuen.' };
     if (x.konto) { const k = await riot(`https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(x.konto.name)}/${encodeURIComponent(x.konto.tag)}`); konto = k.ok ? true : k.status === 404 ? false : null; }
   } catch { return { ok: false, text: 'Riot ist gerade nicht erreichbar. Prüf dein Internet und versuch es gleich noch einmal.' }; }
   try { await gh(['secret', 'set', 'RIOT_API_KEY', '-R', await meinRepo()], s); } catch { return { ok: false, text: 'GitHub hat den Schlüssel nicht gespeichert. Versuch es gleich noch einmal.' }; }
@@ -64,7 +66,8 @@ async function frageClaude(x: any) {
 async function lage() {
   try {
     const rp = await meinRepo(), g = JSON.parse(await gh(['secret', 'list', '-R', rp, '--json', 'name,updatedAt'])) as { name: string; updatedAt: string }[], zeit = (n: string) => { const s = g.find((y) => y.name === n); return s ? +new Date(s.updatedAt) : null; };
-    return { ok: true, repo: rp, riot: zeit('RIOT_API_KEY'), claude: existsSync(CLAUDE) };
+    const l = JSON.parse(await gh(['run', 'list', '-R', rp, '-w', 'meta.yml', '-L', '1', '--json', 'status']).catch(() => '[]')) as { status: string }[];
+    return { ok: true, repo: rp, riot: zeit('RIOT_API_KEY'), claude: existsSync(CLAUDE), sammelt: !!l[0] && l[0].status !== 'completed' };
   } catch { return { ok: false, repo: repo || null, riot: null, claude: existsSync(CLAUDE) }; }
 }
 

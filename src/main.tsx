@@ -40,7 +40,7 @@ function App() {
   useLayoutEffect(() => {
     const h = document.documentElement; h.dataset.design = d; h.classList.toggle('im-cockpit', !!cockpit.value); h.dataset.schema = d === 'arena' ? 'dunkel' : s;
     document.querySelector('meta[name="theme-color"]')!.setAttribute('content', getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
-  }, [d, s, w]);
+  }, [d, s, w, cockpit.value]);
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent ?? 'Heute'} · LoL Coach`; }, [w, bereit.value]);
