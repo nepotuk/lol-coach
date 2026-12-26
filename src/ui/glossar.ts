@@ -35,6 +35,8 @@ const DEUTSCH = bau((s) => s, 'gu'); let englisch: typeof DEUTSCH | undefined;
 /** Zerlegt einen Text. Jeder Begriff wird nur beim ersten Vorkommen antippbar. */
 export function zerlege(t: string, en = false): (string | { wort: string; begriff: Begriff })[] {
   const { nach, muster } = en ? (englisch ??= bau((s) => EN[s] ?? s, 'giu')) : DEUTSCH, aus: ReturnType<typeof zerlege> = [], schon = new Set<string>(); let ab = 0;
-  for (const m of t.matchAll(muster)) { const b = nach.get(en ? m[0].toLowerCase() : m[0])!; if (schon.has(b.id)) continue; schon.add(b.id); if (m.index > ab) aus.push(t.slice(ab, m.index)); aus.push({ wort: m[0], begriff: b }); ab = m.index + m[0].length; }
+  const namen = [...t.matchAll(/[„“][^“”]*[“”]/g)].map((m) => [m.index, m.index + m[0].length]);
+  // In Namen von Fähigkeiten wie „Zorn des Drachen“ ist kein Fachwort gemeint.
+  for (const m of t.matchAll(muster)) { const b = nach.get(en ? m[0].toLowerCase() : m[0])!; if (schon.has(b.id) || namen.some(([a, z]) => m.index > a && m.index < z)) continue; schon.add(b.id); if (m.index > ab) aus.push(t.slice(ab, m.index)); aus.push({ wort: m[0], begriff: b }); ab = m.index + m[0].length; }
   if (ab < t.length) aus.push(t.slice(ab)); return aus;
 }

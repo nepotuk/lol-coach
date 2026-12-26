@@ -14,7 +14,7 @@ import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 
 const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
-export const SpielZeile = ({ s }: { s: Spiel }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.ich.champ} />} titel={champName(s.ich.champ)} unter={<>{s.gegner ? `gegen ${champName(s.gegner.champ)}` : ROLLEN_NAME[s.rolle]} · {uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{kda(s)}</span></>} />;
+export const SpielZeile = ({ s }: { s: Spiel }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.ich.champ} />} titel={champName(s.ich.champ)} unter={<>{s.gegner ? `gegen ${champName(s.gegner.champ)}` : ROLLEN_NAME[s.rolle]}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{kda(s)}</span></>} />;
 
 export function Spiele() {
   const alle = spiele.value, champs = [...new Set(alle.map((s) => s.ich.champ))].sort((a, b) => champName(a).localeCompare(champName(b), 'de'));
@@ -25,7 +25,7 @@ export function Spiele() {
     <LadeStand />
     {entwuerfe.value.length > 0 && <Liste>{entwuerfe.value.map((e) => <Zeile key={e.id} href={`#/neu/${e.id}`} vorn={<span class="symbol"><Icon n="kamera" /></span>} titel="Foto prüfen" unter={e.status === 'bereit' ? 'Werte sind ausgelesen. Stimmen sie?' : 'Bitte von Hand ausfüllen'} />)}</Liste>}
     {alle.length > 0 && <div class="filter"><Auswahl name="Rolle" wert={fRolle.value} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...ROLLEN.filter((r) => alle.some((s) => s.rolle === r)).map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />
-      <Auswahl name="Ergebnis" wert={fErgebnis.value} setze={(v) => (fErgebnis.value = v)} werte={[['alle', 'Siege & Niederlagen'], ['sieg', 'Nur Siege'], ['niederlage', 'Nur Niederlagen']]} />
+      <Auswahl name="Ergebnis" wert={fErgebnis.value} setze={(v) => (fErgebnis.value = v)} werte={[['alle', 'Alle Ergebnisse'], ['sieg', 'Nur Siege'], ['niederlage', 'Nur Niederlagen']]} />
       <Auswahl name="Champion" wert={fChamp.value} setze={(v) => (fChamp.value = v)} werte={[['alle', 'Alle Champions'], ...champs.map((c): [string, string] => [c, champName(c)])]} /></div>}
     {[...tage].map(([t, s]) => <Block titel={t} key={t}><Liste>{s.map((x) => <SpielZeile s={x} key={x.id} />)}</Liste></Block>)}
     {gefiltert.length > wieViele.value && <Knopf art="sanft" onClick={() => (wieViele.value += 25)}>Mehr anzeigen</Knopf>}

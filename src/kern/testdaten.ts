@@ -1,4 +1,5 @@
 // Klar markierte Testdaten: erfundene Spiele im Rohformat von Riot. Sie laufen durch dieselbe Auswertung wie echte Spiele.
+import { DUOS, type DuoDatei } from './duo.ts';
 import type { Champion, KonterRolle, MetaRolle, Rolle, Spiel } from './typen.ts';
 import { ROLLEN } from './typen.ts';
 import { baueSpiel } from './spiel.ts';
@@ -91,7 +92,7 @@ export function testSpiele(jetzt = Date.now()): Spiel[] {
 
 const HERKUNFT = (jetzt: number) => ({ quelle: 'Testdaten (erfunden)', abgerufen: new Date(jetzt).toISOString(), patch: '16.24', rang: 'Beispiel', regionen: [], spiele: 12000, test: true });
 /** Erfundene Meta- und Konter-Zahlen, damit sich alle Ansichten ausprobieren lassen. Überall als Testdaten markiert. */
-export function testMeta(champions: Record<string, Champion>, jetzt = Date.now()): { meta: MetaRolle[]; konter: KonterRolle[] } {
+export function testMeta(champions: Record<string, Champion>, jetzt = Date.now()): { meta: MetaRolle[]; konter: KonterRolle[]; duos: DuoDatei[] } {
   const nach = (r: Rolle, c: Champion) => {
     const k = c.klassen;
     if (r === 'BOTTOM') return k[0] === 'Marksman';
@@ -112,5 +113,6 @@ export function testMeta(champions: Record<string, Champion>, jetzt = Date.now()
     }));
     konter.push({ schema: 1, rolle, herkunft: HERKUNFT(jetzt), paare });
   }
-  return { meta, konter };
+  const duos = DUOS.map(([a, b, gegen]): DuoDatei => { const r = zufall(a.length * 31 + b.length * 7 + +gegen), ids = (x: Rolle) => meta.find((m) => m.rolle === x)!.champions.map((c) => c.id); return { schema: 1, duo: [a, b], gegen, herkunft: HERKUNFT(jetzt), paare: Object.fromEntries(ids(a).map((x) => [x, ids(b).filter(() => r() < 0.6).map((y): [string, number, number] => { const n = 20 + Math.round(r() * r() * 400); return [y, n, Math.round(n * (0.42 + r() * 0.16))]; })])) }; });
+  return { meta, konter, duos };
 }

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { MetaRolle } from '../src/kern/typen.ts';
 import { championsAus } from '../src/kern/merkmale.ts';
 import { luecken, pruefeDaten } from '../src/kern/konter.ts';
+import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
 import { eintragAus, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -84,10 +85,10 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const faul = erg.filter((e): e is PromiseRejectedResult => e.status === 'rejected');
     if (faul.length === GRUPPEN.length) throw faul[0].reason;
     if (eintraege.length >= genug || (!alt?.gezeigterPatch && eintraege.length >= Math.min(300, genug)) || alt?.gezeigterPatch === patch) {
-      const { meta, konter } = zaehle(eintraege, name, { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) });
+      const herkunft = { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) }, { meta, konter } = zaehle(eintraege, name, herkunft);
       st.probleme = pruefeDaten(ch.champions, meta, konter);
       if (st.probleme.length) st.fehler = 'pruefung';
-      else { meta.forEach((m: MetaRolle) => ab.schreib(`meta/${m.rolle}.json`, m)); konter.forEach((k) => ab.schreib(`konter/${k.rolle}.json`, k)); st.gezeigterPatch = patch; st.luecken = luecken(ch.champions, meta, konter); st.pruefung = await gegenprobe(riot, z, name); }
+      else { meta.forEach((m: MetaRolle) => ab.schreib(`meta/${m.rolle}.json`, m)); konter.forEach((k) => ab.schreib(`konter/${k.rolle}.json`, k)); zaehleDuos(eintraege, name, herkunft).forEach((d) => ab.schreib(`meta/${duoDatei(...d.duo, d.gegen)}.json`, d)); st.gezeigterPatch = patch; st.luecken = luecken(ch.champions, meta, konter); st.pruefung = await gegenprobe(riot, z, name); }
     }
     st.ok = !st.fehler;
   } catch (e) { st.fehler = e instanceof RiotFehler ? e.art : 'unbekannt'; if (z) { st.gesammelt = Object.keys(z.spiele).length; sichere(ordner, z); } console.log('Fehler:', st.fehler, e instanceof RiotFehler ? e.message : e); }

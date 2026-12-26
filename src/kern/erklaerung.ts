@@ -31,7 +31,7 @@ export const OHNE_GRUND = 'Aus den Fähigkeiten allein lässt sich der Vorteil n
 export function tipp(ich: Champion, gegner: Champion): string {
   const g = gegner.merkmale, G = gegner.name;
   const warte = (m: Merkmal) => { const z = cd(gegner, m); return z ? ` (anfangs ${z} Sekunden Abklingzeit)` : ''; };
-  if (g.sprung && !fern(gegner) && fern(ich)) return `Halte Abstand, bis ${G} ${nenne(gegner, 'sprung')} benutzt hat${warte('sprung')}. Danach kannst du sicher angreifen.`;
+  if (g.sprung && !fern(gegner) && fern(ich)) return `Halte Abstand, bis ${nenne(gegner, 'sprung')} von ${G} verbraucht ist${warte('sprung')}. Danach kannst du sicher angreifen.`;
   if (g.kontrolle && f(gegner, 'kontrolle')!.taste !== 'P') return `Warte, bis ${nenne(gegner, 'kontrolle')} von ${G} verfehlt hat oder verbraucht ist${warte('kontrolle')}. Das ist dein Moment zum Angreifen.`;
   if (g.zauberschild || g.unverwundbar) { const m = g.zauberschild ? 'zauberschild' : 'unverwundbar'; return `Lock zuerst ${nenne(gegner, m)} von ${G} heraus${warte(m)}, bevor du deine wichtigste Fähigkeit einsetzt.`; }
   if (g.heilung) return `Kämpfe kurz und geh wieder. In langen Kämpfen heilt sich ${G} mit ${nenne(gegner, 'heilung')}.`;

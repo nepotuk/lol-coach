@@ -13,7 +13,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET') return;
+  // Die Vorschau hat ihren eigenen Helfer.
+  if (r.method !== 'GET' || (u.pathname.includes('/vorschau/') && !self.registration.scope.endsWith('/vorschau/'))) return;
   if (u.host === 'ddragon.leagueoflegends.com') e.respondWith((async () => {
     const c = await caches.open(BILDER), da = await c.match(u.href);
     if (da) return da;

@@ -3,7 +3,7 @@ export const ort = { en: false };
 const kuerzel = () => (ort.en ? 'en-GB' : 'de-DE');
 export const minute = (sek: number) => `${Math.floor(sek / 60)}:${String(Math.floor(sek % 60)).padStart(2, '0')}`;
 export const zahl = (n: number, stellen = 0) => n.toLocaleString(kuerzel(), { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
-export const prozent = (n: number, stellen = 0) => `${zahl(n * 100, stellen)}${ort.en ? '' : ' '}%`;
+export const prozent = (n: number, stellen = 0) => `${zahl(n * 100, stellen)}${ort.en ? '' : '\u00a0'}%`;
 export const vorzeichen = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${zahl(Math.abs(Math.round(n)))}`;
 export const mehrzahl = (n: number, eins: string, viele: string) => `${zahl(n)} ${n === 1 ? eins : viele}`;
 export const liste = (teile: string[]) => (teile.length < 2 ? teile.join('') : `${teile.slice(0, -1).join(', ')} ${ort.en ? 'and' : 'und'} ${teile.at(-1)}`);

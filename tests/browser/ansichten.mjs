@@ -1,8 +1,8 @@
 // Prüft alle Ansichten eines Designs: Kontrast, Tippflächen, Breite, Fehler. Aufruf: node tests/browser/ansichten.mjs <design> <hell|dunkel>
 import { chromium } from 'playwright';
-setTimeout(() => { console.log('ABBRUCH: zu langsam'); process.exit(1); }, 90e3).unref();
+setTimeout(() => { console.log('ABBRUCH: zu langsam'); process.exit(1); }, 170e3).unref();
 const [design, schema, sprache = 'de'] = process.argv.slice(2), en = sprache === 'en', URL_ = process.env.URL ?? 'http://localhost:4173/', b = await chromium.launch(), funde = new Set(), deutsch = new Map();
-const SEITEN = ['start', 'vorspiel', 'vorspiel:voll', 'woche', 'items', 'fehler', 'training', 'spiele', 'spiel', 'fortschritt', 'champions', 'champions:Meta', 'champions:Trainer', 'champions:Konter', 'champions/MIDDLE/Ahri', 'trainer/karten', 'trainer/runde', 'mehr', 'glossar', 'einrichtung', 'iphone', 'feedback', 'test', 'neu'];
+const SEITEN = ['start', 'vorspiel', 'vorspiel:voll', 'vorspiel:Jungler', 'vorspiel:Teams', 'vorspiel:Items', 'woche', 'items', 'fehler', 'training', 'spiele', 'spiel', 'fortschritt', 'champions', 'champions:Meta', 'champions:Trainer', 'champions:Konter', 'champions/MIDDLE/Ahri', 'trainer/karten', 'trainer/runde', 'mehr', 'glossar', 'einrichtung', 'iphone', 'feedback', 'test', 'neu'];
 for (const [w, h] of [[393, 852], [320, 640], [1360, 860]]) for (const leer of w === 393 ? [false, true] : [false]) {
   const k = await b.newContext({ viewport: { width: w, height: h }, colorScheme: schema === 'dunkel' ? 'dark' : 'light', reducedMotion: 'reduce', locale: en ? 'en-US' : 'de-DE', serviceWorkers: 'block' }), p = await k.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => funde.add(`Fehler ${e}`)); p.on('console', (m) => m.type() === 'error' && funde.add(`Konsole ${m.text().slice(0, 140)}`));
   await p.goto(`${URL_}#/mehr`); await p.waitForSelector('.designs'); await p.click(`.designs button:nth-child(${['ios', 'glas', 'arena', 'karte'].indexOf(design) + 1})`); await p.waitForTimeout(500); if (leer) await p.click(`text="${en ? 'Remove sample data' : 'Testdaten entfernen'}"`);
