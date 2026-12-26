@@ -49,6 +49,7 @@ export class GitHub implements Fernlager {
     try { const d = await (await this.frage(`/repos/${this.repo}/contents/${weg(pfad)}?ref=main`)).json(); return { sha: d.sha as string, text: ausBase64(d.content) }; }
     catch (e) { if (e instanceof GhFehler && e.art === 'nicht-gefunden') return null; throw e; }
   }
+  async bild(pfad: string): Promise<Blob | null> { const a = await this.frage(`/repos/${this.repo}/contents/${weg(pfad)}?ref=main`, {}, 'application/vnd.github.raw+json'); return new Blob([await a.arrayBuffer()], { type: 'image/jpeg' }); }
   async schreibe(pfad: string, base64: string, sha: string | null, nachricht: string) {
     const a = await this.frage(`/repos/${this.repo}/contents/${weg(pfad)}`, { method: 'PUT', body: JSON.stringify({ message: nachricht, content: base64, branch: 'main', ...(sha && { sha }) }) });
     return (await a.json()).content.sha as string;

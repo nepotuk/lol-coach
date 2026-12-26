@@ -1,0 +1,173 @@
+// Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
+import { computed, signal } from '@preact/signals';
+import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel } from '../kern/typen.ts';
+import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
+import { matchupFinder } from '../kern/konter.ts';
+import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
+import { widgetDaten } from '../kern/uebersicht.ts';
+import { testMeta, testSpiele } from '../kern/testdaten.ts';
+import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
+import { GhFehler, GitHub } from '../abgleich/github.ts';
+import { Speicher } from '../abgleich/speicher.ts';
+
+export type Design = 'ios' | 'glas' | 'arena' | 'karte';
+export interface Zugang { token: string; repo: string }
+export interface Konto { name: string; tag: string; region: string }
+export interface LadeStatus { zeit: number; ok: boolean; fehler: string | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean }
+export interface MetaStatus { zeit: number; ok: boolean; fehler: string | null; patch: string | null; gesammelt: number; gezeigterPatch: string | null; probleme: string[]; luecken: { ohneDaten: string[]; ohneSichereKonter: string[] } | null; pruefung: { zeit: number; ok: boolean; ergebnis: { champion: string; geprueft: number; gleich: number }[] } | null }
+export interface Entwurf { schema: 1; id: string; foto: string; zeit: number; status: 'bereit' | 'von-hand' | 'erledigt'; werte: Record<string, any> | null; meldung: string | null }
+
+const speicher = new Speicher();
+const version = signal(0);
+export const bereit = signal(false), zugang = signal<Zugang | null>(null), testAus = signal(false), imScriptable = signal(false);
+export const lage = signal<Lage>({ zustand: 'bereit', fehler: null, offen: 0, zuletzt: null });
+export const design = signal<Design>('ios'), schema = signal<'auto' | 'hell' | 'dunkel'>('auto');
+export const wartetAufLaden = signal<number | null>(null), meldung = signal<string | null>(null);
+export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(null);
+export const testmodus = computed(() => !zugang.value && !testAus.value);
+
+/** Lager für den Testmodus: gleiche Schnittstelle, bleibt nur auf diesem Gerät. */
+class Testlager {
+  d = new Map<string, any>();
+  lies = <T,>(p: string): T | null => this.d.get(p) ?? null;
+  alle = <T,>(o: string): T[] => [...this.d].filter(([p]) => p.startsWith(o + '/')).map(([, v]) => v as T);
+  async aendere(p: string, v: any, _art?: string) { this.d.set(p, v); version.value++; await speicher.setzeKv('test', [...this.d].filter(([k]) => /^(notizen|ziele|lernen|einstellungen|entwuerfe)\/|^spiele\/hand/.test(k))); }
+  los = async () => {};
+}
+let test = new Testlager();
+let abgleich = new Abgleich(speicher, null, () => aktualisiere());
+const lager = () => (testmodus.value ? test : abgleich);
+function aktualisiere() { lage.value = abgleich.lage; version.value++; }
+const lies = <T,>(f: (l: { lies: Abgleich['lies']; alle: Abgleich['alle'] }) => T) => computed(() => { version.value; testmodus.value; return f(lager() as any); });
+
+export const spiele = lies((l) => nachZeit(l.alle<Spiel>('spiele')));
+export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));
+export const ziele = lies((l) => l.alle<Ziel>('ziele'));
+export const lernen = lies((l) => new Map(l.alle<Lernstand>('lernen').map((n) => [n.id, n])));
+export const konto = lies((l) => l.lies<{ konto: Konto }>('einstellungen/konto.json')?.konto ?? null);
+export const ladeStatus = lies((l) => l.lies<LadeStatus>('status/laden.json'));
+export const metaStatus = lies((l) => l.lies<MetaStatus>('status/meta.json'));
+export const raenge = lies((l) => l.alle<{ tag: string; zeit: number; stand: { queue: 'solo' | 'flex'; stufe: string; division: string; lp: number; siege: number; niederlagen: number }[] }>('rang').sort((a, b) => a.zeit - b.zeit));
+export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => e.status !== 'erledigt').sort((a, b) => b.zeit - a.zeit));
+export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
+export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
+export const konter = lies((l) => Object.fromEntries(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])) as Partial<Record<Rolle, KonterRolle>>);
+export const champions = computed(() => champDaten.value?.champions ?? {});
+export const auswerter = computed(() => macheAuswerter(spiele.value, matchupFinder(konter.value)));
+export const ziel = computed(() => aktuellesZiel(ziele.value));
+export const rolle = computed<Rolle | null>(() => ziel.value?.rolle ?? hauptrolle(spiele.value));
+export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value);
+export const champName = (id: string) => champions.value[id]?.name ?? id;
+export const champBild = (id: string) => `https://ddragon.leagueoflegends.com/cdn/${champDaten.value?.version ?? '16.24.1'}/img/champion/${id}.png`;
+export const champSzene = (id: string) => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
+
+const geraet = (() => { const a = navigator.userAgent, n = /iPhone/.test(a) ? 'iphone' : /iPad/.test(a) ? 'ipad' : /Mac/.test(a) ? 'mac' : /Windows/.test(a) ? 'pc' : 'geraet'; return `${n}-${Math.random().toString(36).slice(2, 6)}`; })();
+
+// ---- Ändern
+export async function setzeNotiz(id: string, felder: Partial<Pick<Notiz, 'text' | 'gefuehl' | 'fehler'>>) {
+  const t = Date.now(), alt = notizen.value.get(id) ?? { schema: 1 as const, id, text: '', gefuehl: null, fehler: null, geaendert: {} };
+  await lager().aendere(`notizen/${id}.json`, { ...alt, ...felder, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(felder).map((f) => [f, t])) } });
+}
+export async function setzeLernen(id: string, felder: Partial<Lernstand>, versuch?: Omit<Versuch, 't' | 'g'>) {
+  const t = Date.now(), alt = lernen.value.get(id) ?? { schema: 1 as const, id, kann: false, kannSeit: null, konter: null, versuche: [], geaendert: {} };
+  await lager().aendere(`lernen/${id}.json`, { ...alt, ...felder, versuche: versuch ? [...alt.versuche, { ...versuch, t, g: geraet }].slice(-60) : alt.versuche, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(felder).map((f) => [f, t])) } });
+}
+export async function nimmZiel(z: Ziel) {
+  const jetzt = Date.now(), alt = ziel.value;
+  if (alt) await lager().aendere(`ziele/${alt.id}.json`, { ...alt, beendet: jetzt, geaendert: { beendet: jetzt } });
+  await lager().aendere(`ziele/${jetzt}-${z.regel}.json`, { ...z, id: `${jetzt}-${z.regel}`, ab: jetzt });
+  await schreibeWidget();
+}
+export async function beendeZiel() { const z = ziel.value; if (z) { await lager().aendere(`ziele/${z.id}.json`, { ...z, beendet: Date.now(), geaendert: { beendet: Date.now() } }); await schreibeWidget(); } }
+const schreibeWidget = async () => { if (!testmodus.value) await abgleich.aendere('widget.json', widgetDaten(spiele.value, ziele.value, champName), 'ersetzen'); };
+export async function setzeKonto(k: Konto) { const t = Date.now(); await lager().aendere('einstellungen/konto.json', { schema: 1, konto: k, geaendert: { konto: t } }); if (!testmodus.value) await jetztLaden(); }
+export async function setzeSpiel(s: Spiel, entwurf?: Entwurf) { await lager().aendere(`spiele/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); await schreibeWidget(); }
+export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwuerfe/${e.id}.json`, { ...e, status: 'erledigt' }); }
+
+async function setzeAnsicht(f: { design?: Design; schema?: typeof schema.value }) {
+  if (f.design) design.value = f.design; if (f.schema) schema.value = f.schema;
+  await speicher.setzeKv('ansicht', { design: design.value, schema: schema.value });
+}
+/** Das Design gilt auf allen Geräten, hell oder dunkel nur auf diesem. */
+export async function waehleDesign(d: Design) { await setzeAnsicht({ design: d }); await lager().aendere('einstellungen/design.json', { schema: 1, design: d, geaendert: { design: Date.now() } }); }
+export const waehleSchema = (s: typeof schema.value) => setzeAnsicht({ schema: s });
+
+// ---- Aufträge an die Action
+async function auftrag(a: Record<string, unknown>, id = `${Date.now()}-${geraet}`) { await abgleich.aendere(`inbox/${id}.json`, { ...a, zeit: Date.now() }, 'neu'); await abgleich.los(); }
+export async function jetztLaden() {
+  if (testmodus.value) { zeige('Im Testmodus gibt es nichts zu laden.'); return; }
+  const vorher = ladeStatus.value?.zeit;
+  await auftrag({ art: 'laden' });
+  if (abgleich.lage.zustand === 'offline') { zeige('Kein Internet. Der Auftrag geht raus, sobald du wieder online bist.'); return; }
+  if (abgleich.lage.fehler) return;
+  warteBis(() => ladeStatus.value?.zeit !== vorher, 240, () => { const s = ladeStatus.value; return s?.ok ? (s.neu ? `${s.neu} ${s.neu === 1 ? 'neues Spiel' : 'neue Spiele'} geladen` : 'Alles aktuell, keine neuen Spiele') : null; });
+}
+function warteBis(fertig: () => boolean, sek: number, text: () => string | null) {
+  const ab = Date.now(); wartetAufLaden.value = ab;
+  const tick = async () => {
+    if (wartetAufLaden.value !== ab) return;
+    await abgleich.los();
+    if (fertig()) { wartetAufLaden.value = null; const x = text(); if (x) zeige(x); return; }
+    if (Date.now() - ab > sek * 1000) { wartetAufLaden.value = null; zeige('GitHub braucht gerade länger. Schau in ein paar Minuten noch einmal.'); return; }
+    setTimeout(tick, 6000);
+  };
+  setTimeout(tick, 8000);
+}
+export async function erklaere(id: string) { const alt = JSON.stringify(kiAntwort(id)); await auftrag({ art: 'erklaeren', id }); warteBis(() => JSON.stringify(kiAntwort(id)) !== alt, 300, () => 'Die Erklärung ist da'); }
+export async function schickeFoto(base64: string) { const id = `foto-${Date.now()}`; await abgleich.aendere(`fotos/${id}.jpg`, base64, 'bild'); await auftrag({ art: 'foto', id, name: konto.value?.name ?? '' }); warteBis(() => entwuerfe.value.some((e) => e.id === id), 300, () => 'Dein Foto ist ausgelesen. Prüf jetzt die Werte.'); }
+/** Holt ein Foto zum Prüfen aus dem privaten Repo. */
+export async function holeFoto(pfad: string): Promise<string | null> { const z = zugang.value; if (!z) return null; try { const b = await new GitHub(z.token, z.repo).bild(pfad); return b && URL.createObjectURL(b); } catch { return null; } }
+
+let weg: ReturnType<typeof setTimeout>;
+export function zeige(t: string) { meldung.value = t; clearTimeout(weg); weg = setTimeout(() => (meldung.value = null), 4200); }
+
+// ---- Verbindung
+export async function verbinde(z: Zugang, merken = true): Promise<string | null> {
+  try {
+    const p = await new GitHub(z.token, z.repo).pruefe();
+    if (!p.privat) return 'Dieses Repo ist öffentlich. Deine Daten gehören in ein privates Repo.';
+    if (!p.schreiben) return 'Der Token darf hier nicht schreiben. Stell „Contents“ auf „Read and write“.';
+  } catch (e) {
+    const art = e instanceof GhFehler ? e.art : 'stoerung';
+    if (art === 'offline' && !merken) { /* Scriptable ohne Netz: mit dem letzten Stand weitermachen */ }
+    else return ({ offline: 'Keine Verbindung zu GitHub. Prüf dein Internet.', token: 'GitHub kennt diesen Token nicht. Ist er vollständig und noch gültig?', 'nicht-gefunden': 'Mit diesem Token ist das Repo nicht zu sehen. Hast du es beim Erstellen ausgewählt?' } as Record<string, string>)[art] ?? 'GitHub antwortet gerade nicht richtig. Versuch es gleich noch einmal.';
+  }
+  if (merken) await speicher.setzeKv('zugang', z);
+  await starteAbgleich(z); return null;
+}
+async function starteAbgleich(z: Zugang) {
+  if ((await speicher.kv('repo')) !== z.repo) { await speicher.weg('dateien', (await speicher.alle<{ pfad: string }>('dateien')).map((d) => d.pfad)); await speicher.setzeKv('repo', z.repo); }
+  abgleich = new Abgleich(speicher, new GitHub(z.token, z.repo), aktualisiere); await abgleich.start();
+  zugang.value = z; version.value++;
+  void abgleich.los().then(uebernimm);
+}
+/** Übernimmt Design und Champion-Daten, die mit dem Abgleich kamen. */
+function uebernimm() {
+  const d = lager().lies<{ design: Design }>('einstellungen/design.json')?.design; if (d && d !== design.value) void setzeAnsicht({ design: d });
+  const c = abgleich.lies<ChampionDaten & { version: string }>('meta/champions.json'); if (c && c.version !== champDaten.value?.version) champDaten.value = c;
+}
+export async function trenne() { await speicher.leere(); zugang.value = null; testAus.value = true; await speicher.setzeKv('testAus', true); abgleich = new Abgleich(speicher, null, aktualisiere); wartetAufLaden.value = null; await setzeAnsicht({}); aktualisiere(); }
+export async function testdatenWeg() { testAus.value = true; test = new Testlager(); await speicher.setzeKv('test', undefined); await speicher.setzeKv('testAus', true); version.value++; }
+export async function testdatenAn() { testAus.value = false; await speicher.setzeKv('testAus', undefined); fuelleTest(); }
+export const aktualisiereJetzt = () => abgleich.los().then(uebernimm);
+
+function fuelleTest(gemerkt: [string, any][] = []) {
+  test = new Testlager(); testSpiele().forEach((s) => test.d.set(`spiele/${s.id}.json`, s));
+  const m = testMeta(champions.value); m.meta.forEach((x) => test.d.set(`meta/${x.rolle}.json`, x)); m.konter.forEach((x) => test.d.set(`konter/${x.rolle}.json`, x));
+  test.d.set('status/laden.json', { zeit: Date.now(), ok: true, fehler: null, letzterErfolg: Date.now(), neu: 0, spiele: 27, patch: '16.24', claude: false } satisfies LadeStatus);
+  gemerkt.forEach(([k, v]) => test.d.set(k, v)); version.value++;
+}
+
+export async function starte() {
+  const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
+  testAus.value = !!(await speicher.kv('testAus'));
+  const z = await speicher.kv<Zugang>('zugang');
+  if (z) await starteAbgleich(z);
+  champDaten.value = abgleich.lies('meta/champions.json') ?? (await fetch('./daten/champions.json').then((r) => r.json()).catch(() => null));
+  if (!z && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
+  bereit.value = true;
+  const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };
+  addEventListener('online', los); document.addEventListener('visibilitychange', los); setInterval(los, 90e3);
+  // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.
+  (window as any).lolCoach = { verbinden: async (x: Zugang) => { imScriptable.value = true; return zugang.value?.token === x.token ? null : verbinde(x, false); }, aktualisieren: los, melde: zeige, foto: async (b64: string) => { location.hash = '#/neu'; await schickeFoto(b64); } };
+}

@@ -1,0 +1,36 @@
+/** Fachbegriffe, kurz erklärt. „suche“ sind Schreibweisen, die im Text antippbar werden. */
+export interface Begriff { id: string; name: string; text: string; suche: string[] }
+export const GLOSSAR: Begriff[] = [
+  { id: 'adc', name: 'AD Carry', suche: ['AD Carry'], text: 'Die Rolle auf der Botlane, die mit normalen Angriffen viel Schaden macht. Früh schwach, spät sehr stark.' },
+  { id: 'baron', name: 'Baron', suche: ['Baron', 'Barone', 'Baronen'], text: 'Das stärkste neutrale Monster. Wer es besiegt, bekommt für einige Minuten starke Vasallen und mehr Schaden.' },
+  { id: 'bann', name: 'Bannrate', suche: ['Bannrate'], text: 'In wie viel Prozent der Spiele ein Champion vor dem Start gesperrt wurde.' },
+  { id: 'cc', name: 'Kontrolle (CC)', suche: ['CC'], text: 'Fähigkeiten, die dich festhalten, betäuben oder verlangsamen.' },
+  { id: 'cw', name: 'Control Ward', suche: ['Control Ward', 'Control Wards'], text: 'Ein Ward für 75 Gold. Er bleibt stehen, bis ihn jemand zerstört, und schaltet gegnerische Wards in der Nähe aus.' },
+  { id: 'cs', name: 'CS', suche: ['CS'], text: 'Kurz für „Creep Score“: wie viele Vasallen und Monster du mit dem letzten Schlag besiegt hast. Jeder bringt Gold.' },
+  { id: 'drache', name: 'Drache', suche: ['Drache', 'Drachen'], text: 'Neutrales Monster im unteren Fluss. Jeder besiegte Drache gibt deinem ganzen Team einen dauerhaften Bonus.' },
+  { id: 'farm', name: 'Farm', suche: ['Farm', 'farmen', 'Farmen'], text: 'Gold verdienen, indem du Vasallen und Monster besiegst.' },
+  { id: 'herold', name: 'Herold', suche: ['Herold', 'Herolde', 'Herolden'], text: 'Neutrales Monster im oberen Fluss. Es hilft deinem Team, Türme zu zerstören.' },
+  { id: 'kda', name: 'KDA', suche: ['KDA'], text: 'Kills, Tode und Hilfen (Assists) in einem Spiel, zum Beispiel 5 / 3 / 7.' },
+  { id: 'kb', name: 'Kill-Beteiligung', suche: ['Kill-Beteiligung'], text: 'An wie viel Prozent der Kills deines Teams du mit Kill oder Hilfe beteiligt warst.' },
+  { id: 'lane', name: 'Laning-Phase', suche: ['Laning-Phase', 'Lane'], text: 'Die ersten rund 15 Minuten, in denen du auf deiner Lane gegen deinen direkten Gegner spielst.' },
+  { id: 'matchup', name: 'Matchup', suche: ['Matchup', 'Matchups'], text: 'Das Duell zwischen deinem Champion und dem direkten Gegner. Manche sind von Natur aus schwerer.' },
+  { id: 'meta', name: 'Meta', suche: ['Meta'], text: 'Was im aktuellen Patch besonders gut funktioniert und oft gespielt wird.' },
+  { id: 'objectives', name: 'Objectives', suche: ['Objectives'], text: 'Wichtige Ziele auf der Karte: Drachen, Baron, Herold und Türme.' },
+  { id: 'patch', name: 'Patch', suche: ['Patch'], text: 'Ein Update des Spiels, etwa alle zwei Wochen. Danach können Champions stärker oder schwächer sein.' },
+  { id: 'pick', name: 'Pickrate', suche: ['Pickrate'], text: 'In wie viel Prozent der Spiele ein Champion in dieser Rolle gewählt wurde.' },
+  { id: 'remake', name: 'Remake', suche: ['Remake', 'Remakes'], text: 'Ein Spiel, das kurz nach dem Start abgebrochen wurde, weil jemand fehlte. Es zählt nicht.' },
+  { id: 'seite', name: 'Seitenlane', suche: ['Seitenlane', 'Seitenlanes'], text: 'Top- oder Botlane, wenn die Teams sich nach der Laning-Phase in der Mitte treffen.' },
+  { id: 'vision', name: 'Vision Score', suche: ['Vision Score'], text: 'Wie viel Sicht du deinem Team verschafft und dem Gegner genommen hast, vor allem durch Wards.' },
+  { id: 'ward', name: 'Ward', suche: ['Ward', 'Wards'], text: 'Ein kleiner Gegenstand, der dir einen Bereich der Karte zeigt.' },
+  { id: 'welle', name: 'Vasallenwelle', suche: ['Vasallenwelle', 'Welle', 'Wellen'], text: 'Eine Gruppe Vasallen. Alle 30 Sekunden kommt auf jeder Lane eine neue.' },
+  { id: 'quote', name: 'Siegquote', suche: ['Siegquote', 'Siegquoten'], text: 'Wie viel Prozent der Spiele gewonnen wurden. 50 % ist ausgeglichen.' },
+  { id: 'xp', name: 'XP', suche: ['XP'], text: 'Erfahrungspunkte. Damit steigst du im Spiel Level auf. Du bekommst sie, wenn Gegner in deiner Nähe sterben.' },
+];
+const NACH = new Map(GLOSSAR.flatMap((b) => b.suche.map((s) => [s, b] as const)));
+const MUSTER = new RegExp(`(?<![\\p{L}-])(${[...NACH.keys()].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}-])`, 'gu');
+/** Zerlegt einen Text. Jeder Begriff wird nur beim ersten Vorkommen antippbar. */
+export function zerlege(t: string): (string | { wort: string; begriff: Begriff })[] {
+  const aus: ReturnType<typeof zerlege> = [], schon = new Set<string>(); let ab = 0;
+  for (const m of t.matchAll(MUSTER)) { const b = NACH.get(m[0])!; if (schon.has(b.id)) continue; schon.add(b.id); if (m.index > ab) aus.push(t.slice(ab, m.index)); aus.push({ wort: m[0], begriff: b }); ab = m.index + m[0].length; }
+  if (ab < t.length) aus.push(t.slice(ab)); return aus;
+}

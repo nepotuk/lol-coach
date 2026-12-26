@@ -1,0 +1,68 @@
+import type { ComponentChildren, JSX } from 'preact';
+import { signal } from '@preact/signals';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { zerlege, type Begriff } from './glossar.ts';
+import { champBild, champName } from './zustand.ts';
+
+type K = { children?: ComponentChildren };
+export const weg = signal(location.hash.slice(2) || 'heute');
+addEventListener('hashchange', () => { weg.value = location.hash.slice(2) || 'heute'; });
+export const gehe = (p: string) => { location.hash = `#/${p}`; };
+
+const PFADE = {
+  heute: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+  spiele: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10', fortschritt: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7',
+  champions: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.500 7-10V6l-7-3ZM9 12l2 2 4-4', mehr: 'M5 12h.01M12 12h.01M19 12h.01',
+  zurueck: 'M15 5l-7 7 7 7', vor: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', kamera: 'M4 8h3l2-3h6l2 3h3v11H4V8ZM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z',
+  haken: 'M5 12.500 10 17 19 7', kreuz: 'M6 6l12 12M18 6 6 18', laden: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  warnung: 'M12 4 3 19h18L12 4ZM12 10v4M12 16.500v.01', auf: 'M6 9l6 6 6-6', suche: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15.500 15.500 20 20', pause: 'M9 6v12M15 6v12', karten: 'M7 7h11v13H7zM4 16V4h11', blitz: 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z', stift: 'M5 19l1-4L16 5l3 3L9 18l-4 1Z',
+};
+export type IconName = keyof typeof PFADE;
+export const Icon = ({ n, k = '' }: { n: IconName; k?: string }) => <svg class={`icon ${k}`} viewBox="0 0 24 24" aria-hidden="true"><path d={PFADE[n]} /></svg>;
+
+export const Seite = ({ titel, zurueck, neben, children, unter }: K & { titel: string; zurueck?: [string, string]; neben?: ComponentChildren; unter?: ComponentChildren }) => (
+  <div class="seite">
+    <header class="kopf">
+      {zurueck && <a class="zurueck" href={`#/${zurueck[0]}`}><Icon n="zurueck" />{zurueck[1]}</a>}
+      <div class="kopfzeile"><h1 tabIndex={-1}>{titel}</h1>{neben}</div>
+      {unter && <p class="leise">{unter}</p>}
+    </header>
+    {children}
+  </div>
+);
+export const Block = ({ titel, neben, children, k = '' }: K & { titel?: string; neben?: ComponentChildren; k?: string }) => (
+  <section class={`block ${k}`}>{titel && <div class="blockkopf"><h2>{titel}</h2>{neben}</div>}{children}</section>
+);
+export const Karte = ({ children, k = '' }: K & { k?: string }) => <div class={`karte ${k}`}>{children}</div>;
+export const Liste = ({ children, k = '' }: K & { k?: string }) => <div class={`karte liste ${k}`}>{children}</div>;
+export function Zeile({ href, onClick, vorn, titel, unter, hinten, k = '' }: { href?: string; onClick?: () => void; vorn?: ComponentChildren; titel: ComponentChildren; unter?: ComponentChildren; hinten?: ComponentChildren; k?: string }) {
+  const innen = <>{vorn}<span class="zeilentext"><span class="zeilentitel">{titel}</span>{unter && <span class="leise">{unter}</span>}</span>{hinten && <span class="hinten">{hinten}</span>}{(href || onClick) && <Icon n="vor" k="pfeil" />}</>;
+  return href ? <a class={`zeile ${k}`} href={href}>{innen}</a> : onClick ? <button class={`zeile ${k}`} onClick={onClick}>{innen}</button> : <div class={`zeile ${k}`}>{innen}</div>;
+}
+export const Knopf = ({ children, art = 'voll', ...r }: K & { art?: 'voll' | 'sanft' | 'text' | 'gefahr' } & Omit<JSX.IntrinsicElements['button'], 'children'>) => <button type="button" {...(r as any)} class={`knopf ${art} ${(r as any).class ?? ''}`}>{children}</button>;
+export const Leer = ({ titel, children, icon = 'spiele' }: K & { titel: string; icon?: IconName }) => <div class="leer"><Icon n={icon} /><h2>{titel}</h2>{children}</div>;
+export function Wahl<T extends string>({ werte, wert, setze, name }: { werte: [T, string][]; wert: T; setze: (t: T) => void; name: string }) {
+  return <div class="wahl" role="radiogroup" aria-label={name}>{werte.map(([id, t]) => <button type="button" role="radio" aria-checked={id === wert} key={id} onClick={() => setze(id)}>{t}</button>)}</div>;
+}
+export function Auswahl<T extends string>({ werte, wert, setze, name }: { werte: [T, string][]; wert: T; setze: (t: T) => void; name: string }) {
+  return <span class="auswahl"><select aria-label={name} value={wert} onChange={(e) => setze(e.currentTarget.value as T)}>{werte.map(([id, t]) => <option value={id} key={id}>{t}</option>)}</select><Icon n="auf" /></span>;
+}
+export function Portrait({ id, k = '' }: { id: string; k?: string }) {
+  const [kaputt, setze] = useState(false);
+  useEffect(() => setze(false), [id]);
+  return kaputt ? <span class={`portrait ohne ${k}`} aria-hidden="true">{champName(id).slice(0, 2)}</span> : <img class={`portrait ${k}`} src={champBild(id)} alt="" loading="lazy" width="48" height="48" onError={() => setze(true)} />;
+}
+
+// ---- Blatt: ein natives <dialog>, deshalb stimmen Fokus, Esc und Vorlesen von selbst.
+export function Blatt({ offen, zu, titel, children }: K & { offen: boolean; zu: () => void; titel: string }) {
+  const r = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = r.current!; if (offen && !d.open) d.showModal(); if (!offen && d.open) d.close(); }, [offen]);
+  return <dialog ref={r} class="blatt" aria-label={titel} onClose={zu} onClick={(e) => e.target === r.current && zu()}>{offen && <div class="blattinhalt"><div class="blattkopf"><h2>{titel}</h2><button type="button" class="rund" aria-label="Schließen" onClick={zu}><Icon n="kreuz" /></button></div>{children}</div>}</dialog>;
+}
+export const begriff = signal<Begriff | null>(null);
+/** Text mit antippbaren Fachbegriffen */
+export const T = ({ t }: { t: string }) => <>{zerlege(t).map((x) => typeof x === 'string' ? x : <button type="button" class="begriff" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = x.begriff; }}>{x.wort}</button>)}</>;
+export const BegriffBlatt = () => <Blatt offen={!!begriff.value} zu={() => (begriff.value = null)} titel={begriff.value?.name ?? 'Begriff'}><p>{begriff.value?.text}</p></Blatt>;
+export const Klapp = ({ kopf, children, offen = false, k = '' }: K & { kopf: ComponentChildren; offen?: boolean; k?: string }) => <details class={`klapp ${k}`} open={offen}><summary>{kopf}<Icon n="auf" k="pfeil" /></summary><div class="klappinhalt">{children}</div></details>;
+export const Balken = ({ wert, name }: { wert: number; name: string }) => <div class="balken" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(wert * 100)}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, wert))})` }} /></div>;
+export const Ergebnis = ({ sieg }: { sieg: boolean }) => <span class={`ergebnis ${sieg ? 'gut' : 'schlecht'}`}>{sieg ? 'Sieg' : 'Niederlage'}</span>;

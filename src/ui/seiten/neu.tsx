@@ -1,0 +1,52 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel, type Werte } from '../../kern/typen.ts';
+import { champions, entwuerfe, holeFoto, imScriptable, ladeStatus, rolle, schickeFoto, setzeSpiel, testmodus, verwirfEntwurf, wartetAufLaden, zeige } from '../zustand.ts';
+import { Auswahl, Block, Icon, Karte, Knopf, Leer, Seite, T, Wahl, gehe } from '../teile.tsx';
+
+const glatt = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const finde = (t: string) => { const g = glatt(t); return g ? Object.values(champions.value).find((c) => glatt(c.name) === g || glatt(c.id) === g)?.id ?? null : null; };
+/** Verkleinert das Foto auf dem Gerät. Zahlen bleiben lesbar, und Standortdaten fallen dabei weg. */
+export async function alsJpeg(d: Blob): Promise<string> {
+  const b = await createImageBitmap(d), f = Math.min(1, 2000 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * f); c.height = Math.round(b.height * f);
+  c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.86).split(',')[1];
+}
+const FELDER: [string, string][] = [['k', 'Kills'], ['d', 'Tode'], ['a', 'Hilfen'], ['cs', 'CS'], ['gold', 'Gold'], ['schaden', 'Schaden'], ['vision', 'Vision Score'], ['controlWards', 'Control Wards']];
+const leer = (champ: string): Werte => ({ champ, k: null, d: null, a: null, cs: null, gold: null, schaden: null, vision: null, controlWards: null, killBeteiligung: null, schadensanteil: null, cs10: null, cs15: null, gold10: null, gold15: null, xp10: null, xp15: null, erstesItem: null, erstesItemId: null });
+const lokal = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+
+export function Neu({ id }: { id?: string }) {
+  const e = id ? entwuerfe.value.find((x) => x.id === id) : undefined, [laedt, setze] = useState(false);
+  if (id && !e) return <Seite titel="Foto prüfen" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Foto ist schon erledigt" icon="kamera" /></Seite>;
+  const nimm = async (d: File | undefined) => { if (!d) return; setze(true); try { await schickeFoto(await alsJpeg(d)); } catch { zeige('Dieses Bild lässt sich nicht öffnen.'); } setze(false); };
+  return <Seite titel={e ? 'Foto prüfen' : 'Spiel eintragen'} zurueck={['spiele', 'Spiele']}>
+    {!e && !testmodus.value && <Block titel="Mit Foto"><Karte><p>Fotografiere den Endbildschirm. {ladeStatus.value?.claude ? 'Claude liest die Werte aus, du prüfst sie danach.' : 'Ohne Claude-Schlüssel trägst du die Werte danach selbst ein.'}</p>
+      {wartetAufLaden.value ? <p role="status"><b>Das Foto wird ausgelesen.</b> Das dauert etwa eine Minute. Du kannst weiter in der App bleiben.</p> : <div class="knoepfe">{imScriptable.value && <a class="knopf voll" href="lolcoach://foto"><Icon n="kamera" />Kamera öffnen</a>}
+        <label class={`knopf ${imScriptable.value ? 'sanft' : 'voll'} datei`}><input type="file" accept="image/*" disabled={laedt} onChange={(x) => { void nimm(x.currentTarget.files?.[0]); x.currentTarget.value = ''; }} /><Icon n="kamera" />{laedt ? 'Lädt …' : imScriptable.value ? 'Foto wählen' : 'Foto aufnehmen oder wählen'}</label></div>}</Karte></Block>}
+    <Formular key={e?.id ?? 'hand'} e={e} />
+  </Seite>;
+}
+function Formular({ e }: { e?: (typeof entwuerfe.value)[number] }) {
+  const w = e?.werte ?? {}, txt = (n: unknown) => (n == null ? '' : String(n));
+  const [f, setzeF] = useState<Record<string, string>>(() => ({ champ: champions.value[finde(txt(w.meinChampion)) ?? '']?.name ?? '', gegner: champions.value[finde(txt(w.gegnerChampion)) ?? '']?.name ?? '', min: txt(w.dauerMinuten), sek: txt(w.dauerSekunden), start: lokal(e?.zeit ?? Date.now()), ...Object.fromEntries(FELDER.map(([k]) => [k, txt(w[k])])) }));
+  const [sieg, setzeS] = useState<'ja' | 'nein' | ''>(w.sieg == null ? '' : w.sieg ? 'ja' : 'nein'), [r, setzeR] = useState<Rolle>(rolle.value ?? 'MIDDLE'), [fehler, setzeFehler] = useState(''), [bild, setzeB] = useState<string | null>(null);
+  useEffect(() => { let u: string | null = null; if (e) void holeFoto(e.foto).then((x) => { u = x; setzeB(x); }); return () => { if (u) URL.revokeObjectURL(u); }; }, [e?.id]);
+  const namen = useMemo(() => Object.values(champions.value).map((c) => c.name).sort(), [champions.value]);
+  const feld = (k: string, name: string, mehr: object = {}) => <div class={e && f[k] === '' ? 'feld-eins offen' : 'feld-eins'}><label for={`n-${k}`}><T t={name} /></label><input id={`n-${k}`} value={f[k]} onInput={(x) => setzeF({ ...f, [k]: x.currentTarget.value })} autocomplete="off" {...mehr} /></div>;
+  const z = (k: string) => { const t = f[k].replace(/[.\s]/g, ''); return t === '' ? null : Number(t); };
+  const sichere = async () => {
+    const champ = finde(f.champ), gegner = finde(f.gegner), dauer = z('min'), start = +new Date(f.start);
+    const p = !champ ? 'Welchen Champion hast du gespielt?' : f.gegner.trim() && !gegner ? 'Den Gegner kennt die App nicht. Prüf die Schreibweise oder lass das Feld leer.' : !sieg ? 'Hast du gewonnen oder verloren?' : !dauer || dauer < 5 || dauer > 120 ? 'Wie viele Minuten hat das Spiel gedauert?' : !start || start > Date.now() + 36e5 ? 'Prüf Datum und Uhrzeit.' : FELDER.some(([k]) => { const n = z(k); return n != null && (!Number.isInteger(n) || n < 0); }) ? 'In den Zahlenfeldern stehen nur ganze Zahlen.' : '';
+    if (p) { setzeFehler(p); return; }
+    const s: Spiel = { schema: 1, id: e ? e.id : `hand-${Date.now()}`, quelle: e ? 'foto' : 'hand', start, dauer: dauer! * 60 + (z('sek') ?? 0), queue: null, patch: null, sieg: sieg === 'ja', rolle: r, ich: { ...leer(champ!), ...Object.fromEntries(FELDER.map(([k]) => [k, z(k)])) }, gegner: gegner ? leer(gegner) : null, teamObjekte: null, meineObjekte: null, tode: null, objekte: null, verlauf: null, team: [], medien: e ? [{ art: 'foto', pfad: e.foto }] : [] };
+    await setzeSpiel(s, e); zeige('Spiel gespeichert'); gehe(`spiele/${s.id}`);
+  };
+  return <Block titel={e ? 'Stimmen die Werte?' : 'Von Hand'}>{e && <><p class="leise">{e.meldung ?? w.hinweis ?? 'Markierte Felder waren nicht lesbar. Du kannst sie leer lassen.'}</p>{bild && <a href={bild} target="_blank" rel="noopener"><img class="beleg" src={bild} alt="Dein Foto vom Endbildschirm" /></a>}</>}
+    <form class="karte formular" onSubmit={(x) => { x.preventDefault(); void sichere(); }}><datalist id="champs">{namen.map((n) => <option value={n} key={n} />)}</datalist>
+      <Wahl name="Ergebnis" wert={sieg as 'ja'} setze={setzeS as any} werte={[['ja', 'Sieg'], ['nein' as 'ja', 'Niederlage']]} />
+      <div class="felder">{feld('champ', 'Dein Champion', { list: 'champs' })}{feld('gegner', 'Direkter Gegner', { list: 'champs', placeholder: 'freiwillig' })}</div>
+      <Auswahl name="Rolle" wert={r} setze={setzeR} werte={ROLLEN.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} />
+      <div class="felder">{feld('min', 'Dauer: Minuten', { inputMode: 'numeric' })}{feld('sek', 'Sekunden', { inputMode: 'numeric', placeholder: 'freiwillig' })}</div>
+      <div class="felder drei">{FELDER.slice(0, 3).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div><div class="felder">{FELDER.slice(3).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div>
+      {feld('start', 'Wann?', { type: 'datetime-local' })}
+      {fehler && <p class="fehlertext" role="alert">{fehler}</p>}<Knopf type="submit">{e ? 'Bestätigen' : 'Spiel speichern'}</Knopf>{e && <Knopf art="text" onClick={async () => { await verwirfEntwurf(e); gehe('spiele'); }}>Foto verwerfen</Knopf>}</form></Block>;
+}

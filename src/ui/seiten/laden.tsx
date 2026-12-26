@@ -1,0 +1,37 @@
+import { vorWieLange } from '../../kern/format.ts';
+import { jetztLaden, ladeStatus, lage, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { Icon, Knopf, gehe } from '../teile.tsx';
+
+export const LADE_FEHLER: Record<string, [string, string]> = {
+  'schluessel-fehlt': ['Der Riot-Schlüssel fehlt noch', 'Trag RIOT_API_KEY bei GitHub ein. Die Schritte stehen unter „Einrichtung“.'],
+  'schluessel-abgelaufen': ['Dein Riot-Schlüssel ist abgelaufen', 'Hol dir auf developer.riotgames.com einen neuen und ersetze RIOT_API_KEY bei GitHub.'],
+  'konto-fehlt': ['Deine Riot-ID fehlt noch', 'Trag sie unter „Mehr“ ein, zum Beispiel Name#EUW.'],
+  'konto-unbekannt': ['Riot kennt diese Riot-ID nicht', 'Prüf Schreibweise, Kürzel nach dem # und Region.'],
+  'riot-stoerung': ['Riot antwortet gerade nicht', 'Das liegt nicht an dir. In einer Stunde versucht es die App von selbst wieder.'],
+  unbekannt: ['Beim Laden ist etwas schiefgegangen', 'Die App versucht es in einer Stunde noch einmal.'],
+};
+export const GH_FEHLER: Record<string, [string, string]> = {
+  token: ['Dein GitHub-Token gilt nicht mehr', 'Erstelle einen neuen und trag ihn unter „Einrichtung“ ein. Deine Änderungen bleiben gespeichert.'],
+  rechte: ['Der Token darf hier nicht schreiben', 'Er braucht „Contents: Read and write“ für lol-coach-daten.'],
+  'nicht-gefunden': ['Dein Daten-Repo ist nicht zu finden', 'Prüf den Namen und ob der Token für dieses Repo gilt.'],
+  limit: ['GitHub bremst gerade', 'Zu viele Anfragen in kurzer Zeit. In spätestens einer Stunde geht es weiter.'],
+  stoerung: ['GitHub antwortet gerade nicht richtig', 'Die App versucht es gleich noch einmal.'], konflikt: ['Zwei Geräte haben gleichzeitig gespeichert', 'Die App führt beides gleich zusammen.'],
+};
+export function LadeKnopf({ gross = false }: { gross?: boolean }) {
+  const l = !!wartetAufLaden.value;
+  return gross ? <Knopf disabled={l} onClick={jetztLaden}>{l ? 'Lädt …' : 'Jetzt laden'}</Knopf>
+    : <button type="button" class={`rund ${l ? 'dreht' : ''}`} disabled={l} aria-label={l ? 'Spiele werden geladen' : 'Jetzt laden'} title="Jetzt laden" onClick={jetztLaden}><Icon n="laden" /></button>;
+}
+/** Eine Zeile oben, nur wenn etwas nicht stimmt. */
+export function Hinweise() {
+  if (testmodus.value) return <aside class="hinweis test"><p><b>Testdaten.</b> Alle Spiele und Zahlen hier sind erfunden.</p><a href="#/einrichtung">Einrichten</a></aside>;
+  if (!zugang.value) return null;
+  const g = lage.value, s = ladeStatus.value;
+  if (g.zustand === 'offline') return <aside class="hinweis"><p><b>Kein Internet.</b> Du siehst den letzten Stand{g.zuletzt ? ` (${vorWieLange(g.zuletzt)})` : ''}.{g.offen ? ` ${g.offen === 1 ? 'Eine Änderung wird' : `${g.offen} Änderungen werden`} später übertragen.` : ''}</p></aside>;
+  const f = g.zustand === 'fehler' && g.fehler ? GH_FEHLER[g.fehler] : s && !s.ok && s.fehler ? LADE_FEHLER[s.fehler] ?? LADE_FEHLER.unbekannt : null;
+  return f && <aside class="hinweis warn"><Icon n="warnung" /><p><b>{f[0]}.</b> {f[1]}</p><button type="button" onClick={() => gehe(s?.fehler?.startsWith('konto') && g.zustand !== 'fehler' ? 'mehr' : 'einrichtung')}>Beheben</button></aside>;
+}
+export function LadeStand() {
+  const s = ladeStatus.value; if (testmodus.value || !s) return null;
+  return <p class="leise stand">Zuletzt geladen: {s.letzterErfolg ? vorWieLange(s.letzterErfolg) : 'noch nie'}</p>;
+}

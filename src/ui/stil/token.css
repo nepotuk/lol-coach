@@ -1,0 +1,19 @@
+/* Alle Farben, Schriften, Abstände und Formen. Ein neues Design ändert nur diese Werte (und bei Bedarf designs.css). */
+:root {
+  --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  --schrift-titel: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
+  --gewicht-titel: 700; --spur-titel: -.022em; --titel: 2.125rem; --h2: 1.25rem;
+  --radius: 1.125rem; --radius-klein: .75rem; --radius-knopf: .875rem; --radius-bild: .75rem;
+  --rand: 1.125rem; --luft: 2rem; --innen: 1.125rem;
+  --raus: cubic-bezier(.23, 1, .32, 1);
+  --kante: 0 solid transparent; --schatten: none; --blur: none;
+}
+:root, :root[data-schema="hell"] { color-scheme: light;
+  --grund: #f2f2f7; --flaeche: #fff; --flaeche2: #ececf1; --text: #1c1c1e; --leise: #5f5f66; --linie: #dcdce1; --akzent: #0a5fd1; --auf-akzent: #fff; --akzent-sanft: #e3edfb;
+  --gut: #1a7a37; --gut-sanft: #e2f4e7; --schlecht: #c02a22; --schlecht-sanft: #fce8e6; --warn: #8a5300; --warn-sanft: #fff1d9; --leiste: rgb(249 249 251 / .94); }
+@media (prefers-color-scheme: dark) { :root:not([data-schema="hell"]) { color-scheme: dark;
+  --grund: #000; --flaeche: #1c1c1e; --flaeche2: #2c2c2e; --text: #f5f5f7; --leise: #a4a4ab; --linie: #38383b; --akzent: #64a8ff; --auf-akzent: #04142b; --akzent-sanft: #14294a;
+  --gut: #5bd47c; --gut-sanft: #12301b; --schlecht: #ff8278; --schlecht-sanft: #3d1916; --warn: #ffc266; --warn-sanft: #38280c; --leiste: rgb(22 22 24 / .94); } }
+:root[data-schema="dunkel"] { color-scheme: dark;
+  --grund: #000; --flaeche: #1c1c1e; --flaeche2: #2c2c2e; --text: #f5f5f7; --leise: #a4a4ab; --linie: #38383b; --akzent: #64a8ff; --auf-akzent: #04142b; --akzent-sanft: #14294a;
+  --gut: #5bd47c; --gut-sanft: #12301b; --schlecht: #ff8278; --schlecht-sanft: #3d1916; --warn: #ffc266; --warn-sanft: #38280c; --leiste: rgb(22 22 24 / .94); }

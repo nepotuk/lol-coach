@@ -1,0 +1,75 @@
+import { signal } from '@preact/signals';
+import { useState } from 'preact/hooks';
+import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel } from '../../kern/typen.ts';
+import { QUEUE_NAME } from '../../kern/spiel.ts';
+import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../../kern/format.ts';
+import { REGEL, wichtigste } from '../../kern/regeln.ts';
+import { KENNZAHLEN, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
+import { auswerter, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, notizen, setzeNotiz, spiele, testmodus, wartetAufLaden } from '../zustand.ts';
+import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
+import { Linie, TodesKarte } from '../diagramme.tsx';
+import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
+import { LadeKnopf, LadeStand } from './laden.tsx';
+
+const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
+export const SpielZeile = ({ s }: { s: Spiel }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.ich.champ} />} titel={champName(s.ich.champ)} unter={<>{s.gegner ? `gegen ${champName(s.gegner.champ)}` : ROLLEN_NAME[s.rolle]} · {uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{kda(s)}</span></>} />;
+
+export function Spiele() {
+  const alle = spiele.value, champs = [...new Set(alle.map((s) => s.ich.champ))].sort((a, b) => champName(a).localeCompare(champName(b), 'de'));
+  const gefiltert = alle.filter((s) => (fRolle.value === 'alle' || s.rolle === fRolle.value) && (fErgebnis.value === 'alle' || s.sieg === (fErgebnis.value === 'sieg')) && (fChamp.value === 'alle' || s.ich.champ === fChamp.value));
+  const tage = new Map<string, Spiel[]>(); gefiltert.slice(0, wieViele.value).forEach((s) => { const t = datum(s.start); tage.set(t, [...(tage.get(t) ?? []), s]); });
+  const filter = fRolle.value !== 'alle' || fErgebnis.value !== 'alle' || fChamp.value !== 'alle', siege = gefiltert.filter((s) => s.sieg).length;
+  return <Seite titel="Spiele" neben={<span class="kopfknoepfe">{!testmodus.value && <LadeKnopf />}<a class="rund" href="#/neu" aria-label="Spiel eintragen" title="Spiel eintragen"><Icon n="plus" /></a></span>} unter={gefiltert.length ? `${mehrzahl(gefiltert.length, 'Spiel', 'Spiele')}, ${mehrzahl(siege, 'Sieg', 'Siege')}` : undefined}>
+    <LadeStand />
+    {entwuerfe.value.length > 0 && <Liste>{entwuerfe.value.map((e) => <Zeile key={e.id} href={`#/neu/${e.id}`} vorn={<span class="symbol"><Icon n="kamera" /></span>} titel="Foto prüfen" unter={e.status === 'bereit' ? 'Werte sind ausgelesen. Stimmen sie?' : 'Bitte von Hand ausfüllen'} />)}</Liste>}
+    {alle.length > 0 && <div class="filter"><Auswahl name="Rolle" wert={fRolle.value} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...ROLLEN.filter((r) => alle.some((s) => s.rolle === r)).map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />
+      <Auswahl name="Ergebnis" wert={fErgebnis.value} setze={(v) => (fErgebnis.value = v)} werte={[['alle', 'Siege & Niederlagen'], ['sieg', 'Nur Siege'], ['niederlage', 'Nur Niederlagen']]} />
+      <Auswahl name="Champion" wert={fChamp.value} setze={(v) => (fChamp.value = v)} werte={[['alle', 'Alle Champions'], ...champs.map((c): [string, string] => [c, champName(c)])]} /></div>}
+    {[...tage].map(([t, s]) => <Block titel={t} key={t}><Liste>{s.map((x) => <SpielZeile s={x} key={x.id} />)}</Liste></Block>)}
+    {gefiltert.length > wieViele.value && <Knopf art="sanft" onClick={() => (wieViele.value += 25)}>Mehr anzeigen</Knopf>}
+    {!alle.length ? <Leer titel="Noch keine Spiele"><p>Normale und Ranked-Spiele auf der Kluft der Beschwörer erscheinen hier von selbst.</p>{testmodus.value ? null : <LadeKnopf gross />}<Knopf art="text" onClick={() => gehe('neu')}>Spiel von Hand eintragen</Knopf></Leer>
+      : !gefiltert.length && filter && <Leer titel="Nichts gefunden" icon="suche"><p>Zu diesen Filtern gibt es kein Spiel.</p><Knopf art="sanft" onClick={() => { fRolle.value = 'alle'; fErgebnis.value = 'alle'; fChamp.value = 'alle'; }}>Filter zurücksetzen</Knopf></Leer>}
+  </Seite>;
+}
+
+const WERTE: KennzahlId[] = ['cs10', 'cs15', 'csMin', 'gold10', 'gold15', 'xp10', 'xp15', 'killBeteiligung', 'schadensanteil', 'objekte', 'visionMin', 'controlWards', 'erstesItem'];
+function Erklaerung({ id }: { id: string }) {
+  if (!ladeStatus.value?.claude || testmodus.value) return null;
+  const k = kiAntwort(id), l = !!wartetAufLaden.value;
+  return <Block titel="Ausführliche Erklärung"><Karte>{k?.status === 'fertig' ? <><p><T t={k.kurz} /></p><ul class="momente">{k.momente.map((m: any) => <li key={m.minute}><b>Minute {m.minute}</b><span>{m.was}</span><span class="naechstes">{m.besser}</span></li>)}</ul><p><b>Übung:</b> {k.uebung}</p><p class="leise">Von Claude geschrieben, nur aus den Werten dieses Spiels. Kann Fehler enthalten.</p></>
+    : <><p>{k?.status === 'fehler' ? k.meldung : 'Claude erklärt dir dieses Spiel Schritt für Schritt. Das kostet ein paar Cent und dauert etwa eine Minute.'}</p><Knopf art="sanft" disabled={l} onClick={() => erklaere(id)}>{l ? 'Claude schreibt …' : 'Erklären lassen'}</Knopf></>}</Karte></Block>;
+}
+function Notizfeld({ s }: { s: Spiel }) {
+  const n = notizen.value.get(s.id), [t, setze] = useState<string | null>(null), wert = t ?? n?.text ?? '';
+  const sichere = () => { if (t != null && t !== (n?.text ?? '')) void setzeNotiz(s.id, { text: t }); setze(null); };
+  return <Block titel="Deine Notiz"><Karte><Kurzabfrage s={s} n={n} /><label class="feldname" for="notiz">Notiz</label><textarea id="notiz" rows={3} placeholder="Was willst du dir merken?" value={wert} onInput={(e) => setze(e.currentTarget.value)} onBlur={sichere} /></Karte></Block>;
+}
+function Gold({ s }: { s: Spiel }) {
+  const [art, setze] = useState<'ich' | 'team'>('ich'), v = s.verlauf!;
+  const roh = art === 'ich' ? v.goldDiff : v.teamGoldDiff, punkte = roh.flatMap((y, x) => y == null ? [] : [{ x, y, name: `Minute ${x}`, text: `${vorzeichen(y)} Gold` }]);
+  return <Block titel="Goldverlauf"><Karte><Wahl name="Vergleich" wert={art} setze={setze} werte={[['ich', 'Gegen deinen Gegner'], ['team', 'Dein Team']]} />
+    <Linie punkte={punkte} null0 titel="Über der Mittellinie liegst du vorn" zeige={(n) => (Math.abs(n) >= 1000 ? `${n > 0 ? '+' : '−'}${zahl(Math.abs(n) / 1000, 1)}k` : vorzeichen(n))} achse={(x) => `Min. ${x}`} marken={s.tode?.map((t) => Math.round(t.sek / 60))} /></Karte></Block>;
+}
+
+export function SpielSeite({ id }: { id: string }) {
+  const s = spiele.value.find((x) => x.id === id);
+  if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
+  const a = auswerter.value(s), drei = wichtigste(a.befunde), rest = a.befunde.filter((b) => !drei.includes(b));
+  return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? QUEUE_NAME[s.queue] : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
+    <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
+    {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
+    <Block titel="Das lief gut"><Karte k="lob"><Icon n="haken" /><p><T t={a.gut} /></p></Karte></Block>
+    <Block titel={drei.length ? `${drei.length === 1 ? 'Eine Sache' : `${drei.length === 2 ? 'Zwei' : 'Drei'} Dinge`} zum Verbessern` : 'Verbesserungen'}>
+      {drei.length ? <div class="karte liste">{drei.map((b, i) => <Klapp key={b.regel} offen={i === 0} kopf={<span class="zeilentitel">{REGEL[b.regel].titel}</span>}><DreiFragen b={b} /></Klapp>)}</div> : <Karte><p>Nichts Auffälliges in diesem Spiel.</p></Karte>}
+      {a.vergleichSpiele < 3 && <p class="leise">Für den Vergleich mit deinem Schnitt fehlen noch Spiele in dieser Rolle. Bisher zählt nur dein direkter Gegner.</p>}
+      {a.ohneTimeline && <p class="leise">Zu diesem Spiel gibt es keinen Minutenverlauf. Einige Prüfungen fallen deshalb weg.</p>}
+    </Block>
+    {a.minuten.length > 0 && <Block titel="Im Replay ansehen"><Liste>{a.minuten.map((m) => <Zeile key={m.sek} vorn={<b class="zeit zahlen">{minute(Math.max(0, m.sek - 30))}</b>} titel={m.text} />)}</Liste><p class="leise">Die Zeiten liegen 30 Sekunden vor der Szene.</p></Block>}
+    {s.verlauf && <Gold s={s} />}
+    {s.tode && <Block titel="Karte deiner Tode"><Karte><TodesKarte tode={s.tode} /></Karte></Block>}
+    <Notizfeld s={s} />
+    <Erklaerung id={s.id} />
+    <Block><div class="karte liste"><Klapp kopf={<span class="zeilentitel">Alle Werte</span>}><table class="werte"><thead><tr><th scope="col">Wert</th><th scope="col">Du</th><th scope="col">Gegner</th></tr></thead><tbody>{WERTE.map((w) => { const x = wertVon(w, s), g = s.gegner && KENNZAHLEN[w].gegner?.(s); return x == null && g == null ? null : <tr key={w}><th scope="row"><T t={KENNZAHLEN[w].name} /></th><td>{x == null ? '–' : KENNZAHLEN[w].zeige(x)}</td><td>{g == null ? '–' : KENNZAHLEN[w].zeige(g)}</td></tr>; })}</tbody></table></Klapp>
+      {rest.length > 0 && <Klapp kopf={<span class="zeilentitel">{mehrzahl(rest.length, 'weiterer Hinweis', 'weitere Hinweise')}</span>}>{rest.map((b) => <div key={b.regel} class="rest"><h3>{REGEL[b.regel].titel}</h3><p><T t={b.was} /></p><p class="naechstes">{b.naechstes}</p></div>)}</Klapp>}</div></Block>
+  </Seite>;
+}
