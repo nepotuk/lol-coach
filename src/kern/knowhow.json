@@ -2,55 +2,143 @@
 "Aatrox": {
 "de": "Triff Q immer mit der Spitze der Klinge. Dort macht es mehr Schaden und wirft hoch.",
 "en": "Hit Q with the tip of the blade. It deals more damage there and knocks up.",
+"kann": {
+"E": "Kurzer Sprung. Schaden an Champions heilt dich immer.",
+"P": "Ab und zu macht dein Angriff mehr Schaden und heilt dich.",
+"Q": "Drei Schläge nacheinander. Die Spitze trifft am härtesten und wirft hoch.",
+"R": "Du wirst stärker, schneller und heilst dich mehr.",
+"W": "Kette am Boden. Wer nicht schnell rausläuft, wird zurückgezogen."
+},
 "kurz": "Q W Q",
+"phase": "m",
+"schwer": 3,
+"typ": "KA",
 "voll": "Q W Q E Q R"
 },
 "Ahri": {
 "de": "Warte mit R, bis E getroffen hat. Dann sitzt fast jeder Q-Treffer.",
 "en": "Hold R until E lands. After that almost every Q hits.",
+"kann": {
+"E": "Kuss: Der Getroffene läuft wehrlos auf dich zu.",
+"P": "Kills an Vasallen und Champions heilen dich.",
+"Q": "Kugel fliegt hin und zurück und trifft zweimal.",
+"R": "Bis zu drei Sprünge mit Schaden. Gut zum Jagen und zum Fliehen.",
+"W": "Drei Feuer suchen sich nahe Gegner. Du wirst kurz schneller."
+},
 "kurz": "E Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "MB",
 "voll": "E R Q W R R"
 },
 "Akali": {
 "de": "Nach jeder Fähigkeit kurz aus dem Ring laufen, dann ist der nächste Angriff stärker.",
 "en": "Step out of the ring after each ability, then your next attack hits harder.",
+"kann": {
+"E": "Rolle zurück mit Wurfstern. Noch mal drücken: Sprung zum Getroffenen.",
+"P": "Nach einem Treffer entsteht ein Ring. Verlässt du ihn, ist dein nächster Angriff stärker.",
+"Q": "Wurfmesser in einem Fächer vor dir, kurze Reichweite.",
+"R": "Zwei Sprünge. Der zweite erledigt Gegner mit wenig Leben.",
+"W": "Rauch, in dem du unsichtbar bist, bis du angreifst."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 3,
+"typ": "AS",
 "voll": "E Q A E2 R Q A R2"
 },
 "Akshan": {
 "de": "Greif nach jeder Fähigkeit normal an. Drei Treffer lösen Zusatzschaden aus.",
 "en": "Attack after every ability. Three hits trigger bonus damage.",
+"kann": {
+"E": "Seil an eine Wand: Du schwingst herum und schießt dabei.",
+"P": "Jeder dritte Treffer macht Zusatzschaden und gibt dir einen Schild.",
+"Q": "Bumerang, trifft hin und zurück.",
+"R": "Zielt auf einen Champion und feuert viele Schüsse. Andere können sie abfangen.",
+"W": "Tarnt dich. Tötest du den Mörder eines Mitspielers, lebt der Mitspieler wieder."
+},
 "kurz": "Q A A",
+"phase": "m",
+"schwer": 3,
+"typ": "SC",
 "voll": "E Q A A R"
 },
 "Alistar": {
 "de": "Übe W und direkt danach Q. Die beiden zusammen sind dein ganzer Champion.",
 "en": "Practice W straight into Q. Those two together are your whole champion.",
+"kann": {
+"E": "Du trampelst. Danach betäubt dein nächster Angriff.",
+"P": "Du heilst dich und dein Team, wenn du Gegner betäubst oder welche sterben.",
+"Q": "Wirft alle um dich herum hoch.",
+"R": "Löst Betäubungen und lässt dich viel weniger Schaden nehmen.",
+"W": "Stoß mit dem Kopf: Der Gegner fliegt weg."
+},
 "kurz": "W Q",
+"phase": "m",
+"schwer": 2,
+"typ": "FA",
 "voll": "W Q E A R"
 },
 "Ambessa": {
 "de": "Gib bei jeder Fähigkeit eine Laufrichtung an, dann springst du kostenlos mit.",
 "en": "Move during every ability, so you get a free dash.",
+"kann": {
+"E": "Wirbel um dich, der Gegner langsamer macht.",
+"P": "Läufst du bei einer Fähigkeit in eine Richtung, springst du kurz mit.",
+"Q": "Schwung im Halbkreis. Trifft er, wird der nächste ein harter Schlag nach vorn.",
+"R": "Sprung zum hintersten Gegner in der Linie. Er ist danach betäubt.",
+"W": "Schild, dann Schlag auf den Boden. Fängst du Schaden ab, trifft er härter."
+},
 "kurz": "Q A Q2 A",
+"phase": "m",
+"schwer": 3,
+"typ": "KA",
 "voll": "R W Q A Q2 A E"
 },
 "Amumu": {
 "de": "Behalte eine Ladung Q, um hinterherzukommen, wenn dein Gegner flieht.",
 "en": "Keep one charge of Q to follow when your enemy runs.",
+"kann": {
+"E": "Schlag um dich. Kommt schneller wieder, wenn du getroffen wirst.",
+"P": "Deine Angriffe verfluchen: Der Gegner nimmt mehr Magieschaden.",
+"Q": "Binde: betäubt den Ersten und zieht dich zu ihm.",
+"R": "Betäubt alle Gegner in deiner Nähe.",
+"W": "Dauerschaden an allen um dich herum. Kostet laufend Mana."
+},
 "kurz": "Q E A",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "Q R E W A"
 },
 "Anivia": {
 "de": "E macht mehr Schaden, wenn Q oder R vorher getroffen hat. Erst treffen, dann E.",
 "en": "E deals more damage after Q or R has hit. Land one first, then E.",
+"kann": {
+"E": "Ein Treffer auf Ziel. Doppelter Schaden nach Q oder vollem R.",
+"P": "Stirbst du, wirst du zum Ei und kommst zurück, wenn es überlebt.",
+"Q": "Eiskugel. Noch mal drücken: Sie platzt und betäubt.",
+"R": "Eissturm am Boden: Dauerschaden und langsamer, solange du Mana hast.",
+"W": "Eiswand, durch die niemand laufen kann."
+},
 "kurz": "E A",
+"phase": "s",
+"schwer": 3,
+"typ": "MK",
 "voll": "Q E R E W"
 },
 "Annie": {
 "de": "Töte Vasallen mit Q, das kostet dann kein Mana. Heb die Betäubung auf, bis sie zählt.",
 "en": "Kill minions with Q, it refunds the mana. Save your stun until it matters.",
+"kann": {
+"E": "Schild und Tempo für dich oder einen Mitspieler.",
+"P": "Nach vier Fähigkeiten betäubt die nächste.",
+"Q": "Feuerball auf ein Ziel. Stirbt es, bekommst du das Mana zurück.",
+"R": "Ruft den Bären Tibbers mitten in die Gegner. Er kämpft für dich weiter.",
+"W": "Feuer in einem Fächer vor dir."
+},
 "kurz": "Q A",
+"phase": "m",
 "rolle": {
 "MIDDLE": {
 "de": "Töte Vasallen mit Q, das kostet dann kein Mana. Ist die Betäubung bereit, macht dir jeder Platz.",
@@ -61,708 +149,1808 @@
 "en": "Leave the minions to your ADC. Keep your stun ready and start fights with it."
 }
 },
+"schwer": 1,
+"typ": "MB",
 "voll": "R W Q A E"
 },
 "Aphelios": {
 "de": "Schau vor jedem Kampf, welche zwei Waffen du hast. Danach richtet sich, wie nah du stehst.",
 "en": "Check which two weapons you have before every fight. They decide how close you stand.",
+"kann": {
+"E": "Keine Fähigkeit. Zeigt dir nur die nächste Waffe.",
+"P": "Du hast immer zwei von fünf Waffen. Sind die Schüsse leer, kommt die nächste.",
+"Q": "Besonderer Schuss, je nach Waffe in deiner Hand.",
+"R": "Mondschuss, der bei Champions explodiert. Wirkt je nach Waffe anders.",
+"W": "Wechselt zwischen deinen zwei Waffen."
+},
 "kurz": "Q A A",
+"phase": "s",
+"schwer": 3,
+"typ": "SC",
 "voll": "Q W R A A"
 },
 "Ashe": {
 "de": "Halte Abstand und laufe zwischen den Angriffen. Dein Gegner ist verlangsamt und kommt kaum heran.",
 "en": "Keep your distance and move between attacks. Your enemy is slowed and can barely reach you.",
+"kann": {
+"E": "Falke zeigt dir einen Ort auf der Karte.",
+"P": "Deine Angriffe machen Gegner langsamer und treffen sie dann härter.",
+"Q": "Nach genug Angriffen: für kurze Zeit sehr schnelle Schüsse.",
+"R": "Riesenpfeil über die ganze Karte. Je weiter er fliegt, desto länger betäubt er.",
+"W": "Pfeile im Fächer, die langsamer machen."
+},
 "kurz": "W A A",
+"phase": "m",
 "rolle": {
 "UTILITY": {
 "de": "Verlangsame mit W, so oft es geht. Mit R fängst du Kämpfe von weit weg an.",
 "en": "Slow with W as often as you can. Start fights from far away with R."
 }
 },
+"schwer": 1,
+"typ": "SC",
 "voll": "R W Q A A A"
 },
 "AurelionSol": {
 "de": "Sammle in Ruhe Sternenstaub. Mit jeder Minute wirst du stärker, also kämpf früh selten.",
 "en": "Collect stardust calmly. You get stronger every minute, so rarely fight early.",
+"kann": {
+"E": "Schwarzes Loch: zieht Gegner zur Mitte und erledigt schwache.",
+"P": "Treffer geben Sternenstaub. Er macht alle Fähigkeiten dauerhaft stärker.",
+"Q": "Feueratem auf ein Ziel. Je länger du draufhältst, desto besser.",
+"R": "Stern fällt herab und betäubt. Mit viel Sternenstaub wird er riesig.",
+"W": "Du fliegst über Wände und kannst dabei weiter Feuer speien."
+},
 "kurz": "Q E",
+"phase": "s",
+"schwer": 2,
+"typ": "MK",
 "voll": "E Q W Q R"
 },
 "Aurora": {
 "de": "Drei Treffer lösen Zusatzschaden aus. Zähl mit und geh danach wieder auf Abstand.",
 "en": "Three hits trigger bonus damage. Count them, then step back again.",
+"kann": {
+"E": "Welle, die Gegner langsamer macht. Du hüpfst dabei zurück.",
+"P": "Nach mehreren Treffern löst sich ein Geist: Zusatzschaden und Heilung für dich.",
+"Q": "Geschoss. Noch mal drücken: Der Schaden kommt zu dir zurück.",
+"R": "Sprung mit Druckwelle. Im Feld danach kannst du von Rand zu Rand springen.",
+"W": "Sprung, danach bist du kurz unsichtbar und schneller."
+},
 "kurz": "Q Q2 A",
+"phase": "m",
+"schwer": 2,
+"typ": "MB",
 "voll": "E Q W Q2 A R"
 },
 "Azir": {
 "de": "Lass deine Soldaten angreifen und bleib selbst weit hinten.",
 "en": "Let your soldiers attack and stay far back yourself.",
+"kann": {
+"E": "Du fliegst zu einem Soldaten und bekommst einen Schild.",
+"P": "Du kannst aus einem zerstörten Turm einen eigenen machen.",
+"Q": "Schickt deine Soldaten an einen Ort. Wer im Weg steht, wird getroffen.",
+"R": "Mauer aus Soldaten, die Gegner wegschiebt.",
+"W": "Stellt einen Soldaten auf. Er greift für dich an."
+},
 "kurz": "W Q A A",
+"phase": "s",
+"schwer": 3,
+"typ": "MK",
 "voll": "W Q E A R"
 },
 "Bard": {
 "de": "Such mit Q immer eine Wand oder einen zweiten Gegner dahinter, sonst betäubt es nicht.",
 "en": "Look for a wall or a second enemy behind your Q target, otherwise it won't stun.",
+"kann": {
+"E": "Tunnel durch eine Wand. Auch Gegner können ihn nutzen.",
+"P": "Sammle Glocken auf der Karte. Sie geben Erfahrung und machen deine Angriffe stärker.",
+"Q": "Schuss, der langsamer macht. Mit Wand oder zweitem Gegner dahinter betäubt er.",
+"R": "Friert alle in einem Bereich kurz ein, auch Mitspieler und Türme.",
+"W": "Legt einen Heilschrein für Mitspieler ab."
+},
 "kurz": "Q A",
-"voll": "Q A E R"
+"phase": "m",
+"schwer": 3,
+"typ": "FA",
+"voll": "R Q A A"
 },
 "Belveth": {
 "de": "Greif nach jedem Sprung ein paarmal an. Dein Schaden kommt aus den Angriffen.",
 "en": "Attack a few times after every dash. Your damage comes from attacks.",
+"kann": {
+"E": "Du bleibst stehen und schlägst sehr oft zu. Du nimmst dabei weniger Schaden.",
+"P": "Große Vasallen, Monster und Champions machen dich dauerhaft schneller im Angriff.",
+"Q": "Sprung mit Schaden. Jede Richtung hat eine eigene Wartezeit.",
+"R": "Friss die Koralle eines Besiegten: Du verwandelst dich und wirst stärker.",
+"W": "Schlag mit dem Schwanz nach vorn: wirft hoch und macht langsamer."
+},
 "kurz": "Q A A W",
+"phase": "s",
+"schwer": 2,
+"typ": "KA",
 "voll": "Q A A W Q A E R"
 },
 "Blitzcrank": {
 "de": "Zieh nur, wenn dein ADC nah genug ist, um sofort mitzumachen.",
 "en": "Only hook when your ADC is close enough to join right away.",
+"kann": {
+"E": "Dein nächster Angriff wirft hoch.",
+"P": "Bei wenig Leben bekommst du einen Schild.",
+"Q": "Greifhand: zieht den ersten Getroffenen zu dir.",
+"R": "Blitz um dich: Gegner können kurz nichts einsetzen, Schilde sind weg.",
+"W": "Du wirst sehr schnell, danach kurz langsam."
+},
 "kurz": "Q E",
+"phase": "f",
+"schwer": 1,
+"typ": "FA",
 "voll": "Q E R A"
 },
 "Brand": {
 "de": "Setz zuerst E ein. Ein brennender Gegner wird von Q betäubt.",
 "en": "Use E first. A burning enemy gets stunned by Q.",
+"kann": {
+"E": "Sicherer Treffer auf ein Ziel, springt auf Gegner daneben über.",
+"P": "Deine Fähigkeiten zünden Gegner an. Nach drei Treffern gibt es eine Explosion.",
+"Q": "Feuerball. Betäubt, wenn der Gegner schon brennt.",
+"R": "Feuerball, der zwischen nahen Gegnern hin und her springt.",
+"W": "Feuersäule mit kurzer Verzögerung. Trifft brennende Gegner härter."
+},
 "kurz": "E Q",
+"phase": "m",
 "rolle": {
 "UTILITY": {
 "de": "Setz E und dann Q ein, das betäubt. Lass deinem ADC die Vasallen.",
 "en": "Use E then Q to stun. Leave the minions to your ADC."
 }
 },
+"schwer": 1,
+"typ": "MK",
 "voll": "E Q W R"
 },
 "Braum": {
 "de": "Triff Q und greif sofort an. Vier Treffer von euch betäuben den Gegner.",
 "en": "Land Q and attack right away. Four hits from your team stun the enemy.",
+"kann": {
+"E": "Schild nach vorn: fängt Schüsse ab.",
+"P": "Vier Treffer von dir und deinem Team betäuben den Gegner.",
+"Q": "Eisschuss, der langsamer macht und den ersten Treffer setzt.",
+"R": "Schlag auf den Boden: wirft Gegner vor dir hoch.",
+"W": "Sprung zu einem Mitspieler. Ihr haltet beide mehr aus."
+},
 "kurz": "Q A A",
+"phase": "f",
+"schwer": 1,
+"typ": "HF",
 "voll": "Q A R E"
 },
 "Briar": {
 "de": "Im Blutrausch steuerst du nicht selbst. Nutze ihn nur, wenn der richtige Gegner am nächsten ist.",
 "en": "You lose control in blood frenzy. Use it only when the right enemy is closest.",
+"kann": {
+"E": "Beendet den Blutrausch. Lädt einen Schrei, der Gegner wegstößt.",
+"P": "Deine Treffer lassen bluten und heilen dich. Ohne Kampf heilst du nicht.",
+"Q": "Sprung auf ein Ziel, betäubt kurz.",
+"R": "Schuss über große Weite. Triffst du, fliegst du hin und kämpfst wie im Rausch.",
+"W": "Blutrausch: Du greifst von allein den nächsten Gegner an. Noch mal drücken: fester Biss."
+},
 "kurz": "Q W A A",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "Q W A A W2 E R"
 },
 "Caitlyn": {
 "de": "Greif an, sobald dein Kopfschuss bereit ist, und nutze deine große Reichweite.",
 "en": "Attack whenever your headshot is ready, and use your long range.",
+"kann": {
+"E": "Netz, das langsamer macht. Du fliegst dabei zurück.",
+"P": "Alle paar Angriffe kommt ein starker Kopfschuss.",
+"Q": "Langer Schuss durch alle Gegner. Dauert kurz.",
+"R": "Sehr weiter Schuss auf einen Champion. Andere können ihn abfangen.",
+"W": "Falle: Wer hineintritt, steht fest."
+},
 "kurz": "Q A",
+"phase": "s",
+"schwer": 2,
+"typ": "SC",
 "voll": "W E Q A R"
 },
 "Camille": {
 "de": "Warte kurz mit dem zweiten Q, dann macht es viel mehr Schaden.",
 "en": "Wait a moment before the second Q, then it deals far more damage.",
+"kann": {
+"E": "Seil an eine Wand, dann Sprung auf den Gegner: betäubt.",
+"P": "Angriffe auf Champions geben dir einen Schild.",
+"Q": "Stärkerer Angriff. Wartest du kurz, trifft der zweite viel härter.",
+"R": "Sperrt einen Gegner mit dir in einem Feld ein.",
+"W": "Tritt im Fächer. Der äußere Rand heilt dich und macht langsamer."
+},
 "kurz": "Q A Q2",
-"voll": "E Q A R Q2 W"
+"phase": "m",
+"schwer": 3,
+"typ": "DU",
+"voll": "E E2 Q A R Q2 W"
 },
 "Cassiopeia": {
 "de": "Vergifte zuerst mit Q oder W. Danach macht E viel mehr Schaden.",
 "en": "Poison with Q or W first. E deals much more damage after that.",
+"kann": {
+"E": "Schneller Biss auf ein Ziel. Gegen Vergiftete viel mehr Schaden.",
+"P": "Tempo aus Items und Fähigkeiten wirkt bei dir stärker.",
+"Q": "Giftwolke. Triffst du, wirst du schneller.",
+"R": "Alle vor dir, die dich ansehen, sind betäubt.",
+"W": "Giftfeld: Gegner können darin nicht springen."
+},
 "kurz": "Q E E",
+"phase": "s",
+"schwer": 3,
+"typ": "MK",
 "voll": "Q W E E R E E"
 },
 "Chogath": {
 "de": "Heb R für den letzten Rest Leben auf. Jeder Kill damit macht dich dauerhaft größer.",
 "en": "Save R for the last bit of health. Every kill with it makes you permanently bigger.",
+"kann": {
+"E": "Deine Angriffe schießen Stacheln nach vorn und machen langsamer.",
+"P": "Kills an Vasallen heilen dich und geben Mana.",
+"Q": "Stacheln aus dem Boden mit Verzögerung: werfen hoch.",
+"R": "Frisst einen Gegner, sehr viel Schaden. Tötet es, wirst du größer.",
+"W": "Schrei nach vorn: Gegner können kurz nichts einsetzen."
+},
 "kurz": "Q W E A",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "Q W E A R"
 },
 "Corki": {
 "de": "Schieß R regelmäßig aus der Ferne, statt es für einen Kampf aufzuheben.",
 "en": "Fire R regularly from range instead of saving it for a fight.",
+"kann": {
+"E": "Dauerfeuer nach vorn. Gegner halten danach weniger aus.",
+"P": "Ein Teil deiner Angriffe ignoriert jede Abwehr.",
+"Q": "Bombe in einem Bereich.",
+"R": "Raketen aus der Ferne. Jede dritte ist besonders stark.",
+"W": "Kurzer Flug, der eine Feuerspur legt."
+},
 "kurz": "Q E A",
+"phase": "m",
+"schwer": 2,
+"typ": "SC",
 "voll": "W E Q A R R"
 },
 "Darius": {
 "de": "Triff Q mit dem äußeren Rand. Bei fünf Blutungen ist R am stärksten.",
 "en": "Hit Q with the outer edge. R is strongest at five bleed stacks.",
+"kann": {
+"E": "Zieht Gegner vor dir heran.",
+"P": "Treffer lassen bluten, bis zu fünfmal. Bei fünf wirst du sehr stark.",
+"Q": "Axt im Kreis. Der äußere Rand trifft hart und heilt dich.",
+"R": "Sprung mit sehr viel Schaden. Tötet er, darfst du ihn noch mal nutzen.",
+"W": "Stärkerer Angriff, macht langsamer."
+},
 "kurz": "Q A W",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "E A W Q A R"
 },
 "Diana": {
 "de": "Spring mit E auf einen Gegner, den Q getroffen hat. Dann ist E sofort wieder bereit.",
 "en": "Dash with E onto someone hit by Q. Then E is ready again at once.",
+"kann": {
+"E": "Sprung auf ein Ziel. Ist es von Q markiert, darfst du sofort noch mal.",
+"P": "Jeder dritte Angriff trifft alle um dich herum.",
+"Q": "Mondsichel im Bogen. Sie markiert Getroffene.",
+"R": "Zieht alle Gegner um dich zusammen. Mehr Gegner, mehr Schaden.",
+"W": "Schild und Kugeln, die beim Berühren platzen."
+},
 "kurz": "Q W A A",
+"phase": "m",
+"schwer": 1,
+"typ": "AS",
 "voll": "Q E W A R A"
 },
 "DrMundo": {
-"de": "Wirf Q immer wieder aus der Ferne. Triffst du, bekommst du einen Teil des Lebens zurück.",
-"en": "Keep throwing Q from range. When it hits, you get part of the health back.",
+"de": "Wirf Q immer wieder aus der Ferne. Gegner mit viel Leben trifft es am härtesten.",
+"en": "Keep throwing Q from range. It hits enemies with a lot of health the hardest.",
+"kann": {
+"E": "Harter Schlag. Je weniger Leben du hast, desto stärker.",
+"P": "Die erste Betäubung prallt an dir ab. Hol dir danach die Dose zurück.",
+"Q": "Säge: Schaden nach dem Leben des Gegners und langsamer.",
+"R": "Du heilst dich lange und läufst schneller.",
+"W": "Dauerschaden um dich. Am Ende heilst du einen Teil zurück."
+},
 "kurz": "Q A",
+"phase": "s",
+"schwer": 1,
+"typ": "TA",
 "voll": "Q W E A R"
 },
 "Draven": {
 "de": "Fang deine Äxte. Lauf ihnen aber nicht in die Gegner hinterher.",
 "en": "Catch your axes. But don't chase them into the enemy team.",
+"kann": {
+"E": "Stößt Gegner zur Seite und macht langsamer.",
+"P": "Gefangene Äxte und Kills bringen beim nächsten Champion-Kill Extragold.",
+"Q": "Stärkerer Angriff. Fang die Axt, dann ist der nächste auch stark.",
+"R": "Zwei riesige Äxte über die ganze Karte. Sie kommen zurück.",
+"W": "Kurz schneller laufen und angreifen. Eine gefangene Axt macht es wieder bereit."
+},
 "kurz": "Q A A",
+"phase": "f",
+"schwer": 3,
+"typ": "SC",
 "voll": "W Q A E A R"
 },
 "Ekko": {
 "de": "Leg W dorthin, wo der Kampf gleich ist. Merk dir, wohin dich R zurückbringt.",
 "en": "Place W where the fight is about to be. Remember where R takes you back to.",
+"kann": {
+"E": "Rolle, danach springt dein Angriff zum Ziel.",
+"P": "Jeder dritte Treffer macht Zusatzschaden und dich schneller.",
+"Q": "Granate, die langsamer macht und auf dem Rückweg noch mal trifft.",
+"R": "Zurück an den Ort von vor 4 Sekunden. Heilt dich und trifft dort alle.",
+"W": "Feld, das erst nach ein paar Sekunden kommt. Gehst du hinein, betäubt es."
+},
 "kurz": "Q A E A",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "W E A Q A R"
 },
 "Elise": {
 "de": "Triff zuerst E als Mensch. Danach wechselst du zur Spinne und springst drauf.",
 "en": "Land E in human form first. Then switch to spider and jump in.",
+"kann": {
+"E": "Mensch: Netz, das betäubt. Spinne: Du hängst kurz unangreifbar in der Luft.",
+"P": "Als Mensch sammelst du kleine Spinnen. Als Spinne heilen dich Angriffe.",
+"Q": "Mensch: stark gegen volle Gegner. Spinne: Sprung, stark gegen schwache.",
+"R": "Wechselt zwischen Mensch und Spinne.",
+"W": "Mensch: Spinne, die explodiert. Spinne: schnellere Angriffe."
+},
 "kurz": "Q W",
+"phase": "f",
+"schwer": 3,
+"typ": "AS",
 "voll": "E Q W R Q W E"
 },
 "Evelynn": {
 "de": "Warte, bis das Herz von W voll ist. Erst dann bezaubert dein Angriff.",
 "en": "Wait until the W heart is full. Only then does your hit charm.",
+"kann": {
+"E": "Peitschenhieb auf ein Ziel, du wirst schneller.",
+"P": "Außerhalb von Kämpfen bist du ab Stufe 6 getarnt.",
+"Q": "Peitsche auf das erste Ziel, danach mehrere Stachelstöße.",
+"R": "Riesiger Schlag vor dir. Du bist kurz unangreifbar und springst weit zurück.",
+"W": "Markiert einen Gegner. Wartest du kurz, verzaubert ihn dein Treffer."
+},
 "kurz": "Q A Q",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "W E Q A Q R"
 },
 "Ezreal": {
 "de": "Erst W, dann Q oder ein Angriff. Das löst W aus und bringt viel Schaden.",
 "en": "W first, then Q or an attack. That pops W for a lot of damage.",
+"kann": {
+"E": "Sprung an einen nahen Ort mit einem Schuss.",
+"P": "Jeder Treffer mit einer Fähigkeit macht dich schneller im Angriff.",
+"Q": "Schuss auf den Ersten. Triffst du, ist alles schneller wieder bereit.",
+"R": "Energiewelle über die ganze Karte.",
+"W": "Kugel, die am Champion klebt. Der nächste Treffer lässt sie platzen."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "SC",
 "voll": "W Q A E Q R"
 },
 "Fiddlesticks": {
-"de": "Setz R aus einem Busch ein, den keiner sieht. Dann bekommen alle Angst.",
-"en": "Use R from a bush nobody sees. Then everyone gets feared.",
+"de": "Setz R aus einem Versteck ein, in dem dich niemand sieht. Dann bekommen alle Angst.",
+"en": "Cast R from a spot where nobody can see you. Then everyone gets feared.",
+"kann": {
+"E": "Sense: macht langsamer. In der Mitte kann der Gegner nichts einsetzen.",
+"P": "Du kannst Vogelscheuchen aufstellen. Sie sehen aus wie du.",
+"Q": "Der Gegner rennt vor Angst weg.",
+"R": "Lädt kurz, dann springst du mit einem Krähensturm mitten hinein.",
+"W": "Saugt allen Gegnern um dich Leben ab. Du musst dabei stehen bleiben."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "MN",
 "voll": "R Q W E"
 },
 "Fiora": {
 "de": "Greif immer die leuchtende Seite des Gegners an. Jeder Treffer dort heilt dich.",
 "en": "Always hit the glowing side of your enemy. Every hit there heals you.",
+"kann": {
+"E": "Zwei schnelle Angriffe. Der zweite ist besonders stark.",
+"P": "Gegner haben eine leuchtende Seite. Triff sie: Extraschaden, Heilung, Tempo.",
+"Q": "Kurzer Sprung mit Stich.",
+"R": "Zeigt alle vier Seiten. Triffst du alle, heilt das dich und dein Team.",
+"W": "Wehrt kurz alles ab. Blockst du damit eine Betäubung, betäubst du zurück."
+},
 "kurz": "Q A E A",
+"phase": "s",
+"schwer": 3,
+"typ": "DU",
 "voll": "R Q A E A W"
 },
 "Fizz": {
 "de": "Triff R zuerst, dann hinterher. Heb E auf, um wieder wegzukommen.",
 "en": "Land R first, then follow. Keep E to get back out.",
+"kann": {
+"E": "Du springst auf deinen Speer und bist kurz unangreifbar.",
+"P": "Du läufst durch andere hindurch und nimmst etwas weniger Schaden.",
+"Q": "Sprung durch einen Gegner.",
+"R": "Fisch, der am Champion klebt. Danach kommt der Hai und wirft hoch.",
+"W": "Angriffe lassen bluten. Drücken macht den nächsten stärker."
+},
 "kurz": "Q W A E",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "R Q W A E"
 },
 "Galio": {
-"de": "Lade W auf und spring dann mit E hinein. So kommt niemand weg.",
-"en": "Charge W, then dash in with E. That way nobody gets away.",
-"kurz": "E Q W",
-"voll": "W E Q A R"
+"de": "Triff E, dann sofort W. Der Gegner bleibt bei dir und Q trifft ganz. Behalte die Karte im Blick: Mit R hilfst du anderen Lanes.",
+"en": "Land E, then W right away. The enemy stays with you and all of Q hits. Watch the map: R lets you help other lanes.",
+"kann": {
+"E": "Schritt zurück, dann Faustschlag nach vorn: wirft hoch.",
+"P": "Alle paar Sekunden trifft dein Angriff alle im Umkreis.",
+"Q": "Zwei Windstöße, die zu einem Wirbel werden.",
+"R": "Du fliegst zu einem Mitspieler und wirfst dort alle Gegner hoch.",
+"W": "Aufladen, dann müssen nahe Gegner dich angreifen."
+},
+"kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "TA",
+"voll": "E W Q A"
 },
 "Gangplank": {
 "de": "Leg ein Fass früh und verbinde das nächste damit. Q auf ein Fass trifft alle im Umkreis.",
 "en": "Place one barrel early and link the next to it. Q on a barrel hits everyone nearby.",
+"kann": {
+"E": "Fass. Schießt du darauf, explodiert es und trifft alle im Umkreis.",
+"P": "Alle paar Sekunden setzt dein Nahkampf-Angriff den Gegner in Brand.",
+"Q": "Schuss auf ein Ziel. Kills bringen Extragold.",
+"R": "Kanonenregen irgendwo auf der Karte.",
+"W": "Orange essen: heilt und löst Betäubungen."
+},
 "kurz": "Q A",
+"phase": "s",
+"schwer": 3,
+"typ": "KA",
 "voll": "E E Q A R"
 },
 "Garen": {
 "de": "Renn mit Q hinein, dreh dich mit E und geh wieder raus. R beendet den Kampf.",
 "en": "Run in with Q, spin with E, then walk out. R finishes the fight.",
+"kann": {
+"E": "Du drehst dich und triffst alle um dich.",
+"P": "Wirst du nicht getroffen, heilst du dich von allein.",
+"Q": "Du wirst schneller. Dein nächster Angriff lässt den Gegner verstummen.",
+"R": "Schwert vom Himmel. Je weniger Leben der Gegner hat, desto stärker.",
+"W": "Du nimmst kurz viel weniger Schaden."
+},
 "kurz": "Q A E",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "Q A E W R"
 },
 "Gnar": {
 "de": "Bleib klein auf Abstand. Heb den großen Gnar für eine Wand oder den Teamkampf auf.",
 "en": "Stay at range while small. Save Mega Gnar for a wall or the team fight.",
+"kann": {
+"E": "Klein: Sprung, mit Abprallen noch weiter. Groß: Sprung mit Aufprall.",
+"P": "Im Kampf steigt deine Wut. Ist sie voll, wirst du groß.",
+"Q": "Klein: Bumerang. Groß: Felsbrocken. Beide machen langsamer.",
+"R": "Nur groß: schleudert Gegner. An einer Wand sind sie betäubt.",
+"W": "Klein: Jeder dritte Treffer macht mehr Schaden. Groß: Schlag, der betäubt."
+},
 "kurz": "Q A A",
+"phase": "m",
+"schwer": 3,
+"typ": "TA",
 "voll": "R W Q A E"
 },
 "Gragas": {
 "de": "Trink mit W, bevor du mit E hineinstürmst. Dein nächster Schlag ist dann viel stärker.",
 "en": "Drink with W before you charge in with E. Your next hit is then much stronger.",
+"kann": {
+"E": "Bauchstoß nach vorn, betäubt.",
+"P": "Fähigkeiten heilen dich ab und zu.",
+"Q": "Fass, das rollt und platzt. Macht langsamer.",
+"R": "Großes Fass, das Gegner wegsprengt.",
+"W": "Trinken: Du hältst mehr aus, dein nächster Angriff ist stärker."
+},
 "kurz": "Q W A",
+"phase": "m",
+"schwer": 2,
+"typ": "TA",
 "voll": "E W A Q R"
 },
 "Graves": {
 "de": "E lädt eine Patrone nach. Schieß, dann E, dann schieß wieder.",
 "en": "E reloads a shell. Shoot, then E, then shoot again.",
+"kann": {
+"E": "Kurzer Sprung. Lädt nach und lässt dich mehr aushalten.",
+"P": "Zwei Schüsse, dann nachladen. Von nah triffst du viel härter.",
+"Q": "Schuss, der nach kurzer Zeit oder an einer Wand explodiert.",
+"R": "Sehr starker Schuss. Du fliegst dabei zurück.",
+"W": "Rauch: Gegner darin sehen fast nichts."
+},
 "kurz": "A Q A E A",
+"phase": "f",
+"schwer": 2,
+"typ": "SC",
 "voll": "Q A E A R W"
 },
 "Gwen": {
 "de": "Sammle erst vier Angriffe, dann Q. Es schneidet dann viel öfter.",
 "en": "Stack four attacks first, then Q. It snips far more often then.",
+"kann": {
+"E": "Kurzer Sprung, danach schnellere und weitere Angriffe.",
+"P": "Angriffe machen Schaden nach dem Leben des Gegners und heilen dich.",
+"Q": "Viele Schnitte. Nach vier Angriffen am stärksten, die Mitte trifft am härtesten.",
+"R": "Nadeln, bis zu dreimal. Machen langsamer.",
+"W": "Nebel: Von außen kann dich niemand treffen."
+},
 "kurz": "Q A E A",
+"phase": "s",
+"schwer": 2,
+"typ": "KA",
 "voll": "E A A Q R W"
 },
 "Hecarim": {
 "de": "Lauf mit E an, bevor du triffst. Je länger der Anlauf, desto mehr Schaden.",
 "en": "Build up speed with E before you hit. The longer the run, the more damage.",
+"kann": {
+"E": "Du wirst immer schneller. Dein nächster Angriff stößt weg.",
+"P": "Je schneller du bist, desto mehr Schaden machst du.",
+"Q": "Schlag um dich herum. Wird mit jedem Treffer stärker.",
+"R": "Sturm nach vorn. Am Ende rennen Gegner vor Angst weg.",
+"W": "Schaden um dich, der dich heilt."
+},
 "kurz": "Q Q E",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "E Q R Q W"
 },
 "Heimerdinger": {
 "de": "Stell deine Geschütze zusammen auf. Kämpf nur dort, wo sie stehen.",
 "en": "Place your turrets together. Only fight where they stand.",
+"kann": {
+"E": "Granate: In der Mitte betäubt sie, am Rand macht sie langsamer.",
+"P": "In der Nähe deiner Geschütze und Türme läufst du schneller.",
+"Q": "Stellt ein Geschütz auf, das von allein schießt.",
+"R": "Macht deine nächste Fähigkeit viel stärker.",
+"W": "Raketen aus der Ferne."
+},
 "kurz": "Q E W",
+"phase": "f",
+"schwer": 2,
+"typ": "MK",
 "voll": "E R W Q"
 },
 "Hwei": {
 "de": "Zwei Tasten sind eine Fähigkeit. Lern zuerst nur QQ und EQ, der Rest kommt später.",
 "en": "Two keys make one ability. Learn just QQ and EQ first, the rest comes later.",
+"kann": {
+"E": "Kontrolle. EQ: Angst, EW: hält fest, EE: zieht zusammen.",
+"P": "Triffst du zweimal, entsteht eine Explosion unter dem Gegner.",
+"Q": "Schaden. QQ: Feuerball, QW: Blitz aus der Ferne, QE: Lavaspur.",
+"R": "Bleibt am Ersten hängen, wächst und explodiert am Ende.",
+"W": "Hilfe. WQ: Tempo, WW: Schild, WE: stärkere Treffer und Mana."
+},
 "kurz": "EQ QQ",
+"phase": "m",
+"schwer": 3,
+"typ": "MK",
 "voll": "EE QQ WE A R QE"
 },
 "Illaoi": {
 "de": "Ziehst du mit E die Seele heraus, bleib stehen und schlag darauf ein.",
 "en": "When E pulls out the soul, stay and hit it.",
+"kann": {
+"E": "Zieht die Seele heraus. Schaden an ihr trifft auch den Gegner.",
+"P": "An Wänden wachsen Tentakel. Sie schlagen mit dir zu und heilen dich.",
+"Q": "Ein Tentakel schlägt nach vorn.",
+"R": "Schlag auf den Boden: ein Tentakel für jeden getroffenen Champion.",
+"W": "Sprung auf das Ziel, nahe Tentakel schlagen mit."
+},
 "kurz": "E Q",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "E R W Q W"
 },
 "Irelia": {
 "de": "Spring mit Q auf Vasallen, die gleich sterben. Dann ist Q sofort wieder bereit.",
 "en": "Dash with Q to minions about to die. Then Q is ready again at once.",
-"kurz": "Q A E E",
-"voll": "E E Q A R Q W"
+"kann": {
+"E": "Zwei Klingen. Wer dazwischen steht, ist betäubt und markiert.",
+"P": "Treffer mit Fähigkeiten machen deine Angriffe schneller.",
+"Q": "Sprung auf ein Ziel. Stirbt es oder ist es markiert, sofort noch mal.",
+"R": "Klingenwelle: markiert Gegner und lässt eine Mauer zurück.",
+"W": "Aufladen: Du nimmst weniger Schaden und schlägst dann nach vorn."
+},
+"kurz": "Q A E E2",
+"phase": "m",
+"schwer": 3,
+"typ": "DU",
+"voll": "E E2 Q A R Q W"
 },
 "Ivern": {
 "de": "Gib den Schild von E einem Mitspieler, der gerade vorn kämpft.",
 "en": "Give your E shield to a teammate who is fighting up front.",
+"kann": {
+"E": "Schild für einen Mitspieler, der danach platzt und langsamer macht.",
+"P": "Du musst Monster nicht töten. Du befreist sie nach kurzer Zeit.",
+"Q": "Wurzel, die festhält. Mitspieler können zum Getroffenen springen.",
+"R": "Ruft Daisy, die für dich kämpft.",
+"W": "Pflanzt ein Gebüsch. Darin sind eure Angriffe stärker."
+},
 "kurz": "Q E",
+"phase": "m",
+"schwer": 3,
+"typ": "HF",
 "voll": "Q E W R"
 },
 "Janna": {
 "de": "Heb Q oder R auf, um Gegner von deinem ADC wegzuschieben.",
 "en": "Save Q or R to push enemies away from your ADC.",
+"kann": {
+"E": "Schild für einen Mitspieler. Er macht mehr Schaden.",
+"P": "Mitspieler laufen schneller auf dich zu.",
+"Q": "Wirbelsturm, wirft hoch. Je länger du lädst, desto weiter.",
+"R": "Stößt alle Gegner weg und heilt dein Team. Bleib dabei stehen.",
+"W": "Sicherer Treffer, der langsamer macht."
+},
 "kurz": "W A",
+"phase": "m",
+"schwer": 1,
+"typ": "HF",
 "voll": "Q W E R"
 },
 "JarvanIV": {
 "de": "Erst die Flagge mit E, dann Q hindurch. Das wirft alle auf dem Weg hoch.",
 "en": "Flag with E first, then Q through it. That knocks up everyone on the way.",
+"kann": {
+"E": "Flagge: macht Mitspieler schneller im Angriff.",
+"P": "Dein erster Angriff auf einen Gegner macht Extraschaden.",
+"Q": "Stich nach vorn. Trifft er deine Flagge, fliegst du hin und wirfst hoch.",
+"R": "Sprung auf einen Gegner mit einer Mauer rundherum.",
+"W": "Schild für dich, Gegner werden langsamer."
+},
 "kurz": "E Q A",
+"phase": "f",
+"schwer": 1,
+"typ": "TA",
 "voll": "E Q A W R A"
 },
 "Jax": {
 "de": "Schalte E ein, bevor du springst. Dann kommst du an und betäubst sofort.",
 "en": "Turn on E before you jump. Then you arrive and stun right away.",
+"kann": {
+"E": "Du weichst normalen Angriffen aus und betäubst danach alle um dich.",
+"P": "Je länger du angreifst, desto schneller wirst du.",
+"Q": "Sprung zu Freund oder Feind.",
+"R": "Jeder dritte Angriff ist stärker. Drücken: Du hältst mehr aus.",
+"W": "Dein nächster Angriff ist stärker."
+},
 "kurz": "Q W A",
+"phase": "s",
+"schwer": 2,
+"typ": "DU",
 "voll": "E Q W A E2 R"
 },
 "Jayce": {
 "de": "Schieß Q durch das Tor von E. Dann fliegt es weiter und macht mehr Schaden.",
 "en": "Shoot Q through the E gate. It flies further and deals more damage.",
+"kann": {
+"E": "Hammer: stößt weg. Kanone: Tor, das Schüsse und Mitspieler schneller macht.",
+"P": "Beim Waffenwechsel läufst du kurz schneller.",
+"Q": "Hammer: Sprung auf ein Ziel. Kanone: Schuss aus der Ferne.",
+"R": "Wechselt zwischen Hammer und Kanone.",
+"W": "Hammer: Blitze um dich. Kanone: drei sehr schnelle Schüsse."
+},
 "kurz": "E Q",
+"phase": "f",
+"schwer": 3,
+"typ": "MB",
 "voll": "E Q W R Q W E"
 },
 "Jhin": {
 "de": "Der vierte Schuss ist der stärkste. Zähl mit und heb ihn für den Gegner auf.",
 "en": "The fourth shot is the strongest. Count, and save it for the enemy.",
+"kann": {
+"E": "Unsichtbare Falle, die langsamer macht und explodiert.",
+"P": "Vier Schüsse, dann nachladen. Der vierte ist der stärkste.",
+"Q": "Granate, die bis zu viermal springt. Kills machen sie stärker.",
+"R": "Vier sehr weite Schüsse. Du musst dabei stehen bleiben.",
+"W": "Sehr weiter Schuss. Hält fest, wer gerade schon getroffen wurde."
+},
 "kurz": "A Q",
+"phase": "m",
+"schwer": 2,
+"typ": "SC",
 "voll": "W A Q E R"
 },
 "Jinx": {
 "de": "Nutze die Minigun aus der Nähe und die Raketen für Reichweite. Lass dein Mana nicht leerlaufen.",
 "en": "Use the minigun up close and rockets for range. Don't run out of mana.",
+"kann": {
+"E": "Fallen vor dir, die festhalten.",
+"P": "Nach einem Kill oder Turm wirst du sehr schnell.",
+"Q": "Wechselt zwischen Minigun (schnell) und Raketen (weit, kosten Mana).",
+"R": "Rakete über die ganze Karte. Stark gegen Gegner mit wenig Leben.",
+"W": "Weiter Schuss, der langsamer macht. Dauert kurz."
+},
 "kurz": "A A W",
+"phase": "s",
+"schwer": 1,
+"typ": "SC",
 "voll": "E W Q A A R"
 },
 "KSante": {
 "de": "Triff dreimal mit Q, das dritte zieht heran. R nur, wenn dein Team folgen kann.",
 "en": "Land Q three times, the third pulls. Only R when your team can follow.",
+"kann": {
+"E": "Kurzer Sprung mit Schild, auch zu Mitspielern.",
+"P": "Fähigkeiten markieren. Dein nächster Angriff trifft dann härter.",
+"Q": "Kurzer Schlag. Der dritte zieht Gegner heran.",
+"R": "Stößt einen Gegner durch die Wand. Du machst mehr Schaden, hältst weniger aus.",
+"W": "Aufladen mit viel Schutz, dann Stoß: betäubt."
+},
 "kurz": "Q A A",
+"phase": "m",
+"schwer": 3,
+"typ": "TA",
 "voll": "Q Q Q W E R"
 },
 "Kaisa": {
 "de": "Fünf Treffer lassen das Plasma platzen. Kämpf, wenn dein Gegner allein steht, dann trifft Q ganz.",
 "en": "Five hits pop the plasma. Fight when your enemy is alone, then all of Q hits.",
+"kann": {
+"E": "Du läufst schneller, danach greifst du schneller an.",
+"P": "Fünf Treffer lösen Zusatzschaden aus. Items verbessern deine Fähigkeiten.",
+"Q": "Raketen verteilen sich auf nahe Gegner. Auf einen allein gehen alle.",
+"R": "Sprung zu einem Gegner, den du schon getroffen hast, mit Schild.",
+"W": "Sehr weiter Schuss, der deine Treffer auflädt."
+},
 "kurz": "Q A A",
+"phase": "s",
+"schwer": 2,
+"typ": "SC",
 "voll": "W A Q A R A"
 },
 "Kalista": {
 "de": "Gib beim Angreifen immer eine Laufrichtung an, dann springst du. Hol mit E auch Drachen.",
 "en": "Always move while attacking, so you hop. Secure dragons with E too.",
+"kann": {
+"E": "Reißt alle Speere heraus. Mehr Speere, mehr Schaden.",
+"P": "Läufst du beim Angreifen, springst du ein Stück.",
+"Q": "Speer nach vorn. Fliegt weiter, wenn er tötet.",
+"R": "Holt deinen Partner zu dir. Er kann dann in die Gegner fliegen.",
+"W": "Mehr Schaden, wenn du und dein Partner dasselbe Ziel trefft."
+},
 "kurz": "A A E",
+"phase": "f",
+"schwer": 3,
+"typ": "SC",
 "voll": "Q A A A E R"
 },
 "Karma": {
 "de": "R und danach Q ist dein stärkster Treffer. Nutze ihn früh und oft.",
 "en": "R into Q is your strongest hit. Use it early and often.",
+"kann": {
+"E": "Schild und Tempo für einen Mitspieler. Mit R für alle.",
+"P": "Treffer machen dein R schneller wieder bereit.",
+"Q": "Schuss, der explodiert. Mit R viel größer.",
+"R": "Macht deine nächste Fähigkeit stärker. Schon ab Stufe 1 da.",
+"W": "Band zum Gegner. Bleibt er nah, steht er fest."
+},
 "kurz": "R Q",
+"phase": "f",
 "rolle": {
 "UTILITY": {
 "de": "Mit R und E schützt ihr euch beide. Früh hilft R und Q mehr.",
 "en": "R into E protects you both. Early on, R into Q helps more."
 }
 },
+"schwer": 2,
+"typ": "HF",
 "voll": "W R Q E"
 },
 "Karthus": {
 "de": "Ziel mit Q auf einen einzelnen Gegner, dann macht es doppelten Schaden.",
 "en": "Aim Q at a single enemy, then it deals double damage.",
+"kann": {
+"E": "Dauerschaden um dich. Kostet schnell viel Mana.",
+"P": "Stirbst du, kannst du noch ein paar Sekunden weiterzaubern.",
+"Q": "Explosion am Boden. Doppelt stark gegen einen einzelnen Gegner.",
+"R": "Trifft nach 3 Sekunden alle Gegner auf der Karte.",
+"W": "Mauer, die Gegner langsamer und verletzlicher macht."
+},
 "kurz": "Q Q Q",
+"phase": "s",
+"schwer": 2,
+"typ": "MK",
 "voll": "W E Q Q R"
 },
 "Kassadin": {
 "de": "Bis Stufe 6 nur vorsichtig Vasallen holen. Danach entscheidest du mit R die Kämpfe.",
 "en": "Just farm safely until level 6. After that you decide fights with R.",
+"kann": {
+"E": "Welle nach vorn, die langsamer macht.",
+"P": "Du nimmst weniger Magieschaden.",
+"Q": "Treffer auf ein Ziel, bricht Zauber ab. Gibt dir einen Schild gegen Magie.",
+"R": "Kurzer Sprung mit Schaden. Mehrmals schnell hintereinander kostet er viel Mana.",
+"W": "Stärkerer Angriff, der Mana zurückgibt."
+},
 "kurz": "Q W A",
+"phase": "s",
+"schwer": 3,
+"typ": "AS",
 "voll": "R E Q W A R"
 },
 "Katarina": {
 "de": "Spring mit E zu deinen Dolchen auf dem Boden. Das Aufheben macht den Schaden.",
 "en": "Jump with E to your daggers on the ground. Picking them up deals the damage.",
+"kann": {
+"E": "Sprung zu Freund, Feind oder Dolch.",
+"P": "Nach einem Kill ist fast alles sofort bereit. Dolche aufheben trifft alle um dich.",
+"Q": "Dolch, der springt und dann am Boden liegt.",
+"R": "Du drehst dich und triffst die drei nächsten Gegner. Bleib stehen.",
+"W": "Dolch in die Luft über dir, du wirst schneller."
+},
 "kurz": "Q E W",
+"phase": "m",
+"schwer": 3,
+"typ": "AS",
 "voll": "Q E W A R E"
 },
 "Kayle": {
 "de": "Früh bist du schwach. Bleib am Turm und nimm nur sichere Vasallen, später gewinnst du.",
 "en": "You are weak early. Stay near your tower and take safe minions, you win later.",
+"kann": {
+"E": "Dein nächster Angriff ist stärker und geht weit.",
+"P": "Du wirst mit den Stufen stark: ab 6 greifst du aus der Ferne an.",
+"Q": "Schwert, das langsamer macht und die Abwehr senkt.",
+"R": "Macht dich oder einen Mitspieler kurz unverwundbar.",
+"W": "Heilt dich und einen Mitspieler und macht euch schneller."
+},
 "kurz": "Q E A",
+"phase": "s",
+"schwer": 2,
+"typ": "SC",
 "voll": "Q E A W R"
 },
 "Kayn": {
 "de": "Triff früh oft Champions, damit du schnell deine Form bekommst.",
 "en": "Hit champions often early, so you get your form quickly.",
+"kann": {
+"E": "Du läufst durch Wände.",
+"P": "Triff Champions, dann wählst du eine Form: viel Heilung oder viel Schaden.",
+"Q": "Sprung und Schlag im Kreis.",
+"R": "Du versteckst dich im Gegner und brichst mit viel Schaden heraus.",
+"W": "Schlag in einer Linie, macht langsamer."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "W Q A R Q"
 },
 "Kennen": {
 "de": "Drei Treffer mit Fähigkeiten betäuben. Lauf mit E mitten hinein, bevor du R zündest.",
 "en": "Three ability hits stun. Run into the middle with E before you use R.",
+"kann": {
+"E": "Du wirst zum Blitz, sehr schnell, und läufst durch Gegner.",
+"P": "Drei Treffer mit Fähigkeiten betäuben.",
+"Q": "Wurfstern auf den Ersten im Weg.",
+"R": "Gewitter um dich, trifft alle nahen Gegner immer wieder.",
+"W": "Trifft alle nahen Gegner, die schon markiert sind."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "MN",
 "voll": "E R Q W A"
 },
 "Khazix": {
 "de": "Greif Gegner an, die allein stehen. Dort macht Q viel mehr Schaden.",
 "en": "Attack enemies who stand alone. Q deals far more damage there.",
+"kann": {
+"E": "Weiter Sprung.",
+"P": "Gegner allein ohne Mitspieler sind markiert. Aus dem Verborgenen ist dein Angriff stärker.",
+"Q": "Schneller Hieb. Gegen Einzelne viel mehr Schaden.",
+"R": "Du wirst kurz unsichtbar. Jede Stufe verbessert eine Fähigkeit.",
+"W": "Stacheln aus der Ferne. Stehst du nah, heilen sie dich."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "E Q A W R Q"
 },
 "Kindred": {
 "de": "Hol die markierten Lager. Jedes davon macht dich dauerhaft stärker.",
 "en": "Take the marked camps. Each one makes you permanently stronger.",
+"kann": {
+"E": "Macht langsamer. Nach drei Angriffen beißt Wolf hart zu.",
+"P": "Markierte Ziele zu jagen macht dich dauerhaft stärker.",
+"Q": "Rolle mit bis zu drei Pfeilen.",
+"R": "In diesem Kreis stirbt kurz niemand, auch kein Gegner.",
+"W": "Wolf kämpft in einem Bereich für dich mit."
+},
 "kurz": "Q A A",
-"voll": "W Q A A E A R"
+"phase": "m",
+"schwer": 3,
+"typ": "SC",
+"voll": "W E A Q A A"
 },
 "Kled": {
 "de": "Ohne Skaarl greifst du weiter an, bis er zurückkommt. Das rettet viele Kämpfe.",
 "en": "Without Skaarl, keep attacking until he returns. That saves many fights.",
+"kann": {
+"E": "Sprung durch den Gegner. Noch mal drücken: wieder zurück.",
+"P": "Dein Reittier hat eigenes Leben. Ist es weg, kämpf weiter, dann kommt es zurück.",
+"Q": "Bärenfalle am Seil: zieht den Gegner heran.",
+"R": "Langer Sturm mit Schild. Mitspieler laufen auf der Spur mit.",
+"W": "Vier sehr schnelle Angriffe. Der vierte ist der stärkste."
+},
 "kurz": "Q W A",
+"phase": "f",
+"schwer": 2,
+"typ": "KA",
 "voll": "Q E W A E2 R"
 },
 "KogMaw": {
 "de": "Du hast keinen Sprung. Steh ganz hinten und schalte W ein, bevor du angreifst.",
 "en": "You have no dash. Stand at the very back and turn on W before attacking.",
+"kann": {
+"E": "Schleimspur, die langsamer macht.",
+"P": "Stirbst du, explodierst du nach 4 Sekunden.",
+"Q": "Spucke: Der Gegner hält danach weniger aus.",
+"R": "Schuss aus sehr großer Ferne. Stark gegen Gegner mit wenig Leben.",
+"W": "Mehr Reichweite und Schaden nach dem Leben des Gegners."
+},
 "kurz": "E W A",
+"phase": "s",
+"schwer": 1,
+"typ": "SC",
 "voll": "E Q W A A R"
 },
 "Leblanc": {
 "de": "Spring mit W hinein, mach Schaden und spring sofort zurück.",
 "en": "Jump in with W, deal damage and jump right back.",
+"kann": {
+"E": "Kette. Bleibt der Gegner nah, steht er fest.",
+"P": "Bei wenig Leben wirst du kurz unsichtbar und ein Doppelgänger erscheint.",
+"Q": "Markiert ein Ziel. Die nächste Fähigkeit löst Extraschaden aus.",
+"R": "Wiederholt deine letzte Fähigkeit.",
+"W": "Sprung mit Schaden. Noch mal drücken: zurück zum Start."
+},
 "kurz": "Q W W2",
+"phase": "m",
+"schwer": 3,
+"typ": "AS",
 "voll": "Q R W E"
 },
 "LeeSin": {
 "de": "Greif nach jeder Fähigkeit zweimal an. Heb W auf, um wegzukommen.",
 "en": "Attack twice after every ability. Save W to get away.",
+"kann": {
+"E": "Schlag auf den Boden. Noch mal drücken: Gegner werden langsamer.",
+"P": "Nach jeder Fähigkeit sind zwei Angriffe schneller.",
+"Q": "Schallwelle. Triffst du, springst du mit dem zweiten Druck hin.",
+"R": "Tritt, der einen Gegner weit wegschleudert.",
+"W": "Sprung zu einem Mitspieler oder Ward mit Schild."
+},
 "kurz": "Q Q2 A E",
+"phase": "f",
+"schwer": 3,
+"typ": "KA",
 "voll": "Q Q2 E A R W"
 },
 "Leona": {
 "de": "Fang mit E an und drück sofort Q. Schau vorher, ob dein ADC mitkommt.",
 "en": "Start with E and press Q at once. Check first that your ADC can follow.",
+"kann": {
+"E": "Schwert nach vorn: zieht dich zum letzten Champion.",
+"P": "Deine Treffer markieren. Schlagen Mitspieler zu, gibt es Extraschaden.",
+"Q": "Dein nächster Angriff betäubt.",
+"R": "Sonnenstrahl: In der Mitte betäubt er, am Rand macht er langsamer.",
+"W": "Du hältst viel mehr aus und triffst danach alle um dich."
+},
 "kurz": "E Q A",
+"phase": "f",
+"schwer": 1,
+"typ": "FA",
 "voll": "E Q W A R"
 },
 "Lillia": {
 "de": "Triff mit dem äußeren Rand von Q und bleib immer in Bewegung.",
 "en": "Hit with the outer edge of Q and always keep moving.",
+"kann": {
+"E": "Samen, der rollt, bis er etwas trifft. Macht langsamer.",
+"P": "Treffer mit Fähigkeiten brennen nach, je nach Leben des Gegners.",
+"Q": "Schwung im Kreis. Der Rand trifft härter, und du wirst schneller.",
+"R": "Alle, die du gerade getroffen hast, schlafen ein.",
+"W": "Schlag mit Verzögerung. Die Mitte trifft sehr hart."
+},
 "kurz": "Q Q",
+"phase": "m",
+"schwer": 2,
+"typ": "MN",
 "voll": "E Q W R"
 },
 "Lissandra": {
 "de": "Spring mit E nur, wenn dein Team nah ist. R auf dich selbst rettet dich.",
 "en": "Only travel with E when your team is near. R on yourself saves you.",
+"kann": {
+"E": "Eisklaue. Noch mal drücken: Du springst zu ihr.",
+"P": "Stirbt ein Gegner in der Nähe, explodiert er kurz darauf.",
+"Q": "Eisspeer, der hinter dem ersten Ziel weiterfliegt.",
+"R": "Betäubt einen Gegner oder macht dich selbst unverwundbar und heilt dich.",
+"W": "Hält alle Gegner direkt um dich fest."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "MB",
 "voll": "E E2 W Q R"
 },
 "Locke": {
 "de": "Heb R für wenig Leben auf. Es erledigt angeschlagene Gegner.",
 "en": "Save R for low health. It finishes wounded enemies.",
+"kann": {
+"E": "Sprung an einen Ort. Dein nächster Angriff springt zum Ziel.",
+"P": "Angriffe machen mehr Schaden, je weniger Leben der Gegner hat.",
+"Q": "Wirft Nägel, die markieren. Dein Angriff löst Extraschaden aus.",
+"R": "Wurf, der schwache Gegner erledigt. Danach wirst du stärker.",
+"W": "Du wirst schneller, verlierst Leben und bekommst einen Teil zurück."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "E A Q A W R"
 },
 "Lucian": {
 "de": "Nach jeder Fähigkeit schießt du zweimal. Drück also nie zwei Fähigkeiten hintereinander.",
 "en": "You shoot twice after every ability. So never press two abilities in a row.",
+"kann": {
+"E": "Kurzer Sprung. Doppelschüsse machen ihn schneller bereit.",
+"P": "Nach jeder Fähigkeit schießt du doppelt.",
+"Q": "Strahl durch ein Ziel hindurch.",
+"R": "Viele Schüsse in eine Richtung, du kannst dabei laufen.",
+"W": "Schuss, der markiert. Triffst du Markierte, läufst du schneller."
+},
 "kurz": "Q A E A",
+"phase": "f",
+"schwer": 2,
+"typ": "SC",
 "voll": "E A Q A W A R"
 },
 "Lulu": {
 "de": "Schau im Kampf auf deinen ADC, nicht auf die Gegner. R rettet im letzten Moment.",
 "en": "Watch your ADC in fights, not the enemies. R saves at the last moment.",
+"kann": {
+"E": "Mitspieler: Schild. Gegner: Schaden und du siehst ihn.",
+"P": "Deine Fee Pix schießt mit, wenn du oder dein Mitspieler angreift.",
+"Q": "Zwei Geschosse, die stark langsamer machen.",
+"R": "Macht einen Mitspieler riesig: viel Leben, Gegner daneben fliegen hoch.",
+"W": "Mitspieler: schneller. Gegner: wird zum Tier und kann nur noch laufen."
+},
 "kurz": "E Q",
+"phase": "m",
+"schwer": 2,
+"typ": "HF",
 "voll": "E Q W R"
 },
 "Lux": {
 "de": "Triff erst Q, dann den Rest. Heb Q auf, wenn jemand auf dich springen kann.",
 "en": "Land Q first, then the rest. Save Q when someone can jump on you.",
+"kann": {
+"E": "Lichtfeld, das langsamer macht. Noch mal drücken: Es platzt.",
+"P": "Fähigkeiten markieren. Dein nächster Angriff macht dann Extraschaden.",
+"Q": "Lichtkugel, die bis zu zwei Gegner festhält.",
+"R": "Riesiger Laserstrahl. Schnell wieder bereit.",
+"W": "Schild für dich und alle auf dem Weg, hin und zurück."
+},
 "kurz": "E A",
+"phase": "m",
 "rolle": {
 "UTILITY": {
 "de": "Triff Q, dann kann dein ADC frei angreifen. W schützt euch beide.",
 "en": "Land Q so your ADC can attack freely. W protects you both."
 }
 },
+"schwer": 1,
+"typ": "MB",
 "voll": "Q E A R"
 },
 "Malphite": {
 "de": "Warte mit R, bis mehrere Gegner eng zusammenstehen.",
 "en": "Hold R until several enemies stand close together.",
+"kann": {
+"E": "Schlag um dich: Gegner greifen langsamer an.",
+"P": "Ein Steinschild, der sich ohne Treffer wieder auflädt.",
+"Q": "Stein, der dem Gegner Tempo stiehlt.",
+"R": "Du rast hinein und wirfst alle im Kreis hoch.",
+"W": "Deine Angriffe treffen auch alle dahinter."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "R Q E W A"
 },
 "Malzahar": {
 "de": "Setz E auf einen Vasallen, der gleich stirbt. Dann springt es weiter.",
 "en": "Put E on a minion about to die. Then it jumps on.",
+"kann": {
+"E": "Schaden über Zeit. Stirbt das Ziel, springt er weiter.",
+"P": "Wurdest du länger nicht getroffen, schützt dich ein starker Schild.",
+"Q": "Zwei Tore: Gegner dazwischen können kurz nichts einsetzen.",
+"R": "Hält einen Gegner völlig fest. Du musst dabei stehen bleiben.",
+"W": "Kleine Helfer greifen für dich an."
+},
 "kurz": "E Q",
+"phase": "m",
+"schwer": 1,
+"typ": "MK",
 "voll": "E W Q R"
 },
 "Maokai": {
 "de": "Leg Setzlinge in Büsche. Dort halten sie länger und warnen dich.",
 "en": "Throw saplings into bushes. They last longer there and warn you.",
+"kann": {
+"E": "Setzling, der Gegner verfolgt. Im Gebüsch viel stärker.",
+"P": "Alle paar Sekunden heilt dich ein Angriff.",
+"Q": "Stößt nahe Gegner weg und macht langsamer.",
+"R": "Riesige Wurzelwelle, die alle festhält.",
+"W": "Sprung auf ein Ziel, hält es fest. Du bist dabei unangreifbar."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "W Q E R"
 },
 "MasterYi": {
 "de": "Heb Q auf, bis der Gegner seine Betäubung einsetzt. Damit weichst du aus.",
 "en": "Save Q until the enemy uses their stun. You dodge it that way.",
+"kann": {
+"E": "Deine Angriffe machen kurz mehr Schaden, der jede Abwehr ignoriert.",
+"P": "Alle paar Angriffe schlägst du doppelt zu.",
+"Q": "Du springst durch mehrere Gegner und bist kurz unangreifbar.",
+"R": "Sehr schnell, nichts bremst dich. Kills verlängern es.",
+"W": "Stehen bleiben: Du heilst dich und nimmst weniger Schaden."
+},
 "kurz": "Q A A",
+"phase": "s",
+"schwer": 1,
+"typ": "KA",
 "voll": "E A Q A R W"
 },
 "Mel": {
 "de": "Heb W für den gefährlichsten Schuss des Gegners auf. Du wirfst ihn zurück.",
 "en": "Save W for the enemy's most dangerous shot. You send it back.",
+"kann": {
+"E": "Kugel: hält in der Mitte fest, macht außen langsamer.",
+"P": "Nach Fähigkeiten schießt dein Angriff mehr. Treffer sammeln sich und erledigen Schwache.",
+"Q": "Viele kleine Geschosse auf einen Bereich.",
+"R": "Trifft alle, die du vorher getroffen hast, egal wie weit weg.",
+"W": "Wirft Schüsse zurück und schützt dich kurz."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "MK",
 "voll": "E Q A R W"
 },
 "Milio": {
 "de": "Gib deinem ADC W und E, bevor der Kampf beginnt. R nimmt Betäubungen weg.",
 "en": "Give your ADC W and E before the fight starts. R removes stuns.",
+"kann": {
+"E": "Schild und Tempo für einen Mitspieler, zweimal nutzbar.",
+"P": "Deine Fähigkeiten machen den nächsten Treffer von Mitspielern stärker.",
+"Q": "Ball, der den Ersten wegstößt und dann langsamer macht.",
+"R": "Heilt alle und nimmt Betäubungen weg.",
+"W": "Feuerstelle: heilt und gibt mehr Reichweite."
+},
 "kurz": "Q A",
+"phase": "s",
+"schwer": 1,
+"typ": "HF",
 "voll": "W E Q A R"
 },
 "MissFortune": {
 "de": "Ziel mit Q auf einen Vasallen vor dem Gegner, der Schuss springt weiter. R nur, wenn dich niemand stört.",
 "en": "Aim Q at a minion in front of the enemy, it bounces on. Only R when nobody can stop you.",
+"kann": {
+"E": "Kugelregen, der langsamer macht.",
+"P": "Der erste Angriff auf ein neues Ziel macht Extraschaden.",
+"Q": "Schuss, der auf ein zweites Ziel dahinter springt.",
+"R": "Sehr viele Kugeln nach vorn. Du musst dabei stehen bleiben.",
+"W": "Schneller laufen und angreifen."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "SC",
 "voll": "E Q A W R"
 },
 "MonkeyKing": {
 "de": "Nutze W, damit der Gegner deinen Doppelgänger angreift statt dich.",
 "en": "Use W so the enemy hits your clone instead of you.",
+"kann": {
+"E": "Sprung auf ein Ziel, Kopien treffen Gegner daneben.",
+"P": "Im Kampf hältst du immer mehr aus.",
+"Q": "Weiter, starker Angriff. Der Gegner hält danach weniger aus.",
+"R": "Drehen und alle hochwerfen, zweimal nutzbar.",
+"W": "Du wirst unsichtbar, ein Doppelgänger bleibt stehen."
+},
 "kurz": "E A Q",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "E A Q W R R2"
 },
 "Mordekaiser": {
 "de": "Zieh mit E heran, dann Q auf einen einzelnen Gegner. Allein getroffen macht es mehr Schaden.",
 "en": "Pull with E, then Q a single enemy. It deals more damage to a lone target.",
+"kann": {
+"E": "Zieht Gegner zu dir heran.",
+"P": "Nach drei Treffern machst du Dauerschaden um dich.",
+"Q": "Schlag mit der Keule. Stärker gegen ein einzelnes Ziel.",
+"R": "Nimmt einen Gegner mit in eine andere Welt. Nur ihr zwei, 7 Sekunden.",
+"W": "Schild. Noch mal drücken: Er wird zu Leben."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "E Q A W R"
 },
 "Morgana": {
 "de": "Gib E deinem Mitspieler, bevor die Betäubung kommt, nicht danach.",
 "en": "Give E to your teammate before the stun arrives, not after.",
+"kann": {
+"E": "Schild, der auch Betäubungen abhält.",
+"P": "Schaden mit Fähigkeiten heilt dich.",
+"Q": "Kugel, die den Ersten sehr lange festhält.",
+"R": "Ketten an nahe Gegner. Wer nicht flieht, wird betäubt.",
+"W": "Dunkles Feld mit Dauerschaden."
+},
 "kurz": "Q W",
+"phase": "m",
 "rolle": {
 "UTILITY": {
 "de": "Gib E deinem ADC, bevor die Betäubung kommt. Q hält Gegner lange fest.",
 "en": "Give E to your ADC before the stun arrives. Q holds enemies for a long time."
 }
 },
+"schwer": 1,
+"typ": "HF",
 "voll": "Q W R E"
 },
 "Naafiri": {
 "de": "Triff Q zweimal, das zweite macht viel mehr Schaden. Dein Rudel fängt Schüsse ab.",
 "en": "Land Q twice, the second hits much harder. Your pack blocks shots.",
+"kann": {
+"E": "Sprung mit Schaden. Holt deine Hunde zurück und heilt sie.",
+"P": "Hunde kämpfen mit dir und greifen dein Ziel an.",
+"Q": "Zwei Dolche. Der zweite trifft blutende Gegner härter.",
+"R": "Du stürmst mit dem Rudel auf einen Gegner. Nach einem Kill noch mal.",
+"W": "Du bist kurz unangreifbar und bekommst mehr Hunde."
+},
 "kurz": "Q Q2",
+"phase": "m",
+"schwer": 1,
+"typ": "AS",
 "voll": "W R Q E Q2 A"
 },
 "Nami": {
 "de": "Gib E deinem ADC, bevor er angreift. Q trifft leichter, wenn der Gegner schon langsam ist.",
 "en": "Give E to your ADC before they attack. Q hits more easily on a slowed enemy.",
+"kann": {
+"E": "Ein Mitspieler macht mehr Schaden, und seine Treffer machen langsamer.",
+"P": "Mitspieler, die du triffst, werden kurz schneller.",
+"Q": "Wasserblase, die alle darin betäubt.",
+"R": "Riesige Welle, die Gegner hochwirft.",
+"W": "Welle, die springt: heilt Freunde, trifft Gegner."
+},
 "kurz": "E W A",
+"phase": "m",
+"schwer": 2,
+"typ": "HF",
 "voll": "Q E W A R"
 },
 "Nasus": {
 "de": "Töte Vasallen mit Q, jedes Mal wird es stärker. Das ist wichtiger als jeder frühe Kampf.",
 "en": "Kill minions with Q, it gets stronger each time. That matters more than any early fight.",
+"kann": {
+"E": "Feuer am Boden: Schaden und weniger Rüstung.",
+"P": "Deine Angriffe heilen dich.",
+"Q": "Stärkerer Angriff. Tötet er, wird er dauerhaft stärker.",
+"R": "Du wirst groß, hältst mehr aus, und Q kommt viel schneller wieder.",
+"W": "Ein Gegner wird sehr langsam, auch im Angriff."
+},
 "kurz": "Q A",
+"phase": "s",
+"schwer": 1,
+"typ": "KA",
 "voll": "W E Q A R"
 },
 "Nautilus": {
 "de": "Greif nach Q sofort an. Der erste Angriff hält den Gegner fest.",
 "en": "Attack right after Q. Your first hit roots the enemy.",
+"kann": {
+"E": "Wellen um dich, die langsamer machen.",
+"P": "Dein erster Angriff hält den Gegner kurz fest.",
+"Q": "Anker: zieht dich und den Gegner zusammen, oder dich an eine Wand.",
+"R": "Welle, die einen Gegner verfolgt und hochwirft.",
+"W": "Schild, und deine Angriffe treffen mehrere."
+},
 "kurz": "Q A E",
+"phase": "f",
+"schwer": 1,
+"typ": "FA",
 "voll": "Q A W E R"
 },
 "Neeko": {
 "de": "Verkleide dich, bevor du R auflädst. Dann erkennt es niemand rechtzeitig.",
 "en": "Disguise yourself before charging R. Then nobody sees it in time.",
+"kann": {
+"E": "Wurzel, die alle auf dem Weg festhält.",
+"P": "Du kannst wie ein Mitspieler oder ein Vasall aussehen.",
+"Q": "Samen, der bei Treffern noch mal platzt.",
+"R": "Kurz aufladen, dann springst du hoch und betäubst alle um dich.",
+"W": "Unsichtbar mit Doppelgänger. Jeder dritte Angriff ist stärker."
+},
 "kurz": "E Q",
+"phase": "m",
+"schwer": 2,
+"typ": "MB",
 "voll": "E Q W A R"
 },
 "Nidalee": {
 "de": "Triff den Speer aus der Ferne. Danach springt dein Puma weiter und macht mehr Schaden.",
 "en": "Land the spear from range. Your cougar then leaps further and hits harder.",
+"kann": {
+"E": "Mensch: Heilung für Mitspieler. Puma: Krallenhieb.",
+"P": "Im Gebüsch läufst du schneller. Triffst du mit Speer oder Falle, ist das Ziel markiert.",
+"Q": "Mensch: Speer, je weiter, desto stärker. Puma: harter Biss.",
+"R": "Wechselt zwischen Mensch und Puma.",
+"W": "Mensch: Falle. Puma: Sprung."
+},
 "kurz": "Q A",
+"phase": "f",
+"schwer": 3,
+"typ": "AS",
 "voll": "Q R Q W E"
 },
 "Nilah": {
 "de": "Du musst nah heran. Warte auf deinen Support und nutze W gegen Angriffe.",
 "en": "You have to get close. Wait for your support and use W against attacks.",
+"kann": {
+"E": "Sprung durch Freund oder Feind.",
+"P": "Du bekommst mehr Erfahrung und teilst Heilung mit Mitspielern.",
+"Q": "Peitschenhieb in einer Linie, danach greifst du weiter an.",
+"R": "Drehen und alle zu dir ziehen.",
+"W": "Du weichst kurz allen normalen Angriffen aus."
+},
 "kurz": "Q A A",
+"phase": "s",
+"schwer": 3,
+"typ": "SC",
 "voll": "E Q A A R W"
 },
 "Nocturne": {
 "de": "Heb W auf, um die eine wichtige Fähigkeit des Gegners zu blocken.",
 "en": "Save W to block the enemy's one important ability.",
+"kann": {
+"E": "Verbindung zum Gegner. Bleibt er nah, rennt er vor Angst.",
+"P": "Alle paar Sekunden trifft ein Angriff alle um dich und heilt dich.",
+"Q": "Klinge mit Schattenspur. Darauf bist du schneller und stärker.",
+"R": "Alle Gegner sehen kaum noch etwas. Dann fliegst du auf einen drauf.",
+"W": "Blockt eine Fähigkeit."
+},
 "kurz": "Q A A",
+"phase": "m",
+"schwer": 1,
+"typ": "AS",
 "voll": "R Q E A W"
 },
 "Nunu": {
 "de": "Roll den Schneeball mit W von weit her an. Ein kurzer Anlauf bringt kaum etwas.",
 "en": "Roll the W snowball in from far away. A short roll barely does anything.",
+"kann": {
+"E": "Viele Schneebälle. Danach stehen Getroffene fest.",
+"P": "Du und ein Mitspieler werden schneller.",
+"Q": "Biss: heilt dich, sehr stark gegen Drache und Baron.",
+"R": "Schneesturm um dich. Je länger du lädst, desto mehr Schaden.",
+"W": "Schneeball, der beim Rollen wächst und hochwirft."
+},
 "kurz": "E E E",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "W E Q A R"
 },
 "Olaf": {
 "de": "Heb die Axt nach Q wieder auf, dann ist sie sofort bereit.",
 "en": "Pick your axe back up after Q, then it is ready at once.",
+"kann": {
+"E": "Harter Schlag, der jede Abwehr ignoriert. Kostet dich Leben.",
+"P": "Je weniger Leben du hast, desto schneller greifst du an.",
+"Q": "Axt, die langsamer macht. Heb sie auf, dann ist sie sofort bereit.",
+"R": "Nichts kann dich festhalten, solange du angreifst.",
+"W": "Schild und schnellere Angriffe."
+},
 "kurz": "Q A A",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "Q W E A R"
 },
 "Orianna": {
 "de": "Behalte die Kugel immer im Blick. Sie entscheidet, wo deine Fähigkeiten treffen.",
 "en": "Always watch the ball. It decides where your abilities hit.",
+"kann": {
+"E": "Kugel fliegt zu einem Mitspieler und gibt einen Schild.",
+"P": "Angriffe auf dasselbe Ziel werden stärker.",
+"Q": "Schickt deine Kugel an einen Ort.",
+"R": "Zieht alle Gegner zur Kugel und wirft sie hoch.",
+"W": "Kugel gibt einen Stoß ab: Gegner langsamer, Mitspieler schneller."
+},
 "kurz": "Q W A",
+"phase": "m",
+"schwer": 3,
+"typ": "MK",
 "voll": "Q W E R"
 },
 "Ornn": {
 "de": "Stürm mit E gegen eine Wand oder deine Säule aus Q, dann fliegen alle hoch.",
 "en": "Charge E into a wall or your Q pillar, then everyone gets knocked up.",
+"kann": {
+"E": "Sturm nach vorn. Triffst du eine Wand oder Säule, fliegen alle hoch.",
+"P": "Du kannst überall Items kaufen und später Items deines Teams verbessern.",
+"Q": "Riss im Boden. An seinem Ende entsteht eine Säule.",
+"R": "Ruft einen Widder. Lauf dagegen, dann rennt er in die Gegner.",
+"W": "Feuer nach vorn. Danach stößt dein Angriff den Gegner weg."
+},
 "kurz": "Q E",
+"phase": "s",
+"schwer": 2,
+"typ": "TA",
 "voll": "Q E W A R R2"
 },
 "Pantheon": {
 "de": "Sammle fünf Angriffe oder Fähigkeiten. Die nächste Fähigkeit ist dann verstärkt.",
 "en": "Build up five attacks or abilities. Your next ability is then empowered.",
+"kann": {
+"E": "Schild nach vorn: Von dort trifft dich nichts.",
+"P": "Nach fünf Angriffen oder Fähigkeiten ist die nächste viel stärker.",
+"Q": "Kurz drücken: Stich. Halten: Speerwurf.",
+"R": "Sprung über die halbe Karte mit Einschlag.",
+"W": "Sprung auf ein Ziel, betäubt."
+},
 "kurz": "Q A",
+"phase": "f",
 "rolle": {
 "UTILITY": {
 "de": "Spring mit W hinein, wenn dein ADC nah ist. Früh bist du sehr stark.",
 "en": "Jump in with W when your ADC is close. You are very strong early."
 }
 },
+"schwer": 1,
+"typ": "KA",
 "voll": "W A Q E"
 },
 "Poppy": {
 "de": "Schieb Gegner mit E gegen eine Wand, dann sind sie betäubt.",
 "en": "Push enemies into a wall with E, then they are stunned.",
+"kann": {
+"E": "Schiebt einen Gegner. An einer Wand ist er betäubt.",
+"P": "Alle paar Sekunden wirfst du dein Schild weit. Heb es auf, das schützt dich.",
+"Q": "Hammerschlag, der gleich noch einmal trifft.",
+"R": "Kurz: wirft hoch. Lang geladen: schleudert Gegner weit weg.",
+"W": "Du bist schneller und stoppst Sprünge von Gegnern."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "TA",
 "voll": "E Q A W R"
 },
 "Pyke": {
 "de": "Halte Q gedrückt zum Heranziehen. R erledigt Gegner mit wenig Leben und bringt Gold für zwei.",
 "en": "Hold Q to pull. R finishes low enemies and earns gold for two.",
+"kann": {
+"E": "Sprung. Dein Schatten kommt nach und betäubt.",
+"P": "Sieht dich kein Gegner, kommt Leben zurück.",
+"Q": "Kurz: Stich. Halten: Haken, der heranzieht.",
+"R": "Erledigt Gegner mit wenig Leben. Dann sofort noch mal nutzbar.",
+"W": "Tarnt dich und macht dich sehr schnell."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 3,
+"typ": "FA",
 "voll": "Q E A R"
 },
 "Qiyana": {
 "de": "Hol dir mit W ein Element, bevor du springst. Wasser hält fest, Gras macht unsichtbar.",
 "en": "Grab an element with W before you dash. River roots, brush makes you invisible.",
+"kann": {
+"E": "Sprung auf einen Gegner.",
+"P": "Der erste Treffer auf jeden Gegner macht Extraschaden.",
+"Q": "Hieb, je nach Element: hält fest, macht unsichtbar oder trifft härter.",
+"R": "Druckwelle, die an Wänden und im Fluss betäubt.",
+"W": "Sprung, holt ein Element: Fluss, Gebüsch oder Wand."
+},
 "kurz": "Q A W",
+"phase": "m",
+"schwer": 3,
+"typ": "AS",
 "voll": "W E Q A R Q"
 },
 "Quinn": {
 "de": "Greif markierte Gegner zuerst an. E stößt dich danach wieder weg.",
 "en": "Attack marked enemies first. E then pushes you away again.",
+"kann": {
+"E": "Sprung zum Gegner und gleich wieder weg.",
+"P": "Dein Vogel markiert Gegner. Der erste Angriff darauf ist stärker.",
+"Q": "Vogel nimmt dem Gegner die Sicht.",
+"R": "Du fliegst sehr schnell über die Karte.",
+"W": "Nach einem Treffer auf Markierte wirst du schneller. Drücken deckt auf."
+},
 "kurz": "Q A",
+"phase": "f",
+"schwer": 2,
+"typ": "SC",
 "voll": "E A Q A R"
 },
 "Rakan": {
 "de": "Spring mit W hinein und mit E zurück zu einem Mitspieler.",
 "en": "Jump in with W and back to a teammate with E.",
+"kann": {
+"E": "Flug zu einem Mitspieler mit Schild, zweimal nutzbar.",
+"P": "Ab und zu bekommst du einen Schild.",
+"Q": "Feder. Triffst du, heilst du Mitspieler.",
+"R": "Du rennst, und wen du berührst, der ist verzaubert.",
+"W": "Sprung, der Gegner hochwirft."
+},
 "kurz": "W E",
+"phase": "m",
+"schwer": 2,
+"typ": "FA",
 "voll": "R W Q E"
 },
 "Rammus": {
 "de": "Roll von der Seite an und verspotte den, der am meisten angreift.",
 "en": "Roll in from the side and taunt whoever attacks the most.",
+"kann": {
+"E": "Zwingt einen Gegner, dich anzugreifen.",
+"P": "Je mehr Abwehr du hast, desto mehr Schaden machst du.",
+"Q": "Du rollst los und stößt den Ersten weg.",
+"R": "Sprung mit Aufprall. Beim Rollen wirft er auch hoch.",
+"W": "Du hältst viel mehr aus. Wer dich angreift, bekommt Schaden."
+},
 "kurz": "Q E",
-"voll": "Q E W A R"
+"phase": "f",
+"schwer": 1,
+"typ": "TA",
+"voll": "Q R E W A"
 },
 "RekSai": {
 "de": "Komm unter der Erde an. Beim Auftauchen wirfst du den Gegner hoch.",
 "en": "Arrive underground. You knock the enemy up when you surface.",
+"kann": {
+"E": "Harter Biss. Unter der Erde: Tunnel, den du immer wieder nutzen kannst.",
+"P": "Angriffe geben Wut. Unter der Erde wird daraus Leben.",
+"Q": "Drei stärkere Angriffe. Unter der Erde: Schuss aus der Ferne.",
+"R": "Sprung auf einen Gegner, den du schon getroffen hast.",
+"W": "Eingraben. Beim Auftauchen wirfst du Gegner hoch."
+},
 "kurz": "W A Q",
+"phase": "f",
+"schwer": 2,
+"typ": "KA",
 "voll": "E W A Q A R"
 },
 "Rell": {
 "de": "Spring mit W auf mehrere Gegner und zieh sie mit R zusammen.",
 "en": "Crash onto several enemies with W and pull them together with R.",
+"kann": {
+"E": "Du und ein Mitspieler werden schneller. Dein nächster Angriff explodiert.",
+"P": "Deine Treffer stehlen dem Gegner Abwehr.",
+"Q": "Lanzenstoß: betäubt und zerstört Schilde.",
+"R": "Zieht alle Gegner um dich immer wieder heran.",
+"W": "Du springst vom Pferd und wirfst Gegner hoch. Zu Fuß bist du langsamer."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "FA",
 "voll": "W R Q A E"
 },
 "Renata": {
 "de": "Gib W deinem ADC, wenn er fast stirbt. Mit einem Kill bleibt er am Leben.",
 "en": "Give W to your ADC when they are about to die. A kill keeps them alive.",
+"kann": {
+"E": "Raketen: Schild für Freunde, langsamer für Gegner.",
+"P": "Deine Angriffe markieren. Schlägt dein Team zu, gibt es Extraschaden.",
+"Q": "Hand, die festhält. Noch mal drücken: Du wirfst den Gegner.",
+"R": "Gaswolke: Getroffene Gegner greifen sich gegenseitig an.",
+"W": "Ein Mitspieler wird stärker und kann mit einem Kill den Tod überleben."
+},
 "kurz": "Q E",
+"phase": "m",
+"schwer": 2,
+"typ": "HF",
 "voll": "Q E W R"
 },
 "Renekton": {
 "de": "Mit viel Wut sind deine Fähigkeiten stärker. Geh mit E hinein und mit E wieder raus.",
 "en": "Your abilities are stronger with high fury. Go in with E and out with E.",
+"kann": {
+"E": "Sprung. Triffst du etwas, darfst du noch mal springen.",
+"P": "Angriffe geben Wut. Ab 50 ist deine nächste Fähigkeit stärker.",
+"Q": "Schlag um dich, der dich heilt.",
+"R": "Du wirst groß, bekommst viel Leben und machst Schaden um dich.",
+"W": "Betäubt. Mit Wut doppelt so lange."
+},
 "kurz": "E Q E2",
+"phase": "f",
+"schwer": 2,
+"typ": "KA",
 "voll": "E W A Q E2 R"
 },
 "Rengar": {
 "de": "Spring aus dem Busch und starte dort jeden Kampf.",
 "en": "Leap from bushes and start every fight there.",
+"kann": {
+"E": "Wurf, der langsamer macht. Verstärkt hält er fest.",
+"P": "Aus dem Gebüsch springst du Gegner an. Vier Fähigkeiten machen die nächste stärker.",
+"Q": "Sehr harter nächster Angriff.",
+"R": "Du bist getarnt, siehst den nächsten Gegner und springst ihn an.",
+"W": "Brüllen: heilt frischen Schaden. Verstärkt löst es Betäubungen."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 3,
+"typ": "AS",
 "voll": "R Q A W E"
 },
 "Riven": {
 "de": "Greif zwischen jedem Q einmal an. Übe das im Trainingsmodus.",
 "en": "Attack once between every Q. Practice it in the practice tool.",
+"kann": {
+"E": "Kurzer Sprung mit Schild.",
+"P": "Jede Fähigkeit macht deinen nächsten Angriff stärker.",
+"Q": "Drei Hiebe nacheinander. Der dritte wirft hoch.",
+"R": "Dein Schwert wird größer. Noch mal drücken: Welle gegen schwache Gegner.",
+"W": "Schlag um dich, betäubt kurz."
+},
 "kurz": "Q A Q A",
+"phase": "m",
+"schwer": 3,
+"typ": "KA",
 "voll": "E W Q A Q A Q R"
 },
 "Rumble": {
 "de": "Halte die Hitze im gelben Bereich, aber überhitz nicht aus Versehen.",
 "en": "Keep your heat in the yellow zone, but don't overheat by accident.",
+"kann": {
+"E": "Harpune, die langsamer macht, zweimal nutzbar.",
+"P": "Fähigkeiten machen heiß. Ab 50 sind sie stärker, bei 100 kannst du kurz keine nutzen.",
+"Q": "Flammen vor dir, du kannst dabei laufen.",
+"R": "Feuerlinie am Boden, sehr viel Schaden, wer darin bleibt.",
+"W": "Schild und kurz schneller."
+},
 "kurz": "Q E E",
+"phase": "m",
+"schwer": 3,
+"typ": "KA",
 "voll": "E Q W R"
 },
 "Ryze": {
 "de": "Setz E vor Q, dann trifft Q stärker und springt über.",
 "en": "Use E before Q, then Q hits harder and spreads.",
+"kann": {
+"E": "Markiert Gegner. Q springt dann auf alle Markierten über.",
+"P": "Je mehr Mana du hast, desto mehr Schaden machst du.",
+"Q": "Schuss. Nach W oder E sofort wieder bereit.",
+"R": "Tor, das dich und dein Team an einen anderen Ort bringt.",
+"W": "Macht langsamer. Nach E hält es fest."
+},
 "kurz": "E Q",
+"phase": "s",
+"schwer": 3,
+"typ": "MK",
 "voll": "E W Q E Q"
 },
 "Samira": {
 "de": "Wechsle zwischen Angriff und Fähigkeit. Bei S ist R bereit.",
 "en": "Switch between attacks and abilities. R is ready at rank S.",
+"kann": {
+"E": "Sprung durch einen Gegner. Nach einem Kill sofort wieder bereit.",
+"P": "Verschiedene Treffer nacheinander steigern deine Note bis S.",
+"Q": "Schuss oder Schwerthieb, je nach Abstand.",
+"R": "Schießt auf alle um dich. Geht nur bei Note S.",
+"W": "Drehung: trifft alle um dich und zerstört Schüsse."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "SC",
 "voll": "E Q A W A R"
 },
 "Sejuani": {
 "de": "Triff vier Mal zum Einfrieren. Nahkämpfer im Team helfen dir dabei.",
 "en": "Hit four times to freeze. Melee teammates help you stack it.",
+"kann": {
+"E": "Friert einen Gegner mit vollem Frost ein.",
+"P": "Außerhalb von Kämpfen baust du einen Eispanzer auf.",
+"Q": "Sturm nach vorn, wirft den ersten Champion hoch.",
+"R": "Wurf aus der Ferne, betäubt den ersten Champion.",
+"W": "Zwei Schläge, die langsamer machen und Frost aufbauen."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "Q W E A R"
 },
 "Senna": {
 "de": "Heb jede Seele auf. Mehr Seelen heißen mehr Schaden und Reichweite.",
 "en": "Collect every soul. More souls mean more damage and range.",
+"kann": {
+"E": "Nebelwolke, die dein Team tarnt und schneller macht.",
+"P": "Seelen aufheben gibt dauerhaft Schaden und Reichweite.",
+"Q": "Strahl: heilt Mitspieler und trifft Gegner.",
+"R": "Strahl über die ganze Karte: Schild für Freunde, Schaden für Gegner.",
+"W": "Nebel, der einen Gegner und alle neben ihm festhält."
+},
 "kurz": "A Q",
+"phase": "s",
 "rolle": {
 "UTILITY": {
 "de": "Heb jede Seele auf und lass deinem ADC die letzten Treffer.",
 "en": "Collect every soul and leave the last hits to your ADC."
 }
 },
+"schwer": 2,
+"typ": "SC",
 "voll": "W A Q A R"
 },
 "Seraphine": {
 "de": "Jede dritte Fähigkeit wirkt doppelt. Heb dafür E oder W auf.",
 "en": "Every third ability casts twice. Save it for E or W.",
+"kann": {
+"E": "Welle, die langsamer macht. Bereits Langsame hält sie fest.",
+"P": "Jede dritte Fähigkeit wirkt doppelt.",
+"Q": "Trifft alle in einem Kreis. Mehr Schaden bei wenig Leben.",
+"R": "Welle, die Gegner verzaubert. Fliegt mit jedem Treffer weiter.",
+"W": "Schild und Tempo für alle. Hast du schon einen Schild, heilt es auch."
+},
 "kurz": "Q A",
+"phase": "s",
 "rolle": {
 "BOTTOM": {
 "de": "Hol Vasallen mit Q aus der Ferne. Jede dritte Fähigkeit wirkt doppelt.",
@@ -773,60 +1961,150 @@
 "en": "Save every third ability for W, then everyone gets double protection."
 }
 },
+"schwer": 1,
+"typ": "HF",
 "voll": "E Q W R"
 },
 "Sett": {
 "de": "Steck erst Schaden ein, dann W. Triff genau in der Mitte.",
 "en": "Take damage first, then W. Hit with the exact center.",
+"kann": {
+"E": "Zieht Gegner von beiden Seiten zusammen. Triffst du beide Seiten, betäubt es.",
+"P": "Du schlägst links und rechts. Der rechte Schlag ist stärker.",
+"Q": "Zwei stärkere Angriffe, du läufst schneller auf Gegner zu.",
+"R": "Du packst einen Gegner und wirfst ihn in sein Team.",
+"W": "Eingesteckter Schaden wird zu Schild und Faustschlag. Die Mitte trifft am härtesten."
+},
 "kurz": "Q A A",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "E Q A A W R"
 },
 "Shaco": {
 "de": "Greif von hinten an, das macht mehr Schaden. Stell Kisten in Büsche.",
 "en": "Attack from behind for more damage. Put boxes in bushes.",
+"kann": {
+"E": "Messerwurf, der langsamer macht. Stark gegen schwache Gegner.",
+"P": "Von hinten machst du mehr Schaden.",
+"Q": "Kurzer Sprung, danach unsichtbar.",
+"R": "Doppelgänger, der mitkämpft und beim Sterben explodiert.",
+"W": "Kiste, die Gegner erschreckt und schießt."
+},
 "kurz": "Q A E",
+"phase": "f",
+"schwer": 3,
+"typ": "AS",
 "voll": "Q A W E R"
 },
 "Shen": {
 "de": "Schau ständig auf deine Mitspieler. Dein R rettet sie auf der ganzen Karte.",
 "en": "Keep watching your teammates. Your R saves them anywhere on the map.",
+"kann": {
+"E": "Sprung, der Gegner zwingt, dich anzugreifen.",
+"P": "Nach einer Fähigkeit bekommst du einen Schild.",
+"Q": "Holt dein Schwert. Drei Angriffe sind stärker.",
+"R": "Schild für einen Mitspieler irgendwo, dann bist du bei ihm.",
+"W": "Am Schwert kann euch kurz kein normaler Angriff treffen."
+},
 "kurz": "Q A A A",
+"phase": "f",
+"schwer": 1,
+"typ": "TA",
 "voll": "E Q A A A W R"
 },
 "Shyvana": {
-"de": "Sammle Wut im Jungle und kämpf, wenn deine Drachengestalt bereit ist.",
-"en": "Build fury in the jungle and fight when your dragon form is ready.",
+"de": "Besieg große Monster und Champions, das macht dich dauerhaft zäher. Kämpf, wenn R bereit ist.",
+"en": "Take down large monsters and champions, it makes you tougher for good. Fight when R is ready.",
+"kann": {
+"E": "Feuerball, der langsamer macht. Als Drache viel größer.",
+"P": "Champions und große Monster machen dich dauerhaft zäher.",
+"Q": "Stärkerer Angriff im Umkreis, mehrmals nutzbar.",
+"R": "Du wirst zum Drachen und springst hinein. Gegner fliehen.",
+"W": "Schild und Tempo, dann eine Explosion um dich."
+},
 "kurz": "Q W A",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "R E W Q A"
 },
 "Singed": {
 "de": "Lauf Gegnern nicht hinterher. Sie sollen dir durch das Gift folgen.",
 "en": "Don't chase enemies. Make them follow you through the poison.",
+"kann": {
+"E": "Wirft einen Gegner über dich. Landet er im Kleber, steht er fest.",
+"P": "Läufst du an Champions vorbei, wirst du schneller.",
+"Q": "Giftspur hinter dir.",
+"R": "Du wirst für lange Zeit in allem stärker.",
+"W": "Kleber: macht langsamer, niemand kann springen."
+},
 "kurz": "Q E",
+"phase": "m",
+"schwer": 2,
+"typ": "TA",
 "voll": "R Q W E"
 },
 "Sion": {
 "de": "Lade Q auf, wenn der Gegner nicht ausweichen kann, zum Beispiel aus einem Busch.",
 "en": "Charge Q when the enemy can't dodge, for example from a bush.",
+"kann": {
+"E": "Schuss, der langsamer macht. Vasallen fliegen dabei mit.",
+"P": "Nach dem Tod kämpfst du kurz weiter.",
+"Q": "Aufladen, dann Schlag: Lang geladen wirft er hoch und betäubt.",
+"R": "Du rennst los und bist nicht zu stoppen. Je weiter, desto härter.",
+"W": "Schild, der explodiert. Kills geben dauerhaft Leben."
+},
 "kurz": "Q E",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "R Q W E A"
 },
 "Sivir": {
 "de": "Heb E für die wichtigste Fähigkeit des Gegners auf. Es blockt sie komplett.",
 "en": "Save E for the enemy's key ability. It blocks it completely.",
+"kann": {
+"E": "Blockt eine Fähigkeit und heilt dich dabei.",
+"P": "Nach einem Treffer auf Champions läufst du schneller.",
+"Q": "Bumerang, trifft hin und zurück.",
+"R": "Dein ganzes Team läuft schneller.",
+"W": "Deine Angriffe springen auf andere Gegner über."
+},
 "kurz": "Q W A",
+"phase": "s",
+"schwer": 1,
+"typ": "SC",
 "voll": "R Q W A A"
 },
 "Skarner": {
 "de": "Schieb Gegner mit E gegen eine Wand. R zieht sie zu deinem Team.",
 "en": "Push enemies into a wall with E. R drags them to your team.",
+"kann": {
+"E": "Sturm durch Wände. Packst du jemanden, betäubt ihn die nächste Wand.",
+"P": "Treffer bauen Beben auf: Schaden nach dem Leben des Gegners.",
+"Q": "Felsen: macht Angriffe stärker, dann kannst du ihn werfen.",
+"R": "Hält bis zu drei Gegner fest und zieht sie mit.",
+"W": "Schild und eine Welle, die langsamer macht."
+},
 "kurz": "Q A A",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "E Q A W R"
 },
 "Smolder": {
 "de": "Triff mit Q möglichst mehrere Ziele auf einmal. Bei 25, 125 und 225 Steigerungen wird Q stärker. Heb E zum Fliehen auf.",
 "en": "Hit several targets with Q when you can. Q gets stronger at 25, 125 and 225 stacks. Save E to escape.",
+"kann": {
+"E": "Kurzer Flug, auch über Wände, mit Schüssen.",
+"P": "Treffer an Champions und Kills mit Q geben Steigerungen.",
+"Q": "Feuerspucke auf ein Ziel. Mit 25, 125 und 225 Steigerungen viel stärker.",
+"R": "Mama speit Feuer. Die Mitte trifft hart und heilt dich, wenn du drinstehst.",
+"W": "Niesen, das bei Champions explodiert."
+},
 "kurz": "Q A",
+"phase": "s",
 "rolle": {
 "BOTTOM": {
 "de": "Triff mit Q Vasall und Gegner zugleich, das gibt Steigerungen und Schaden. Bei 25, 125 und 225 wird Q stärker. Heb E zum Fliehen auf.",
@@ -837,150 +2115,360 @@
 "en": "In mid, enemies come from two sides. Get your Q stacks near your own tower and save E to escape."
 }
 },
+"schwer": 1,
+"typ": "SC",
 "voll": "W Q A R A E"
 },
 "Sona": {
 "de": "Greif nach jeder dritten Fähigkeit an. Nach Q macht das viel Schaden.",
 "en": "Attack after every third ability. After Q that deals a lot of damage.",
+"kann": {
+"E": "Dein Team läuft schneller.",
+"P": "Nach drei Fähigkeiten ist dein nächster Angriff stärker.",
+"Q": "Trifft zwei Gegner. Mitspieler machen mehr Schaden.",
+"R": "Welle, die Gegner tanzen lässt: Sie sind betäubt.",
+"W": "Heilt dich und einen Mitspieler, dazu ein Schild."
+},
 "kurz": "Q A",
+"phase": "s",
+"schwer": 1,
+"typ": "HF",
 "voll": "Q A W E R"
 },
 "Soraka": {
-"de": "Triff Q, dann kostet dich das Heilen weniger Leben. Steh hinter allen anderen.",
-"en": "Land Q, then healing costs you less health. Stand behind everyone else.",
+"de": "Triff Q, das heilt dich. So kannst du mit W öfter anderen helfen. Steh hinter allen anderen.",
+"en": "Land Q, it heals you. That lets you help others with W more often. Stand behind everyone else.",
+"kann": {
+"E": "Feld: Gegner können nichts einsetzen. Wer drinbleibt, steht fest.",
+"P": "Du läufst schneller zu Mitspielern mit wenig Leben.",
+"Q": "Stern vom Himmel. Triffst du, heilst du dich.",
+"R": "Heilt dein ganzes Team, egal wo.",
+"W": "Heilt einen Mitspieler und kostet dich Leben."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "HF",
 "voll": "Q E W R"
 },
 "Swain": {
 "de": "Triff E, dann zieh den Gegner heran und bleib nah für Q.",
 "en": "Land E, then pull the enemy in and stay close for Q.",
+"kann": {
+"E": "Hand, die auf dem Rückweg festhält. Noch mal drücken: heranziehen.",
+"P": "Seelen heilen dich und geben dauerhaft Leben.",
+"Q": "Blitze nach vorn. Von nah treffen mehr davon.",
+"R": "Du saugst allen um dich Leben ab. Bleib nah dran.",
+"W": "Auge aus sehr großer Ferne, macht langsamer."
+},
 "kurz": "E W",
+"phase": "m",
 "rolle": {
 "UTILITY": {
 "de": "Triff E, dann zieh den Gegner zu deinem ADC.",
 "en": "Land E, then pull the enemy towards your ADC."
 }
 },
+"schwer": 1,
+"typ": "MN",
 "voll": "E W Q R"
 },
 "Sylas": {
 "de": "Greif nach jeder Fähigkeit einmal an. Klau mit R die beste große Fähigkeit.",
 "en": "Attack once after every ability. Steal the best ultimate with R.",
+"kann": {
+"E": "Kurzer Sprung. Noch mal drücken: Kette, die dich zum Gegner zieht.",
+"P": "Nach jeder Fähigkeit trifft dein Angriff alle um dich.",
+"Q": "Ketten, die sich kreuzen und dort explodieren.",
+"R": "Klaut die große Fähigkeit eines Gegners.",
+"W": "Sprung auf ein Ziel, der dich stark heilt."
+},
 "kurz": "Q A",
+"phase": "m",
 "rolle": {
 "JUNGLE": {
 "de": "Komm mit E von der Seite und greif nach jeder Fähigkeit einmal an.",
 "en": "Come from the side with E and attack once after every ability."
 }
 },
+"schwer": 3,
+"typ": "AS",
 "voll": "E E2 A W A Q A R"
 },
 "Syndra": {
 "de": "Q und sofort E schleudert die Kugel und betäubt. Sammle vorher Kugeln für R.",
 "en": "Q straight into E launches the orb and stuns. Collect orbs before you R.",
+"kann": {
+"E": "Stößt Gegner und Kugeln weg. Wen eine Kugel trifft, der ist betäubt.",
+"P": "Treffer und Stufen verbessern nach und nach deine Fähigkeiten.",
+"Q": "Dunkle Kugel an einem Ort. Sie bleibt kurz liegen.",
+"R": "Alle Kugeln fliegen auf einen Champion.",
+"W": "Hebt eine Kugel oder einen Vasall auf und wirft ihn. Macht langsamer."
+},
 "kurz": "Q W",
+"phase": "s",
+"schwer": 3,
+"typ": "MB",
 "voll": "Q E W R"
 },
 "TahmKench": {
 "de": "Drei Treffer, dann betäubt Q. Schluck mit R einen Mitspieler, um ihn zu retten.",
 "en": "Three hits, then Q stuns. Swallow a teammate with R to save them.",
+"kann": {
+"E": "Macht frischen Schaden zu einem Schild.",
+"P": "Angriffe bauen drei Treffer auf. Danach kannst du mehr.",
+"Q": "Zunge: macht langsamer, heilt dich. Nach drei Treffern betäubt sie.",
+"R": "Schluckt einen Gegner (nach drei Treffern) oder rettet einen Mitspieler.",
+"W": "Abtauchen und woanders auftauchen: wirft hoch."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "TA",
 "voll": "Q A A Q R"
 },
 "Taliyah": {
 "de": "Wirf den Gegner mit W in die Steine von E.",
 "en": "Throw the enemy with W into the stones from E.",
+"kann": {
+"E": "Minenfeld. Wer hindurchspringt oder geworfen wird, ist betäubt.",
+"P": "An Wänden läufst du schneller.",
+"Q": "Viele Steine nach vorn. Auf benutztem Boden ein großer Brocken.",
+"R": "Lange Mauer, auf der du über die Karte reitest.",
+"W": "Wirft Gegner in die Richtung, die du wählst."
+},
 "kurz": "W E Q",
+"phase": "m",
+"schwer": 3,
+"typ": "MK",
 "voll": "E W Q R"
 },
 "Talon": {
 "de": "Drei Treffer mit Fähigkeiten, dann ein Angriff. Dein Gegner blutet stark.",
 "en": "Three ability hits, then an attack. Your enemy bleeds heavily.",
-"kurz": "W A",
+"kann": {
+"E": "Du springst über Wände. Dieselbe Wand geht erst später wieder.",
+"P": "Drei Treffer mit Fähigkeiten, dann ein Angriff: starke Blutung.",
+"Q": "Sprung auf ein Ziel. Aus der Nähe trifft es härter.",
+"R": "Ring aus Klingen, du bist unsichtbar.",
+"W": "Klingen, die hin und zurück fliegen."
+},
+"kurz": "W Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "AS",
 "voll": "W Q A R A"
 },
 "Taric": {
 "de": "Greif nach jeder Fähigkeit zweimal an, dann ist sie schneller wieder bereit.",
 "en": "Attack twice after every ability, then it comes back faster.",
+"kann": {
+"E": "Strahl mit Verzögerung, betäubt.",
+"P": "Nach jeder Fähigkeit schlägst du zweimal schnell zu.",
+"Q": "Heilt nahe Mitspieler.",
+"R": "Nach kurzer Zeit ist dein Team unverwundbar.",
+"W": "Schild für einen Mitspieler. Deine Fähigkeiten kommen dann auch von ihm."
+},
 "kurz": "E A A",
+"phase": "m",
+"schwer": 2,
+"typ": "HF",
 "voll": "E A A Q A A R"
 },
 "Teemo": {
 "de": "Setz Q ein, wenn ein Schütze dich angreifen will. Er trifft dich dann nicht.",
 "en": "Use Q when a marksman wants to attack you. They will miss.",
+"kann": {
+"E": "Deine Angriffe vergiften.",
+"P": "Stehst du still, wirst du unsichtbar.",
+"Q": "Blendet: Angriffe des Gegners gehen daneben.",
+"R": "Versteckter Pilz: vergiftet und macht langsamer.",
+"W": "Du läufst schneller."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "SC",
 "voll": "R Q W A A"
 },
 "Thresh": {
 "de": "Wirf W zu einem Mitspieler, bevor du mit Q hinterherfliegst.",
 "en": "Throw W to a teammate before you follow your Q.",
+"kann": {
+"E": "Kette, die Gegner zu dir oder von dir weg stößt.",
+"P": "Seelen aufheben macht dich dauerhaft zäher.",
+"Q": "Haken, der festhält. Noch mal drücken: Du fliegst hin.",
+"R": "Fünf Wände um dich. Wer hindurchläuft, wird sehr langsam.",
+"W": "Laterne: Schild, und ein Mitspieler kann sich zu dir ziehen."
+},
 "kurz": "E A",
+"phase": "f",
+"schwer": 3,
+"typ": "FA",
 "voll": "Q Q2 E W R"
 },
 "Tristana": {
 "de": "Setz E und greif denselben Gegner weiter an. Heb W auf, um wegzukommen.",
 "en": "Place E and keep attacking the same enemy. Save W to get away.",
+"kann": {
+"E": "Bombe am Ziel. Jeder Angriff darauf macht sie stärker.",
+"P": "Mit jeder Stufe wächst deine Reichweite.",
+"Q": "Du greifst kurz viel schneller an.",
+"R": "Kanonenkugel, die einen Gegner weit wegstößt.",
+"W": "Weiter Sprung. Nach einem Kill sofort wieder bereit."
+},
 "kurz": "E A A",
+"phase": "s",
+"schwer": 1,
+"typ": "SC",
 "voll": "W E Q A A R"
 },
 "Trundle": {
 "de": "Klau mit R die Werte des stärksten Tanks, nicht die vom schwächsten Gegner.",
 "en": "Steal stats from the strongest tank with R, not from the weakest enemy.",
+"kann": {
+"E": "Eissäule, die den Weg versperrt und langsamer macht.",
+"P": "Stirbt ein Gegner in der Nähe, heilst du dich.",
+"Q": "Biss: Du wirst stärker, der Gegner schwächer.",
+"R": "Stiehlt einem Gegner Leben und Abwehr.",
+"W": "Eisfeld: Darin bist du schneller und heilst mehr."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "KA",
 "voll": "E W Q A R"
 },
 "Tryndamere": {
 "de": "Drück R erst, wenn du fast stirbst. Danach hast du ein paar Sekunden zum Weiterkämpfen.",
 "en": "Press R only when you are about to die. Then you have a few seconds to keep fighting.",
+"kann": {
+"E": "Drehsprung mit Schaden, auch über Wände.",
+"P": "Angriffe geben Wut. Mit Wut triffst du öfter kritisch.",
+"Q": "Macht aus Wut Leben. Mit wenig Leben machst du mehr Schaden.",
+"R": "Du kannst 5 Sekunden lang nicht sterben.",
+"W": "Gegner machen weniger Schaden. Wer wegläuft, wird langsamer."
+},
 "kurz": "A A E",
+"phase": "s",
+"schwer": 1,
+"typ": "DU",
 "voll": "E A W A R"
 },
 "TwistedFate": {
 "de": "Wähl mit W die goldene Karte, sie betäubt. Mit R hilfst du auf anderen Lanes.",
 "en": "Pick the gold card with W, it stuns. Help other lanes with R.",
+"kann": {
+"E": "Jeder vierte Angriff ist stärker.",
+"P": "Jeder Kill bringt etwas Extragold.",
+"Q": "Drei Karten im Fächer.",
+"R": "Zeigt alle Gegner. Noch mal drücken: Du springst über die halbe Karte.",
+"W": "Wähl eine Karte. Blau: Mana, Rot: Umkreis, Gold: betäubt."
+},
 "kurz": "W A Q",
+"phase": "m",
+"schwer": 3,
+"typ": "MB",
 "voll": "W A Q R"
 },
 "Twitch": {
 "de": "Sammle erst sechs Gifttreffer, dann E. Komm mit Q von der Seite, nie von vorn.",
 "en": "Stack six poison hits first, then E. Come from the side with Q, never from the front.",
+"kann": {
+"E": "Schaden an allen Vergifteten. Mehr Gift, mehr Schaden.",
+"P": "Angriffe vergiften, bis zu sechsmal.",
+"Q": "Tarnung und Tempo. Danach greifst du schneller an.",
+"R": "Deine Schüsse gehen weiter und durch alle Gegner hindurch.",
+"W": "Giftflasche: macht langsamer und vergiftet."
+},
 "kurz": "W A A E",
+"phase": "s",
+"schwer": 2,
+"typ": "SC",
 "voll": "Q R A A W A A E"
 },
 "Udyr": {
 "de": "Drück dieselbe Taste zweimal, dann ist sie verstärkt.",
 "en": "Press the same key twice to empower it.",
+"kann": {
+"E": "Schneller, und dein Angriff betäubt. Verstärkt hält dich nichts fest.",
+"P": "Drückst du dieselbe Taste noch mal, wird sie verstärkt.",
+"Q": "Zwei harte Angriffe. Verstärkt mit Blitzen.",
+"R": "Eissturm um dich. Verstärkt verfolgt er Gegner.",
+"W": "Schild und Heilung durch Angriffe. Verstärkt noch mehr."
+},
 "kurz": "Q A A",
+"phase": "f",
+"schwer": 2,
+"typ": "KA",
 "voll": "E A Q A A W R"
 },
 "Urgot": {
 "de": "Umkreis den Gegner, damit jedes Bein einmal schießt. R beendet bei wenig Leben.",
 "en": "Circle the enemy so every leg fires once. R finishes at low health.",
+"kann": {
+"E": "Sturm nach vorn: wirft einen Champion hinter dich.",
+"P": "Deine sechs Beine schießen in ihre Richtung mit, jedes nur ab und zu.",
+"Q": "Granate, die langsamer macht.",
+"R": "Bohrer. Fällt der Gegner auf wenig Leben, ziehst du ihn in den Tod.",
+"W": "Dauerfeuer auf den Nächsten. Du kannst dabei laufen."
+},
 "kurz": "Q E A",
+"phase": "m",
+"schwer": 2,
+"typ": "KA",
 "voll": "E W Q A R"
 },
 "Varus": {
 "de": "Erst dreimal angreifen, dann Q oder E. Das lässt die Markierungen platzen.",
 "en": "Attack three times first, then Q or E. That pops the marks.",
-"kurz": "A A E",
+"kann": {
+"E": "Pfeilregen, der langsamer macht.",
+"P": "Nach einem Kill bist du kurz stärker.",
+"Q": "Pfeil zum Aufladen: länger heißt weiter und härter.",
+"R": "Ranke, die festhält und auf andere überspringt.",
+"W": "Angriffe setzen bis zu drei Marken. Fähigkeiten lassen sie platzen."
+},
+"kurz": "A A A E",
+"phase": "m",
+"schwer": 2,
+"typ": "SC",
 "voll": "R A A A Q E"
 },
 "Vayne": {
 "de": "Jeder dritte Treffer auf denselben Gegner macht viel Schaden. Stoß ihn mit E gegen eine Wand.",
 "en": "Every third hit on the same enemy deals big damage. Knock them into a wall with E.",
+"kann": {
+"E": "Stößt weg. An einer Wand ist der Gegner betäubt.",
+"P": "Du läufst schneller auf Gegner zu.",
+"Q": "Rolle, danach ein stärkerer Angriff.",
+"R": "Du bist stärker, und Rollen macht dich kurz unsichtbar.",
+"W": "Jeder dritte Treffer auf dasselbe Ziel macht viel Extraschaden."
+},
 "kurz": "A Q A",
+"phase": "s",
 "rolle": {
 "TOP": {
 "de": "Nutze deine Reichweite gegen Nahkämpfer. Heb E auf, falls jemand auf dich springt.",
 "en": "Use your range against melee champions. Save E in case someone jumps on you."
 }
 },
+"schwer": 3,
+"typ": "SC",
 "voll": "A Q A E A R"
 },
 "Veigar": {
 "de": "Töte Vasallen mit Q, am besten zwei auf einmal. Jeder macht dich dauerhaft stärker. Heb E auf, wenn dich jemand anspringen kann.",
 "en": "Kill minions with Q, ideally two at once. Each makes you permanently stronger. Save E when someone can jump on you.",
+"kann": {
+"E": "Käfig. Wer den Rand berührt, ist betäubt.",
+"P": "Treffer an Champions und Kills machen dich dauerhaft stärker.",
+"Q": "Schuss durch bis zu zwei Gegner. Jeder Kill damit macht dich stärker.",
+"R": "Sicherer Treffer. Je weniger Leben der Gegner hat, desto härter.",
+"W": "Einschlag mit Verzögerung. Sehr viel Schaden, wenn der Gegner feststeht."
+},
 "kurz": "Q A",
+"phase": "s",
 "rolle": {
 "BOTTOM": {
 "de": "Sammle mit Q weiter Vasallen. Hält dein Support jemanden fest, kommt sofort W.",
@@ -995,150 +2483,392 @@
 "en": "Leave the minions to your ADC and hit the enemy with Q. Your E protects you both."
 }
 },
+"schwer": 1,
+"typ": "MB",
 "voll": "E W Q R"
 },
 "Velkoz": {
 "de": "Triff drei Fähigkeiten hintereinander. Halte dich ganz hinten, bevor du R startest.",
 "en": "Land three abilities in a row. Stay at the very back before you start R.",
+"kann": {
+"E": "Explosion, die hochwirft.",
+"P": "Drei Treffer mit Fähigkeiten lösen Extraschaden aus.",
+"Q": "Schuss, der sich auf Knopfdruck zur Seite teilt.",
+"R": "Langer Strahl, den du mit der Maus lenkst. Du stehst dabei still.",
+"W": "Riss am Boden, trifft zweimal."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "MK",
 "voll": "E Q W R"
 },
 "Vex": {
 "de": "Warte, bis deine nächste Fähigkeit Angst macht. Dann geh rein.",
 "en": "Wait until your next ability will fear. Then go in.",
+"kann": {
+"E": "Schatten an einem Ort, macht langsamer.",
+"P": "Ab und zu macht deine nächste Fähigkeit Angst. Springende Gegner werden markiert.",
+"Q": "Schuss, der im Flug schneller wird.",
+"R": "Schuss, der markiert. Noch mal drücken: Du fliegst hin.",
+"W": "Schild und Schaden um dich."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "MB",
 "voll": "E Q W R"
 },
 "Vi": {
 "de": "Lade Q aus dem Nebel oder Busch auf, damit es keiner sieht.",
 "en": "Charge Q from fog or a bush so nobody sees it.",
+"kann": {
+"E": "Stärkerer Angriff, der auch dahinter trifft.",
+"P": "Triffst du mit einer Fähigkeit, bekommst du einen Schild.",
+"Q": "Aufladen, dann Faustsprung nach vorn.",
+"R": "Du rennst auf einen Gegner und wirfst ihn hoch. Er kann nicht ausweichen.",
+"W": "Jeder dritte Angriff senkt die Rüstung und macht dich schneller."
+},
 "kurz": "Q A E",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "Q A E A R E"
 },
 "Viego": {
 "de": "Nimm nach einem Kill die Seele. Du wirst geheilt und hast neue Fähigkeiten.",
 "en": "Take the soul after a kill. You heal and get new abilities.",
+"kann": {
+"E": "Nebel an einer Wand: Darin bist du getarnt und schneller.",
+"P": "Greif besiegte Gegner an: Du wirst zu ihnen und heilst dich.",
+"Q": "Stich nach vorn.",
+"R": "Sprung mit Schaden, stark gegen schwache Gegner.",
+"W": "Aufladen, dann Sprung mit Kugel, die betäubt."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "KA",
 "voll": "W A Q A E R"
 },
 "Viktor": {
 "de": "Triff E aus der Ferne, das ist dein wichtigster Schaden.",
 "en": "Land E from range, that is your main damage.",
+"kann": {
+"E": "Laserstrahl in einer Linie, dein wichtigster Schaden.",
+"P": "Kills bringen Teile. Damit verbesserst du deine Fähigkeiten.",
+"Q": "Treffer auf ein Ziel, Schild und ein stärkerer Angriff.",
+"R": "Sturm, den du lenkst. Bricht Zauber ab.",
+"W": "Feld, das langsamer macht. Wer drinbleibt, ist betäubt."
+},
 "kurz": "Q A E",
+"phase": "s",
+"schwer": 2,
+"typ": "MK",
 "voll": "W E Q A R"
 },
 "Vladimir": {
 "de": "Warte auf das rote Q, es heilt viel mehr. Heb W für Gefahr auf.",
 "en": "Wait for the red Q, it heals far more. Save W for danger.",
+"kann": {
+"E": "Aufladen mit eigenem Leben, dann Schaden um dich.",
+"P": "Mehr Leben gibt dir mehr Stärke und umgekehrt.",
+"Q": "Saugt einem Ziel Leben ab. Jedes dritte Mal viel mehr.",
+"R": "Seuche: Gegner nehmen mehr Schaden, dann platzt sie und heilt dich.",
+"W": "Du wirst zur Blutlache und bist 2 Sekunden unangreifbar."
+},
 "kurz": "Q E",
+"phase": "s",
+"schwer": 3,
+"typ": "MN",
 "voll": "E Q R W"
 },
 "Volibear": {
 "de": "Beiß mit W zweimal denselben Gegner. Der zweite Biss heilt dich.",
 "en": "Bite the same enemy twice with W. The second bite heals you.",
+"kann": {
+"E": "Blitz an einem Ort. Stehst du drin, bekommst du einen Schild.",
+"P": "Je länger du kämpfst, desto schneller. Dann springen Blitze über.",
+"Q": "Du rennst los, dein Angriff betäubt.",
+"R": "Sprung. Türme dort schießen kurz nicht.",
+"W": "Biss, der markiert. Der zweite heilt dich und trifft härter."
+},
 "kurz": "Q W",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "Q E W A W R"
 },
 "Warwick": {
 "de": "Hast du wenig Leben, heilst du dich stärker. Gib nicht zu früh auf.",
 "en": "You heal more when low. Don't give up too early.",
+"kann": {
+"E": "Weniger Schaden, danach Heulen: Gegner rennen weg.",
+"P": "Unter halbem Leben heilen dich deine Angriffe.",
+"Q": "Biss, der heilt. Halten: Du folgst dem Gegner.",
+"R": "Weiter Sprung, der den Ersten völlig festhält.",
+"W": "Du riechst verletzte Gegner und rennst schneller zu ihnen."
+},
 "kurz": "Q A A",
-"voll": "E Q A A R"
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
+"voll": "R Q A A E E2"
 },
 "Xayah": {
 "de": "Leg erst Federn hinter den Gegner, dann ruf sie mit E zurück. Ab drei halten sie fest.",
 "en": "Lay feathers behind the enemy first, then call them back with E. Three or more root.",
+"kann": {
+"E": "Holt alle Federn zurück. Drei Treffer halten fest.",
+"P": "Nach Fähigkeiten gehen Angriffe durch und lassen Federn liegen.",
+"Q": "Zwei Dolche, die Federn legen.",
+"R": "Sprung in die Luft, du bist unangreifbar und legst Federn.",
+"W": "Du greifst kurz schneller an."
+},
 "kurz": "Q A E",
+"phase": "s",
+"schwer": 2,
+"typ": "SC",
 "voll": "Q A A W A E R"
 },
 "Xerath": {
 "de": "Bleib so weit weg wie möglich und heb E auf, falls jemand kommt.",
 "en": "Stay as far away as you can and save E in case someone comes.",
+"kann": {
+"E": "Kugel, die betäubt. Je weiter, desto länger.",
+"P": "Ab und zu gibt dir ein Angriff Mana.",
+"Q": "Aufladen, dann sehr weiter Strahl.",
+"R": "Mehrere Schüsse über sehr große Ferne. Du stehst dabei still.",
+"W": "Einschlag. Die Mitte trifft härter und macht sehr langsam."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 2,
+"typ": "MK",
 "voll": "E W Q R"
 },
 "XinZhao": {
 "de": "Triff W, bevor du mit E springst. Der dritte Schlag von Q wirft hoch.",
 "en": "Land W before you dash with E. The third Q hit knocks up.",
+"kann": {
+"E": "Sprung auf ein Ziel. Nach W geht er weiter.",
+"P": "Jeder dritte Angriff ist stärker und heilt dich.",
+"Q": "Drei stärkere Angriffe. Der dritte wirft hoch.",
+"R": "Stößt andere weg. Von außen trifft dich kein Schaden.",
+"W": "Hieb und langer Stich, der langsamer macht."
+},
 "kurz": "W E",
+"phase": "f",
+"schwer": 1,
+"typ": "KA",
 "voll": "W E Q A A A R"
 },
 "Yasuo": {
 "de": "Zwei Treffer mit Q, dann kommt der Wirbelsturm. Heb W für wichtige Schüsse auf.",
 "en": "Two Q hits, then the tornado comes. Save W for important shots.",
+"kann": {
+"E": "Sprung durch einen Gegner. Beim selben erst später wieder.",
+"P": "Laufen lädt einen Schild auf. Du triffst öfter kritisch.",
+"Q": "Stich. Der dritte ist ein Wirbelsturm, der hochwirft.",
+"R": "Geht nur, wenn ein Gegner in der Luft ist: Du springst hin.",
+"W": "Windwand: fängt alle Schüsse ab."
+},
 "kurz": "Q Q",
+"phase": "m",
+"schwer": 3,
+"typ": "DU",
 "voll": "E Q Q Q R"
 },
 "Yone": {
 "de": "Geh mit E hinein, denn du kommst von selbst wieder zurück.",
 "en": "Go in with E, because it brings you back on its own.",
+"kann": {
+"E": "Dein Geist läuft los. Am Ende kommst du zurück zum Körper.",
+"P": "Jeder zweite Angriff macht Magieschaden. Du triffst öfter kritisch.",
+"Q": "Stich. Der dritte ist ein Sprung, der hochwirft.",
+"R": "Langer Sprung, der alle in der Linie zusammenzieht.",
+"W": "Hieb nach vorn mit Schild."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 3,
+"typ": "DU",
 "voll": "E Q W Q R"
 },
 "Yorick": {
 "de": "Töte Vasallen mit Q, das gibt Gräber. Weck daraus deine Ghule.",
 "en": "Kill minions with Q to get graves. Raise your ghouls from them.",
+"kann": {
+"E": "Nebel: markiert und macht langsamer. Ghule springen drauf.",
+"P": "Aus Gräbern holst du Ghule, die für dich kämpfen.",
+"Q": "Stärkerer Angriff, heilt dich. Tötet er, entsteht ein Grab.",
+"R": "Ruft die Jungfer. Sie läuft allein eine Lane entlang und kämpft mit.",
+"W": "Mauer im Kreis, die Gegner einsperrt."
+},
 "kurz": "Q A E",
+"phase": "m",
+"schwer": 1,
+"typ": "DU",
 "voll": "W E Q A R"
 },
 "Yunara": {
 "de": "Schalte Q ein, sobald mehrere Gegner eng stehen. Deine Angriffe springen dann über.",
 "en": "Turn on Q when enemies stand close together. Your attacks then spread.",
+"kann": {
+"E": "Du läufst schneller. Mit R ein Sprung.",
+"P": "Kritische Treffer machen Extraschaden.",
+"Q": "Du greifst schneller an, und Treffer springen über.",
+"R": "Macht deine anderen Fähigkeiten kurz viel stärker.",
+"W": "Perle, die langsamer macht. Mit R ein Laser."
+},
 "kurz": "Q A A",
+"phase": "s",
+"schwer": 1,
+"typ": "SC",
 "voll": "R Q A A W E"
 },
 "Yuumi": {
-"de": "Häng dich an den stärksten Mitspieler. Heil, wenn er kämpft, nicht vorher.",
-"en": "Attach to your strongest teammate. Heal while they fight, not before.",
+"de": "Häng dich an den stärksten Mitspieler. Gib ihm E, wenn er kämpft, nicht vorher.",
+"en": "Attach to your strongest teammate. Give them E while they fight, not before.",
+"kann": {
+"E": "Schild und Tempo für deinen Mitspieler.",
+"P": "Ab und zu heilt dein Treffer dich und deinen Mitspieler.",
+"Q": "Geschoss, das du lenkst, solange du angehängt bist.",
+"R": "Fünf Wellen: heilen Freunde, treffen Gegner.",
+"W": "Du hängst dich an einen Mitspieler und bist fast unangreifbar."
+},
 "kurz": "Q E",
+"phase": "s",
+"schwer": 1,
+"typ": "HF",
 "voll": "E Q R"
 },
 "Zaahen": {
 "de": "Jeder Treffer an Champions macht dich stärker. Schließ jede Folge mit einem Angriff ab.",
 "en": "Every hit on champions makes you stronger. End every sequence with an attack.",
+"kann": {
+"E": "Sprung mit Hieb um dich.",
+"P": "Treffer an Champions machen dich stärker. Voll aufgeladen kannst du einmal wieder aufstehen.",
+"Q": "Doppelschlag, der heilt. Noch mal drücken: wirft hoch.",
+"R": "Du steigst auf und stößt herab. Schaden und Heilung.",
+"W": "Stich, der Gegner heranzieht."
+},
 "kurz": "Q A Q2 A",
+"phase": "m",
+"schwer": 2,
+"typ": "KA",
 "voll": "Q A E Q2 A W R"
 },
 "Zac": {
 "de": "Lade E aus einer Richtung auf, die niemand sieht. Heb deine Klumpen wieder auf.",
 "en": "Charge E from an angle nobody sees. Pick your blobs back up.",
+"kann": {
+"E": "Aufladen, dann sehr weiter Sprung: wirft hoch.",
+"P": "Treffer lassen Klumpen fallen. Aufheben heilt dich.",
+"Q": "Langer Arm, der packt. Triffst du einen Zweiten, prallen sie zusammen.",
+"R": "Vier Sprünge, die Gegner hochwerfen und langsamer machen.",
+"W": "Explosion um dich, nach dem Leben des Gegners."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 2,
+"typ": "TA",
 "voll": "E Q W R"
 },
 "Zed": {
 "de": "Triff erst mit W, E und Q aus der Ferne. Dein Schatten ist auch dein Rückweg.",
 "en": "Poke with W, E and Q first. Your shadow is also your way out.",
+"kann": {
+"E": "Hieb um dich und um deine Schatten. Schatten machen langsamer.",
+"P": "Gegen Gegner mit wenig Leben ist dein Angriff stärker.",
+"Q": "Wurfsterne, von dir und deinen Schatten.",
+"R": "Sprung auf einen Gegner. Nach 3 Sekunden kommt ein Teil des Schadens noch mal.",
+"W": "Schatten. Noch mal drücken: Du tauschst den Platz."
+},
 "kurz": "W E Q",
+"phase": "m",
+"schwer": 3,
+"typ": "AS",
 "voll": "W E Q R A W2"
 },
 "Zeri": {
 "de": "Dein Q ist dein Angriff. Schieß und lauf gleichzeitig.",
 "en": "Your Q is your attack. Shoot and move at the same time.",
+"kann": {
+"E": "Kurzer Sprung, auch über Wände.",
+"P": "Laufen und Schießen lädt auf. Der volle Angriff ist stärker.",
+"Q": "Dein normaler Schuss, sieben Kugeln. Du musst zielen.",
+"R": "Explosion um dich, danach bist du schneller und stärker.",
+"W": "Schuss, der langsamer macht. Durch eine Wand wird er ein langer Laser."
+},
 "kurz": "Q Q",
+"phase": "s",
+"schwer": 3,
+"typ": "SC",
 "voll": "W Q Q E Q R"
 },
 "Ziggs": {
 "de": "Setz W auch an Türmen ein. Fast zerstörte Türme gehen damit sofort kaputt.",
 "en": "Use W on towers too. Nearly destroyed towers fall at once.",
+"kann": {
+"E": "Minenfeld, das langsamer macht.",
+"P": "Ab und zu macht dein Angriff Extraschaden.",
+"Q": "Bombe, die weiterhüpft.",
+"R": "Riesenbombe aus sehr großer Ferne. Die Mitte trifft am härtesten.",
+"W": "Sprengladung: stößt weg und zerstört fast kaputte Türme."
+},
 "kurz": "Q A",
+"phase": "m",
+"schwer": 1,
+"typ": "MK",
 "voll": "E Q W R"
 },
 "Zilean": {
 "de": "Zwei Bomben auf demselben Ziel betäuben. W macht die zweite sofort bereit.",
 "en": "Two bombs on the same target stun. W readies the second at once.",
+"kann": {
+"E": "Macht einen Freund schneller oder einen Gegner langsamer.",
+"P": "Du sammelst Erfahrung und schenkst sie Mitspielern.",
+"Q": "Bombe, die klebt. Zwei auf einem Ziel betäuben.",
+"R": "Stirbt der Mitspieler, lebt er sofort wieder.",
+"W": "Macht Q und E schneller wieder bereit."
+},
 "kurz": "Q W Q",
+"phase": "s",
+"schwer": 2,
+"typ": "HF",
 "voll": "E Q W Q R"
 },
 "Zoe": {
 "de": "Je weiter Q fliegt, desto mehr Schaden macht es. Triff erst E, dann in Ruhe Q.",
 "en": "The further Q flies, the more damage it deals. Land E first, then Q calmly.",
+"kann": {
+"E": "Blase, die den Gegner einschlafen lässt.",
+"P": "Nach jeder Fähigkeit ist dein nächster Angriff stärker.",
+"Q": "Stern. Je länger der Flug, desto mehr Schaden.",
+"R": "Du springst kurz vor und nach 1 Sekunde zurück.",
+"W": "Du hebst Zauber auf, die Gegner benutzt haben."
+},
 "kurz": "Q Q2",
+"phase": "m",
+"schwer": 3,
+"typ": "MB",
 "voll": "E Q R Q2 A"
 },
 "Zyra": {
 "de": "Leg erst einen Samen mit W, dann E oder Q darauf. So wachsen Pflanzen.",
 "en": "Place a seed with W first, then E or Q on it. That grows plants.",
+"kann": {
+"E": "Ranke, die festhält. Auf einem Samen wächst eine Pflanze, die langsamer macht.",
+"P": "Um dich wachsen von allein Samen.",
+"Q": "Dornen am Boden. Auf einem Samen wächst eine Pflanze, die weit schießt.",
+"R": "Dickicht, das am Ende alle hochwirft.",
+"W": "Legt einen Samen."
+},
 "kurz": "Q W",
+"phase": "m",
+"schwer": 1,
+"typ": "MK",
 "voll": "W E Q W R"
 }
 }

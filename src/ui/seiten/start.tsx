@@ -12,6 +12,7 @@ import { LadeKnopf } from './laden.tsx';
 export interface Fenster { id: string; de: string; en: string; icon: IconName; farbe: string; mit: string[] }
 export const FENSTER: Fenster[] = [
   { id: 'spiele', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu'] },
+  { id: 'meta', de: 'Meta', en: 'Meta', icon: 'krone', farbe: '#5fd9e8', mit: [] },
   { id: 'champions', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'] },
   { id: 'vorspiel', de: 'Vor dem Spiel', en: 'Before the game', icon: 'blitz', farbe: '#ffe45c', mit: [] },
   { id: 'items', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [] },
@@ -29,7 +30,7 @@ export const name = (f: Fenster) => f[sprache.value];
 /** Symbole. Lange drücken oder „Anordnen“ schaltet das Verschieben ein, dann ziehen oder mit den Pfeiltasten bewegen. */
 function Kacheln() {
   const en = sprache.value === 'en', [ordnen, setze] = useState(false), [zieht, setzeZieht] = useState<string | null>(null), uhr = useRef<number | undefined>(undefined), sperre = useRef(false);
-  const rang = (id: string) => { const o = ordnung.value, i = o.indexOf(id === 'champs' && !o.includes(id) ? 'woche' : id); return i < 0 ? 99 : i; }, l = [...alleFenster()].sort((a, b) => rang(a.id) - rang(b.id)), ids = l.map((f) => f.id);
+  const rang = (id: string) => { const o = ordnung.value, i = o.indexOf(id === 'champs' && !o.includes(id) ? 'woche' : id); return i >= 0 ? i : id === 'meta' && o.length ? 0.5 : 99; }, l = [...alleFenster()].sort((a, b) => rang(a.id) - rang(b.id)), ids = l.map((f) => f.id);
   const neue = gesehen.value ? alleSpiele.value.filter((s) => s.start > gesehen.value!).length : 0;
   const nach = (id: string, ziel: number) => { if (ziel < 0 || ziel >= ids.length || ids[ziel] === id) return; const o = ids.filter((x) => x !== id); o.splice(ziel, 0, id); void setzeOrdnung(o); };
   const los = () => { clearTimeout(uhr.current); setzeZieht(null); };

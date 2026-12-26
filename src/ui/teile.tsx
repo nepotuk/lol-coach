@@ -21,6 +21,7 @@ addEventListener('hashchange', () => {
 export const gehe = (p: string) => { location.hash = `#/${p}`; };
 
 const PFADE = {
+  krone: 'M4 18 3 7l5 4 4-6 4 6 5-4-1 11H4ZM4 21h16', oben: 'M4 20V4h16', mitte: 'M4 20 20 4', unten: 'M4 20h16V4', baum: 'M12 21v-5M12 3l5 7h-3l4 6H6l4-6H7l5-7Z', herz: 'M12 20C7 16.500 4 13 4 9.500a4 4 0 0 1 8-1.500 4 4 0 0 1 8 1.500C20 13 17 16.500 12 20Z',
   helm: 'M5 20v-9a7 7 0 0 1 14 0v9h-4v-6H9v6H5ZM12 4v6',
   kalender: 'M4 7h16v13H4V7ZM4 11h16M8 4v4M16 4v4', griff: 'M8 7h.01M8 12h.01M8 17h.01M16 7h.01M16 12h.01M16 17h.01', tasche: 'M6 8h12l1 12H5L6 8ZM9 8V6a3 3 0 0 1 6 0v2', regler: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   zentrale: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import daten from '../public/daten/champions.json';
 import type { ChampionDaten, KonterRolle } from '../src/kern/typen.ts';
-import { bereich, einstiegMid, konterBild, konterGeaendert, konterStand, matchupFinder, metaZeilen, pruefeDaten } from '../src/kern/konter.ts';
+import { schwer } from '../src/kern/wissen.ts';
+import { bereich, einstiegMid, konterBild, konterGeaendert, konterStand, matchupFinder, metaZeilen, passend, pruefeDaten } from '../src/kern/konter.ts';
 import { abfragbar, baueFrage, gewicht, naechster } from '../src/kern/trainer.ts';
 import { begruende, tipp } from '../src/kern/erklaerung.ts';
 import { MERKMALE } from '../src/kern/merkmale.ts';
@@ -25,7 +26,9 @@ describe('Konter-Daten', () => {
   it('Wilson-Bereich stimmt mit bekanntem Wert', () => { const [u, o] = bereich(50, 100); expect(u).toBeCloseTo(0.4038, 3); expect(o).toBeCloseTo(0.5962, 3); });
   it('schweres Matchup nur bei deutlichen Zahlen', () => { const f = matchupFinder({ MIDDLE: K({ Ahri: [['Zed', 1000, 440], ['Fizz', 40, 10], ['Lux', 500, 260]] }) }); expect(f('Ahri', 'Zed', 'MIDDLE')?.schwer).toBe(true); expect(f('Ahri', 'Fizz', 'MIDDLE')).toBeNull(); expect(f('Ahri', 'Lux', 'MIDDLE')?.schwer).toBe(false); expect(f('Ahri', 'Zed', 'TOP')).toBeNull(); });
   it('Einstufung ohne genug Spiele bleibt leer', () => { const z = metaZeilen({ ...midMeta, champions: [{ id: 'Ahri', spiele: 30, siege: 29, bans: 0 }, { id: 'Lux', spiele: 5000, siege: 2700, bans: 0 }] }); expect(z.map((x) => [x.id, x.stufe])).toEqual([['Lux', 'S'], ['Ahri', null]]); });
-  it('höchstens drei Einstiegs-Champions, alle einfach und Fernkampf', () => { const e = einstiegMid(metaZeilen(midMeta), ch, ['Ahri']); expect(e.length).toBeLessThanOrEqual(3); for (const x of e) { expect(ch[x.id].schwierigkeit).toBeLessThanOrEqual(5); expect(ch[x.id].reichweite).toBeGreaterThanOrEqual(500); expect(x.id).not.toBe('Ahri'); } });
+  it('Einstufung bestraft niemanden für wenige Spiele', () => { const h = (spiele: number) => ({ ...midMeta, herkunft: { ...midMeta.herkunft, spiele } }), z = metaZeilen({ ...h(5000), champions: [{ id: 'Ahri', spiele: 60, siege: 30, bans: 0 }, { id: 'Lux', spiele: 60, siege: 60 * 0.6, bans: 0 }, { id: 'Zed', spiele: 3000, siege: 1380, bans: 0 }, { id: 'Vex', spiele: 3000, siege: 1590, bans: 0 }] }); expect(z.map((x) => [x.id, x.stufe])).toEqual([['Lux', 'S'], ['Vex', 'S'], ['Ahri', 'B'], ['Zed', 'D']]); });
+  it('Einstufung bleibt leer, wenn den Champion dort kaum jemand spielt', () => { const m = { ...midMeta, herkunft: { ...midMeta.herkunft, spiele: 11509 }, champions: [{ id: 'Vladimir', spiele: 60, siege: 43, bans: 0 }, { id: 'Lux', spiele: 900, siege: 460, bans: 0 }] }, z = metaZeilen(m); expect(z.map((x) => [x.id, x.stufe])).toEqual([['Lux', 'A'], ['Vladimir', null]]); expect(passend({ ...m, champions: [{ id: 'Kennen', spiele: 63, siege: 40, bans: 0 }] }, ch, schwer, 'IRON', [])).toEqual([]); });
+  it('höchstens drei Einstiegs-Champions, alle einfach und Fernkampf', () => { const e = einstiegMid(metaZeilen(midMeta), ch, schwer, ['Ahri']); expect(e.length).toBeLessThanOrEqual(3); for (const x of e) { expect(schwer(x.id)).toBeLessThan(3); expect(ch[x.id].reichweite).toBeGreaterThanOrEqual(500); expect(x.id).not.toBe('Ahri'); } });
   it('meldet deutliche Änderungen nur nach neuem Patch', () => {
     const alt = konterStand(K({ Ahri: [['Zed', 1000, 440], ['Fizz', 1000, 430], ['Lux', 1000, 560]] }), 'Ahri');
     expect(konterGeaendert(alt, konterStand(K({ Ahri: [['Lux', 1000, 440]] }, '16.25'), 'Ahri'))).toEqual(['Lux']); expect(konterGeaendert(alt, konterStand(K({ Ahri: [['Lux', 1000, 440]] }), 'Ahri'))).toBeNull();
