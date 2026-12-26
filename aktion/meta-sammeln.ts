@@ -7,7 +7,7 @@ import { championsAus } from '../src/kern/merkmale.ts';
 import { luecken, pruefeDaten } from '../src/kern/konter.ts';
 import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
 import { bauDatei, itemKlasse, zaehleBauten } from '../src/kern/bau.ts';
-import { eintragAus, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
+import { eintragAus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { EINZELN, meinRang, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
@@ -82,6 +82,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     ab.schreib('meta/champions.json', { ...ch, version }); st.patch = patch;
     z = liesZustand(ordner);
     if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5 };
+    erneuereItems(z);
     const stopp = () => { sichere(ordner, z!); process.exit(1); };
     process.once('SIGTERM', stopp); process.once('SIGINT', stopp);
     const bis = Date.now() + minuten * 6e4;

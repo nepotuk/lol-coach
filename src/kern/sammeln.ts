@@ -5,8 +5,13 @@ import { patchVon } from './spiel.ts';
 import type { ModusEintrag, ModusId } from './modus.ts';
 
 /** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen, Items am Ende je Platz. Einträge von vor dem 26.12.2026 haben keine Items. */
+/** Items am Spielende. ADCs haben für ihre Schuhe einen eigenen Platz, Riot führt ihn getrennt als `roleBoundItem`. */
+export const endItems = (p: any): number[] => [...new Set<number>([0, 1, 2, 3, 4, 5].map((n) => p[`item${n}`]).concat(p.roleBoundItem).filter((n) => n > 0))];
+/** Steigt, wenn sich ändert, was in der Item-Liste steht. Ältere Listen werden verworfen und neu gezählt, die Spiele bleiben. */
+export const ITEM_FASSUNG = 2;
+export function erneuereItems(z: Zustand) { if (z.items === ITEM_FASSUNG) return; for (const t of [z.spiele, ...Object.values(z.stufen ?? {})]) for (const e of Object.values(t)) e.length = 3; z.items = ITEM_FASSUNG; }
 export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1, items?: number[][]];
-export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>> }
+export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>> }
 
 /** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
 export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | null {
@@ -14,7 +19,7 @@ export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | nu
   if (!i || i.queueId !== 420 || i.mapId !== 11 || i.gameDuration < 300 || i.participants.length !== 10 || i.participants.some((p: any) => p.gameEndedInEarlySurrender)) return null;
   if (i.endOfGameResult && i.endOfGameResult !== 'GameComplete') return null;
   const champs: number[] = [], items: number[][] = [];
-  for (const team of [100, 200]) for (const r of ROLLEN) { const p = i.participants.filter((q: any) => q.teamId === team && q.teamPosition === r); if (p.length !== 1) return null; champs.push(p[0].championId); items.push([0, 1, 2, 3, 4, 5].map((n) => p[0][`item${n}`]).filter((n) => n > 0)); }
+  for (const team of [100, 200]) for (const r of ROLLEN) { const p = i.participants.filter((q: any) => q.teamId === team && q.teamPosition === r); if (p.length !== 1) return null; champs.push(p[0].championId); items.push(endItems(p[0])); }
   const patch = patchVon(i.gameVersion);
   if (!patch) return null;
   const bans = [...new Set<number>(i.teams.flatMap((t: any) => t.bans.map((b: any) => b.championId)).filter((n: number) => n > 0))];

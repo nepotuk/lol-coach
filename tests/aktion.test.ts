@@ -8,7 +8,7 @@ import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
 import { aelter, gegenprobe, lauf as metaLauf, liesZustand, sichere } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
 import { zaehlung } from '../src/kern/rang.ts';
-import { eintragAus, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
+import { eintragAus, erneuereItems, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
 
@@ -98,9 +98,9 @@ describe('Claude (optional)', () => {
   it('Ablehnung oder Abbruch wird verständlich gemeldet', async () => { ab.schreib('fotos/f1.jpg', 'b'); await bearbeite(ab, [{ art: 'foto', id: 'f1' }], 'x', { beta: { messages: { create: async () => ({ stop_reason: 'refusal', content: [] }) } } } as any); expect(ab.lies<any>('entwuerfe/f1.json').meldung).toContain('Claude'); });
 });
 
-const KEYS = [...Array(30)].map((_, i) => i + 1), ddMeta = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : p.endsWith('/item.json') ? { data: Object.fromEntries([3115, 3089].map((i) => [i, { tags: ['SpellDamage'], gold: { total: 2900 } }])) } : { version: '16.24.1', data: Object.fromEntries(KEYS.map((k) => [`C${k}`, { id: `C${k}`, key: String(k), name: `C${k}`, title: '', tags: ['Mage'], info: { attack: 1, magic: 8, defense: 1, difficulty: 3 }, stats: { attackrange: 550 }, partype: 'Mana', passive: { name: 'p', description: '' }, spells: [] }])) };
+const KEYS = [...Array(30)].map((_, i) => i + 1), ddMeta = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : p.endsWith('/item.json') ? { data: Object.fromEntries([3115, 3089].map((i) => [i, { tags: ['SpellDamage'], gold: { total: 2900 } }] as [number, any]).concat([3006, 3172].map((i) => [i, { tags: ['Boots'], gold: { total: 1100 } }]))) } : { version: '16.24.1', data: Object.fromEntries(KEYS.map((k) => [`C${k}`, { id: `C${k}`, key: String(k), name: `C${k}`, title: '', tags: ['Mage'], info: { attack: 1, magic: 8, defense: 1, difficulty: 3 }, stats: { attackrange: 550 }, partype: 'Mana', passive: { name: 'p', description: '' }, spells: [] }])) };
 function ranked(id: string, patch = '16.24') {
-  const n = Number(id.split('_')[1]), t = (team: number, o: number) => ROLLEN.map((r, i) => ({ teamId: team, teamPosition: r, championId: 1 + i * 6 + ((n * 7 + o * 5 + (n >> 3)) % 6), item0: 3115, item1: 3089, gameEndedInEarlySurrender: false }));
+  const n = Number(id.split('_')[1]), t = (team: number, o: number) => ROLLEN.map((r, i) => ({ teamId: team, teamPosition: r, championId: 1 + i * 6 + ((n * 7 + o * 5 + (n >> 3)) % 6), item0: 3115, item1: 3089, ...(r === 'BOTTOM' ? { roleBoundItem: 3172 } : {}), gameEndedInEarlySurrender: false }));
   return { info: { queueId: 420, mapId: 11, gameDuration: 1800, gameVersion: `${patch}.1`, gameStartTimestamp: 1e12 + n, participants: [...t(100, 0), ...t(200, 1)], teams: [{ teamId: 100, win: n % 3 !== 0, bans: [{ championId: 30 }, { championId: -1 }] }, { teamId: 200, win: n % 3 === 0, bans: [{ championId: 30 }] }] } };
 }
 describe('Meta sammeln', () => {
@@ -120,8 +120,12 @@ describe('Meta sammeln', () => {
     const sam = join(ordner, 'sammler'), a = await metaLauf(ordner, sam, {}, 0.004, metaServer().riot, ddMeta as any, 20);
     expect(a).toMatchObject({ ok: true, fehler: null, gezeigterPatch: '16.24', probleme: [] }); expect(a.pruefung.ok).toBe(true); expect(a.pruefung.ergebnis.length).toBe(10); expect(ab.lies<any>('meta/MIDDLE.json').herkunft).toMatchObject({ patch: '16.24', rang: 'Smaragd und höher' });
     const bau = ab.lies<any>('meta/bau-MIDDLE.json'), z0 = Object.values<any>(bau.champions)[0][0]; expect(bau.herkunft.spiele).toBe(a.gesammelt); expect(z0).toMatchObject({ b: 'A' }); expect(z0.items).toEqual([[3115, z0.spiele], [3089, z0.spiele]]);
+    // ADC-Schuhe liegen in einem eigenen Feld. Verbesserte Schuhe zählen als das gekaufte Paar.
+    const adc = Object.values<any>(ab.lies<any>('meta/bau-BOTTOM.json').champions)[0][0]; expect(adc.schuhe).toEqual([[3006, adc.spiele]]); expect(z0.schuhe).toEqual([]);
     // Einträge aus der Zeit ohne Items bleiben gültig, zählen aber bei den Builds nicht mit.
     const zst = liesZustand(sam)!; Object.values(zst.spiele).forEach((e: any, i) => i % 2 && e.pop()); sichere(sam, zst); const alte = Object.values(zst.spiele).filter((e) => e.length < 4).length;
+    // Item-Listen aus der Zeit ohne Schuhfeld werden verworfen, die Spiele selbst bleiben.
+    const altZ = structuredClone(liesZustand(sam)!); delete altZ.items; altZ.stufen = { IRON: { x: [[1], [], 1, [[3115]]] as any } }; const zahl = Object.keys(altZ.spiele).length; erneuereItems(altZ); expect(altZ.stufen.IRON.x.length).toBe(3); expect(Object.keys(altZ.spiele).length).toBe(zahl); expect(Object.values(altZ.spiele).every((e) => e.length === 3)).toBe(true);
     const vor = Object.keys(liesZustand(sam)!.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/bau-MIDDLE.json').herkunft.spiele).toBe(b.gesammelt - alte); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
   });
   it('zählt nur Spiele aus dem eigenen Rang und löst die alten Zahlen erst ab, wenn es genug sind', async () => {

@@ -2,6 +2,7 @@
 // Diese Spiele liegen in einem eigenen Ordner („modi“), damit sie die Auswertung der Kluft-Spiele nie verfälschen.
 import { ROLLEN, type Herkunft, type Rolle, type Spiel } from './typen.ts';
 import { bereich, MIN_SICHER, MIN_ZEIGEN, type Gegner } from './konter.ts';
+import { endItems } from './sammeln.ts';
 import { ERLAUBTE_QUEUES, patchVon, QUEUE_NAME, type AusschlussGrund, type Umfeld } from './spiel.ts';
 
 export type ModusId = 'ranked' | 'normal' | 'swift' | 'aram' | 'chaos' | 'arena' | 'urf' | 'andere';
@@ -54,7 +55,7 @@ export function baueModusSpiel(match: any, puuid: string, um: Pick<Umfeld, 'cham
     sieg: ich.win, platz: platz(ich), rolle, champ: name(ich), gegner: geg && geg.length === 1 ? name(geg[0]) : null, k: ich.kills, d: ich.deaths, a: ich.assists,
     cs: ich.totalMinionsKilled + (ich.neutralMinionsKilled ?? 0), gold: ich.goldEarned, schaden: ich.totalDamageDealtToChampions, heilung: ich.totalHealsOnTeammates ?? 0,
     killBeteiligung: kills > 0 ? (ich.kills + ich.assists) / kills : null, schadensanteil: schaden > 0 ? ich.totalDamageDealtToChampions / schaden : null,
-    items: [0, 1, 2, 3, 4, 5].map((n) => ich[`item${n}`]).filter(Boolean),
+    items: endItems(ich),
     team: [...p].sort((a, b) => +wir(b) - +wir(a) || (platz(a) ?? 0) - (platz(b) ?? 0)).map((q) => ({ champ: name(q), wir: wir(q), k: q.kills, d: q.deaths, a: q.assists, schaden: q.totalDamageDealtToChampions, platz: platz(q) })),
   };
 }
