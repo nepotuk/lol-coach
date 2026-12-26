@@ -1,0 +1,113 @@
+// Klar markierte Testdaten: erfundene Spiele im Rohformat von Riot. Sie laufen durch dieselbe Auswertung wie echte Spiele.
+import type { Champion, KonterRolle, MetaRolle, Rolle, Spiel } from './typen.ts';
+import { ROLLEN } from './typen.ts';
+import { baueSpiel } from './spiel.ts';
+
+export function zufall(saat: number) {
+  let a = saat >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const ICH = 'test-ich';
+export interface TestWunsch {
+  nr: number; start: number; rolle: Rolle; champ: string; gegner: string; sieg: boolean; dauer?: number; queue?: number;
+  /** Tode als [Minute, x, y] */
+  tode?: [number, number, number][]; csProMin?: number; csDanach?: number; gegnerCs?: number; goldTasche?: number; goldVorteil?: number;
+  drachenGegner?: number[]; drachenWir?: number[]; baronGegner?: number[]; controlWards?: number; vision?: number; itemMinute?: number; remake?: boolean;
+}
+const STATIST: Record<Rolle, string[]> = { TOP: ['Garen', 'Malphite'], JUNGLE: ['LeeSin', 'Amumu'], MIDDLE: ['Ahri', 'Syndra'], BOTTOM: ['Ezreal', 'Caitlyn'], UTILITY: ['Leona', 'Lulu'] };
+
+/** Baut match-v5 und Timeline so, wie Riot sie liefert (nur die Felder, die wir lesen). */
+export function rohSpiel(w: TestWunsch) {
+  const r = zufall(w.nr * 7919 + 13), min = w.dauer ?? 30, tode = w.tode ?? [], ichIdx = ROLLEN.indexOf(w.rolle);
+  const teilnehmer = [...Array(10)].map((_, i) => {
+    const blau = i < 5, rolle = ROLLEN[i % 5], ich = i === ichIdx, geg = i === ichIdx + 5;
+    const champ = ich ? w.champ : geg ? w.gegner : STATIST[rolle][blau ? 0 : 1];
+    const sup = rolle === 'UTILITY';
+    return {
+      participantId: i + 1, puuid: ich ? ICH : `test-${i}`, teamId: blau ? 100 : 200, teamPosition: rolle, championId: 0, championName: champ, win: blau === w.sieg,
+      kills: Math.floor(r() * 6) + (blau === w.sieg ? 3 : 1), deaths: ich ? tode.length : 2 + Math.floor(r() * 5), assists: 3 + Math.floor(r() * 7),
+      totalMinionsKilled: 0, neutralMinionsKilled: 0, goldEarned: 0, totalDamageDealtToChampions: Math.round((sup ? 6 : 15) * 1000 + r() * 9000),
+      visionScore: Math.round((ich ? w.vision ?? 0.7 : sup ? 1.9 : 0.75) * min), visionWardsBoughtInGame: ich ? w.controlWards ?? 1 : sup ? 5 : 1 + Math.floor(r() * 2),
+      gameEndedInEarlySurrender: !!w.remake, challenges: ich ? { dragonTakedowns: (w.drachenWir ?? [8]).length > 1 ? (w.drachenWir ?? [8]).length - 1 : 1, baronTakedowns: 0, riftHeraldTakedowns: 0 } : undefined,
+    };
+  });
+  const frames = [...Array(min + 1)].map((_, m) => ({
+    timestamp: m * 60000,
+    participantFrames: Object.fromEntries(teilnehmer.map((p, i) => {
+      const ich = i === ichIdx, geg = i === ichIdx + 5, sup = p.teamPosition === 'UTILITY';
+      const rate = ich ? w.csProMin ?? 7 : geg ? w.gegnerCs ?? 7 : sup ? 1 : 6.5, spaet = ich ? w.csDanach ?? rate * 0.85 : rate * 0.85;
+      const cs = Math.round(m <= 15 ? Math.max(0, m - 1.5) * rate : 13.5 * rate + (m - 15) * spaet);
+      const total = Math.round(500 + m * 170 + cs * 19 + (ich ? (w.goldVorteil ?? 0) * Math.min(1, m / 15) : 0) + r() * 60);
+      const nahTod = ich && tode.some(([t]) => Math.floor(t) === m);
+      return [p.participantId, { currentGold: nahTod ? w.goldTasche ?? 420 : Math.round(200 + r() * 700), totalGold: total, xp: Math.round(m * 430 + cs * 12 + r() * 90), level: Math.min(18, 1 + Math.floor(m / 1.8)), minionsKilled: p.teamPosition === 'JUNGLE' ? 0 : cs, jungleMinionsKilled: p.teamPosition === 'JUNGLE' ? cs : 0, position: { x: 7000, y: 7000 } }];
+    })),
+    events: [] as any[],
+  }));
+  const ereignis = (minute: number, e: any) => frames[Math.min(min, Math.floor(minute) + 1)].events.push({ timestamp: Math.round(minute * 60000), ...e });
+  for (const [t, x, y] of tode) ereignis(t, { type: 'CHAMPION_KILL', victimId: ichIdx + 1, killerId: ichIdx + 6, assistingParticipantIds: r() > 0.5 ? [7] : [], position: { x, y } });
+  for (const t of w.drachenGegner ?? []) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 7, killerTeamId: 200 });
+  for (const t of w.baronGegner ?? []) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'BARON_NASHOR', killerId: 7, killerTeamId: 200 });
+  for (const t of w.drachenWir ?? [8]) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 2, killerTeamId: 100, assistingParticipantIds: [ichIdx + 1] });
+  ereignis(w.itemMinute ?? 13.5, { type: 'ITEM_PURCHASED', participantId: ichIdx + 1, itemId: 3031 });
+  ereignis(13.2, { type: 'ITEM_PURCHASED', participantId: ichIdx + 6, itemId: 3031 });
+  const letzte = frames.at(-1)!;
+  teilnehmer.forEach((p) => { const f = letzte.participantFrames[p.participantId]; p.totalMinionsKilled = f.minionsKilled; p.neutralMinionsKilled = f.jungleMinionsKilled; p.goldEarned = f.totalGold; });
+  const match = {
+    metadata: { matchId: `TEST_${w.nr}` },
+    info: { mapId: 11, gameMode: 'CLASSIC', queueId: w.queue ?? 420, gameDuration: w.remake ? 200 : min * 60, gameStartTimestamp: w.start, gameVersion: '16.24.1.1', endOfGameResult: 'GameComplete', participants: teilnehmer, teams: [{ teamId: 100, objectives: { dragon: { kills: (w.drachenWir ?? [8]).length }, baron: { kills: 0 }, riftHerald: { kills: 0 } } }] },
+  };
+  return { match, timeline: { info: { frames } }, puuid: ICH };
+}
+export function testSpiel(w: TestWunsch): Spiel {
+  const { match, timeline, puuid } = rohSpiel(w);
+  return { ...baueSpiel(match, timeline, puuid, { champName: (_, roh) => roh, fertigeItems: new Set([3031]) }), quelle: 'test' };
+}
+
+const T = { mid: [7400, 7500], midTief: [9200, 9400], fluss: [9800, 5000], jungleTief: [11200, 8600], topTief: [3600, 13600], bot: [12200, 1500], botTief: [13500, 4200] } as Record<string, [number, number]>;
+const tod = (m: number, ort: string): [number, number, number] => [m, ...T[ort]];
+
+/** 27 Testspiele. Neueste zuerst: Tode mit Gold und frühe Tode häufen sich, das alte Farm-Problem ist abgestellt. */
+export function testSpiele(jetzt = Date.now()): Spiel[] {
+  const mids = ['Ahri', 'Viktor', 'Ahri', 'Lux', 'Ahri', 'Annie'], gegen = ['Zed', 'Syndra', 'Fizz', 'Yasuo', 'Orianna', 'Katarina', 'Veigar', 'Zed'];
+  const liste: TestWunsch[] = [];
+  for (let i = 0; i < 20; i++) {
+    const neu = i < 10, muster = neu && i % 3 !== 2;
+    liste.push({
+      nr: 100 + i, start: jetzt - (i * 15 + 2) * 36e5, rolle: 'MIDDLE', champ: mids[i % 6], gegner: gegen[i % 8], sieg: [0, 1, 1, 0, 1, 0, 0, 1, 1, 0][i % 10] === 1, dauer: 26 + (i * 5) % 12,
+      csProMin: neu ? 7 + (i % 3) * 0.2 : i % 2 ? 5.1 : 6.6, gegnerCs: 7, csDanach: i % 4 === 1 ? 2.6 : 5.6, goldTasche: muster ? 1650 + i * 90 : 500, goldVorteil: neu ? (i % 4 === 0 ? -900 : 250) : -300,
+      tode: [...(muster ? [tod(5.4, 'mid'), tod(8.3, 'midTief')] : [tod(11.5, 'mid')]), ...(i % 3 === 0 ? [tod(19.4, 'jungleTief'), tod(21.2, 'topTief')] : [tod(20.3, 'fluss')])],
+      drachenGegner: i % 3 === 0 ? [20.1] : [24], drachenWir: i % 2 ? [8, 14, 19] : [9], controlWards: i % 4 === 0 ? 0 : 2, vision: 0.6 + (i % 3) * 0.15, itemMinute: 12.5 + (i % 4), queue: i % 5 === 4 ? 400 : 420,
+    });
+  }
+  for (let i = 0; i < 7; i++) liste.push({
+    nr: 200 + i, start: jetzt - (i * 22 + 9) * 36e5, rolle: 'BOTTOM', champ: ['Jinx', 'Caitlyn', 'Jinx'][i % 3], gegner: ['Draven', 'Ezreal', 'Kaisa', 'Vayne'][i % 4], sieg: i % 2 === 0, dauer: 27 + i,
+    csProMin: 7.4, gegnerCs: 7.2, goldVorteil: 200, tode: [tod(12.4, 'bot'), ...(i % 2 ? [tod(17, 'botTief'), tod(18.6, 'botTief'), tod(25, 'jungleTief')] : [])], drachenGegner: [17.7], vision: 0.65,
+  });
+  return liste.map(testSpiel).sort((a, b) => b.start - a.start);
+}
+
+const HERKUNFT = (jetzt: number) => ({ quelle: 'Testdaten (erfunden)', abgerufen: new Date(jetzt).toISOString(), patch: '16.24', rang: 'Beispiel', regionen: [], spiele: 12000, test: true });
+/** Erfundene Meta- und Konter-Zahlen, damit sich alle Ansichten ausprobieren lassen. Überall als Testdaten markiert. */
+export function testMeta(champions: Record<string, Champion>, jetzt = Date.now()): { meta: MetaRolle[]; konter: KonterRolle[] } {
+  const nach = (r: Rolle, c: Champion) => {
+    const k = c.klassen;
+    if (r === 'BOTTOM') return k[0] === 'Marksman';
+    if (r === 'MIDDLE') return (k[0] === 'Mage' || k[0] === 'Assassin') && c.id !== 'Zyra';
+    if (r === 'UTILITY') return k[0] === 'Support';
+    if (r === 'JUNGLE') return ['Amumu', 'LeeSin', 'Vi', 'Warwick', 'Sejuani', 'JarvanIV', 'Khazix', 'Kindred', 'Graves', 'Nunu', 'Hecarim', 'XinZhao'].includes(c.id);
+    return k[0] === 'Fighter' || k[0] === 'Tank';
+  };
+  const meta: MetaRolle[] = [], konter: KonterRolle[] = [];
+  for (const rolle of ROLLEN) {
+    const liste = Object.values(champions).filter((c) => nach(rolle, c)).slice(0, 24), r = zufall(rolle.length * 97 + rolle.charCodeAt(0));
+    const kraft = new Map(liste.map((c) => [c.id, r() * 0.05 - 0.025]));
+    meta.push({ schema: 1, rolle, herkunft: HERKUNFT(jetzt), champions: liste.map((c) => { const spiele = 200 + Math.round(r() * 1500); return { id: c.id, spiele, siege: Math.round(spiele * (0.5 + kraft.get(c.id)!)), bans: Math.round(r() * r() * 3000) }; }) });
+    const paare: KonterRolle['paare'] = Object.fromEntries(liste.map((c) => [c.id, []]));
+    liste.forEach((a, i) => liste.slice(i + 1).forEach((b) => {
+      const spiele = 20 + Math.round(r() * r() * 900), siege = Math.round(spiele * Math.min(0.62, Math.max(0.38, 0.5 + kraft.get(a.id)! - kraft.get(b.id)! + (r() - 0.5) * 0.16)));
+      paare[a.id].push({ id: b.id, spiele, siege }); paare[b.id].push({ id: a.id, spiele, siege: spiele - siege });
+    }));
+    konter.push({ schema: 1, rolle, herkunft: HERKUNFT(jetzt), paare });
+  }
+  return { meta, konter };
+}

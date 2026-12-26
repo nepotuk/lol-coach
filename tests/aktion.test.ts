@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Ablage } from '../aktion/dateien.ts';
+import { Riot, RiotFehler } from '../aktion/riot.ts';
+import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
+import { aelter, gegenprobe, lauf as metaLauf, liesZustand } from '../aktion/meta-sammeln.ts';
+import { bearbeite } from '../aktion/claude.ts';
+import { eintragAus, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
+import { rohSpiel } from '../src/kern/testdaten.ts';
+import { ROLLEN } from '../src/kern/typen.ts';
+
+let ordner: string, ab: Ablage;
+beforeEach(() => { ordner = mkdtempSync(join(tmpdir(), 'lol-')); ab = new Ablage(ordner); });
+afterEach(() => rmSync(ordner, { recursive: true, force: true }));
+const antwort = (d: unknown, status = 200, kopf: Record<string, string> = {}) => new Response(d === undefined ? null : JSON.stringify(d), { status, headers: kopf });
+/** Künstliche Uhr: Warten kostet im Test keine echte Zeit */
+let zeit = 1e12;
+const uhr = () => zeit, sofort = async (ms: number) => { zeit += ms; };
+const mitHost = (f: (pfad: string, host: string) => Response) => (async (u: any) => { const x = new URL(String(u)); return f(x.pathname + x.search, x.host.split('.')[0]); }) as typeof fetch;
+
+describe('Riot-Zugang', () => {
+  it('wiederholt bei 429 nach Retry-After und bei 5xx', async () => {
+    const w: number[] = [], f = [antwort({}, 429, { 'retry-after': '7' }), antwort({}, 503), antwort({ ok: 1 })];
+    expect(await new Riot('k', 95, (async () => f.shift()!) as any, async (ms) => { w.push(ms); }).get('europe', '/x')).toEqual({ ok: 1 }); expect(w[0]).toBe(7500);
+  });
+  it('404 ist leer, 403 ist abgelaufener Schlüssel, fehlender Schlüssel fragt gar nicht erst', async () => {
+    expect(await new Riot('k', 95, mitHost(() => antwort({}, 404)), sofort, uhr).get('e', '/x')).toBeNull();
+    await expect(new Riot('k', 95, mitHost(() => antwort({}, 403)), sofort).get('e', '/x')).rejects.toMatchObject({ art: 'schluessel-abgelaufen' });
+    let n = 0; await expect(new Riot(undefined, 95, mitHost(() => { n++; return antwort({}); }), sofort).get('e', '/x')).rejects.toBeInstanceOf(RiotFehler); expect(n).toBe(0);
+  });
+  it('gibt bei Dauerstörung auf', async () => { await expect(new Riot('k', 95, mitHost(() => antwort({}, 500)), sofort).get('e', '/x')).rejects.toMatchObject({ art: 'riot-stoerung' }); });
+  it('hält das Limit je Region ein', async () => {
+    let gewartet = 0;
+    const r = new Riot('k', 10, mitHost(() => antwort({})), async (ms) => { gewartet += ms; zeit += ms; }, uhr); for (let i = 0; i < 25; i++) await r.get('europe', '/x'); expect(gewartet).toBeGreaterThan(240e3); const vor = gewartet; await r.get('asia', '/x'); expect(gewartet).toBe(vor);
+  });
+});
+
+const DD = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : p.includes('item') ? { data: {} } : { version: '16.24.1', data: { Ahri: { id: 'Ahri', key: '103', name: 'Ahri' } } };
+const konto = () => ab.schreib('einstellungen/konto.json', { konto: { name: 'Mia Müller', tag: 'EUW', region: 'EUW' } });
+function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => number } = {}) {
+  const geholt: string[] = []; let n = 0;
+  const f = mitHost((p, host) => {
+    if (p.startsWith('/riot/account')) { expect(p).toContain('Mia%20M%C3%BCller/EUW'); return antwort({ puuid: 'test-ich' }); }
+    if (p.includes('/ids')) { expect(host).toBe('europe'); const s = Number(new URLSearchParams(p.split('?')[1]).get('start')); return antwort(ids.slice(s, s + 50)); }
+    if (p.includes('/league/')) { expect(host).toBe('euw1'); return antwort([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 40, wins: 10, losses: 9 }]); }
+    const id = p.split('/')[5]; if (o.kaputtAb != null && n++ >= o.kaputtAb) return antwort({}, 403);
+    const r = rohSpiel({ nr: Number(id.split('_')[1]), start: 1e12 - Number(id.split('_')[1]) * 36e5, rolle: 'MIDDLE', champ: 'Ahri', gegner: 'Zed', sieg: true, queue: o.queue?.(id) }); r.match.metadata.matchId = id;
+    if (p.endsWith('/timeline')) return antwort(r.timeline); geholt.push(id); return antwort(r.match);
+  });
+  return { riot: new Riot('k', 1e6, f, sofort, uhr), geholt };
+}
+const IDS = (n: number, ab = 0) => [...Array(n)].map((_, i) => `EUW1_${ab + i}`);
+
+describe('Spiele laden', () => {
+  it('lädt beim ersten Mal genau 50, überspringt andere Modi, dann nur Neues und nichts doppelt', async () => {
+    konto(); const q = (id: string) => (Number(id.split('_')[1]) % 4 === 0 ? 450 : 420), s = server(IDS(200, 100), { queue: q });
+    expect(await ladeLauf(ordner, {}, s.riot, DD as any)).toMatchObject({ neu: 50, fehler: null }); expect(ab.liste('spiele').length).toBe(50); expect(new Set(s.geholt).size).toBe(s.geholt.length);
+    const t = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, t.riot, DD as any)).neu).toBe(2); expect(t.geholt).toEqual(['EUW1_97', 'EUW1_98']);
+    const u = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, u.riot, DD as any)).neu).toBe(0); expect(u.geholt).toEqual([]);
+    expect(ab.lies<any>('widget.json').letztes.champ).toBe('Ahri'); expect(ab.liste('rang').length).toBe(1);
+  });
+  it('macht nach einem Abbruch weiter und behält alles', async () => {
+    konto(); const e = await ladeLauf(ordner, {}, server(IDS(80), { kaputtAb: 21 }).riot, DD as any); expect(e.fehler).toBe('schluessel-abgelaufen'); const n = ab.liste('spiele').length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(50);
+    expect(ab.lies<any>('status/laden.json')).toMatchObject({ ok: false, fehler: 'schluessel-abgelaufen', spiele: n });
+    expect((await ladeLauf(ordner, {}, server(IDS(80)).riot, DD as any)).neu).toBe(50 - n); expect(ab.liste('spiele').length).toBe(50);
+  });
+  it('meldet fehlende Riot-ID und fehlenden Schlüssel und leert die inbox trotzdem', async () => {
+    ab.schreib('inbox/1.json', { art: 'laden' }); expect((await ladeLauf(ordner, {}, server([]).riot, DD as any)).fehler).toBe('konto-fehlt'); expect(ab.liste('inbox')).toEqual([]);
+    konto(); expect((await ladeLauf(ordner, {}, new Riot(undefined), DD as any)).fehler).toBe('schluessel-fehlt');
+  });
+  it('speichert keine fremden Namen oder IDs', async () => { konto(); await ladeLauf(ordner, {}, server(IDS(1)).riot, DD as any); expect(JSON.stringify(ab.lies('spiele/EUW1_0.json'))).not.toMatch(/puuid|test-ich|Mia/); });
+});
+
+describe('Claude (optional)', () => {
+  it('ohne Schlüssel bleibt alles leer zum Ausfüllen', async () => { writeFileSync(join(ordner, 'x'), ''); ab.schreib('fotos/f1.jpg', 'bild'); await bearbeite(ab, [{ art: 'foto', id: 'f1' }], undefined); expect(ab.lies('entwuerfe/f1.json')).toMatchObject({ status: 'von-hand', werte: null }); });
+  it('übernimmt gelesene Werte samt Lücken als Entwurf, nicht als Spiel', async () => {
+    ab.schreib('fotos/f1.jpg', 'bild'); let anfrage: any;
+    const client: any = { beta: { messages: { create: async (p: any) => { anfrage = p; return { stop_reason: 'end_turn', content: [{ type: 'text', text: '{"k":5,"cs":null}' }] }; } } } };
+    await bearbeite(ab, [{ art: 'foto', id: 'f1' }, { art: 'foto', id: '../../boese' }], 'x', client); expect(ab.lies('entwuerfe/f1.json')).toMatchObject({ status: 'bereit', werte: { k: 5, cs: null } }); expect(ab.liste('spiele')).toEqual([]); expect(anfrage.model).toBe('claude-opus-5-6');
+  });
+  it('Ablehnung oder Abbruch wird verständlich gemeldet', async () => { ab.schreib('fotos/f1.jpg', 'b'); await bearbeite(ab, [{ art: 'foto', id: 'f1' }], 'x', { beta: { messages: { create: async () => ({ stop_reason: 'refusal', content: [] }) } } } as any); expect(ab.lies<any>('entwuerfe/f1.json').meldung).toContain('Claude'); });
+});
+
+const KEYS = [...Array(30)].map((_, i) => i + 1), ddMeta = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : { version: '16.24.1', data: Object.fromEntries(KEYS.map((k) => [`C${k}`, { id: `C${k}`, key: String(k), name: `C${k}`, title: '', tags: ['Mage'], info: { attack: 1, magic: 8, defense: 1, difficulty: 3 }, stats: { attackrange: 550 }, partype: 'Mana', passive: { name: 'p', description: '' }, spells: [] }])) };
+function ranked(id: string, patch = '16.24') {
+  const n = Number(id.split('_')[1]), t = (team: number, o: number) => ROLLEN.map((r, i) => ({ teamId: team, teamPosition: r, championId: 1 + i * 6 + ((n * 7 + o * 5 + (n >> 3)) % 6), gameEndedInEarlySurrender: false }));
+  return { info: { queueId: 420, mapId: 11, gameDuration: 1800, gameVersion: `${patch}.1`, gameStartTimestamp: 1e12 + n, participants: [...t(100, 0), ...t(200, 1)], teams: [{ teamId: 100, win: n % 3 !== 0, bans: [{ championId: 30 }, { championId: -1 }] }, { teamId: 200, win: n % 3 === 0, bans: [{ championId: 30 }] }] } };
+}
+describe('Meta sammeln', () => {
+  it('zählt richtig und in beide Richtungen', () => {
+    const e: Eintrag[] = [...Array(30)].map((_, i) => [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], i < 10 ? [30] : [], i < 20 ? 1 : 0]);
+    const { meta, konter } = zaehle(e, (k) => `C${k}`, { quelle: 'q', abgerufen: 'x', patch: '1', rang: null, regionen: [] });
+    expect(meta[2].champions).toEqual([{ id: 'C3', spiele: 30, siege: 20, bans: 0 }, { id: 'C8', spiele: 30, siege: 10, bans: 0 }]); expect(konter[2].paare).toEqual({ C3: [{ id: 'C8', spiele: 30, siege: 20 }], C8: [{ id: 'C3', spiele: 30, siege: 10 }] }); expect(meta[0].herkunft.spiele).toBe(30);
+  });
+  it('lässt Remakes, andere Modi und unklare Rollen weg', () => { const m = () => ranked('EUW1_1'); expect(eintragAus(m())).not.toBeNull(); for (const f of [(x: any) => (x.info.queueId = 440), (x: any) => (x.info.gameDuration = 200), (x: any) => (x.info.participants[0].teamPosition = ''), (x: any) => (x.info.participants[1].teamPosition = 'TOP')]) { const x = m(); f(x); expect(eintragAus(x)).toBeNull(); } expect(eintragAus(null)).toBeNull(); });
+  it('vergleicht Patches als Zahlen', () => { expect(aelter('16.9', '16.24')).toBe(true); expect(aelter('16.24', '16.9')).toBe(false); expect(aelter('15.24', '16.1')).toBe(true); expect(aelter('16.24', '16.24')).toBe(false); });
+  const metaServer = (o: { status?: number; patch?: string } = {}) => { let z = 0; const geholt: string[] = []; return { geholt, riot: new Riot('k', 1e7, mitHost((p) => {
+    if (o.status) return antwort({}, o.status);
+    if (p.includes('/league/')) return antwort([...Array(5)].map((_, i) => ({ puuid: `p${i}` })));
+    if (p.includes('/ids')) return antwort([...Array(20)].map(() => `EUW1_${z++}`));
+    const id = p.split('/').pop()!; geholt.push(id); return antwort(ranked(id, o.patch)); }), async (ms) => { zeit += ms; await new Promise((r) => setTimeout(r)); }, uhr) }; };
+  it('sammelt, veröffentlicht, prüft gegen und setzt später fort', async () => {
+    const sam = join(ordner, 'sammler'), a = await metaLauf(ordner, sam, {}, 0.004, metaServer().riot, ddMeta as any, 20);
+    expect(a).toMatchObject({ ok: true, fehler: null, gezeigterPatch: '16.24', probleme: [] }); expect(a.pruefung.ok).toBe(true); expect(a.pruefung.ergebnis.length).toBe(10); expect(ab.lies<any>('meta/MIDDLE.json').herkunft).toMatchObject({ patch: '16.24', rang: 'Smaragd und höher' });
+    const vor = Object.keys(liesZustand(sam)!.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
+  });
+  it('Gegenprobe findet Abweichungen', async () => { const z = { schema: 1 as const, patch: '16.24', grenze: 0, spiele: { EUW1_1: [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9], [], 1] as Eintrag } }; expect((await gegenprobe(metaServer().riot, z, String)).ok).toBe(false); });
+  it('bei Fehlern bleiben alte Daten erhalten', async () => { ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.23' }); const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer({ status: 403 }).riot, ddMeta as any, 5); expect(a).toMatchObject({ ok: false, fehler: 'schluessel-abgelaufen', gezeigterPatch: '16.23' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); });
+  it('neuer Patch mit zu wenigen Spielen löst alte Daten nicht ab', async () => { ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.23' }); const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer().riot, ddMeta as any, 1e6); expect(a.gezeigterPatch).toBe('16.23'); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); });
+  it('Spiele aus altem Patch werden nicht gezählt', async () => { const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer({ patch: '16.23' }).riot, ddMeta as any, 1); expect(a.gesammelt).toBe(0); expect(liesZustand(join(ordner, 's'))!.grenze).toBeGreaterThan(1e12); });
+});

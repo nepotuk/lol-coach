@@ -1,0 +1,65 @@
+export type Rolle = 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'UTILITY';
+export const ROLLEN: Rolle[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
+export const ROLLEN_NAME: Record<Rolle, string> = { TOP: 'Toplane', JUNGLE: 'Jungle', MIDDLE: 'Midlane', BOTTOM: 'AD Carry', UTILITY: 'Support' };
+
+/** Werte eines Spielers. null heißt: nicht bekannt (zum Beispiel bei Fotos). Nie schätzen. */
+export interface Werte {
+  champ: string;
+  k: number | null; d: number | null; a: number | null;
+  cs: number | null; gold: number | null; schaden: number | null;
+  vision: number | null; controlWards: number | null;
+  killBeteiligung: number | null; schadensanteil: number | null;
+  cs10: number | null; cs15: number | null;
+  gold10: number | null; gold15: number | null;
+  xp10: number | null; xp15: number | null;
+  /** Sekunde, in der das erste fertige große Item gekauft wurde */
+  erstesItem: number | null; erstesItemId: number | null;
+}
+
+export type Gebiet = 'top' | 'mid' | 'bot' | 'fluss' | 'jungle' | 'basis';
+export interface Tod {
+  sek: number; x: number; y: number; gebiet: Gebiet; gegnerHaelfte: boolean;
+  /** Ungenutztes Gold laut letztem Minuten-Stand vor dem Tod. null, wenn danach noch eingekauft wurde. */
+  goldVorher: number | null; goldStandSek: number | null;
+  beteiligte: number;
+}
+export type ObjektArt = 'drache' | 'baron' | 'herold' | 'larven' | 'atakhan';
+export interface Objekt { sek: number; art: ObjektArt; unser: boolean; ichDabei: boolean }
+
+export interface Verlauf {
+  /** Index = Minute. Mein Gold minus Gold des direkten Gegners, Teamgold minus Gegnerteam */
+  goldDiff: (number | null)[]; teamGoldDiff: number[]; xpDiff: (number | null)[];
+  cs: number[]; csGegner: (number | null)[];
+}
+
+/** Platz für spätere Video-Analyse: Ausschnitte mit Zeitstempeln, noch ungenutzt. */
+export interface Medium { art: 'video' | 'foto'; pfad: string; vonSek?: number; bisSek?: number; notiz?: string }
+
+export interface Spiel {
+  schema: 1;
+  id: string;
+  quelle: 'riot' | 'foto' | 'hand' | 'test';
+  start: number; dauer: number; queue: number | null; patch: string | null;
+  sieg: boolean; rolle: Rolle;
+  ich: Werte; gegner: Werte | null;
+  /** Wie viele Drachen, Barone und Herolde mein Team geholt hat und an wie vielen ich beteiligt war */
+  teamObjekte: number | null; meineObjekte: number | null;
+  tode: Tod[] | null; objekte: Objekt[] | null; verlauf: Verlauf | null;
+  team: { champ: string; rolle: string; wir: boolean; k: number; d: number; a: number }[];
+  medien: Medium[];
+}
+
+export interface MatchupWert { id: string; spiele: number; siege: number }
+export interface Herkunft { quelle: string; abgerufen: string; patch: string | null; rang: string | null; regionen: string[]; spiele: number; test?: boolean }
+export interface MetaChampion { id: string; spiele: number; siege: number; bans: number | null }
+export interface MetaRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; champions: MetaChampion[] }
+export interface KonterRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; /** champ -> Gegner mit Spielen und Siegen aus Sicht von champ */ paare: Record<string, MatchupWert[]> }
+
+export interface Faehigkeit { taste: 'P' | 'Q' | 'W' | 'E' | 'R'; name: string; abklingzeit: number[]; text: string }
+export type Merkmal = 'sprung' | 'kontrolle' | 'schild' | 'heilung' | 'unsichtbar' | 'verlangsamt' | 'zauberschild' | 'unverwundbar' | 'projektilblock';
+export interface Champion {
+  id: string; key: number; name: string; titel: string; klassen: string[]; schwierigkeit: number;
+  reichweite: number; ressource: string; schaden: 'magisch' | 'physisch' | 'gemischt';
+  faehigkeiten: Faehigkeit[]; merkmale: Partial<Record<Merkmal, 'P' | 'Q' | 'W' | 'E' | 'R'>>; tippsGegen: string[]; tippsMit: string[];
+}
+export interface ChampionDaten { patch: string; abgerufen: string; champions: Record<string, Champion> }

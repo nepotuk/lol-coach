@@ -1,0 +1,48 @@
+name: Meta und Konter sammeln
+on:
+  schedule:
+    - cron: '40 3 * * 4'
+  workflow_dispatch:
+    inputs:
+      minuten:
+        description: Wie viele Minuten gesammelt wird
+        default: '60'
+permissions:
+  contents: write
+concurrency:
+  group: meta-sammeln
+  cancel-in-progress: false
+jobs:
+  sammeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      MINUTEN: ${{ inputs.minuten || '60' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/fotos/
+            !/spiele/
+      - name: Bisherigen Zählstand holen
+        run: |
+          mkdir -p "$RUNNER_TEMP/sammler"
+          if git fetch -q --depth 1 origin sammler 2>/dev/null; then git show FETCH_HEAD:zustand.json.gz > "$RUNNER_TEMP/sammler/zustand.json.gz" || rm -f "$RUNNER_TEMP/sammler/zustand.json.gz"; fi
+      - run: node werkzeug/meta.mjs "$RUNNER_TEMP/sammler"
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+      - name: Zählstand sichern, auch nach einem Abbruch
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/sammler/zustand.json.gz" ] || exit 0
+          cd "$RUNNER_TEMP/sammler" && rm -rf .git && git init -q -b sammler && git add zustand.json.gz
+          git -c user.name="LoL Coach" -c user.email=noreply@github.com commit -qm "Zählstand"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" sammler
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Speichern
+        if: always()
+        run: bash werkzeug/speichern.sh "Meta-Daten"

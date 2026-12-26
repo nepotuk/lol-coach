@@ -1,0 +1,43 @@
+// Zählt aus einzelnen Ranked-Spielen Meta- und Konter-Zahlen zusammen.
+import type { Herkunft, KonterRolle, MetaRolle } from './typen.ts';
+import { ROLLEN } from './typen.ts';
+import { patchVon } from './spiel.ts';
+
+/** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen */
+export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1];
+export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number }
+
+/** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
+export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | null {
+  const i = match?.info;
+  if (!i || i.queueId !== 420 || i.mapId !== 11 || i.gameDuration < 300 || i.participants.length !== 10 || i.participants.some((p: any) => p.gameEndedInEarlySurrender)) return null;
+  if (i.endOfGameResult && i.endOfGameResult !== 'GameComplete') return null;
+  const champs: number[] = [];
+  for (const team of [100, 200]) for (const r of ROLLEN) { const p = i.participants.filter((q: any) => q.teamId === team && q.teamPosition === r); if (p.length !== 1) return null; champs.push(p[0].championId); }
+  const patch = patchVon(i.gameVersion);
+  if (!patch) return null;
+  const bans = [...new Set<number>(i.teams.flatMap((t: any) => t.bans.map((b: any) => b.championId)).filter((n: number) => n > 0))];
+  return { patch, eintrag: [champs, bans, i.teams.find((t: any) => t.teamId === 100).win ? 1 : 0] };
+}
+
+export function zaehle(eintraege: Eintrag[], id: (key: number) => string | undefined, herkunft: Omit<Herkunft, 'spiele'>, minMatchup = 10): { meta: MetaRolle[]; konter: KonterRolle[] } {
+  const gesamt = eintraege.length, h: Herkunft = { ...herkunft, spiele: gesamt }, bans = new Map<number, number>();
+  const einzeln = ROLLEN.map(() => new Map<number, [number, number]>()), paare = ROLLEN.map(() => new Map<number, Map<number, [number, number]>>());
+  const plus = <K,>(m: Map<K, [number, number]>, k: K, sieg: number) => { const e = m.get(k); if (e) { e[0]++; e[1] += sieg; } else m.set(k, [1, sieg]); };
+  for (const [c, b, blau] of eintraege) {
+    b.forEach((k) => bans.set(k, (bans.get(k) ?? 0) + 1));
+    for (let r = 0; r < 5; r++) for (const [ich, geg, sieg] of [[c[r], c[r + 5], blau], [c[r + 5], c[r], 1 - blau]]) {
+      plus(einzeln[r], ich, sieg);
+      if (ich === geg) continue; // gleicher Champion auf beiden Seiten sagt nichts aus
+      let p = paare[r].get(ich); if (!p) paare[r].set(ich, (p = new Map())); plus(p, geg, sieg);
+    }
+  }
+  // Regelmäßig gespielt: mindestens 0,5 % der Spiele in dieser Rolle, aber nie weniger als 20 Spiele
+  const regel = Math.max(20, gesamt * 0.005);
+  const meta = ROLLEN.map((rolle, r): MetaRolle => ({ schema: 1, rolle, herkunft: h, champions: [...einzeln[r]].filter(([k, [n]]) => n >= regel && id(k)).map(([k, [spiele, siege]]) => ({ id: id(k)!, spiele, siege, bans: bans.get(k) ?? 0 })).sort((a, b) => b.spiele - a.spiele) }));
+  const konter = ROLLEN.map((rolle, r): KonterRolle => {
+    const dabei = new Set(meta[r].champions.map((c) => c.id));
+    return { schema: 1, rolle, herkunft: h, paare: Object.fromEntries([...paare[r]].filter(([k]) => dabei.has(id(k)!)).map(([k, p]) => [id(k)!, [...p].filter(([g, [n]]) => n >= minMatchup && id(g) && dabei.has(id(g)!)).map(([g, [spiele, siege]]) => ({ id: id(g)!, spiele, siege })).sort((a, b) => b.spiele - a.spiele)])) };
+  });
+  return { meta, konter };
+}

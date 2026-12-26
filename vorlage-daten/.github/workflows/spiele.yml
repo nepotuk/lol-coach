@@ -1,0 +1,42 @@
+name: Spiele laden
+on:
+  schedule:
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+    paths: ['inbox/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+# Nie zwei Läufe gleichzeitig. Commits der Action selbst lösen keinen neuen Lauf aus (GITHUB_TOKEN), daher keine Schleife.
+concurrency:
+  group: spiele-laden
+  cancel-in-progress: false
+jobs:
+  laden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/fotos/
+      - name: Fotos nur holen, wenn eins ausgelesen werden soll
+        run: if grep -ls '"art":"foto"' inbox/*.json 2>/dev/null; then git sparse-checkout disable; fi
+      - id: lauf
+        run: node werkzeug/spiele.mjs
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Speichern
+        if: always()
+        run: bash werkzeug/speichern.sh "Spiele geladen"
+      - name: Nach neuem Patch Meta-Daten holen
+        if: steps.lauf.outputs.neuer_patch == 'true'
+        run: gh workflow run meta.yml -R "$GITHUB_REPOSITORY" -f minuten=60
+        env:
+          GH_TOKEN: ${{ github.token }}

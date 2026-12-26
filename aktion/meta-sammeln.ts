@@ -1,0 +1,91 @@
+// Sammelt Ranked-Spiele ab Smaragd über die Riot-API und zählt daraus Meta und Konter. Setzt nach einem Abbruch an derselben Stelle fort.
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { MetaRolle } from '../src/kern/typen.ts';
+import { championsAus } from '../src/kern/merkmale.ts';
+import { luecken, pruefeDaten } from '../src/kern/konter.ts';
+import { eintragAus, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
+import { Ablage } from './dateien.ts';
+import { ddragon, Riot, RiotFehler, type FehlerArt } from './riot.ts';
+
+export const GRUPPEN: [string, string[], string][] = [['europe', ['euw1'], 'EUW'], ['americas', ['na1'], 'NA'], ['asia', ['kr'], 'KR']];
+const STUFEN: [string, string[], number][] = [['EMERALD', ['I', 'II', 'III', 'IV'], 40], ['DIAMOND', ['I', 'II', 'III', 'IV'], 12], ['MASTER', ['I'], 3]];
+/** So viele Spiele braucht ein neuer Patch, bevor er die alten Daten ablöst */
+export const GENUG = 3000;
+export interface MetaStatus { zeit: number; ok: boolean; fehler: FehlerArt | 'pruefung' | null; patch: string | null; gesammelt: number; gezeigterPatch: string | null; probleme: string[]; luecken: ReturnType<typeof luecken> | null; pruefung: any }
+
+const zustandPfad = (ordner: string) => join(ordner, 'zustand.json.gz');
+export function liesZustand(ordner: string): Zustand | null { try { return JSON.parse(gunzipSync(readFileSync(zustandPfad(ordner))).toString()); } catch { return null; } }
+export function sichere(ordner: string, z: Zustand) { mkdirSync(ordner, { recursive: true }); const p = zustandPfad(ordner); writeFileSync(p + '.neu', gzipSync(JSON.stringify(z))); renameSync(p + '.neu', p); }
+
+export const aelter = (a: string, b: string) => { const [x, y] = [a, b].map((p) => p.split('.').map(Number)); return x[0] !== y[0] ? x[0] < y[0] : x[1] < y[1]; };
+const wahl = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[]) {
+  let seit = 0;
+  while (Date.now() < bis) {
+    const [stufe, divisionen, seiten] = wahl(STUFEN), seite = 1 + Math.floor(Math.random() * seiten);
+    const spieler = ((await riot.get<any[]>(wahl(plattformen), `/lol/league/v4/entries/RANKED_SOLO_5x5/${stufe}/${wahl(divisionen)}?page=${seite}`)) ?? []).filter((e) => e.puuid).sort(() => Math.random() - 0.5).slice(0, 25);
+    for (const s of spieler) {
+      if (Date.now() >= bis) return;
+      const ab = z.grenze ? `&startTime=${Math.floor(z.grenze / 1000)}` : '';
+      const ids = ((await riot.get<string[]>(gruppe, `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=420&count=20${ab}`)) ?? []).filter((id) => !(id in z.spiele));
+      for (const id of ids) {
+        if (Date.now() >= bis) return;
+        const m = await riot.get(gruppe, `/lol/match/v5/matches/${id}`), e = eintragAus(m);
+        if (!e) continue;
+        // Älterer Patch: Alles davor ist auch älter. Merken, damit niemand mehr danach fragt.
+        if (e.patch !== z.patch) { if (aelter(e.patch, z.patch)) z.grenze = Math.max(z.grenze, m.info.gameStartTimestamp); break; }
+        z.spiele[id] = e.eintrag;
+        if (++seit % 200 === 0) { sichere(ordner, z); console.log(gruppe, Object.keys(z.spiele).length, 'Spiele'); }
+      }
+    }
+  }
+}
+
+/** Holt für zehn zufällige Champions gespeicherte Spiele frisch von Riot und vergleicht jeden Wert. */
+export async function gegenprobe(riot: Riot, z: Zustand, name: (k: number) => string | undefined, champions = 10, je = 3) {
+  const alle = Object.entries(z.spiele), keys = [...new Set(alle.flatMap(([, e]) => e[0]))].sort(() => Math.random() - 0.5).slice(0, champions);
+  const ergebnis = [];
+  for (const k of keys) {
+    const probe = alle.filter(([, e]) => e[0].includes(k)).sort(() => Math.random() - 0.5).slice(0, je);
+    let gleich = 0; const anders: string[] = [];
+    for (const [id, alt] of probe) {
+      const gruppe = /^(EUW|EUN|TR|RU)/.test(id) ? 'europe' : /^(NA|BR|LA)/.test(id) ? 'americas' : 'asia', neu = eintragAus(await riot.get(gruppe, `/lol/match/v5/matches/${id}`));
+      if (neu && JSON.stringify(neu.eintrag) === JSON.stringify(alt)) gleich++; else anders.push(id);
+    }
+    ergebnis.push({ champion: name(k) ?? String(k), geprueft: probe.length, gleich, anders });
+  }
+  return { zeit: Date.now(), ergebnis, ok: ergebnis.every((e) => !e.anders.length) };
+}
+
+export async function lauf(wurzel: string, ordner: string, env: Record<string, string | undefined>, minuten: number, riot = new Riot(env.RIOT_API_KEY, 88), dd = ddragon, genug = GENUG) {
+  const ab = new Ablage(wurzel), alt = ab.lies<MetaStatus>('status/meta.json');
+  const st: MetaStatus = { zeit: Date.now(), ok: false, fehler: null, patch: null, gesammelt: 0, gezeigterPatch: alt?.gezeigterPatch ?? null, probleme: [], luecken: alt?.luecken ?? null, pruefung: alt?.pruefung ?? null };
+  let z: Zustand | null = null;
+  try {
+    const [version] = await dd<string[]>('/api/versions.json'), patch = version.split('.').slice(0, 2).join('.'), ch = championsAus(await dd(`/cdn/${version}/data/de_DE/championFull.json`));
+    ab.schreib('meta/champions.json', { ...ch, version }); st.patch = patch;
+    z = liesZustand(ordner);
+    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5 };
+    const stopp = () => { sichere(ordner, z!); process.exit(1); };
+    process.once('SIGTERM', stopp); process.once('SIGINT', stopp);
+    const bis = Date.now() + minuten * 6e4;
+    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p)));
+    sichere(ordner, z);
+    const nachKey = new Map(Object.values(ch.champions).map((c) => [c.key, c.id])), name = (k: number) => nachKey.get(k), eintraege: Eintrag[] = Object.values(z.spiele);
+    st.gesammelt = eintraege.length;
+    // Fällt eine Region aus, zählen die anderen trotzdem. Fallen alle aus, ist es ein Fehler.
+    const faul = erg.filter((e): e is PromiseRejectedResult => e.status === 'rejected');
+    if (faul.length === GRUPPEN.length) throw faul[0].reason;
+    if (eintraege.length >= genug || (!alt?.gezeigterPatch && eintraege.length >= Math.min(300, genug)) || alt?.gezeigterPatch === patch) {
+      const { meta, konter } = zaehle(eintraege, name, { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) });
+      st.probleme = pruefeDaten(ch.champions, meta, konter);
+      if (st.probleme.length) st.fehler = 'pruefung';
+      else { meta.forEach((m: MetaRolle) => ab.schreib(`meta/${m.rolle}.json`, m)); konter.forEach((k) => ab.schreib(`konter/${k.rolle}.json`, k)); st.gezeigterPatch = patch; st.luecken = luecken(ch.champions, meta, konter); st.pruefung = await gegenprobe(riot, z, name); }
+    }
+    st.ok = !st.fehler;
+  } catch (e) { st.fehler = e instanceof RiotFehler ? e.art : 'unbekannt'; if (z) { st.gesammelt = Object.keys(z.spiele).length; sichere(ordner, z); } console.log('Fehler:', st.fehler, e instanceof RiotFehler ? e.message : e); }
+  ab.schreib('status/meta.json', st);
+  return st;
+}
