@@ -10,6 +10,7 @@ addEventListener('hashchange', () => { weg.value = location.hash.slice(2) || 'he
 export const gehe = (p: string) => { location.hash = `#/${p}`; };
 
 const PFADE = {
+  zentrale: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
   heute: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   spiele: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10', fortschritt: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7',
   champions: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.500 7-10V6l-7-3ZM9 12l2 2 4-4', mehr: 'M5 12h.01M12 12h.01M19 12h.01',

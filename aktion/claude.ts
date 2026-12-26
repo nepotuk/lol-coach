@@ -1,15 +1,10 @@
 // Optional: nur mit ANTHROPIC_API_KEY. Liest Fotos vom Endbildschirm und erklärt Spiele ausführlich.
 import Anthropic from '@anthropic-ai/sdk';
 import type { Spiel } from '../src/kern/typen.ts';
-import { werteAus } from '../src/kern/regeln.ts';
+import { ERKLAERUNG, FOTO, erklaerFrage, fotoFrage } from '../src/kern/ki.ts';
 import type { Ablage } from './dateien.ts';
 
 const MODELL = 'claude-opus-5-6';
-const zahl = { anyOf: [{ type: 'integer' }, { type: 'null' }] }, text = { anyOf: [{ type: 'string' }, { type: 'null' }] }, wahr = { anyOf: [{ type: 'boolean' }, { type: 'null' }] };
-const objekt = (p: Record<string, unknown>) => ({ type: 'object', properties: p, required: Object.keys(p), additionalProperties: false });
-const FOTO = objekt({ sieg: wahr, dauerMinuten: zahl, dauerSekunden: zahl, meinChampion: text, gegnerChampion: text, k: zahl, d: zahl, a: zahl, cs: zahl, gold: zahl, schaden: zahl, vision: zahl, controlWards: zahl, hinweis: text });
-const ERKLAERUNG = objekt({ kurz: { type: 'string' }, momente: { type: 'array', items: objekt({ minute: { type: 'integer' }, was: { type: 'string' }, besser: { type: 'string' } }) }, uebung: { type: 'string' } });
-
 async function frage(client: Anthropic, schema: any, content: any[]): Promise<any> {
   const a = await client.beta.messages.create({
     model: MODELL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
@@ -32,7 +27,7 @@ export async function bearbeite(ab: Ablage, auftraege: any[], schluessel: string
       if (!client) { ab.schreib(ziel, { ...basis, status: 'von-hand', werte: null, meldung: 'Kein Claude-Schlüssel eingetragen. Du kannst die Werte selbst eintragen.' }); continue; }
       try {
         const werte = await frage(client, FOTO, [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: ab.bytes(pfad).toString('base64') } },
-          { type: 'text', text: `Das ist ein Foto vom Endbildschirm eines Spiels League of Legends. Lies nur ab, was du sicher erkennst. Alles, was unscharf, verdeckt oder nicht zu sehen ist, wird null. Schätze nichts. Der gesuchte Spieler heißt „${x.name ?? ''}“; ist er nicht zu finden, nimm die hervorgehobene Zeile, sonst bleiben alle Spielerwerte null. Champions auf Englisch oder Deutsch so, wie sie dort stehen. „gegnerChampion“ nur, wenn Text oder Bild eindeutig zeigen, wer auf derselben Rolle spielte. „hinweis“: ein kurzer deutscher Satz, was unlesbar war, sonst null.` }]);
+          { type: 'text', text: fotoFrage(x.name ?? '') }]);
         ab.schreib(ziel, { ...basis, status: 'bereit', werte, meldung: null });
       } catch (e) { console.log('Foto:', e); ab.schreib(ziel, { ...basis, status: 'von-hand', werte: null, meldung: grund(e) }); }
     }
@@ -41,8 +36,7 @@ export async function bearbeite(ab: Ablage, auftraege: any[], schluessel: string
       if (!s) continue;
       if (!client) { ab.schreib(ziel, { schema: 1, id, status: 'fehler', meldung: 'Kein Claude-Schlüssel eingetragen.' }); continue; }
       try {
-        const a = werteAus(s, ab.alle<Spiel>('spiele'));
-        const antwort = await frage(client, ERKLAERUNG, [{ type: 'text', text: `Du bist ein geduldiger Coach für League of Legends. Erkläre dieses beendete Spiel auf Deutsch in einfachen, kurzen Sätzen für jemanden, der oft nicht weiß, worauf er achten soll. Erkläre Fachbegriffe in Klammern.\nRegeln: Nutze nur die Daten unten. Positionen gibt es nur für Tode, Goldstände nur einmal pro Minute. Behaupte nichts, was die Daten nicht zeigen, und schreib „vermutlich“, wenn du etwas ableitest. Vergleiche nicht mit Rängen.\n„kurz“: 3 bis 5 Sätze. „momente“: höchstens 4 wichtige Minuten mit „was“ und „besser“. „uebung“: genau eine Übung für das nächste Spiel.\n\nDATEN\n${JSON.stringify({ spiel: s, erkannt: a.befunde.map((b) => b.was), gut: a.gut })}` }]);
+        const antwort = await frage(client, ERKLAERUNG, [{ type: 'text', text: erklaerFrage(s, ab.alle<Spiel>('spiele')) }]);
         ab.schreib(ziel, { schema: 1, id, status: 'fertig', zeit: Date.now(), ...antwort });
       } catch (e) { console.log('Erklärung:', e); ab.schreib(ziel, { schema: 1, id, status: 'fehler', meldung: grund(e) }); }
     }

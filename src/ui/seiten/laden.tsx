@@ -1,6 +1,6 @@
 import { vorWieLange } from '../../kern/format.ts';
-import { jetztLaden, ladeStatus, lage, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
-import { Icon, Knopf, gehe } from '../teile.tsx';
+import { beispiel, cockpit, jetztLaden, ladeStatus, lage, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { Icon, Knopf, gehe, weg } from '../teile.tsx';
 
 export const LADE_FEHLER: Record<string, [string, string]> = {
   'schluessel-fehlt': ['Der Riot-Schlüssel fehlt noch', 'Trag RIOT_API_KEY bei GitHub ein. Die Schritte stehen unter „Einrichtung“.'],
@@ -25,6 +25,8 @@ export function LadeKnopf({ gross = false }: { gross?: boolean }) {
 }
 /** Eine Zeile oben, nur wenn etwas nicht stimmt. */
 export function Hinweise() {
+  if (cockpit.value && /^(zentrale|einrichtung)/.test(weg.value)) return null;
+  if (testmodus.value && cockpit.value) return <aside class="hinweis test"><p><b>Beispiel.</b> Alle Spiele und Zahlen hier sind erfunden, bis deine echten Spiele da sind.</p><button type="button" onClick={() => (beispiel.value = false)}>Ausblenden</button></aside>;
   if (testmodus.value) return <aside class="hinweis test"><p><b>Testdaten.</b> Alle Spiele und Zahlen hier sind erfunden.</p><a href="#/einrichtung">Einrichten</a></aside>;
   if (!zugang.value) return null;
   const g = lage.value, s = ladeStatus.value;

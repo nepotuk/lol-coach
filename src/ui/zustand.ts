@@ -7,7 +7,7 @@ import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { testMeta, testSpiele } from '../kern/testdaten.ts';
 import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
-import { GhFehler, GitHub } from '../abgleich/github.ts';
+import { GhFehler, GitHub, setzeBasis } from '../abgleich/github.ts';
 import { Speicher } from '../abgleich/speicher.ts';
 
 export type Design = 'ios' | 'glas' | 'arena' | 'karte';
@@ -24,7 +24,10 @@ export const lage = signal<Lage>({ zustand: 'bereit', fehler: null, offen: 0, zu
 export const design = signal<Design>('arena'), schema = signal<'auto' | 'hell' | 'dunkel'>('auto');
 export const wartetAufLaden = signal<number | null>(null), meldung = signal<string | null>(null);
 export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(null);
-export const testmodus = computed(() => !zugang.value && !testAus.value);
+/** Nur im Mac-Cockpit gesetzt. `beispiel` zeigt dort Testdaten, solange noch kein echtes Spiel da ist. */
+export interface Cockpit { ok: boolean; repo: string | null; riot: number | null; claude: boolean }
+export const cockpit = signal<Cockpit | null>(null), beispiel = signal(false);
+export const testmodus = computed(() => beispiel.value || (!zugang.value && !testAus.value));
 
 /** Lager für den Testmodus: gleiche Schnittstelle, bleibt nur auf diesem Gerät. */
 class Testlager {
@@ -37,16 +40,20 @@ class Testlager {
 let test = new Testlager();
 let abgleich = new Abgleich(speicher, null, () => aktualisiere());
 const lager = () => (testmodus.value ? test : abgleich);
+/** Einstellungen und Ladestand gelten auch dann, wenn das Cockpit gerade Testdaten zeigt. */
+const echt = () => (zugang.value ? abgleich : lager());
 function aktualisiere() { lage.value = abgleich.lage; version.value++; }
 const lies = <T,>(f: (l: { lies: Abgleich['lies']; alle: Abgleich['alle'] }) => T) => computed(() => { version.value; testmodus.value; return f(lager() as any); });
+const liesEcht = <T,>(f: (l: Abgleich) => T) => computed(() => { version.value; testmodus.value; return f(echt() as Abgleich); });
+export const echteSpiele = liesEcht((l) => l.alle<Spiel>('spiele').length);
 
 export const spiele = lies((l) => nachZeit(l.alle<Spiel>('spiele')));
 export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));
 export const ziele = lies((l) => l.alle<Ziel>('ziele'));
 export const lernen = lies((l) => new Map(l.alle<Lernstand>('lernen').map((n) => [n.id, n])));
-export const konto = lies((l) => l.lies<{ konto: Konto }>('einstellungen/konto.json')?.konto ?? null);
-export const ladeStatus = lies((l) => l.lies<LadeStatus>('status/laden.json'));
-export const metaStatus = lies((l) => l.lies<MetaStatus>('status/meta.json'));
+export const konto = liesEcht((l) => l.lies<{ konto: Konto }>('einstellungen/konto.json')?.konto ?? null);
+export const ladeStatus = liesEcht((l) => l.lies<LadeStatus>('status/laden.json'));
+export const metaStatus = liesEcht((l) => l.lies<MetaStatus>('status/meta.json'));
 export const raenge = lies((l) => l.alle<{ tag: string; zeit: number; stand: { queue: 'solo' | 'flex'; stufe: string; division: string; lp: number; siege: number; niederlagen: number }[] }>('rang').sort((a, b) => a.zeit - b.zeit));
 export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => e.status !== 'erledigt').sort((a, b) => b.zeit - a.zeit));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
@@ -80,7 +87,7 @@ export async function nimmZiel(z: Ziel) {
 }
 export async function beendeZiel() { const z = ziel.value; if (z) { await lager().aendere(`ziele/${z.id}.json`, { ...z, beendet: Date.now(), geaendert: { beendet: Date.now() } }); await schreibeWidget(); } }
 const schreibeWidget = async () => { if (!testmodus.value) await abgleich.aendere('widget.json', widgetDaten(spiele.value, ziele.value, champName), 'ersetzen'); };
-export async function setzeKonto(k: Konto) { const t = Date.now(); await lager().aendere('einstellungen/konto.json', { schema: 1, konto: k, geaendert: { konto: t } }); if (!testmodus.value) await jetztLaden(); }
+export async function setzeKonto(k: Konto) { const t = Date.now(); await echt().aendere('einstellungen/konto.json', { schema: 1, konto: k, geaendert: { konto: t } }); if (zugang.value && (!cockpit.value || cockpit.value.riot)) await jetztLaden(); }
 export async function setzeSpiel(s: Spiel, entwurf?: Entwurf) { await lager().aendere(`spiele/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); await schreibeWidget(); }
 export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwuerfe/${e.id}.json`, { ...e, status: 'erledigt' }); }
 
@@ -89,13 +96,13 @@ async function setzeAnsicht(f: { design?: Design; schema?: typeof schema.value }
   await speicher.setzeKv('ansicht', { design: design.value, schema: schema.value });
 }
 /** Das Design gilt auf allen Geräten, hell oder dunkel nur auf diesem. */
-export async function waehleDesign(d: Design) { await setzeAnsicht({ design: d }); await lager().aendere('einstellungen/design.json', { schema: 1, design: d, geaendert: { design: Date.now() } }); }
+export async function waehleDesign(d: Design) { await setzeAnsicht({ design: d }); await echt().aendere('einstellungen/design.json', { schema: 1, design: d, geaendert: { design: Date.now() } }); }
 export const waehleSchema = (s: typeof schema.value) => setzeAnsicht({ schema: s });
 
 // ---- Aufträge an die Action
 async function auftrag(a: Record<string, unknown>, id = `${Date.now()}-${geraet}`) { await abgleich.aendere(`inbox/${id}.json`, { ...a, zeit: Date.now() }, 'neu'); await abgleich.los(); }
 export async function jetztLaden() {
-  if (testmodus.value) { zeige('Im Testmodus gibt es nichts zu laden.'); return; }
+  if (!zugang.value) { zeige('Im Testmodus gibt es nichts zu laden.'); return; }
   const vorher = ladeStatus.value?.zeit;
   await auftrag({ art: 'laden' });
   if (abgleich.lage.zustand === 'offline') { zeige('Kein Internet. Der Auftrag geht raus, sobald du wieder online bist.'); return; }
@@ -113,8 +120,17 @@ function warteBis(fertig: () => boolean, sek: number, text: () => string | null)
   };
   setTimeout(tick, 8000);
 }
-export async function erklaere(id: string) { const alt = JSON.stringify(kiAntwort(id)); await auftrag({ art: 'erklaeren', id }); warteBis(() => JSON.stringify(kiAntwort(id)) !== alt, 300, () => 'Die Erklärung ist da'); }
-export async function schickeFoto(base64: string) { const id = `foto-${Date.now()}`; await abgleich.aendere(`fotos/${id}.jpg`, base64, 'bild'); await auftrag({ art: 'foto', id, name: konto.value?.name ?? '' }); warteBis(() => entwuerfe.value.some((e) => e.id === id), 300, () => 'Dein Foto ist ausgelesen. Prüf jetzt die Werte.'); }
+async function imCockpit(art: 'schluessel' | 'claude' | 'meta', x: unknown = {}): Promise<any> { try { return await (await fetch(`/${art}`, { method: 'POST', body: JSON.stringify(x) })).json(); } catch { return { ok: false, text: 'Das Cockpit antwortet nicht. Schließ das Fenster und öffne es neu.' }; } }
+export async function frischeCockpit() { try { cockpit.value = await (await fetch('/lage')).json(); } catch { /* alter Stand bleibt */ } }
+export async function setzeSchluessel(s: string): Promise<{ ok: boolean; text: string }> { const a = await imCockpit('schluessel', { schluessel: s, konto: konto.value }); if (a.ok) { await frischeCockpit(); if (konto.value) void jetztLaden(); } return a; }
+export async function sammleMeta() { const a = await imCockpit('meta'); zeige(a.ok ? 'Die Sammlung läuft, das dauert etwa zwei Stunden' : 'GitHub hat die Sammlung nicht gestartet. Versuch es gleich noch einmal.'); return !!a.ok; }
+export async function erklaere(id: string) {
+  if (cockpit.value?.claude) { const s = spiele.value.find((x) => x.id === id); if (!s) return; wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'erklaeren', spiel: s, alle: spiele.value.slice(0, 60) }); wartetAufLaden.value = null; await abgleich.aendere(`ki/${id}.json`, a.ok ? { schema: 1, id, status: 'fertig', zeit: Date.now(), ...a.antwort } : { schema: 1, id, status: 'fehler', meldung: a.text }, 'ersetzen'); zeige(a.ok ? 'Die Erklärung ist da' : a.text); return; }
+  const alt = JSON.stringify(kiAntwort(id)); await auftrag({ art: 'erklaeren', id }); warteBis(() => JSON.stringify(kiAntwort(id)) !== alt, 300, () => 'Die Erklärung ist da'); }
+export async function schickeFoto(base64: string) {
+  const id = `foto-${Date.now()}`; await abgleich.aendere(`fotos/${id}.jpg`, base64, 'bild');
+  if (cockpit.value?.claude) { wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'foto', bild: base64, name: konto.value?.name ?? '' }); wartetAufLaden.value = null; await abgleich.aendere(`entwuerfe/${id}.json`, { schema: 1, id, foto: `fotos/${id}.jpg`, zeit: Date.now(), status: a.ok ? 'bereit' : 'von-hand', werte: a.ok ? a.antwort : null, meldung: a.ok ? null : a.text }, 'ersetzen'); beispiel.value = false; location.hash = `#/neu/${id}`; return; }
+  await auftrag({ art: 'foto', id, name: konto.value?.name ?? '' }); warteBis(() => entwuerfe.value.some((e) => e.id === id), 300, () => 'Dein Foto ist ausgelesen. Prüf jetzt die Werte.'); }
 /** Holt ein Foto zum Prüfen aus dem privaten Repo. */
 export async function holeFoto(pfad: string): Promise<string | null> { const z = zugang.value; if (!z) return null; try { const b = await new GitHub(z.token, z.repo).bild(pfad); return b && URL.createObjectURL(b); } catch { return null; } }
 
@@ -163,15 +179,17 @@ export async function starte() {
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
   testAus.value = scriptable || !!(await speicher.kv('testAus')); imScriptable.value = scriptable;
   const los = () => { if (zugang.value && document.visibilityState === 'visible') void aktualisiereJetzt(); };
-  const z = await speicher.kv<Zugang>('zugang');
+  const amMac = new URLSearchParams(location.search).has('cockpit'); let z = amMac ? undefined : await speicher.kv<Zugang>('zugang');
+  if (amMac) { setzeBasis('/gh'); await frischeCockpit(); const r = cockpit.value?.repo; if (r) { z = { token: 'cockpit', repo: r }; } testAus.value = false; setInterval(frischeCockpit, 3e5); }
   if (z) await starteAbgleich(z);
+  if (amMac && z) { await abgleich.los(); beispiel.value = !echteSpiele.value; if (!location.hash) location.hash = beispiel.value ? '#/zentrale' : '#/heute'; version.subscribe(() => { if (beispiel.peek() && echteSpiele.peek()) { beispiel.value = false; zeige('Deine ersten echten Spiele sind da'); } }); }
   champDaten.value = abgleich.lies('meta/champions.json') ?? (await fetch('./daten/champions.json').then((r) => r.json()).catch(() => null));
   // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.
   (window as any).lolCoach = {
     verbinden: async (x: Zugang) => { imScriptable.value = true; const f = zugang.value?.token === x.token ? null : await verbinde(x, false); bereit.value = true; return f; },
     foto: async (b64: string) => { location.hash = '#/neu'; await schickeFoto(b64); },
   };
-  if (!z && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
+  if ((!z || amMac) && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
   if (scriptable && !z) setTimeout(() => (bereit.value = true), 8000); else bereit.value = true;
   addEventListener('online', los); document.addEventListener('visibilitychange', los); setInterval(los, 90e3);
 }

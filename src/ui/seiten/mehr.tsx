@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { vorWieLange, zahl } from '../../kern/format.ts';
-import { champName, design, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { beispiel, champName, cockpit, design, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { GH_FEHLER, LADE_FEHLER, LadeKnopf } from './laden.tsx';
@@ -20,10 +20,10 @@ export function Mehr() {
   return <Seite titel="Mehr">
     <Block titel="Design"><div class="designs" role="radiogroup" aria-label="Design">{DESIGNS.map(([id, t, u]) => <button type="button" role="radio" aria-checked={design.value === id} key={id} onClick={() => waehleDesign(id)}><span class={`probe p-${id}`} aria-hidden="true"><i /><i /><i /></span><b>{t}</b><span class="leise">{u}</span></button>)}</div>
       {design.value === 'arena' ? <p class="leise">Arena ist immer dunkel.</p> : <Wahl name="Hell oder dunkel" wert={schema.value} setze={waehleSchema} werte={[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']]} />}</Block>
-    {testmodus.value ? <Block titel="Testdaten"><Karte><p>Du siehst gerade erfundene Spiele und Zahlen. Mit einem Klick sind sie weg.</p><Knopf art="gefahr" onClick={() => { void testdatenWeg(); zeige('Testdaten entfernt'); }}>Testdaten entfernen</Knopf></Karte></Block>
+    {testmodus.value ? <Block titel="Testdaten"><Karte><p>Du siehst gerade erfundene Spiele und Zahlen. Mit einem Klick sind sie weg.</p><Knopf art="gefahr" onClick={() => { if (cockpit.value) beispiel.value = false; else void testdatenWeg(); zeige('Testdaten entfernt'); }}>Testdaten entfernen</Knopf></Karte></Block>
       : zugang.value && <Block titel="Dein Konto"><KontoFeld key={konto.value ? `${konto.value.name}${konto.value.region}` : ''} /></Block>}
     <Block titel="App"><Liste>
-      <Zeile href="#/einrichtung" titel="Einrichtung" unter={zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
+      <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
       <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
       <Zeile href="#/glossar" titel="Glossar" unter="Alle Begriffe einfach erklärt" />

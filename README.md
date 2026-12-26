@@ -13,3 +13,7 @@ Private Lern-App für League of Legends: Analyse **nach** dem Spiel, Ziele, Meta
 Browser-Prüfungen gegen `npx vite preview`: `node tests/browser/ansichten.mjs ios hell`
 
 LoL Coach isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+## Cockpit für den Mac
+
+`cockpit/` enthält eine kleine Mac-App um dieselbe Oberfläche. Bauen mit `cockpit/app/bauen.sh`, sie landet in `~/Applications`. Der Server darin ist nur auf diesem Mac und nur für dieses Fenster erreichbar. Er nutzt die Anmeldung von `gh` und reicht nur Anfragen an das eigene Daten-Repo weiter.

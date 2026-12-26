@@ -12,11 +12,14 @@ export const zuBase64 = (t: string) => { const b = new TextEncoder().encode(t); 
 const ausBase64 = (t: string) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 const weg = (pfad: string) => pfad.split('/').map(encodeURIComponent).join('/');
 
+let basis = 'https://api.github.com';
+/** Im Cockpit am Mac läuft alles über dessen eigenen Server. */
+export const setzeBasis = (b: string) => { basis = b; };
 export class GitHub implements Fernlager {
   constructor(private token: string, private repo: string, private hole: typeof fetch = (...a) => fetch(...a)) {}
   private async frage(pfad: string, o: RequestInit = {}, accept = 'application/vnd.github+json'): Promise<Response> {
     let a: Response;
-    try { a = await this.hole(`https://api.github.com${pfad}`, { ...o, cache: 'no-store', signal: AbortSignal.timeout(25000), headers: { Authorization: `Bearer ${this.token}`, Accept: accept, 'X-GitHub-Api-Version': '2022-11-28', ...o.headers } }); }
+    try { a = await this.hole(`${basis}${pfad}`, { ...o, cache: 'no-store', signal: AbortSignal.timeout(25000), headers: { Authorization: `Bearer ${this.token}`, Accept: accept, 'X-GitHub-Api-Version': '2022-11-28', ...o.headers } }); }
     catch { throw new GhFehler('offline'); }
     if (a.ok || a.status === 304) return a;
     if (a.status === 401) throw new GhFehler('token');
