@@ -5,6 +5,7 @@ const T = 864e5, J = 100 * T, s = (tage: number, cs10: number, sieg = true, roll
 describe('Wochenrückblick', () => {
   it('trennt die Wochen und nennt, was besser wurde', () => { const w = woche([s(1, 80), s(2, 80), s(3, 80, false), s(8, 50), s(9, 50), s(10, 50), s(20, 10)], J); expect([w.spiele.length, w.siege, w.davor, w.zuWenig]).toEqual([3, 2, 3, false]); expect(w.besser).toMatchObject({ id: 'cs10', jetzt: 80, vorher: 50 }); expect(w.schlechter).toBeNull(); });
   it('vergleicht nicht bei zu wenigen Spielen oder auf verschiedenen Lanes', () => { const w = woche([s(1, 80), s(2, 80), s(3, 80), s(8, 50, true, 'BOTTOM'), s(9, 50, true, 'BOTTOM'), s(10, 50, true, 'BOTTOM')], J); expect(w.zuWenig).toBe(true); expect(w.besser).toBeNull(); });
+  it('ein winziger Unterschied beim XP-Abstand ist kein Fortschritt', () => { const x = (t: number, n: number) => { const g = s(t, 60); g.ich.xp10 = 4000 + n; g.gegner = { champ: 'Zed', xp10: 4000 }; return g; }; expect(woche([x(1, 59), x(2, 59), x(3, 59), x(8, 2), x(9, 2), x(10, 2)], J).besser).toBeNull(); });
   it('kommt mit null Spielen klar', () => expect(woche([], J)).toMatchObject({ rolle: null, siege: 0, besser: null }));
 });
 describe('Käufe', () => {

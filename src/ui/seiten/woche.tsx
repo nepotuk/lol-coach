@@ -6,7 +6,7 @@ import { spiele } from '../zustand.ts';
 import { Block, Icon, Karte, Leer, Liste, Seite, Zeile } from '../teile.tsx';
 import { ZielKarte } from './heute.tsx';
 
-const Wert = ({ w, gut }: { w: Wechsel; gut: boolean }) => { const k = KENNZAHLEN[w.id]; return <Karte k="lob"><Icon n={gut ? 'haken' : 'warnung'} /><div><b>{k.name}</b><p>Diese Woche {k.zeige(w.jetzt)}, davor {k.zeige(w.vorher)}.</p></div></Karte>; };
+const Wert = ({ w, gut }: { w: Wechsel; gut: boolean }) => { const k = KENNZAHLEN[w.id]; return <Karte k={gut ? 'lob' : 'lob mies'}><Icon n={gut ? 'haken' : 'warnung'} /><div><b>{k.name}</b><p>Diese Woche {k.zeige(w.jetzt)}, davor {k.zeige(w.vorher)}.</p></div></Karte>; };
 export function WochenSeite() {
   const w = woche(spiele.value), letztes = spiele.value[0];
   if (!w.spiele.length) return <Seite titel="Woche"><Leer titel="Diese Woche noch kein Spiel" icon="kalender"><p>{letztes ? `Dein letztes Spiel war am ${datum(letztes.start)}. Der Rückblick füllt sich, sobald du wieder spielst.` : 'Sobald Spiele da sind, siehst du hier, was besser und was schlechter wurde.'}</p></Leer></Seite>;

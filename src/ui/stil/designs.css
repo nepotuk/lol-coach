@@ -84,3 +84,4 @@ main.main, main[data-seite] { margin-inline: auto; max-width: 46rem; padding-bot
 .nurlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ordnen .kacheln a { cursor: grab; } .ordnen .kacheln i { outline: 2px dashed var(--leise); outline-offset: 4px; } .ordnen .zieht i { transform: scale(1.08); outline: 3px solid var(--akzent); }
 .anordnen { justify-self: center; min-height: 2.75rem; padding-inline: 1rem; color: var(--akzent); font-size: .9375rem; } .ordnen .anordnen { font-weight: 700; }
 .kauf { align-items: start; } .kaufliste { display: grid; gap: .5rem; } .kaufliste > span { display: flex; align-items: center; gap: .625rem; font-size: .9375rem; } .kaufliste .portrait { width: 1.875rem; height: 1.875rem; } .kaufliste .fertig { font-weight: 700; }
+.lob.mies .icon { color: var(--schlecht); }
