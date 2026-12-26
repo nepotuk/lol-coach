@@ -5,7 +5,7 @@ import './ui/stil/basis.css';
 import './ui/stil/designs.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
 import { alleSpiele, bereit, cockpit, design, meldung, rolle, schema, merkeGesehen, spiele, sprache, starte } from './ui/zustand.ts';
-import { BegriffBlatt, Icon, fenster, weg } from './ui/teile.tsx';
+import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
 import { WochenSeite } from './ui/seiten/woche.tsx';
@@ -20,12 +20,16 @@ import { MetaSeite } from './ui/seiten/meta.tsx';
 import { Trainer } from './ui/seiten/trainer.tsx';
 import { Einrichtung, Glossar, IPhone, Mehr } from './ui/seiten/mehr.tsx';
 import { Zentrale } from './ui/seiten/zentrale.tsx';
+import { Coach } from './ui/seiten/coach.tsx';
+import { Hilfe, Infos } from './ui/seiten/infos.tsx';
 import { Neu } from './ui/seiten/neu.tsx';
 import { Rueckmeldung, Testzugang } from './ui/seiten/test.tsx';
 
 fenster.von = (w) => fensterVon(w.split('?')[0].split('/')[0])?.id;
+fenster.tiefe = (w) => { const f = fensterVon(w.split('?')[0].split('/')[0]); return !f ? 0 : f.gruppe ? 2 : 1; };
 function Inhalt({ t }: { t: string[] }) {
   switch (t[0]) {
+    case 'infos': return <Infos />; case 'coach': return <Coach />; case 'hilfe': return <Hilfe />;
     case 'zentrale': return <Zentrale />;
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
     case 'fortschritt': return <Fortschritt />;
@@ -56,8 +60,8 @@ function App() {
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent || 'Start'} · LoL Coach`; }, [w, bereit.value]);
   const oben = !!f && t.length === 1 && t[0] === f.id;
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}
-    <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
-      {f && <div class="fensterkopf"><Icon n={f.icon} /><b>{name(f)}</b><a class="zu" href="#/start" aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
+    <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-stufe={!f ? 0 : f.gruppe ? 2 : 1} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
+      {f && <div class="fensterkopf"><Icon n={f.icon} /><b>{name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
       {bereit.value && <><Hinweise /><div class="wechsel" key={w}><Inhalt t={t} /></div></>}</main>
     <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}</span>}</div><BegriffBlatt /></>;
 }

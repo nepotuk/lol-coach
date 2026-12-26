@@ -8,14 +8,17 @@ import { champBild, champName } from './zustand.ts';
 type K = { children?: ComponentChildren };
 export const weg = signal(location.hash.slice(2) || 'start');
 /** Von main.tsx gesetzt: zu welchem Symbol eine Seite gehört. Ohne Symbol ist es die Startseite. */
-export const fenster = { von: (_: string): string | undefined => undefined };
+export const fenster = { von: (_: string): string | undefined => undefined, /** 0 Startseite, 1 Infos oder Mein Coach, 2 ein Bereich darin */ tiefe: (_: string) => 0 };
+/** Wo man herkam, bevor sich das aktuelle Fenster geöffnet hat. Dorthin führt das Kreuz. */
+export const davor = signal<string | null>(null);
 addEventListener('hashchange', () => {
   const neu = location.hash.slice(2) || 'start', a = fenster.von(weg.value), b = fenster.von(neu), h = document.documentElement, setze = () => { weg.value = neu; };
-  // Nur zwischen Startseite und Fenster wächst das Symbol. Innerhalb eines Fensters bleibt es ruhig.
-  if (!!a === !!b || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setze();
-  const symbol = () => (document.querySelector(`[data-kachel="${a ?? b}"] i`) as HTMLElement | null)?.style.setProperty('view-transition-name', 'fenster');
-  if (b) symbol(); h.classList.add('wechselt');
-  const v = document.startViewTransition(async () => { setze(); await new Promise((f) => setTimeout(f)); if (a) symbol(); });
+  // Nur beim Öffnen und Schließen eines Fensters wächst das Symbol. Innerhalb eines Fensters bleibt es ruhig.
+  const ta = fenster.tiefe(weg.value), tb = fenster.tiefe(neu); if (tb > ta) davor.value = weg.value.split('?')[0]; else if (tb < 2) davor.value = null;
+  if (ta === tb || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setze();
+  const symbol = () => (document.querySelector(`[data-kachel="${tb > ta ? b : a}"] i`) as HTMLElement | null)?.style.setProperty('view-transition-name', 'fenster');
+  if (tb > ta) symbol(); h.classList.add('wechselt'); h.dataset.wachs = String(Math.max(ta, tb));
+  const v = document.startViewTransition(async () => { setze(); await new Promise((f) => setTimeout(f)); if (ta > tb) symbol(); });
   v.finished.finally(() => { h.classList.remove('wechselt'); document.querySelectorAll<HTMLElement>('[data-kachel] i').forEach((i) => i.style.removeProperty('view-transition-name')); });
 });
 export const gehe = (p: string) => { location.hash = `#/${p}`; };
@@ -25,6 +28,7 @@ const PFADE = {
   helm: 'M5 20v-9a7 7 0 0 1 14 0v9h-4v-6H9v6H5ZM12 4v6',
   kalender: 'M4 7h16v13H4V7ZM4 11h16M8 4v4M16 4v4', griff: 'M8 7h.01M8 12h.01M8 17h.01M16 7h.01M16 12h.01M16 17h.01', tasche: 'M6 8h12l1 12H5L6 8ZM9 8V6a3 3 0 0 1 6 0v2', regler: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   zentrale: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
+  buch: 'M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500ZM12 6.500v13', frage: 'M9 9.500a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.100-1.500 2.400M12 17.500v.01M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17Z',
   heute: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   spiele: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10', fortschritt: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7',
   champions: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.500 7-10V6l-7-3ZM9 12l2 2 4-4', mehr: 'M5 12h.01M12 12h.01M19 12h.01',

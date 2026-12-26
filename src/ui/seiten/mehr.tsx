@@ -19,7 +19,7 @@ export function KontoFeld() {
 }
 export function Mehr() {
   const s = ladeStatus.value, m = metaStatus.value, [daten, setze] = useState(false);
-  return <Seite titel="Mehr">
+  return <Seite titel="Einstellungen">
     <Block titel="Design"><div class="designs" role="radiogroup" aria-label="Design">{DESIGNS.map(([id, t, u]) => <button type="button" role="radio" aria-checked={design.value === id} key={id} onClick={() => waehleDesign(id)}><span class={`probe p-${id}`} aria-hidden="true"><i /><i /><i /></span><b>{t}</b><span class="leise">{u}</span></button>)}</div>
       {design.value === 'arena' ? <p class="leise">Arena ist immer dunkel.</p> : <Wahl name="Hell oder dunkel" wert={schema.value} setze={waehleSchema} werte={[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']]} />}</Block>
     {testmodus.value ? <Block titel="Testdaten"><Karte><p>Du siehst gerade erfundene Spiele und Zahlen. Mit einem Klick sind sie weg.</p><Knopf art="gefahr" onClick={() => { if (cockpit.value) beispiel.value = false; else void testdatenWeg(); zeige('Testdaten entfernt'); }}>Testdaten entfernen</Knopf></Karte></Block>
@@ -28,8 +28,6 @@ export function Mehr() {
       <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
       <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
-      <Zeile href="#/feedback" titel="Rückmeldung" unter="Fehler melden oder etwas wünschen" />
-      <Zeile href="#/glossar" titel="Glossar" unter="Alle Begriffe einfach erklärt" />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
     </Liste></Block>
     <Blatt offen={daten} zu={() => setze(false)} titel="Datenstand"><dl class="stand-liste">
@@ -41,7 +39,7 @@ export function Mehr() {
     <footer class="rechtliches leise">{istVorschau && <p><b>Neue Fassung:</b> Änderungen landen zuerst hier bei dir. Deine Tester bekommen sie nach deiner Freigabe.</p>}<p>Champion-Zahlen: Riot-API, von dieser App selbst gezählt. Einzelne Duelle: <a href="https://metabot.gg/en/league" target="_blank" rel="noopener">MetaBot.GG</a>, dort jeweils verlinkt. Namen, Bilder und Fähigkeiten: Data Dragon.</p><p lang="en">LoL Coach isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
   </Seite>;
 }
-export const Glossar = () => <Seite titel="Glossar" zurueck={['mehr', 'Mehr']}><div class="karte liste">{[...GLOSSAR].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((g) => <Klapp key={g.id} kopf={<span class="zeilentitel">{g.name}</span>}><p>{g.text}</p></Klapp>)}</div></Seite>;
+export const Glossar = () => <Seite titel="Glossar" zurueck={['hilfe', 'Hilfe']}><div class="karte liste">{[...GLOSSAR].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((g) => <Klapp key={g.id} kopf={<span class="zeilentitel">{g.name}</span>}><p>{g.text}</p></Klapp>)}</div></Seite>;
 
 const standardRepo = () => { const n = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1]; return n ? `${n}/lol-coach-daten` : ''; };
 const Aussen = ({ href, children }: { href: string; children: string }) => <a class="knopf sanft" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -49,7 +47,7 @@ const Aussen = ({ href, children }: { href: string; children: string }) => <a cl
 export function IPhone() {
   const [code, setze] = useState<string | null>(null), [da, setzeDa] = useState(false), [f, setzeF] = useState(false);
   useEffect(() => { fetch('./scriptable/LoL-Coach.js').then((r) => (r.ok ? r.text() : Promise.reject())).then(setze, () => setzeF(true)); }, []);
-  return <Seite titel="iPhone" zurueck={['mehr', 'Mehr']} unter="Mit der App Scriptable, dauert etwa zwei Minuten.">
+  return <Seite titel="iPhone" zurueck={['mehr', 'Einstellungen']} unter="Mit der App Scriptable, dauert etwa zwei Minuten.">
     <Block titel="1. Skript kopieren"><Karte>{f ? <><p>Das Kopieren klappt hier nicht. Öffne das Skript, tippe lange auf den Text und wähle „Alles auswählen“, dann „Kopieren“.</p><Aussen href="./scriptable/LoL-Coach.js">Skript öffnen</Aussen></> : <><Knopf disabled={!code} onClick={() => navigator.clipboard.writeText(code!).then(() => { setzeDa(true); zeige('Skript kopiert'); }, () => setzeF(true))}>{da ? 'Noch einmal kopieren' : 'Skript kopieren'}</Knopf>{da && <p><Icon n="haken" /> Liegt in deiner Zwischenablage.</p>}</>}</Karte></Block>
     <Block titel="2. In Scriptable einfügen"><Karte><ol class="schritte"><li>Öffne Scriptable und tippe oben rechts auf <b>+</b>.</li><li>Tippe lange ins leere Feld und wähle <b>Einsetzen</b>.</li><li>Gib dem Skript oben den Namen <b>LoL Coach</b>.</li><li>Tippe unten rechts auf <b>▶</b>.</li></ol><a class="knopf sanft" href="scriptable:///">Scriptable öffnen</a></Karte></Block>
     <Block titel="3. Verbinden oder ansehen"><Karte><p>Beim ersten Start fragt das Skript nach deinem Token. Hast du noch keinen, tippe auf <b>Nur ansehen</b>.</p></Karte></Block>
@@ -57,7 +55,7 @@ export function IPhone() {
 }
 export function Einrichtung() {
   const z = zugang.value, [token, setzeT] = useState(''), [repo, setzeR] = useState(standardRepo), [f, setzeF] = useState(''), [l, setzeL] = useState(false), r = z?.repo ?? repo, g = lage.value.fehler;
-  return <Seite titel="Einrichtung" zurueck={['mehr', 'Mehr']} unter={z ? undefined : 'Einmal pro Gerät, dauert etwa drei Minuten.'}>
+  return <Seite titel="Einrichtung" zurueck={['mehr', 'Einstellungen']} unter={z ? undefined : 'Einmal pro Gerät, dauert etwa drei Minuten.'}>
     {z ? <><Block titel="Verbindung"><Karte><p>{g && GH_FEHLER[g] ? <><b>{GH_FEHLER[g][0]}.</b> {GH_FEHLER[g][1]}</> : <><Icon n="haken" /> Dieses Gerät ist mit <b>{z.repo}</b> verbunden.</>}</p><div class="knoepfe"><Knopf art="sanft" onClick={async () => { await aktualisiereJetzt(); zeige(lage.value.fehler ? 'Hat nicht geklappt' : 'Alles aktuell'); }}>Verbindung prüfen</Knopf><Knopf art="gefahr" onClick={() => { if (!lage.value.offen || confirm(tr('Es gibt Änderungen, die noch nicht übertragen sind. Sie gehen dabei verloren. Trotzdem löschen?'))) { void trenne(); zeige('Token gelöscht'); } }}>Token löschen</Knopf></div><p class="leise">Löscht Token und Kopien nur auf diesem Gerät. Deine Daten bei GitHub bleiben.</p></Karte></Block>
       {!konto.value && <Block titel="Deine Riot-ID"><KontoFeld /></Block>}</>
       : <><Block titel="Zum Testen eingeladen?"><Karte><p>Dann brauchst du nur den Code, den du bekommen hast.</p><div class="knoepfe"><Knopf onClick={() => gehe('test')}>Code eingeben</Knopf></div></Karte></Block><Block titel="1. GitHub-Token erstellen"><Karte><ol class="schritte"><li>Öffne die Token-Seite mit dem Knopf unten.</li><li>Name, Ablauf und Rechte sind schon ausgefüllt.</li><li>Bei „Repository access“: <b>Only select repositories</b>, dann <b>lol-coach-daten</b>.</li><li>Bei „Permissions“ steht <b>Contents: Read and write</b>. Mehr braucht es nicht.</li><li>„Generate token“ tippen und den Token kopieren.</li></ol><Aussen href="https://github.com/settings/personal-access-tokens/new?name=LoL+Coach&expires_in=365&contents=write">Token-Seite öffnen</Aussen></Karte></Block></>}

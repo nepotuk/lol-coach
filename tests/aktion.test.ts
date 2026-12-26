@@ -130,6 +130,14 @@ describe('Meta sammeln', () => {
     const a = await metaLauf(ordner, sam, {}, 0.002, s.riot, ddMeta as any, 3000, 0, 1e6); expect(a).toMatchObject({ ok: true, rang: 'IRON', gezeigterRang: 'Smaragd und höher' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => p.includes('/IRON/'))).toBe(true);
     expect(Object.keys(liesZustand(sam)!.spiele)).toEqual([]); const b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 3000, 0, 20); expect(b).toMatchObject({ gezeigterRang: 'Eisen' }); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/MIDDLE.json').herkunft.rang).toBe('Eisen');
   });
+  it('jeder Rang bekommt seine eigene Zählung', async () => {
+    for (const [stufe, name] of [['BRONZE', 'Bronze'], ['SILVER', 'Silber'], ['GOLD', 'Gold'], ['PLATINUM', 'Platin'], ['DIAMOND', 'Smaragd und höher']]) {
+      ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe }] }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24', gezeigterRang: 'Eisen' });
+      const gefragt: string[] = [], s = metaServer(), echt = s.riot.get.bind(s.riot); s.riot.get = ((h: string, p: string) => { if (p.includes('/league/')) gefragt.push(p); return echt(h, p); }) as any;
+      const a = await metaLauf(ordner, join(ordner, `sam-${stufe}`), {}, 0.004, s.riot, ddMeta as any, 3000, 0, 20); expect(a).toMatchObject({ rang: stufe, gezeigterRang: name });
+      expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => (stufe === 'DIAMOND' ? /EMERALD|DIAMOND|MASTER/ : new RegExp(`/${stufe}/`)).test(p))).toBe(true); for (const d of ['meta/MIDDLE.json', 'konter/MIDDLE.json', 'meta/bau-MIDDLE.json']) expect(ab.lies<any>(d).herkunft.rang).toBe(name);
+    }
+  });
   it('ein neuer Rang bestellt genau eine neue Zählung', async () => {
     const konten = async () => ladeLauf(ordner, {}, server(IDS(1)).riot, DD as any); konto(); await konten(); const r = ab.liste('rang').at(-1)!, stufe = ab.lies<any>(`rang/${r}`).stand[0]?.stufe; expect(stufe).toBeTruthy();
     ab.schreib('status/meta.json', { gezeigterRang: 'Eisen' }); expect((await konten()).neuerRang).toBe(true); expect((await konten()).neuerRang).toBe(false); ab.schreib('status/meta.json', { gezeigterRang: zaehlung(stufe) }); expect((await konten()).neuerRang).toBe(false); expect(ab.lies<any>('status/laden.json').bestellt).toBeUndefined();

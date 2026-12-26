@@ -24,7 +24,7 @@ export function Quelle({ h }: { h: Herkunft }) {
 }
 export function KeineMeta() {
   const s = metaStatus.value;
-  return <Leer titel="Noch keine Meta-Daten" icon="champions"><p>{testmodus.value ? 'Schalte unter „Mehr“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : spiele.value.length ? 'Die App zählt einmal pro Woche Spiele bei Riot. Die erste Zählung ist noch nicht fertig.' : 'Die App zählt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
+  return <Leer titel="Noch keine Meta-Daten" icon="champions"><p>{testmodus.value ? 'Schalte unter „Einstellungen“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : spiele.value.length ? 'Die App zählt einmal pro Woche Spiele bei Riot. Die erste Zählung ist noch nicht fertig.' : 'Die App zählt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
 }
 
 export function Champions() {

@@ -12,7 +12,7 @@ const ARTEN: [Feedback['art'], string][] = [['fehler', 'Fehler'], ['wunsch', 'Wu
 
 export function Rueckmeldung() {
   const [art, setzeA] = useState<Feedback['art']>('fehler'), [text, setzeT] = useState(''), alt = [...feedback.value].sort((a, b) => b.zeit - a.zeit);
-  return <Seite titel="Rückmeldung" zurueck={['mehr', 'Mehr']} unter="Was stört dich, was fehlt dir? Ein Satz reicht.">
+  return <Seite titel="Rückmeldung" zurueck={['hilfe', 'Hilfe']} unter="Was stört dich, was fehlt dir? Ein Satz reicht.">
     {!zugang.value ? <Karte><p>Rückmeldungen gehen erst, wenn die App verbunden ist.</p></Karte> : <form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!text.trim()) return; await schickeFeedback(art, text.trim()); setzeT(''); zeige('Danke, ist angekommen'); }}>
       <Wahl name="Art" wert={art} setze={setzeA} werte={ARTEN} />
       <label for="fb">{art === 'fehler' ? 'Was ist passiert, und auf welcher Seite?' : art === 'wunsch' ? 'Was hättest du gern?' : 'Was hast du nicht verstanden?'}</label><textarea id="fb" rows={4} maxLength={2000} value={text} onInput={(e) => setzeT(e.currentTarget.value)} />
@@ -30,7 +30,7 @@ export function Testzugang() {
       <label for="code">Dein Zugangscode</label><input id="code" type="password" value={code} onInput={(e) => setze(e.currentTarget.value)} autocomplete="off" autocapitalize="none" spellcheck={false} aria-describedby="cf" aria-invalid={!!f} />
       <p id="cf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Er bleibt nur auf diesem Gerät.'}</p><Knopf type="submit" disabled={l}>{l ? 'Prüft …' : 'Weiter'}</Knopf></form></Block>
       : !konto.value ? <Block titel="2. Deine Riot-ID"><KontoFeld /><p class="leise">Dein Riot-Passwort braucht hier niemand. Gib es nirgends in dieser App ein.</p></Block>
-      : <Block titel="Fertig"><Karte><p><Icon n="haken" /> Deine letzten Spiele werden geladen. Beim ersten Mal dauert das ungefähr fünf Minuten.</p><div class="knoepfe"><Knopf onClick={() => gehe('heute')}>Zur App</Knopf><Knopf art="sanft" onClick={() => gehe('feedback')}>Rückmeldung geben</Knopf></div></Karte></Block>}
+      : <Block titel="Fertig"><Karte><p><Icon n="haken" /> Deine letzten Spiele werden geladen. Beim ersten Mal dauert das ungefähr fünf Minuten.</p><div class="knoepfe"><Knopf onClick={() => gehe('coach')}>Zur App</Knopf><Knopf art="sanft" onClick={() => gehe('feedback')}>Rückmeldung geben</Knopf></div></Karte></Block>}
     <Block titel="Gut zu wissen"><Karte><ul class="punkte"><li>Wer dich eingeladen hat, kann deine geladenen Spiele, Ziele, Notizen und Rückmeldungen sehen.</li><li>Willst du aufhören, sag Bescheid. Dann werden deine Daten gelöscht.</li></ul></Karte></Block>
   </Seite>;
 }
