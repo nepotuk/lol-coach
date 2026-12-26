@@ -129,7 +129,7 @@ export async function startePartie() {
   await abgleich.aendere('wache/auftrag.json', { id: w.id, zeit: w.ab }, 'ersetzen'); await abgleich.los();
   if (abgleich.lage.fehler) { beendeWache({ stand: 'offline' }); return; } void schaueNachPartie(w.id);
 }
-export async function stoppePartie() { const w = wache.value; wache.value = null; await speicher.setzeKv('wache', undefined); if (w?.stand === 'sucht') await abgleich.aendere('wache/auftrag.json', { id: w.id, zeit: Date.now(), stopp: true }, 'ersetzen'); }
+export async function stoppePartie() { const w = wache.value; wache.value = null; await speicher.setzeKv('wache', undefined); if (w?.stand === 'sucht') { await abgleich.aendere('wache/auftrag.json', { id: w.id, zeit: Date.now(), stopp: true }, 'ersetzen'); await abgleich.los(); } }
 function beendeWache(x: Partial<Wache>) { if (wache.value) wache.value = { ...wache.value, ...x }; void speicher.setzeKv('wache', undefined); }
 async function schaueNachPartie(id: string) {
   while (wache.value?.id === id && wache.value.stand === 'sucht') {
