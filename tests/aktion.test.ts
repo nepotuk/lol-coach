@@ -7,6 +7,7 @@ import { Riot, RiotFehler } from '../aktion/riot.ts';
 import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
 import { aelter, gegenprobe, lauf as metaLauf, liesZustand } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
+import { zaehlung } from '../src/kern/rang.ts';
 import { eintragAus, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
@@ -119,6 +120,16 @@ describe('Meta sammeln', () => {
     const sam = join(ordner, 'sammler'), a = await metaLauf(ordner, sam, {}, 0.004, metaServer().riot, ddMeta as any, 20);
     expect(a).toMatchObject({ ok: true, fehler: null, gezeigterPatch: '16.24', probleme: [] }); expect(a.pruefung.ok).toBe(true); expect(a.pruefung.ergebnis.length).toBe(10); expect(ab.lies<any>('meta/MIDDLE.json').herkunft).toMatchObject({ patch: '16.24', rang: 'Smaragd und höher' });
     const vor = Object.keys(liesZustand(sam)!.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
+  });
+  it('zählt nur Spiele aus dem eigenen Rang und löst die alten Zahlen erst ab, wenn es genug sind', async () => {
+    ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'flex', stufe: 'GOLD' }, { queue: 'solo', stufe: 'IRON' }] }); ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24' });
+    const sam = join(ordner, 'sr'), gefragt: string[] = [], s = metaServer(), echt = s.riot.get.bind(s.riot); s.riot.get = ((h: string, p: string) => { if (p.includes('/league/')) gefragt.push(p); return echt(h, p); }) as any;
+    const a = await metaLauf(ordner, sam, {}, 0.002, s.riot, ddMeta as any, 3000, 0, 1e6); expect(a).toMatchObject({ ok: true, rang: 'IRON', gezeigterRang: 'Smaragd und höher' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => p.includes('/IRON/'))).toBe(true);
+    expect(Object.keys(liesZustand(sam)!.spiele)).toEqual([]); const b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 3000, 0, 20); expect(b).toMatchObject({ gezeigterRang: 'Eisen' }); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/MIDDLE.json').herkunft.rang).toBe('Eisen');
+  });
+  it('ein neuer Rang bestellt genau eine neue Zählung', async () => {
+    const konten = async () => ladeLauf(ordner, {}, server(IDS(1)).riot, DD as any); konto(); await konten(); const r = ab.liste('rang').at(-1)!, stufe = ab.lies<any>(`rang/${r}`).stand[0]?.stufe; expect(stufe).toBeTruthy();
+    ab.schreib('status/meta.json', { gezeigterRang: 'Eisen' }); expect((await konten()).neuerRang).toBe(true); expect((await konten()).neuerRang).toBe(false); ab.schreib('status/meta.json', { gezeigterRang: zaehlung(stufe) }); expect((await konten()).neuerRang).toBe(false); expect(ab.lies<any>('status/laden.json').bestellt).toBeUndefined();
   });
   it('einzelne abgelehnte Anfragen beenden die Zählung nicht, dauerhafte schon', async () => {
     expect((await metaLauf(ordner, join(ordner, 's1'), {}, 0.004, metaServer({ jede: 7 }).riot, ddMeta as any, 1e6)).gesammelt).toBeGreaterThan(20);

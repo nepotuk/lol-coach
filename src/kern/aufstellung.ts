@@ -1,4 +1,5 @@
 // Schnell zur Aufstellung: Namen aus getipptem, diktiertem oder abfotografiertem Text erkennen, auf die Lanes verteilen, Banns vorschlagen.
+import { OBEN } from './rang.ts';
 import { bereich, MIN_ZEIGEN } from './konter.ts';
 import { duoWert, type DuoDaten } from './duo.ts';
 import { PARTNER } from './team.ts';
@@ -56,12 +57,12 @@ export function tausche(t: Teams, s: 'wir' | 'sie', a: Rolle, b: Rolle): Teams {
 export interface Bann { id: string; art: 'duell' | 'partner' | 'stark'; quote: number; spiele: number; pick: number; sicher: boolean }
 /** Drei Bann-Vorschläge. Wenige Spiele werden zur Mitte gezogen, oft gespielte Champions zählen mehr. Gibt es zu wenig Duelle, füllen die stärksten Champions der Lane auf. */
 export function bannTipps(champ: string, r: Rolle, konter: Partial<Record<Rolle, KonterRolle>>, meta: Metas, duos: DuoDaten, max = 3): Bann[] {
-  const VOR = 60, stand = (rolle: Rolle, id: string) => { const c = meta[rolle]?.champions.find((x) => x.id === id), n = meta[rolle]?.herkunft.spiele ?? 0; return { quote: c ? (c.siege + 100) / (c.spiele + 200) : 0.5, pick: c && n ? c.spiele / n : 0 }; }, ich = stand(r, champ);
+  const VOR = 60, h = meta[r]?.herkunft, genau = !!h?.rang && h.rang !== OBEN && !h.test, stand = (rolle: Rolle, id: string) => { const c = meta[rolle]?.champions.find((x) => x.id === id), n = meta[rolle]?.herkunft.spiele ?? 0; return { quote: c ? (c.siege + 100) / (c.spiele + 200) : 0.5, pick: c && n ? c.spiele / n : 0 }; }, ich = stand(r, champ);
   const kandidat = (id: string, rolle: Rolle, spiele: number, siege: number, art: Bann['art']) => { const g = stand(rolle, id), erwartet = ich.quote + 0.5 - g.quote, q = (siege + VOR * erwartet) / (spiele + VOR); return { b: { id, art, quote: siege / spiele, spiele, pick: g.pick, sicher: spiele >= 50 && bereich(siege, spiele)[1] < 0.5 } as Bann, wert: (0.5 - q) * Math.sqrt(Math.max(g.pick, 0.002)), q }; };
-  const l = (konter[r]?.paare[champ] ?? []).filter((m) => m.spiele >= MIN_ZEIGEN).map((m) => kandidat(m.id, r, m.spiele, m.siege, 'duell')), p = PARTNER[r];
+  const l = (konter[r]?.paare[champ] ?? []).filter((m) => m.spiele >= MIN_ZEIGEN && !(m.url && genau)).map((m) => kandidat(m.id, r, m.spiele, m.siege, 'duell')), p = PARTNER[r];
   if (p) for (const c of meta[p]?.champions ?? []) { const w = duoWert(duos, r, champ, p, c.id, true); if (w && w.spiele >= MIN_ZEIGEN) l.push(kandidat(c.id, p, w.spiele, w.quote * w.spiele, 'partner')); }
   const aus = l.filter((x) => x.q < 0.495 && x.b.quote < 0.49).sort((a, b) => b.wert - a.wert).map((x) => x.b).filter((b, i, a) => b.id !== champ && a.findIndex((y) => y.id === b.id) === i).slice(0, max);
-  const stark = (meta[r]?.champions ?? []).filter((c) => c.spiele >= 200 && c.id !== champ && !aus.some((a) => a.id === c.id) && !(l.find((x) => x.b.id === c.id)?.b.quote! > 0.5)).map((c) => ({ c, u: bereich(c.siege, c.spiele)[0] })).sort((a, b) => b.u - a.u);
+  const stark = (meta[r]?.champions ?? []).filter((c) => c.spiele >= 100 && c.id !== champ && !aus.some((a) => a.id === c.id) && !(l.find((x) => x.b.id === c.id)?.b.quote! > 0.5)).map((c) => ({ c, u: (stand(r, c.id).quote - 0.5) * Math.sqrt(c.spiele) })).sort((a, b) => b.u - a.u);
   for (const { c } of stark) if (aus.length < max && c.siege / c.spiele > 0.5) aus.push({ id: c.id, art: 'stark', quote: c.siege / c.spiele, spiele: c.spiele, pick: c.spiele / meta[r]!.herkunft.spiele, sicher: true });
   return aus;
 }

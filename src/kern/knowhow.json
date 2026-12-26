@@ -1,0 +1,1144 @@
+{
+"Aatrox": {
+"de": "Triff Q immer mit der Spitze der Klinge. Dort macht es mehr Schaden und wirft hoch.",
+"en": "Hit Q with the tip of the blade. It deals more damage there and knocks up.",
+"kurz": "Q W Q",
+"voll": "Q W Q E Q R"
+},
+"Ahri": {
+"de": "Warte mit R, bis E getroffen hat. Dann sitzt fast jeder Q-Treffer.",
+"en": "Hold R until E lands. After that almost every Q hits.",
+"kurz": "E Q W",
+"voll": "E R Q W R R"
+},
+"Akali": {
+"de": "Nach jeder Fähigkeit kurz aus dem Ring laufen, dann ist der nächste Angriff stärker.",
+"en": "Step out of the ring after each ability, then your next attack hits harder.",
+"kurz": "Q A",
+"voll": "E Q A E2 R Q A R2"
+},
+"Akshan": {
+"de": "Greif nach jeder Fähigkeit normal an. Drei Treffer lösen Zusatzschaden aus.",
+"en": "Attack after every ability. Three hits trigger bonus damage.",
+"kurz": "Q A A",
+"voll": "E Q A A R"
+},
+"Alistar": {
+"de": "Übe W und direkt danach Q. Die beiden zusammen sind dein ganzer Champion.",
+"en": "Practice W straight into Q. Those two together are your whole champion.",
+"kurz": "W Q",
+"voll": "W Q E A R"
+},
+"Ambessa": {
+"de": "Gib bei jeder Fähigkeit eine Laufrichtung an, dann springst du kostenlos mit.",
+"en": "Move during every ability, so you get a free dash.",
+"kurz": "Q A Q2 A",
+"voll": "R W Q A Q2 A E"
+},
+"Amumu": {
+"de": "Behalte eine Ladung Q, um hinterherzukommen, wenn dein Gegner flieht.",
+"en": "Keep one charge of Q to follow when your enemy runs.",
+"kurz": "Q E A",
+"voll": "Q R E W A"
+},
+"Anivia": {
+"de": "E macht mehr Schaden, wenn Q oder R vorher getroffen hat. Erst treffen, dann E.",
+"en": "E deals more damage after Q or R has hit. Land one first, then E.",
+"kurz": "E A",
+"voll": "Q E R E W"
+},
+"Annie": {
+"de": "Töte Vasallen mit Q, das kostet dann kein Mana. Heb die Betäubung auf, bis sie zählt.",
+"en": "Kill minions with Q, it refunds the mana. Save your stun until it matters.",
+"kurz": "Q A",
+"rolle": {
+"MIDDLE": {
+"de": "Töte Vasallen mit Q, das kostet dann kein Mana. Ist die Betäubung bereit, macht dir jeder Platz.",
+"en": "Kill minions with Q, it refunds the mana. When your stun is ready, everyone backs off."
+},
+"UTILITY": {
+"de": "Lass deinem ADC die Vasallen. Halte die Betäubung bereit und fang damit an.",
+"en": "Leave the minions to your ADC. Keep your stun ready and start fights with it."
+}
+},
+"voll": "R W Q A E"
+},
+"Aphelios": {
+"de": "Schau vor jedem Kampf, welche zwei Waffen du hast. Danach richtet sich, wie nah du stehst.",
+"en": "Check which two weapons you have before every fight. They decide how close you stand.",
+"kurz": "Q A A",
+"voll": "Q W R A A"
+},
+"Ashe": {
+"de": "Halte Abstand und laufe zwischen den Angriffen. Dein Gegner ist verlangsamt und kommt kaum heran.",
+"en": "Keep your distance and move between attacks. Your enemy is slowed and can barely reach you.",
+"kurz": "W A A",
+"rolle": {
+"UTILITY": {
+"de": "Verlangsame mit W, so oft es geht. Mit R fängst du Kämpfe von weit weg an.",
+"en": "Slow with W as often as you can. Start fights from far away with R."
+}
+},
+"voll": "R W Q A A A"
+},
+"AurelionSol": {
+"de": "Sammle in Ruhe Sternenstaub. Mit jeder Minute wirst du stärker, also kämpf früh selten.",
+"en": "Collect stardust calmly. You get stronger every minute, so rarely fight early.",
+"kurz": "Q E",
+"voll": "E Q W Q R"
+},
+"Aurora": {
+"de": "Drei Treffer lösen Zusatzschaden aus. Zähl mit und geh danach wieder auf Abstand.",
+"en": "Three hits trigger bonus damage. Count them, then step back again.",
+"kurz": "Q Q2 A",
+"voll": "E Q W Q2 A R"
+},
+"Azir": {
+"de": "Lass deine Soldaten angreifen und bleib selbst weit hinten.",
+"en": "Let your soldiers attack and stay far back yourself.",
+"kurz": "W Q A A",
+"voll": "W Q E A R"
+},
+"Bard": {
+"de": "Such mit Q immer eine Wand oder einen zweiten Gegner dahinter, sonst betäubt es nicht.",
+"en": "Look for a wall or a second enemy behind your Q target, otherwise it won't stun.",
+"kurz": "Q A",
+"voll": "Q A E R"
+},
+"Belveth": {
+"de": "Greif nach jedem Sprung ein paarmal an. Dein Schaden kommt aus den Angriffen.",
+"en": "Attack a few times after every dash. Your damage comes from attacks.",
+"kurz": "Q A A W",
+"voll": "Q A A W Q A E R"
+},
+"Blitzcrank": {
+"de": "Zieh nur, wenn dein ADC nah genug ist, um sofort mitzumachen.",
+"en": "Only hook when your ADC is close enough to join right away.",
+"kurz": "Q E",
+"voll": "Q E R A"
+},
+"Brand": {
+"de": "Setz zuerst E ein. Ein brennender Gegner wird von Q betäubt.",
+"en": "Use E first. A burning enemy gets stunned by Q.",
+"kurz": "E Q",
+"rolle": {
+"UTILITY": {
+"de": "Setz E und dann Q ein, das betäubt. Lass deinem ADC die Vasallen.",
+"en": "Use E then Q to stun. Leave the minions to your ADC."
+}
+},
+"voll": "E Q W R"
+},
+"Braum": {
+"de": "Triff Q und greif sofort an. Vier Treffer von euch betäuben den Gegner.",
+"en": "Land Q and attack right away. Four hits from your team stun the enemy.",
+"kurz": "Q A A",
+"voll": "Q A R E"
+},
+"Briar": {
+"de": "Im Blutrausch steuerst du nicht selbst. Nutze ihn nur, wenn der richtige Gegner am nächsten ist.",
+"en": "You lose control in blood frenzy. Use it only when the right enemy is closest.",
+"kurz": "Q W A A",
+"voll": "Q W A A W2 E R"
+},
+"Caitlyn": {
+"de": "Greif an, sobald dein Kopfschuss bereit ist, und nutze deine große Reichweite.",
+"en": "Attack whenever your headshot is ready, and use your long range.",
+"kurz": "Q A",
+"voll": "W E Q A R"
+},
+"Camille": {
+"de": "Warte kurz mit dem zweiten Q, dann macht es viel mehr Schaden.",
+"en": "Wait a moment before the second Q, then it deals far more damage.",
+"kurz": "Q A Q2",
+"voll": "E Q A R Q2 W"
+},
+"Cassiopeia": {
+"de": "Vergifte zuerst mit Q oder W. Danach macht E viel mehr Schaden.",
+"en": "Poison with Q or W first. E deals much more damage after that.",
+"kurz": "Q E E",
+"voll": "Q W E E R E E"
+},
+"Chogath": {
+"de": "Heb R für den letzten Rest Leben auf. Jeder Kill damit macht dich dauerhaft größer.",
+"en": "Save R for the last bit of health. Every kill with it makes you permanently bigger.",
+"kurz": "Q W E A",
+"voll": "Q W E A R"
+},
+"Corki": {
+"de": "Schieß R regelmäßig aus der Ferne, statt es für einen Kampf aufzuheben.",
+"en": "Fire R regularly from range instead of saving it for a fight.",
+"kurz": "Q E A",
+"voll": "W E Q A R R"
+},
+"Darius": {
+"de": "Triff Q mit dem äußeren Rand. Bei fünf Blutungen ist R am stärksten.",
+"en": "Hit Q with the outer edge. R is strongest at five bleed stacks.",
+"kurz": "Q A W",
+"voll": "E A W Q A R"
+},
+"Diana": {
+"de": "Spring mit E auf einen Gegner, den Q getroffen hat. Dann ist E sofort wieder bereit.",
+"en": "Dash with E onto someone hit by Q. Then E is ready again at once.",
+"kurz": "Q W A A",
+"voll": "Q E W A R A"
+},
+"DrMundo": {
+"de": "Wirf Q immer wieder aus der Ferne. Triffst du, bekommst du einen Teil des Lebens zurück.",
+"en": "Keep throwing Q from range. When it hits, you get part of the health back.",
+"kurz": "Q A",
+"voll": "Q W E A R"
+},
+"Draven": {
+"de": "Fang deine Äxte. Lauf ihnen aber nicht in die Gegner hinterher.",
+"en": "Catch your axes. But don't chase them into the enemy team.",
+"kurz": "Q A A",
+"voll": "W Q A E A R"
+},
+"Ekko": {
+"de": "Leg W dorthin, wo der Kampf gleich ist. Merk dir, wohin dich R zurückbringt.",
+"en": "Place W where the fight is about to be. Remember where R takes you back to.",
+"kurz": "Q A E A",
+"voll": "W E A Q A R"
+},
+"Elise": {
+"de": "Triff zuerst E als Mensch. Danach wechselst du zur Spinne und springst drauf.",
+"en": "Land E in human form first. Then switch to spider and jump in.",
+"kurz": "Q W",
+"voll": "E Q W R Q W E"
+},
+"Evelynn": {
+"de": "Warte, bis das Herz von W voll ist. Erst dann bezaubert dein Angriff.",
+"en": "Wait until the W heart is full. Only then does your hit charm.",
+"kurz": "Q A Q",
+"voll": "W E Q A Q R"
+},
+"Ezreal": {
+"de": "Erst W, dann Q oder ein Angriff. Das löst W aus und bringt viel Schaden.",
+"en": "W first, then Q or an attack. That pops W for a lot of damage.",
+"kurz": "Q A",
+"voll": "W Q A E Q R"
+},
+"Fiddlesticks": {
+"de": "Setz R aus einem Busch ein, den keiner sieht. Dann bekommen alle Angst.",
+"en": "Use R from a bush nobody sees. Then everyone gets feared.",
+"kurz": "Q W",
+"voll": "R Q W E"
+},
+"Fiora": {
+"de": "Greif immer die leuchtende Seite des Gegners an. Jeder Treffer dort heilt dich.",
+"en": "Always hit the glowing side of your enemy. Every hit there heals you.",
+"kurz": "Q A E A",
+"voll": "R Q A E A W"
+},
+"Fizz": {
+"de": "Triff R zuerst, dann hinterher. Heb E auf, um wieder wegzukommen.",
+"en": "Land R first, then follow. Keep E to get back out.",
+"kurz": "Q W A E",
+"voll": "R Q W A E"
+},
+"Galio": {
+"de": "Lade W auf und spring dann mit E hinein. So kommt niemand weg.",
+"en": "Charge W, then dash in with E. That way nobody gets away.",
+"kurz": "E Q W",
+"voll": "W E Q A R"
+},
+"Gangplank": {
+"de": "Leg ein Fass früh und verbinde das nächste damit. Q auf ein Fass trifft alle im Umkreis.",
+"en": "Place one barrel early and link the next to it. Q on a barrel hits everyone nearby.",
+"kurz": "Q A",
+"voll": "E E Q A R"
+},
+"Garen": {
+"de": "Renn mit Q hinein, dreh dich mit E und geh wieder raus. R beendet den Kampf.",
+"en": "Run in with Q, spin with E, then walk out. R finishes the fight.",
+"kurz": "Q A E",
+"voll": "Q A E W R"
+},
+"Gnar": {
+"de": "Bleib klein auf Abstand. Heb den großen Gnar für eine Wand oder den Teamkampf auf.",
+"en": "Stay at range while small. Save Mega Gnar for a wall or the team fight.",
+"kurz": "Q A A",
+"voll": "R W Q A E"
+},
+"Gragas": {
+"de": "Trink mit W, bevor du mit E hineinstürmst. Dein nächster Schlag ist dann viel stärker.",
+"en": "Drink with W before you charge in with E. Your next hit is then much stronger.",
+"kurz": "Q W A",
+"voll": "E W A Q R"
+},
+"Graves": {
+"de": "E lädt eine Patrone nach. Schieß, dann E, dann schieß wieder.",
+"en": "E reloads a shell. Shoot, then E, then shoot again.",
+"kurz": "A Q A E A",
+"voll": "Q A E A R W"
+},
+"Gwen": {
+"de": "Sammle erst vier Angriffe, dann Q. Es schneidet dann viel öfter.",
+"en": "Stack four attacks first, then Q. It snips far more often then.",
+"kurz": "Q A E A",
+"voll": "E A A Q R W"
+},
+"Hecarim": {
+"de": "Lauf mit E an, bevor du triffst. Je länger der Anlauf, desto mehr Schaden.",
+"en": "Build up speed with E before you hit. The longer the run, the more damage.",
+"kurz": "Q Q E",
+"voll": "E Q R Q W"
+},
+"Heimerdinger": {
+"de": "Stell deine Geschütze zusammen auf. Kämpf nur dort, wo sie stehen.",
+"en": "Place your turrets together. Only fight where they stand.",
+"kurz": "Q E W",
+"voll": "E R W Q"
+},
+"Hwei": {
+"de": "Zwei Tasten sind eine Fähigkeit. Lern zuerst nur QQ und EQ, der Rest kommt später.",
+"en": "Two keys make one ability. Learn just QQ and EQ first, the rest comes later.",
+"kurz": "EQ QQ",
+"voll": "EE QQ WE A R QE"
+},
+"Illaoi": {
+"de": "Ziehst du mit E die Seele heraus, bleib stehen und schlag darauf ein.",
+"en": "When E pulls out the soul, stay and hit it.",
+"kurz": "E Q",
+"voll": "E R W Q W"
+},
+"Irelia": {
+"de": "Spring mit Q auf Vasallen, die gleich sterben. Dann ist Q sofort wieder bereit.",
+"en": "Dash with Q to minions about to die. Then Q is ready again at once.",
+"kurz": "Q A E E",
+"voll": "E E Q A R Q W"
+},
+"Ivern": {
+"de": "Gib den Schild von E einem Mitspieler, der gerade vorn kämpft.",
+"en": "Give your E shield to a teammate who is fighting up front.",
+"kurz": "Q E",
+"voll": "Q E W R"
+},
+"Janna": {
+"de": "Heb Q oder R auf, um Gegner von deinem ADC wegzuschieben.",
+"en": "Save Q or R to push enemies away from your ADC.",
+"kurz": "W A",
+"voll": "Q W E R"
+},
+"JarvanIV": {
+"de": "Erst die Flagge mit E, dann Q hindurch. Das wirft alle auf dem Weg hoch.",
+"en": "Flag with E first, then Q through it. That knocks up everyone on the way.",
+"kurz": "E Q A",
+"voll": "E Q A W R A"
+},
+"Jax": {
+"de": "Schalte E ein, bevor du springst. Dann kommst du an und betäubst sofort.",
+"en": "Turn on E before you jump. Then you arrive and stun right away.",
+"kurz": "Q W A",
+"voll": "E Q W A E2 R"
+},
+"Jayce": {
+"de": "Schieß Q durch das Tor von E. Dann fliegt es weiter und macht mehr Schaden.",
+"en": "Shoot Q through the E gate. It flies further and deals more damage.",
+"kurz": "E Q",
+"voll": "E Q W R Q W E"
+},
+"Jhin": {
+"de": "Der vierte Schuss ist der stärkste. Zähl mit und heb ihn für den Gegner auf.",
+"en": "The fourth shot is the strongest. Count, and save it for the enemy.",
+"kurz": "A Q",
+"voll": "W A Q E R"
+},
+"Jinx": {
+"de": "Nutze die Minigun aus der Nähe und die Raketen für Reichweite. Lass dein Mana nicht leerlaufen.",
+"en": "Use the minigun up close and rockets for range. Don't run out of mana.",
+"kurz": "A A W",
+"voll": "E W Q A A R"
+},
+"KSante": {
+"de": "Triff dreimal mit Q, das dritte zieht heran. R nur, wenn dein Team folgen kann.",
+"en": "Land Q three times, the third pulls. Only R when your team can follow.",
+"kurz": "Q A A",
+"voll": "Q Q Q W E R"
+},
+"Kaisa": {
+"de": "Fünf Treffer lassen das Plasma platzen. Kämpf, wenn dein Gegner allein steht, dann trifft Q ganz.",
+"en": "Five hits pop the plasma. Fight when your enemy is alone, then all of Q hits.",
+"kurz": "Q A A",
+"voll": "W A Q A R A"
+},
+"Kalista": {
+"de": "Gib beim Angreifen immer eine Laufrichtung an, dann springst du. Hol mit E auch Drachen.",
+"en": "Always move while attacking, so you hop. Secure dragons with E too.",
+"kurz": "A A E",
+"voll": "Q A A A E R"
+},
+"Karma": {
+"de": "R und danach Q ist dein stärkster Treffer. Nutze ihn früh und oft.",
+"en": "R into Q is your strongest hit. Use it early and often.",
+"kurz": "R Q",
+"rolle": {
+"UTILITY": {
+"de": "Mit R und E schützt ihr euch beide. Früh hilft R und Q mehr.",
+"en": "R into E protects you both. Early on, R into Q helps more."
+}
+},
+"voll": "W R Q E"
+},
+"Karthus": {
+"de": "Ziel mit Q auf einen einzelnen Gegner, dann macht es doppelten Schaden.",
+"en": "Aim Q at a single enemy, then it deals double damage.",
+"kurz": "Q Q Q",
+"voll": "W E Q Q R"
+},
+"Kassadin": {
+"de": "Bis Stufe 6 nur vorsichtig Vasallen holen. Danach entscheidest du mit R die Kämpfe.",
+"en": "Just farm safely until level 6. After that you decide fights with R.",
+"kurz": "Q W A",
+"voll": "R E Q W A R"
+},
+"Katarina": {
+"de": "Spring mit E zu deinen Dolchen auf dem Boden. Das Aufheben macht den Schaden.",
+"en": "Jump with E to your daggers on the ground. Picking them up deals the damage.",
+"kurz": "Q E W",
+"voll": "Q E W A R E"
+},
+"Kayle": {
+"de": "Früh bist du schwach. Bleib am Turm und nimm nur sichere Vasallen, später gewinnst du.",
+"en": "You are weak early. Stay near your tower and take safe minions, you win later.",
+"kurz": "Q E A",
+"voll": "Q E A W R"
+},
+"Kayn": {
+"de": "Triff früh oft Champions, damit du schnell deine Form bekommst.",
+"en": "Hit champions often early, so you get your form quickly.",
+"kurz": "Q W",
+"voll": "W Q A R Q"
+},
+"Kennen": {
+"de": "Drei Treffer mit Fähigkeiten betäuben. Lauf mit E mitten hinein, bevor du R zündest.",
+"en": "Three ability hits stun. Run into the middle with E before you use R.",
+"kurz": "Q W",
+"voll": "E R Q W A"
+},
+"Khazix": {
+"de": "Greif Gegner an, die allein stehen. Dort macht Q viel mehr Schaden.",
+"en": "Attack enemies who stand alone. Q deals far more damage there.",
+"kurz": "Q W",
+"voll": "E Q A W R Q"
+},
+"Kindred": {
+"de": "Hol die markierten Lager. Jedes davon macht dich dauerhaft stärker.",
+"en": "Take the marked camps. Each one makes you permanently stronger.",
+"kurz": "Q A A",
+"voll": "W Q A A E A R"
+},
+"Kled": {
+"de": "Ohne Skaarl greifst du weiter an, bis er zurückkommt. Das rettet viele Kämpfe.",
+"en": "Without Skaarl, keep attacking until he returns. That saves many fights.",
+"kurz": "Q W A",
+"voll": "Q E W A E2 R"
+},
+"KogMaw": {
+"de": "Du hast keinen Sprung. Steh ganz hinten und schalte W ein, bevor du angreifst.",
+"en": "You have no dash. Stand at the very back and turn on W before attacking.",
+"kurz": "E W A",
+"voll": "E Q W A A R"
+},
+"Leblanc": {
+"de": "Spring mit W hinein, mach Schaden und spring sofort zurück.",
+"en": "Jump in with W, deal damage and jump right back.",
+"kurz": "Q W W2",
+"voll": "Q R W E"
+},
+"LeeSin": {
+"de": "Greif nach jeder Fähigkeit zweimal an. Heb W auf, um wegzukommen.",
+"en": "Attack twice after every ability. Save W to get away.",
+"kurz": "Q Q2 A E",
+"voll": "Q Q2 E A R W"
+},
+"Leona": {
+"de": "Fang mit E an und drück sofort Q. Schau vorher, ob dein ADC mitkommt.",
+"en": "Start with E and press Q at once. Check first that your ADC can follow.",
+"kurz": "E Q A",
+"voll": "E Q W A R"
+},
+"Lillia": {
+"de": "Triff mit dem äußeren Rand von Q und bleib immer in Bewegung.",
+"en": "Hit with the outer edge of Q and always keep moving.",
+"kurz": "Q Q",
+"voll": "E Q W R"
+},
+"Lissandra": {
+"de": "Spring mit E nur, wenn dein Team nah ist. R auf dich selbst rettet dich.",
+"en": "Only travel with E when your team is near. R on yourself saves you.",
+"kurz": "Q W",
+"voll": "E E2 W Q R"
+},
+"Locke": {
+"de": "Heb R für wenig Leben auf. Es erledigt angeschlagene Gegner.",
+"en": "Save R for low health. It finishes wounded enemies.",
+"kurz": "Q A",
+"voll": "E A Q A W R"
+},
+"Lucian": {
+"de": "Nach jeder Fähigkeit schießt du zweimal. Drück also nie zwei Fähigkeiten hintereinander.",
+"en": "You shoot twice after every ability. So never press two abilities in a row.",
+"kurz": "Q A E A",
+"voll": "E A Q A W A R"
+},
+"Lulu": {
+"de": "Schau im Kampf auf deinen ADC, nicht auf die Gegner. R rettet im letzten Moment.",
+"en": "Watch your ADC in fights, not the enemies. R saves at the last moment.",
+"kurz": "E Q",
+"voll": "E Q W R"
+},
+"Lux": {
+"de": "Triff erst Q, dann den Rest. Heb Q auf, wenn jemand auf dich springen kann.",
+"en": "Land Q first, then the rest. Save Q when someone can jump on you.",
+"kurz": "E A",
+"rolle": {
+"UTILITY": {
+"de": "Triff Q, dann kann dein ADC frei angreifen. W schützt euch beide.",
+"en": "Land Q so your ADC can attack freely. W protects you both."
+}
+},
+"voll": "Q E A R"
+},
+"Malphite": {
+"de": "Warte mit R, bis mehrere Gegner eng zusammenstehen.",
+"en": "Hold R until several enemies stand close together.",
+"kurz": "Q A",
+"voll": "R Q E W A"
+},
+"Malzahar": {
+"de": "Setz E auf einen Vasallen, der gleich stirbt. Dann springt es weiter.",
+"en": "Put E on a minion about to die. Then it jumps on.",
+"kurz": "E Q",
+"voll": "E W Q R"
+},
+"Maokai": {
+"de": "Leg Setzlinge in Büsche. Dort halten sie länger und warnen dich.",
+"en": "Throw saplings into bushes. They last longer there and warn you.",
+"kurz": "Q A",
+"voll": "W Q E R"
+},
+"MasterYi": {
+"de": "Heb Q auf, bis der Gegner seine Betäubung einsetzt. Damit weichst du aus.",
+"en": "Save Q until the enemy uses their stun. You dodge it that way.",
+"kurz": "Q A A",
+"voll": "E A Q A R W"
+},
+"Mel": {
+"de": "Heb W für den gefährlichsten Schuss des Gegners auf. Du wirfst ihn zurück.",
+"en": "Save W for the enemy's most dangerous shot. You send it back.",
+"kurz": "Q A",
+"voll": "E Q A R W"
+},
+"Milio": {
+"de": "Gib deinem ADC W und E, bevor der Kampf beginnt. R nimmt Betäubungen weg.",
+"en": "Give your ADC W and E before the fight starts. R removes stuns.",
+"kurz": "Q A",
+"voll": "W E Q A R"
+},
+"MissFortune": {
+"de": "Ziel mit Q auf einen Vasallen vor dem Gegner, der Schuss springt weiter. R nur, wenn dich niemand stört.",
+"en": "Aim Q at a minion in front of the enemy, it bounces on. Only R when nobody can stop you.",
+"kurz": "Q A",
+"voll": "E Q A W R"
+},
+"MonkeyKing": {
+"de": "Nutze W, damit der Gegner deinen Doppelgänger angreift statt dich.",
+"en": "Use W so the enemy hits your clone instead of you.",
+"kurz": "E A Q",
+"voll": "E A Q W R R2"
+},
+"Mordekaiser": {
+"de": "Zieh mit E heran, dann Q auf einen einzelnen Gegner. Allein getroffen macht es mehr Schaden.",
+"en": "Pull with E, then Q a single enemy. It deals more damage to a lone target.",
+"kurz": "Q W",
+"voll": "E Q A W R"
+},
+"Morgana": {
+"de": "Gib E deinem Mitspieler, bevor die Betäubung kommt, nicht danach.",
+"en": "Give E to your teammate before the stun arrives, not after.",
+"kurz": "Q W",
+"rolle": {
+"UTILITY": {
+"de": "Gib E deinem ADC, bevor die Betäubung kommt. Q hält Gegner lange fest.",
+"en": "Give E to your ADC before the stun arrives. Q holds enemies for a long time."
+}
+},
+"voll": "Q W R E"
+},
+"Naafiri": {
+"de": "Triff Q zweimal, das zweite macht viel mehr Schaden. Dein Rudel fängt Schüsse ab.",
+"en": "Land Q twice, the second hits much harder. Your pack blocks shots.",
+"kurz": "Q Q2",
+"voll": "W R Q E Q2 A"
+},
+"Nami": {
+"de": "Gib E deinem ADC, bevor er angreift. Q trifft leichter, wenn der Gegner schon langsam ist.",
+"en": "Give E to your ADC before they attack. Q hits more easily on a slowed enemy.",
+"kurz": "E W A",
+"voll": "Q E W A R"
+},
+"Nasus": {
+"de": "Töte Vasallen mit Q, jedes Mal wird es stärker. Das ist wichtiger als jeder frühe Kampf.",
+"en": "Kill minions with Q, it gets stronger each time. That matters more than any early fight.",
+"kurz": "Q A",
+"voll": "W E Q A R"
+},
+"Nautilus": {
+"de": "Greif nach Q sofort an. Der erste Angriff hält den Gegner fest.",
+"en": "Attack right after Q. Your first hit roots the enemy.",
+"kurz": "Q A E",
+"voll": "Q A W E R"
+},
+"Neeko": {
+"de": "Verkleide dich, bevor du R auflädst. Dann erkennt es niemand rechtzeitig.",
+"en": "Disguise yourself before charging R. Then nobody sees it in time.",
+"kurz": "E Q",
+"voll": "E Q W A R"
+},
+"Nidalee": {
+"de": "Triff den Speer aus der Ferne. Danach springt dein Puma weiter und macht mehr Schaden.",
+"en": "Land the spear from range. Your cougar then leaps further and hits harder.",
+"kurz": "Q A",
+"voll": "Q R Q W E"
+},
+"Nilah": {
+"de": "Du musst nah heran. Warte auf deinen Support und nutze W gegen Angriffe.",
+"en": "You have to get close. Wait for your support and use W against attacks.",
+"kurz": "Q A A",
+"voll": "E Q A A R W"
+},
+"Nocturne": {
+"de": "Heb W auf, um die eine wichtige Fähigkeit des Gegners zu blocken.",
+"en": "Save W to block the enemy's one important ability.",
+"kurz": "Q A A",
+"voll": "R Q E A W"
+},
+"Nunu": {
+"de": "Roll den Schneeball mit W von weit her an. Ein kurzer Anlauf bringt kaum etwas.",
+"en": "Roll the W snowball in from far away. A short roll barely does anything.",
+"kurz": "E E E",
+"voll": "W E Q A R"
+},
+"Olaf": {
+"de": "Heb die Axt nach Q wieder auf, dann ist sie sofort bereit.",
+"en": "Pick your axe back up after Q, then it is ready at once.",
+"kurz": "Q A A",
+"voll": "Q W E A R"
+},
+"Orianna": {
+"de": "Behalte die Kugel immer im Blick. Sie entscheidet, wo deine Fähigkeiten treffen.",
+"en": "Always watch the ball. It decides where your abilities hit.",
+"kurz": "Q W A",
+"voll": "Q W E R"
+},
+"Ornn": {
+"de": "Stürm mit E gegen eine Wand oder deine Säule aus Q, dann fliegen alle hoch.",
+"en": "Charge E into a wall or your Q pillar, then everyone gets knocked up.",
+"kurz": "Q E",
+"voll": "Q E W A R R2"
+},
+"Pantheon": {
+"de": "Sammle fünf Angriffe oder Fähigkeiten. Die nächste Fähigkeit ist dann verstärkt.",
+"en": "Build up five attacks or abilities. Your next ability is then empowered.",
+"kurz": "Q A",
+"rolle": {
+"UTILITY": {
+"de": "Spring mit W hinein, wenn dein ADC nah ist. Früh bist du sehr stark.",
+"en": "Jump in with W when your ADC is close. You are very strong early."
+}
+},
+"voll": "W A Q E"
+},
+"Poppy": {
+"de": "Schieb Gegner mit E gegen eine Wand, dann sind sie betäubt.",
+"en": "Push enemies into a wall with E, then they are stunned.",
+"kurz": "Q A",
+"voll": "E Q A W R"
+},
+"Pyke": {
+"de": "Halte Q gedrückt zum Heranziehen. R erledigt Gegner mit wenig Leben und bringt Gold für zwei.",
+"en": "Hold Q to pull. R finishes low enemies and earns gold for two.",
+"kurz": "Q A",
+"voll": "Q E A R"
+},
+"Qiyana": {
+"de": "Hol dir mit W ein Element, bevor du springst. Wasser hält fest, Gras macht unsichtbar.",
+"en": "Grab an element with W before you dash. River roots, brush makes you invisible.",
+"kurz": "Q A W",
+"voll": "W E Q A R Q"
+},
+"Quinn": {
+"de": "Greif markierte Gegner zuerst an. E stößt dich danach wieder weg.",
+"en": "Attack marked enemies first. E then pushes you away again.",
+"kurz": "Q A",
+"voll": "E A Q A R"
+},
+"Rakan": {
+"de": "Spring mit W hinein und mit E zurück zu einem Mitspieler.",
+"en": "Jump in with W and back to a teammate with E.",
+"kurz": "W E",
+"voll": "R W Q E"
+},
+"Rammus": {
+"de": "Roll von der Seite an und verspotte den, der am meisten angreift.",
+"en": "Roll in from the side and taunt whoever attacks the most.",
+"kurz": "Q E",
+"voll": "Q E W A R"
+},
+"RekSai": {
+"de": "Komm unter der Erde an. Beim Auftauchen wirfst du den Gegner hoch.",
+"en": "Arrive underground. You knock the enemy up when you surface.",
+"kurz": "W A Q",
+"voll": "E W A Q A R"
+},
+"Rell": {
+"de": "Spring mit W auf mehrere Gegner und zieh sie mit R zusammen.",
+"en": "Crash onto several enemies with W and pull them together with R.",
+"kurz": "Q W",
+"voll": "W R Q A E"
+},
+"Renata": {
+"de": "Gib W deinem ADC, wenn er fast stirbt. Mit einem Kill bleibt er am Leben.",
+"en": "Give W to your ADC when they are about to die. A kill keeps them alive.",
+"kurz": "Q E",
+"voll": "Q E W R"
+},
+"Renekton": {
+"de": "Mit viel Wut sind deine Fähigkeiten stärker. Geh mit E hinein und mit E wieder raus.",
+"en": "Your abilities are stronger with high fury. Go in with E and out with E.",
+"kurz": "E Q E2",
+"voll": "E W A Q E2 R"
+},
+"Rengar": {
+"de": "Spring aus dem Busch und starte dort jeden Kampf.",
+"en": "Leap from bushes and start every fight there.",
+"kurz": "Q A",
+"voll": "R Q A W E"
+},
+"Riven": {
+"de": "Greif zwischen jedem Q einmal an. Übe das im Trainingsmodus.",
+"en": "Attack once between every Q. Practice it in the practice tool.",
+"kurz": "Q A Q A",
+"voll": "E W Q A Q A Q R"
+},
+"Rumble": {
+"de": "Halte die Hitze im gelben Bereich, aber überhitz nicht aus Versehen.",
+"en": "Keep your heat in the yellow zone, but don't overheat by accident.",
+"kurz": "Q E E",
+"voll": "E Q W R"
+},
+"Ryze": {
+"de": "Setz E vor Q, dann trifft Q stärker und springt über.",
+"en": "Use E before Q, then Q hits harder and spreads.",
+"kurz": "E Q",
+"voll": "E W Q E Q"
+},
+"Samira": {
+"de": "Wechsle zwischen Angriff und Fähigkeit. Bei S ist R bereit.",
+"en": "Switch between attacks and abilities. R is ready at rank S.",
+"kurz": "Q A",
+"voll": "E Q A W A R"
+},
+"Sejuani": {
+"de": "Triff vier Mal zum Einfrieren. Nahkämpfer im Team helfen dir dabei.",
+"en": "Hit four times to freeze. Melee teammates help you stack it.",
+"kurz": "Q W",
+"voll": "Q W E A R"
+},
+"Senna": {
+"de": "Heb jede Seele auf. Mehr Seelen heißen mehr Schaden und Reichweite.",
+"en": "Collect every soul. More souls mean more damage and range.",
+"kurz": "A Q",
+"rolle": {
+"UTILITY": {
+"de": "Heb jede Seele auf und lass deinem ADC die letzten Treffer.",
+"en": "Collect every soul and leave the last hits to your ADC."
+}
+},
+"voll": "W A Q A R"
+},
+"Seraphine": {
+"de": "Jede dritte Fähigkeit wirkt doppelt. Heb dafür E oder W auf.",
+"en": "Every third ability casts twice. Save it for E or W.",
+"kurz": "Q A",
+"rolle": {
+"BOTTOM": {
+"de": "Hol Vasallen mit Q aus der Ferne. Jede dritte Fähigkeit wirkt doppelt.",
+"en": "Take minions with Q from range. Every third ability casts twice."
+},
+"UTILITY": {
+"de": "Heb jede dritte Fähigkeit für W auf, dann bekommen alle doppelt Schutz.",
+"en": "Save every third ability for W, then everyone gets double protection."
+}
+},
+"voll": "E Q W R"
+},
+"Sett": {
+"de": "Steck erst Schaden ein, dann W. Triff genau in der Mitte.",
+"en": "Take damage first, then W. Hit with the exact center.",
+"kurz": "Q A A",
+"voll": "E Q A A W R"
+},
+"Shaco": {
+"de": "Greif von hinten an, das macht mehr Schaden. Stell Kisten in Büsche.",
+"en": "Attack from behind for more damage. Put boxes in bushes.",
+"kurz": "Q A E",
+"voll": "Q A W E R"
+},
+"Shen": {
+"de": "Schau ständig auf deine Mitspieler. Dein R rettet sie auf der ganzen Karte.",
+"en": "Keep watching your teammates. Your R saves them anywhere on the map.",
+"kurz": "Q A A A",
+"voll": "E Q A A A W R"
+},
+"Shyvana": {
+"de": "Sammle Wut im Jungle und kämpf, wenn deine Drachengestalt bereit ist.",
+"en": "Build fury in the jungle and fight when your dragon form is ready.",
+"kurz": "Q W A",
+"voll": "R E W Q A"
+},
+"Singed": {
+"de": "Lauf Gegnern nicht hinterher. Sie sollen dir durch das Gift folgen.",
+"en": "Don't chase enemies. Make them follow you through the poison.",
+"kurz": "Q E",
+"voll": "R Q W E"
+},
+"Sion": {
+"de": "Lade Q auf, wenn der Gegner nicht ausweichen kann, zum Beispiel aus einem Busch.",
+"en": "Charge Q when the enemy can't dodge, for example from a bush.",
+"kurz": "Q E",
+"voll": "R Q W E A"
+},
+"Sivir": {
+"de": "Heb E für die wichtigste Fähigkeit des Gegners auf. Es blockt sie komplett.",
+"en": "Save E for the enemy's key ability. It blocks it completely.",
+"kurz": "Q W A",
+"voll": "R Q W A A"
+},
+"Skarner": {
+"de": "Schieb Gegner mit E gegen eine Wand. R zieht sie zu deinem Team.",
+"en": "Push enemies into a wall with E. R drags them to your team.",
+"kurz": "Q A A",
+"voll": "E Q A W R"
+},
+"Smolder": {
+"de": "Triff mit Q möglichst mehrere Ziele auf einmal. Bei 25, 125 und 225 Steigerungen wird Q stärker. Heb E zum Fliehen auf.",
+"en": "Hit several targets with Q when you can. Q gets stronger at 25, 125 and 225 stacks. Save E to escape.",
+"kurz": "Q A",
+"rolle": {
+"BOTTOM": {
+"de": "Triff mit Q Vasall und Gegner zugleich, das gibt Steigerungen und Schaden. Bei 25, 125 und 225 wird Q stärker. Heb E zum Fliehen auf.",
+"en": "Hit minion and enemy with the same Q for stacks and damage. Q gets stronger at 25, 125 and 225. Save E to escape."
+},
+"MIDDLE": {
+"de": "In der Mitte kommen Gegner von zwei Seiten. Hol deine Steigerungen mit Q nah am eigenen Turm und heb E zum Fliehen auf.",
+"en": "In mid, enemies come from two sides. Get your Q stacks near your own tower and save E to escape."
+}
+},
+"voll": "W Q A R A E"
+},
+"Sona": {
+"de": "Greif nach jeder dritten Fähigkeit an. Nach Q macht das viel Schaden.",
+"en": "Attack after every third ability. After Q that deals a lot of damage.",
+"kurz": "Q A",
+"voll": "Q A W E R"
+},
+"Soraka": {
+"de": "Triff Q, dann kostet dich das Heilen weniger Leben. Steh hinter allen anderen.",
+"en": "Land Q, then healing costs you less health. Stand behind everyone else.",
+"kurz": "Q A",
+"voll": "Q E W R"
+},
+"Swain": {
+"de": "Triff E, dann zieh den Gegner heran und bleib nah für Q.",
+"en": "Land E, then pull the enemy in and stay close for Q.",
+"kurz": "E W",
+"rolle": {
+"UTILITY": {
+"de": "Triff E, dann zieh den Gegner zu deinem ADC.",
+"en": "Land E, then pull the enemy towards your ADC."
+}
+},
+"voll": "E W Q R"
+},
+"Sylas": {
+"de": "Greif nach jeder Fähigkeit einmal an. Klau mit R die beste große Fähigkeit.",
+"en": "Attack once after every ability. Steal the best ultimate with R.",
+"kurz": "Q A",
+"rolle": {
+"JUNGLE": {
+"de": "Komm mit E von der Seite und greif nach jeder Fähigkeit einmal an.",
+"en": "Come from the side with E and attack once after every ability."
+}
+},
+"voll": "E E2 A W A Q A R"
+},
+"Syndra": {
+"de": "Q und sofort E schleudert die Kugel und betäubt. Sammle vorher Kugeln für R.",
+"en": "Q straight into E launches the orb and stuns. Collect orbs before you R.",
+"kurz": "Q W",
+"voll": "Q E W R"
+},
+"TahmKench": {
+"de": "Drei Treffer, dann betäubt Q. Schluck mit R einen Mitspieler, um ihn zu retten.",
+"en": "Three hits, then Q stuns. Swallow a teammate with R to save them.",
+"kurz": "Q A",
+"voll": "Q A A Q R"
+},
+"Taliyah": {
+"de": "Wirf den Gegner mit W in die Steine von E.",
+"en": "Throw the enemy with W into the stones from E.",
+"kurz": "W E Q",
+"voll": "E W Q R"
+},
+"Talon": {
+"de": "Drei Treffer mit Fähigkeiten, dann ein Angriff. Dein Gegner blutet stark.",
+"en": "Three ability hits, then an attack. Your enemy bleeds heavily.",
+"kurz": "W A",
+"voll": "W Q A R A"
+},
+"Taric": {
+"de": "Greif nach jeder Fähigkeit zweimal an, dann ist sie schneller wieder bereit.",
+"en": "Attack twice after every ability, then it comes back faster.",
+"kurz": "E A A",
+"voll": "E A A Q A A R"
+},
+"Teemo": {
+"de": "Setz Q ein, wenn ein Schütze dich angreifen will. Er trifft dich dann nicht.",
+"en": "Use Q when a marksman wants to attack you. They will miss.",
+"kurz": "Q A",
+"voll": "R Q W A A"
+},
+"Thresh": {
+"de": "Wirf W zu einem Mitspieler, bevor du mit Q hinterherfliegst.",
+"en": "Throw W to a teammate before you follow your Q.",
+"kurz": "E A",
+"voll": "Q Q2 E W R"
+},
+"Tristana": {
+"de": "Setz E und greif denselben Gegner weiter an. Heb W auf, um wegzukommen.",
+"en": "Place E and keep attacking the same enemy. Save W to get away.",
+"kurz": "E A A",
+"voll": "W E Q A A R"
+},
+"Trundle": {
+"de": "Klau mit R die Werte des stärksten Tanks, nicht die vom schwächsten Gegner.",
+"en": "Steal stats from the strongest tank with R, not from the weakest enemy.",
+"kurz": "Q A",
+"voll": "E W Q A R"
+},
+"Tryndamere": {
+"de": "Drück R erst, wenn du fast stirbst. Danach hast du ein paar Sekunden zum Weiterkämpfen.",
+"en": "Press R only when you are about to die. Then you have a few seconds to keep fighting.",
+"kurz": "A A E",
+"voll": "E A W A R"
+},
+"TwistedFate": {
+"de": "Wähl mit W die goldene Karte, sie betäubt. Mit R hilfst du auf anderen Lanes.",
+"en": "Pick the gold card with W, it stuns. Help other lanes with R.",
+"kurz": "W A Q",
+"voll": "W A Q R"
+},
+"Twitch": {
+"de": "Sammle erst sechs Gifttreffer, dann E. Komm mit Q von der Seite, nie von vorn.",
+"en": "Stack six poison hits first, then E. Come from the side with Q, never from the front.",
+"kurz": "W A A E",
+"voll": "Q R A A W A A E"
+},
+"Udyr": {
+"de": "Drück dieselbe Taste zweimal, dann ist sie verstärkt.",
+"en": "Press the same key twice to empower it.",
+"kurz": "Q A A",
+"voll": "E A Q A A W R"
+},
+"Urgot": {
+"de": "Umkreis den Gegner, damit jedes Bein einmal schießt. R beendet bei wenig Leben.",
+"en": "Circle the enemy so every leg fires once. R finishes at low health.",
+"kurz": "Q E A",
+"voll": "E W Q A R"
+},
+"Varus": {
+"de": "Erst dreimal angreifen, dann Q oder E. Das lässt die Markierungen platzen.",
+"en": "Attack three times first, then Q or E. That pops the marks.",
+"kurz": "A A E",
+"voll": "R A A A Q E"
+},
+"Vayne": {
+"de": "Jeder dritte Treffer auf denselben Gegner macht viel Schaden. Stoß ihn mit E gegen eine Wand.",
+"en": "Every third hit on the same enemy deals big damage. Knock them into a wall with E.",
+"kurz": "A Q A",
+"rolle": {
+"TOP": {
+"de": "Nutze deine Reichweite gegen Nahkämpfer. Heb E auf, falls jemand auf dich springt.",
+"en": "Use your range against melee champions. Save E in case someone jumps on you."
+}
+},
+"voll": "A Q A E A R"
+},
+"Veigar": {
+"de": "Töte Vasallen mit Q, am besten zwei auf einmal. Jeder macht dich dauerhaft stärker. Heb E auf, wenn dich jemand anspringen kann.",
+"en": "Kill minions with Q, ideally two at once. Each makes you permanently stronger. Save E when someone can jump on you.",
+"kurz": "Q A",
+"rolle": {
+"BOTTOM": {
+"de": "Sammle mit Q weiter Vasallen. Hält dein Support jemanden fest, kommt sofort W.",
+"en": "Keep killing minions with Q. When your support locks someone down, drop W at once."
+},
+"MIDDLE": {
+"de": "Triff mit Q möglichst zwei Vasallen auf einmal, und das so oft es geht. Jeder macht dich dauerhaft stärker. Heb E auf, wenn dich jemand anspringen kann.",
+"en": "Hit two minions with one Q as often as you can. Each kill makes you permanently stronger. Save E when someone can jump on you."
+},
+"UTILITY": {
+"de": "Lass die Vasallen deinem ADC und triff mit Q den Gegner. Dein E schützt euch beide.",
+"en": "Leave the minions to your ADC and hit the enemy with Q. Your E protects you both."
+}
+},
+"voll": "E W Q R"
+},
+"Velkoz": {
+"de": "Triff drei Fähigkeiten hintereinander. Halte dich ganz hinten, bevor du R startest.",
+"en": "Land three abilities in a row. Stay at the very back before you start R.",
+"kurz": "Q W",
+"voll": "E Q W R"
+},
+"Vex": {
+"de": "Warte, bis deine nächste Fähigkeit Angst macht. Dann geh rein.",
+"en": "Wait until your next ability will fear. Then go in.",
+"kurz": "Q A",
+"voll": "E Q W R"
+},
+"Vi": {
+"de": "Lade Q aus dem Nebel oder Busch auf, damit es keiner sieht.",
+"en": "Charge Q from fog or a bush so nobody sees it.",
+"kurz": "Q A E",
+"voll": "Q A E A R E"
+},
+"Viego": {
+"de": "Nimm nach einem Kill die Seele. Du wirst geheilt und hast neue Fähigkeiten.",
+"en": "Take the soul after a kill. You heal and get new abilities.",
+"kurz": "Q A",
+"voll": "W A Q A E R"
+},
+"Viktor": {
+"de": "Triff E aus der Ferne, das ist dein wichtigster Schaden.",
+"en": "Land E from range, that is your main damage.",
+"kurz": "Q A E",
+"voll": "W E Q A R"
+},
+"Vladimir": {
+"de": "Warte auf das rote Q, es heilt viel mehr. Heb W für Gefahr auf.",
+"en": "Wait for the red Q, it heals far more. Save W for danger.",
+"kurz": "Q E",
+"voll": "E Q R W"
+},
+"Volibear": {
+"de": "Beiß mit W zweimal denselben Gegner. Der zweite Biss heilt dich.",
+"en": "Bite the same enemy twice with W. The second bite heals you.",
+"kurz": "Q W",
+"voll": "Q E W A W R"
+},
+"Warwick": {
+"de": "Hast du wenig Leben, heilst du dich stärker. Gib nicht zu früh auf.",
+"en": "You heal more when low. Don't give up too early.",
+"kurz": "Q A A",
+"voll": "E Q A A R"
+},
+"Xayah": {
+"de": "Leg erst Federn hinter den Gegner, dann ruf sie mit E zurück. Ab drei halten sie fest.",
+"en": "Lay feathers behind the enemy first, then call them back with E. Three or more root.",
+"kurz": "Q A E",
+"voll": "Q A A W A E R"
+},
+"Xerath": {
+"de": "Bleib so weit weg wie möglich und heb E auf, falls jemand kommt.",
+"en": "Stay as far away as you can and save E in case someone comes.",
+"kurz": "Q W",
+"voll": "E W Q R"
+},
+"XinZhao": {
+"de": "Triff W, bevor du mit E springst. Der dritte Schlag von Q wirft hoch.",
+"en": "Land W before you dash with E. The third Q hit knocks up.",
+"kurz": "W E",
+"voll": "W E Q A A A R"
+},
+"Yasuo": {
+"de": "Zwei Treffer mit Q, dann kommt der Wirbelsturm. Heb W für wichtige Schüsse auf.",
+"en": "Two Q hits, then the tornado comes. Save W for important shots.",
+"kurz": "Q Q",
+"voll": "E Q Q Q R"
+},
+"Yone": {
+"de": "Geh mit E hinein, denn du kommst von selbst wieder zurück.",
+"en": "Go in with E, because it brings you back on its own.",
+"kurz": "Q W",
+"voll": "E Q W Q R"
+},
+"Yorick": {
+"de": "Töte Vasallen mit Q, das gibt Gräber. Weck daraus deine Ghule.",
+"en": "Kill minions with Q to get graves. Raise your ghouls from them.",
+"kurz": "Q A E",
+"voll": "W E Q A R"
+},
+"Yunara": {
+"de": "Schalte Q ein, sobald mehrere Gegner eng stehen. Deine Angriffe springen dann über.",
+"en": "Turn on Q when enemies stand close together. Your attacks then spread.",
+"kurz": "Q A A",
+"voll": "R Q A A W E"
+},
+"Yuumi": {
+"de": "Häng dich an den stärksten Mitspieler. Heil, wenn er kämpft, nicht vorher.",
+"en": "Attach to your strongest teammate. Heal while they fight, not before.",
+"kurz": "Q E",
+"voll": "E Q R"
+},
+"Zaahen": {
+"de": "Jeder Treffer an Champions macht dich stärker. Schließ jede Folge mit einem Angriff ab.",
+"en": "Every hit on champions makes you stronger. End every sequence with an attack.",
+"kurz": "Q A Q2 A",
+"voll": "Q A E Q2 A W R"
+},
+"Zac": {
+"de": "Lade E aus einer Richtung auf, die niemand sieht. Heb deine Klumpen wieder auf.",
+"en": "Charge E from an angle nobody sees. Pick your blobs back up.",
+"kurz": "Q A",
+"voll": "E Q W R"
+},
+"Zed": {
+"de": "Triff erst mit W, E und Q aus der Ferne. Dein Schatten ist auch dein Rückweg.",
+"en": "Poke with W, E and Q first. Your shadow is also your way out.",
+"kurz": "W E Q",
+"voll": "W E Q R A W2"
+},
+"Zeri": {
+"de": "Dein Q ist dein Angriff. Schieß und lauf gleichzeitig.",
+"en": "Your Q is your attack. Shoot and move at the same time.",
+"kurz": "Q Q",
+"voll": "W Q Q E Q R"
+},
+"Ziggs": {
+"de": "Setz W auch an Türmen ein. Fast zerstörte Türme gehen damit sofort kaputt.",
+"en": "Use W on towers too. Nearly destroyed towers fall at once.",
+"kurz": "Q A",
+"voll": "E Q W R"
+},
+"Zilean": {
+"de": "Zwei Bomben auf demselben Ziel betäuben. W macht die zweite sofort bereit.",
+"en": "Two bombs on the same target stun. W readies the second at once.",
+"kurz": "Q W Q",
+"voll": "E Q W Q R"
+},
+"Zoe": {
+"de": "Je weiter Q fliegt, desto mehr Schaden macht es. Triff erst E, dann in Ruhe Q.",
+"en": "The further Q flies, the more damage it deals. Land E first, then Q calmly.",
+"kurz": "Q Q2",
+"voll": "E Q R Q2 A"
+},
+"Zyra": {
+"de": "Leg erst einen Samen mit W, dann E oder Q darauf. So wachsen Pflanzen.",
+"en": "Place a seed with W first, then E or Q on it. That grows plants.",
+"kurz": "Q W",
+"voll": "W E Q W R"
+}
+}

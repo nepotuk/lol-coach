@@ -35,7 +35,7 @@ jobs:
       - name: Speichern
         if: always()
         run: bash werkzeug/speichern.sh "Spiele geladen"
-      - name: Nach neuem Patch Meta-Daten holen
+      - name: Nach neuem Patch oder Rang Meta-Daten holen
         if: steps.lauf.outputs.neuer_patch == 'true'
         run: gh workflow run meta.yml -R "$GITHUB_REPOSITORY" -f minuten=60
         env:

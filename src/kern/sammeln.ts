@@ -6,7 +6,7 @@ import type { ModusEintrag, ModusId } from './modus.ts';
 
 /** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen */
 export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1];
-export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>> }
+export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>> }
 
 /** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
 export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | null {

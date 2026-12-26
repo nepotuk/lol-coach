@@ -12,6 +12,7 @@ import { mehrzahl, prozent } from '../../kern/format.ts';
 import { champLade, champName, champions, duos, konter, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, ziel } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl } from '../teile.tsx';
 import { signal } from '@preact/signals';
+import { RangZeile } from './wissen.tsx';
 import { Matchup } from './champions.tsx';
 import { AchteAuf, BotLane, Ganks, Jungler, Teamkampf } from './zusammenspiel.tsx';
 import { Picker } from './konter.tsx';
@@ -31,7 +32,7 @@ function Banns() {
   return <><LaneWahl />
     <Block titel="Wen spielst du?"><div class="schnellwahl">{schnell.map((x) => <button type="button" key={x} aria-pressed={x === id} onClick={() => nimm(x)}><Portrait id={x} /><span>{champName(x)}</span></button>)}<button type="button" onClick={() => setze(true)}><span class="portrait ohne"><Icon n="suche" /></span><span>{schnell.length ? 'Anderer' : 'Wählen'}</span></button></div></Block>
     {id && <Block titel={`Banns für ${champName(id)}`}>{l.length ? <ol class="banns">{l.map((b, i) => <li key={b.id} class="karte"><span class="bannbild"><Portrait id={b.id} /><em>{i + 1}</em></span><span class="zeilentext"><b>{champName(b.id)}</b><span class="leise">{grund(b)}{!b.sicher && <Unsicher />}</span></span></li>)}</ol> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}
-      <p class="leise">Oben steht, wer dir am meisten schadet und oft vorkommt. Selbst gezählt aus Ranked-Spielen ab Smaragd.</p></Block>}
+      <RangZeile r={r} /><p class="leise">Oben steht, wer dir am meisten schadet und oft vorkommt.</p></Block>}
     <Blatt offen={offen} zu={() => setze(false)} titel="Wen spielst du?"><Picker key={r} r={r} waehle={nimm} /></Blatt></>;
 }
 

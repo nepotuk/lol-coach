@@ -10,6 +10,7 @@ import { spricht } from './uebersetzen.ts';
 import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
 import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
+import { meinRang as rangAus } from '../kern/rang.ts';
 import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { alleKurz, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
@@ -72,6 +73,7 @@ export const raenge = lies((l) => l.alle<{ tag: string; zeit: number; stand: { q
 export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => e.status !== 'erledigt').sort((a, b) => b.zeit - a.zeit));
 export const feedback = liesEcht((l) => l.alle<Feedback>('feedback'));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
+export const meinRang = computed(() => rangAus(raenge.value.at(-1)?.stand));
 export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
 /** Gemessene Duos, je Datei ein Rollenpaar */
 export const duos = lies((l) => Object.fromEntries(l.alle<DuoDatei>('meta').filter((m) => m.duo).map((m) => [duoDatei(...m.duo, m.gegen), m])));

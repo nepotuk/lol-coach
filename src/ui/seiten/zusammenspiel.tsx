@@ -12,11 +12,11 @@ const ch = (id?: string): Champion | undefined => (id ? champions.value[id] : un
 /** Eine Combo: erst wer anfängt, dann wer nachlegt. Bei den Gegnern steht darunter, was dagegen hilft. */
 /** Steht derselbe Rat bei mehreren Combos, reicht er einmal unter der letzten. */
 const einmal = (l: { c: Combo; gegen: string }[]) => l.map((x, i) => ({ ...x, gegen: l.slice(i + 1).some((y) => y.gegen === x.gegen) ? '' : x.gegen }));
-function ComboKarte({ c, gegen }: { c: Combo; gegen?: string }) {
+export function ComboKarte({ c, gegen }: { c: Combo; gegen?: string }) {
   return <div class={`combo${gegen != null ? ' gefahr' : ''}`}><div class="comboreihe"><Portrait id={c.wer[0]} /><Icon n="vor" /><Portrait id={c.wer[1]} /><b>{c.titel}</b></div><p><T t={c.text} />{gegen == null && c.rat && <> <T t={c.rat} /></>}</p>{gegen && <p class="naechstes"><T t={gegen} /></p>}</div>;
 }
-const Gemessen = ({ g, text }: { g: Gegner | null; text: (q: string, n: string) => string }) => <p class="gemessen">{g ? <><b>Gemessen:</b> {text(prozent(g.quote, 1), mehrzahl(g.spiele, 'Spiel', 'Spielen'))}{!g.sicher && <Unsicher />}</> : <><b>Gemessen:</b> Für dieses Paar gibt es noch zu wenige Spiele.</>}</p>;
-const Keine = ({ a, b }: { a: Champion; b: Champion }) => <p><T t={`Bei ${a.name} und ${b.name} greifen keine Fähigkeiten besonders ineinander. Greift einfach denselben Gegner an.`} /></p>;
+export const Gemessen = ({ g, text }: { g: Gegner | null; text: (q: string, n: string) => string }) => <p class="gemessen">{g ? <><b>Gemessen:</b> {text(prozent(g.quote, 1), mehrzahl(g.spiele, 'Spiel', 'Spielen'))}{!g.sicher && <Unsicher />}</> : <><b>Gemessen:</b> Für dieses Paar gibt es noch zu wenige Spiele.</>}</p>;
+export const Keine = ({ a, b }: { a: Champion; b: Champion }) => <p><T t={`Bei ${a.name} und ${b.name} greifen keine Fähigkeiten besonders ineinander. Greift einfach denselben Gegner an.`} /></p>;
 export function AchteAuf({ g }: { g: Champion }) {
   const l = achteAuf(g); if (!l.length) return null;
   return <Karte><b>Darauf musst du bei {g.name} achten</b><ul class="achte">{l.map((x) => <li key={x.taste}><span class="taste">{x.taste === 'P' ? 'Passiv' : x.taste}</span><span><b>{x.name}</b><span class="leise">{x.was}</span></span>{x.sek && <span class="zahlen">{x.sek} s</span>}</li>)}</ul><p class="leise">Die Sekunden sind die Abklingzeit am Anfang. Ist die Fähigkeit weg, kannst du angreifen.</p></Karte>;

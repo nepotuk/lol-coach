@@ -17,7 +17,7 @@ ${summen.map((s) => `          ${s}`).join('\n')}
 `;
 const p = `${ziel}/.github/workflows/spiele.yml`, alt = readFileSync(p, 'utf8');
 // Viermal am Tag statt stündlich, das spart Freiminuten. Der Knopf in der App lädt jederzeit sofort. Die Champion-Zahlen zählt nur das Haupt-Repo.
-const neu = alt.replace("cron: '23 * * * *'", "cron: '47 */6 * * *'").replace(/\n {6}- name: Nach neuem Patch Meta-Daten holen[\s\S]*$/, '\n').replace('  actions: write\n', '').replace(/\n {10}ANTHROPIC_API_KEY: .*/, '').replace('      - id: lauf\n', `${PRUEFUNG}      - id: lauf\n`);
+const neu = alt.replace("cron: '23 * * * *'", "cron: '47 */6 * * *'").replace(/\n {6}- name: Nach neuem Patch oder Rang Meta-Daten holen[\s\S]*$/, '\n').replace('  actions: write\n', '').replace(/\n {10}ANTHROPIC_API_KEY: .*/, '').replace('      - id: lauf\n', `${PRUEFUNG}      - id: lauf\n`);
 if (!neu.includes(PRUEFUNG.trim()) || neu.includes('meta.yml') || neu.includes('ANTHROPIC') || !neu.includes('*/6')) throw new Error('Die Vorlage hat sich geändert, bitte gast.mjs anpassen');
 writeFileSync(p, neu); writeFileSync(`${ziel}/README.md`, '# LoL Coach, Testzugang\n\nPrivate Daten eines Testers. Automatisch gefüllt.\n');
 console.log('Testzugang liegt in', ziel);

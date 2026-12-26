@@ -17,8 +17,8 @@ export const FENSTER: Fenster[] = [
   { id: 'items', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [] },
   { id: 'fehler', de: 'Fehler beheben', en: 'Fix mistakes', icon: 'warnung', farbe: '#7cc7ff', mit: [] },
   { id: 'training', de: 'Training', en: 'Training', icon: 'ziel', farbe: '#cda8ff', mit: [] },
-  { id: 'fortschritt', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: [] },
-  { id: 'woche', de: 'Woche', en: 'Week', icon: 'kalender', farbe: '#ffb3c7', mit: [] },
+  { id: 'fortschritt', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'] },
+  { id: 'champs', de: 'Champions', en: 'Champions', icon: 'helm', farbe: '#ffb3c7', mit: [] },
   { id: 'mehr', de: 'Einstellungen', en: 'Settings', icon: 'regler', farbe: '#c3cec8', mit: ['glossar', 'einrichtung', 'iphone', 'feedback', 'test'] },
 ];
 const ZENTRALE: Fenster = { id: 'zentrale', de: 'Zentrale', en: 'Control room', icon: 'zentrale', farbe: '#f2a6d0', mit: ['einrichtung'] };
@@ -29,7 +29,7 @@ export const name = (f: Fenster) => f[sprache.value];
 /** Symbole. Lange drücken oder „Anordnen“ schaltet das Verschieben ein, dann ziehen oder mit den Pfeiltasten bewegen. */
 function Kacheln() {
   const en = sprache.value === 'en', [ordnen, setze] = useState(false), [zieht, setzeZieht] = useState<string | null>(null), uhr = useRef<number | undefined>(undefined), sperre = useRef(false);
-  const rang = (id: string) => { const i = ordnung.value.indexOf(id); return i < 0 ? 99 : i; }, l = [...alleFenster()].sort((a, b) => rang(a.id) - rang(b.id)), ids = l.map((f) => f.id);
+  const rang = (id: string) => { const o = ordnung.value, i = o.indexOf(id === 'champs' && !o.includes(id) ? 'woche' : id); return i < 0 ? 99 : i; }, l = [...alleFenster()].sort((a, b) => rang(a.id) - rang(b.id)), ids = l.map((f) => f.id);
   const neue = gesehen.value ? alleSpiele.value.filter((s) => s.start > gesehen.value!).length : 0;
   const nach = (id: string, ziel: number) => { if (ziel < 0 || ziel >= ids.length || ids[ziel] === id) return; const o = ids.filter((x) => x !== id); o.splice(ziel, 0, id); void setzeOrdnung(o); };
   const los = () => { clearTimeout(uhr.current); setzeZieht(null); };

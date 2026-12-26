@@ -4,10 +4,11 @@ import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, kaeufeVon, type Umfeld } from '../src/kern/spiel.ts';
 import { widgetDaten } from '../src/kern/uebersicht.ts';
 import { baueModusSpiel, modusAusschluss, SELTENE_QUEUES } from '../src/kern/modus.ts';
+import { meinRang, OBEN, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
-export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean }
+export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; /** Zählung, die zuletzt wegen eines neuen Rangs bestellt wurde */ bestellt?: string }
 interface Konto { name: string; tag: string; region: string }
 const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150;
 
@@ -82,8 +83,9 @@ export async function lauf(wurzel: string, env: Record<string, string | undefine
     if (auftraege.length) { const { bearbeite } = await import('./claude.ts'); await bearbeite(ab, auftraege, env.ANTHROPIC_API_KEY); }
     posten.forEach((f) => ab.weg(`inbox/${f}`));
   }
+  const letzter = ab.liste('rang').at(-1), stufe = meinRang(letzter ? ab.lies<{ stand: RangStand[] }>(`rang/${letzter}`)?.stand : undefined), soll = zaehlung(stufe), zahlen = ab.lies<{ gezeigterRang?: string }>('status/meta.json'), gilt = zahlen && (zahlen.gezeigterRang ?? OBEN), neuerRang = !fehler && !!stufe && !!gilt && gilt !== soll && alt?.bestellt !== soll;
   const spiele = ab.alle<Spiel>('spiele');
-  ab.schreib('status/laden.json', { zeit: Date.now(), ok: !fehler, fehler, letzterErfolg: fehler ? alt?.letzterErfolg ?? null : Date.now(), neu, spiele: spiele.length, patch, claude: !!env.ANTHROPIC_API_KEY } satisfies LadeStatus);
+  ab.schreib('status/laden.json', { zeit: Date.now(), ok: !fehler, fehler, letzterErfolg: fehler ? alt?.letzterErfolg ?? null : Date.now(), neu, spiele: spiele.length, patch, claude: !!env.ANTHROPIC_API_KEY, ...(neuerRang ? { bestellt: soll } : gilt !== soll && alt?.bestellt ? { bestellt: alt.bestellt } : {}) } satisfies LadeStatus);
   ab.schreib('widget.json', widgetDaten(spiele, ab.alle<Ziel>('ziele'), (id) => ch[id]?.name ?? id));
-  return { neu, fehler, patch, neuerPatch: !!patch && !!alt?.patch && alt.patch !== patch };
+  return { neu, fehler, patch, neuerRang, neuerPatch: !!patch && !!alt?.patch && alt.patch !== patch };
 }

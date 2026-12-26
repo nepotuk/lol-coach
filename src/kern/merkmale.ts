@@ -16,7 +16,7 @@ export const MERKMALE: Record<string, Champion['merkmale']> = Object.fromEntries
   return [id, Object.fromEntries(m.map((x) => { const [a, b] = x.split(':'); return [NAME[a], b]; }))];
 }));
 
-const sauber = (t: string) => t.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+export const sauber = (t: string) => t.replace(/%i:\w+%\s?/g, '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 /** Aus championFull.json (de_DE) von Data Dragon */
 export function championsAus(voll: any, abgerufen = new Date().toISOString()): ChampionDaten {
   const champions: ChampionDaten['champions'] = {};

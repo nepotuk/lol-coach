@@ -15,6 +15,7 @@ import { Fehler, Start, Training, fensterVon, name } from './ui/seiten/start.tsx
 import { Spiele, SpielSeite } from './ui/seiten/spiele.tsx';
 import { Fortschritt } from './ui/seiten/fortschritt.tsx';
 import { Champions, ChampionSeite } from './ui/seiten/champions.tsx';
+import { Wissensliste } from './ui/seiten/wissen.tsx';
 import { Trainer } from './ui/seiten/trainer.tsx';
 import { Einrichtung, Glossar, IPhone, Mehr } from './ui/seiten/mehr.tsx';
 import { Zentrale } from './ui/seiten/zentrale.tsx';
@@ -28,6 +29,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
     case 'fortschritt': return <Fortschritt />;
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
+    case 'champs': return t[2] ? <ChampionSeite lernen key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Wissensliste />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
     case 'mehr': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
     case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': return <Fehler />; case 'training': return <Training />;

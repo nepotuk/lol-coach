@@ -6,12 +6,12 @@ import { TOD_REGELN, sammleTode } from '../../kern/orte.ts';
 import { KENNZAHLEN, schnitt, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { datum, mehrzahl, prozent } from '../../kern/format.ts';
+import { STUFE } from '../../kern/rang.ts';
 import { bildVon, champName, raenge, rolle, spiele, zugang } from '../zustand.ts';
-import { Auswahl, Balken, Block, Karte, Klapp, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
+import { Auswahl, Balken, Block, Icon, Karte, Klapp, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
 import { Linie, SammelKarte } from '../diagramme.tsx';
 
 const gewaehlt = signal<Rolle | null>(null), wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
-const STUFE: Record<string, string> = { IRON: 'Eisen', BRONZE: 'Bronze', SILVER: 'Silber', GOLD: 'Gold', PLATINUM: 'Platin', EMERALD: 'Smaragd', DIAMOND: 'Diamant', MASTER: 'Meister', GRANDMASTER: 'Großmeister', CHALLENGER: 'Herausforderer' };
 /** Häufigste und abgestellte Fehler einer Rolle. */
 export function FehlerListe({ r }: { r: Rolle }) {
   const b = bildVon(r), muster = b.muster.filter((m) => m.istMuster), rest = b.muster.filter((m) => !m.istMuster);
@@ -37,6 +37,7 @@ export function Fortschritt() {
     <Block titel="Entwicklung" neben={<Auswahl name="Wert" wert={id} setze={(v) => (wert.value = v)} werte={kz.map((x): [KennzahlId, string] => [x.id, x.name])} />}><Karte>
       {jetzt && vorher && <p class="aussage">{Math.abs(besser) / (Math.abs(vorher.wert) || 1) < 0.03 ? 'Etwa gleich geblieben' : besser > 0 ? 'Du wirst besser' : 'Zuletzt schwächer'}<span class="leise">Letzte 10 Spiele: {k.zeige(jetzt.wert)}. Davor: {k.zeige(vorher.wert)}.</span></p>}
       <Linie titel={k.name} zeige={k.zeige} achse={(x) => (x === 0 ? 'Älter' : 'Neu')} bezug={avg ? { y: avg.wert, name: `Dein Schnitt: ${k.zeige(avg.wert)}` } : undefined} punkte={reihe.map(({ s, y }, x) => ({ x, y, name: `${champName(s.ich.champ)}, ${datum(s.start)}`, text: k.zeige(y) }))} /></Karte></Block>
+    <Liste><Zeile href="#/woche" vorn={<span class="symbol"><Icon n="kalender" /></span>} titel="Wochenrückblick" unter="Was gut lief und was nicht" /></Liste>
     <Block titel="Offizieller Rang">{rang?.stand.length ? <Liste>{rang.stand.map((x) => <Zeile key={x.queue} titel={`${STUFE[x.stufe] ?? x.stufe} ${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(x.stufe) ? '' : x.division}`} unter={`${x.queue === 'solo' ? 'Solo/Duo' : 'Flex'} · ${x.siege} Siege, ${x.niederlagen} Niederlagen`} hinten={<b class="zahlen">{x.lp} LP</b>} />)}</Liste> : <Karte><p>{zugang.value ? 'Riot meldet für diese Saison noch keinen Rang.' : 'Dein Rang erscheint, sobald die App verbunden ist.'}</p></Karte>}</Block>
     <Block titel="Deine Champions"><Liste>{meineChampions(meine).slice(0, 12).map((c) => <Zeile key={c.id} href={`#/champions/${r}/${c.id}`} vorn={<Portrait id={c.id} />} titel={champName(c.id)} unter={mehrzahl(c.spiele, 'Spiel', 'Spiele')} hinten={<b class="zahlen">{c.siege} S / {c.spiele - c.siege} N{c.spiele >= 10 ? ` · ${prozent(c.siege / c.spiele)}` : ''}</b>} />)}</Liste></Block>
   </Seite>;

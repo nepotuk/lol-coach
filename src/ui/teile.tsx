@@ -21,6 +21,7 @@ addEventListener('hashchange', () => {
 export const gehe = (p: string) => { location.hash = `#/${p}`; };
 
 const PFADE = {
+  helm: 'M5 20v-9a7 7 0 0 1 14 0v9h-4v-6H9v6H5ZM12 4v6',
   kalender: 'M4 7h16v13H4V7ZM4 11h16M8 4v4M16 4v4', griff: 'M8 7h.01M8 12h.01M8 17h.01M16 7h.01M16 12h.01M16 17h.01', tasche: 'M6 8h12l1 12H5L6 8ZM9 8V6a3 3 0 0 1 6 0v2', regler: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   zentrale: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
   heute: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',

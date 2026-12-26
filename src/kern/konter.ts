@@ -1,5 +1,6 @@
 // Rechnet aus gezählten Spielen: Siegquoten, Einstufung, „stark gegen“ und „schwach gegen“.
 import { prozent, zahl } from './format.ts';
+import { OBEN } from './rang.ts';
 import type { ChampionDaten, KonterRolle, MatchupWert, MetaRolle, Rolle, Spiel, Vergleich } from './typen.ts';
 import type { Matchup, MatchupFinder } from './regeln.ts';
 
@@ -30,11 +31,12 @@ export function konterBild(k: KonterRolle | undefined, champ: string): KonterBil
   return { stark: stark.slice(0, 5), schwach: schwach.slice(0, 5), sicherStark: stark.filter((g) => g.sicher), sicherSchwach: schwach.filter((g) => g.sicher) };
 }
 
-/** Nimmt für jedes Duell die Quelle mit mehr Spielen. Beide werden nie zusammengezählt, weil dieselben Spiele in beiden stecken können. */
+/** Nimmt für jedes Duell die Quelle mit mehr Spielen. Kommt die eigene Zählung aus einem bestimmten Rang, geht sie vor, sobald sie genug Spiele hat. Beide werden nie zusammengezählt, weil dieselben Spiele in beiden stecken können. */
 export function mitVergleich(k: KonterRolle | undefined, v: Vergleich | undefined): KonterRolle | undefined {
   if (!v) return k;
+  const genau = !!k?.herkunft.rang && k.herkunft.rang !== OBEN && !k.herkunft.test;
   const paare: KonterRolle['paare'] = Object.fromEntries(Object.entries(k?.paare ?? {}).map(([c, p]) => [c, [...p]]));
-  const setze = (a: string, w: MatchupWert) => { const p = (paare[a] ??= []), i = p.findIndex((x) => x.id === w.id); if (i < 0) p.push(w); else if (p[i].spiele < w.spiele) p[i] = w; };
+  const setze = (a: string, w: MatchupWert) => { const p = (paare[a] ??= []), i = p.findIndex((x) => x.id === w.id); if (i < 0) p.push(w); else if (p[i].spiele < w.spiele && !(genau && p[i].spiele >= MIN_ZEIGEN && !p[i].url)) p[i] = w; };
   for (const [a, liste] of Object.entries(v.paare)) for (const d of liste) { const siege = d.quote * d.spiele; setze(a, { id: d.id, spiele: d.spiele, siege, url: d.url }); setze(d.id, { id: a, spiele: d.spiele, siege: d.spiele - siege, url: d.url }); }
   return { schema: 1, rolle: v.rolle, herkunft: k?.herkunft ?? { quelle: v.quelle, abgerufen: v.abgerufen, patch: v.patch, rang: null, regionen: [], spiele: 0 }, paare };
 }
@@ -74,6 +76,12 @@ export function einstiegMid(zeilen: MetaZeile[], ch: ChampionDaten['champions'],
     .map(({ z }) => ({ id: z.id, zeile: z, gruende: [`${prozent(z.quote, 1)} Siegquote in ${zahl(z.spiele)} Spielen`, `Schwierigkeit ${ch[z.id].schwierigkeit} von 10 laut Riot`, `Fernkampf wie als AD Carry (Reichweite ${ch[z.id].reichweite})`] }));
 }
 
+/** Champions, die in der eigenen Zählung oft gewinnen und nicht zu schwer sind. In niedrigen Rängen zählt „leicht“ mehr. Riots Schwierigkeit 0 heißt: nicht angegeben. */
+export function passend(m: MetaRolle | undefined, ch: ChampionDaten['champions'], stufe: string | null, schon: string[], max = 3): { id: string; quote: number; leicht: boolean }[] {
+  if (!m) return []; const last = stufe && ['IRON', 'BRONZE', 'SILVER'].includes(stufe) ? 0.005 : 0.002, schwer = (id: string) => ch[id].schwierigkeit || 6;
+  return m.champions.filter((c) => ch[c.id] && !schon.includes(c.id) && c.spiele >= Math.max(MIN_SICHER, m.herkunft.spiele * 0.01)).map((c) => ({ id: c.id, quote: c.siege / c.spiele, leicht: schwer(c.id) <= 4, punkte: (c.siege + 100) / (c.spiele + 200) - schwer(c.id) * last }))
+    .filter((c) => c.quote > 0.5 && schwer(c.id) <= 7).sort((a, b) => b.punkte - a.punkte).slice(0, max).map(({ punkte: _, ...c }) => c);
+}
 /** Prüft Meta- und Konter-Daten. Liefert Klartext-Probleme, leer heißt in Ordnung. */
 export function pruefeDaten(ch: ChampionDaten['champions'], meta: MetaRolle[], konter: KonterRolle[]): string[] {
   const p: string[] = [];
