@@ -48,8 +48,8 @@ function alter(ms) { const h = (Date.now() - ms) / 36e5; return h < 1 ? "gerade 
 function baueWidget(d, groesse) {
   const w = new ListWidget(), klein = groesse === "small", sperre = String(groesse).startsWith("accessory");
   const farbe = (h, k) => Color.dynamic(new Color(h), new Color(k));
-  const text = farbe("#1c1c1e", "#f5f5f7"), leise = farbe("#5f5f66", "#a4a4ab"), gut = farbe("#1a7a37", "#5bd47c"), schlecht = farbe("#c02a22", "#ff8278"), akzent = farbe("#0a5fd1", "#64a8ff");
-  w.backgroundColor = farbe("#ffffff", "#1c1c1e");
+  const text = new Color("#eef4ef"), leise = new Color("#a3b3a9"), gut = new Color("#6fe0a0"), schlecht = new Color("#ff8a70"), akzent = new Color("#c8f04b");
+  w.backgroundColor = new Color("#0d1210");
   w.url = URLScheme.forRunningScript();
   w.refreshAfterDate = new Date(Date.now() + 30 * 60e3);
   const zeile = (ort, s, font, f, max = 1) => { const t = ort.addText(s); t.font = font; if (!sperre) t.textColor = f; t.lineLimit = max; t.minimumScaleFactor = 0.8; return t; };

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'preact/hooks';
 import type { Tod } from '../kern/typen.ts';
-import { KARTE } from '../kern/spiel.ts';
-import { minute } from '../kern/format.ts';
-import { champDaten } from './zustand.ts';
+import { GEBIET_NAME, KARTE } from '../kern/spiel.ts';
+import { haeufigstesGebiet, type TodImSpiel } from '../kern/orte.ts';
+import { datum, mehrzahl, minute } from '../kern/format.ts';
+import { champDaten, champName } from './zustand.ts';
 
 export interface Punkt { x: number; y: number; name: string; text: string }
 /** Eine Linie, eine Achse. Finger oder Maus zeigt den genauen Wert, die Tabelle darunter alle. */
@@ -34,11 +35,27 @@ export function Linie({ punkte, titel, zeige, null0 = false, bezug, marken = [],
   </figure>;
 }
 /** Karte der Tode. Orte stammen aus den Todes-Ereignissen der Riot-Daten und sind genau. */
-export function TodesKarte({ tode, gross = false }: { tode: Tod[]; gross?: boolean }) {
-  const [an, setze] = useState<number | null>(null), v = champDaten.value?.version ?? '16.24.1', t = an == null ? null : tode[an];
-  return <figure class={`todeskarte ${gross ? 'gross' : ''}`}>
-    <div class="feld"><img src={`https://ddragon.leagueoflegends.com/cdn/${v}/img/map/map11.png`} alt="" width="512" height="512" />
-      {tode.map((x, i) => <button type="button" key={i} class={`tod ${an === i ? 'an' : ''}`} style={{ left: `${(x.x / KARTE) * 100}%`, top: `${(1 - x.y / KARTE) * 100}%` }} aria-label={`Tod bei ${minute(x.sek)}`} onClick={() => setze(an === i ? null : i)}><i>{gross ? '' : i + 1}</i></button>)}</div>
-    {!gross && <figcaption class="leise" aria-live="polite">{t ? `Tod ${an! + 1} bei ${minute(t.sek)}${t.gegnerHaelfte ? ', in der gegnerischen Hälfte' : ''}${t.goldVorher != null ? `, rund ${(Math.round(t.goldVorher / 100) * 100).toLocaleString('de-DE')} Gold übrig` : ''}` : tode.length ? 'Tippe auf einen Punkt.' : 'Kein einziger Tod. Stark!'}</figcaption>}
-  </figure>;
+const todText = (t: Tod) => `${GEBIET_NAME[t.gebiet]}${t.gegnerHaelfte ? ', beim Gegner' : ''}${t.goldVorher != null && t.goldVorher >= 500 ? `, rund ${(Math.round(t.goldVorher / 100) * 100).toLocaleString('de-DE')} Gold übrig` : ''}`;
+function Feld({ punkte, an, setze, hervor }: { punkte: { tod: Tod; name: string; zahl?: number }[]; an: number | null; setze: (n: number | null) => void; hervor?: number[] | null }) {
+  const v = champDaten.value?.version ?? '16.24.1';
+  // Liegen Punkte dicht beieinander, zählt der nächste zum Finger.
+  const tippe = (e: MouseEvent, i: number) => { let n = i; if (e.detail) { const b = (e.currentTarget as HTMLElement).parentElement!.getBoundingClientRect(), ab = (t: Tod) => Math.hypot(b.left + (t.x / KARTE) * b.width - e.clientX, b.top + (1 - t.y / KARTE) * b.height - e.clientY); punkte.forEach((p, k) => { if (ab(p.tod) < ab(punkte[n].tod)) n = k; }); } setze(an === n ? null : n); };
+  return <div class={`feld ${punkte[0]?.zahl == null ? 'viele' : ''}`}><img src={`https://ddragon.leagueoflegends.com/cdn/${v}/img/map/map11.png`} alt="" width="512" height="512" />
+    {punkte.map(({ tod: x, name, zahl }, i) => <button type="button" key={i} class={`tod ${an === i ? 'an' : ''} ${hervor && !hervor.includes(i) ? 'matt' : ''}`} style={{ left: `${(x.x / KARTE) * 100}%`, top: `${(1 - x.y / KARTE) * 100}%` }} aria-label={name} aria-pressed={an === i} onClick={(e) => tippe(e, i)}><i>{zahl}</i></button>)}</div>;
 }
+/** Ein Spiel: nummerierte Punkte, darunter Zeit und Ort. `hervor` hebt die Tode zu einem Fehler heraus. */
+export function SpielKarte({ tode, hervor = null, titel, zurueck }: { tode: Tod[]; hervor?: number[] | null; titel?: string; zurueck?: () => void }) {
+  const [an, setze] = useState<number | null>(null), t = an == null ? null : tode[an], h = haeufigstesGebiet(tode, 3);
+  return <figure class="todeskarte"><Feld punkte={tode.map((tod, i) => ({ tod, zahl: i + 1, name: `Tod ${i + 1} bei ${minute(tod.sek)}, ${todText(tod)}` }))} an={an} setze={setze} hervor={hervor} />
+    <figcaption aria-live="polite">{t ? <><b>Tod {an! + 1} · Minute {minute(t.sek)}</b><span class="leise">{todText(t)}</span></> : hervor ? <><b>{titel}</b><span class="leise">{hervor.length === tode.length && tode.length > 1 ? `Alle ${tode.length} Tode gehören` : hervor.length === 1 ? `Tod ${hervor[0] + 1} gehört` : `Tod ${hervor.slice(0, -1).map((i) => i + 1).join(', ')} und ${hervor.at(-1)! + 1} gehören`} zu diesem Fehler.</span></> : !tode.length ? <b>Kein einziger Tod. Stark!</b> : <><b>{h ? `${h.anzahl} von ${h.von} Toden ${GEBIET_NAME[h.gebiet]}` : mehrzahl(tode.length, 'Tod', 'Tode')}</b><span class="leise">Tippe auf einen Punkt.</span></>}</figcaption>
+    {hervor && zurueck && <button type="button" class="knopf sanft" onClick={() => { setze(null); zurueck(); }}>Alle Tode zeigen</button>}</figure>;
+}
+/** Mehrere Spiele übereinander. Ein Tipp auf einen Punkt führt zum Spiel. */
+export function SammelKarte({ liste, spiele }: { liste: TodImSpiel[]; spiele: number }) {
+  const [an, setze] = useState<TodImSpiel | null>(null), i = an ? liste.findIndex((x) => x.spiel.id === an.spiel.id && x.nr === an.nr) : -1, x = liste[i], h = haeufigstesGebiet(liste.map((y) => y.tod));
+  return <figure class="todeskarte"><Feld punkte={liste.map((y) => ({ tod: y.tod, name: `${champName(y.spiel.ich.champ)}, ${datum(y.spiel.start)}, Tod bei ${minute(y.tod.sek)}, ${todText(y.tod)}` }))} an={i < 0 ? null : i} setze={(n) => setze(n == null ? null : liste[n])} />
+    <figcaption aria-live="polite">{x ? <><b>{champName(x.spiel.ich.champ)}{x.spiel.gegner ? ` gegen ${champName(x.spiel.gegner.champ)}` : ''} · Minute {minute(x.tod.sek)}</b><span class="leise">{datum(x.spiel.start)}, {todText(x.tod)}</span></> : !liste.length ? <b>Kein solcher Tod in {spiele === 1 ? 'diesem Spiel' : `den letzten ${spiele} Spielen`}.</b> : <><b>{h ? `Am häufigsten ${GEBIET_NAME[h.gebiet]}: ${h.anzahl} von ${h.von}` : `${mehrzahl(liste.length, 'Tod', 'Tode')}, kein klarer Schwerpunkt`}</b><span class="leise">{spiele === 1 ? 'Aus 1 Spiel.' : `Aus deinen letzten ${spiele} Spielen.`} Tippe auf einen Punkt.</span></>}</figcaption>
+    {x && <a class="knopf sanft" href={`#/spiele/${x.spiel.id}`}>Dieses Spiel ansehen</a>}</figure>;
+}
+/** Nur Schmuck hinter dem Design „Taktikkarte“. */
+export const BuehnenKarte = ({ tode }: { tode: Tod[] }) => <figure class="todeskarte gross"><Feld punkte={tode.map((tod) => ({ tod, name: '' }))} an={null} setze={() => {}} /></figure>;

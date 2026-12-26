@@ -83,6 +83,8 @@ export function testSpiele(jetzt = Date.now()): Spiel[] {
     nr: 200 + i, start: jetzt - (i * 22 + 9) * 36e5, rolle: 'BOTTOM', champ: ['Jinx', 'Caitlyn', 'Jinx'][i % 3], gegner: ['Draven', 'Ezreal', 'Kaisa', 'Vayne'][i % 4], sieg: i % 2 === 0, dauer: 27 + i,
     csProMin: 7.4, gegnerCs: 7.2, goldVorteil: 200, tode: [tod(12.4, 'bot'), ...(i % 2 ? [tod(17, 'botTief'), tod(18.6, 'botTief'), tod(25, 'jungleTief')] : [])], drachenGegner: [17.7], vision: 0.65,
   });
+  // Kleine Streuung, damit die Punkte auf der Karte nicht alle übereinander liegen. Gebiet und Kartenhälfte bleiben gleich.
+  for (const w of liste) { const z = zufall(w.nr * 31 + 7); w.tode = w.tode!.map(([m, x, y]) => { const q = Math.round((z() - 0.5) * 1000), l = Math.round((z() - 0.5) * 220); return [m, x + q + l, y - q + l]; }); }
   return liste.map(testSpiel).sort((a, b) => b.start - a.start);
 }
 

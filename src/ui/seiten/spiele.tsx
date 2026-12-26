@@ -1,13 +1,14 @@
 import { signal } from '@preact/signals';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel } from '../../kern/typen.ts';
 import { QUEUE_NAME } from '../../kern/spiel.ts';
 import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../../kern/format.ts';
-import { REGEL, wichtigste } from '../../kern/regeln.ts';
+import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
+import { todeZu } from '../../kern/orte.ts';
 import { KENNZAHLEN, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
 import { auswerter, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, notizen, setzeNotiz, spiele, testmodus, wartetAufLaden } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
-import { Linie, TodesKarte } from '../diagramme.tsx';
+import { Linie, SpielKarte } from '../diagramme.tsx';
 import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 
@@ -52,21 +53,22 @@ function Gold({ s }: { s: Spiel }) {
 }
 
 export function SpielSeite({ id }: { id: string }) {
+  const [regel, setzeRegel] = useState<RegelId | null>(null), karte = useRef<HTMLDivElement>(null);
   const s = spiele.value.find((x) => x.id === id);
   if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
   const a = auswerter.value(s), drei = wichtigste(a.befunde), rest = a.befunde.filter((b) => !drei.includes(b));
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? QUEUE_NAME[s.queue] : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
+    {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}
     <Block titel="Das lief gut"><Karte k="lob"><Icon n="haken" /><p><T t={a.gut} /></p></Karte></Block>
     <Block titel={drei.length ? `${drei.length === 1 ? 'Eine Sache' : `${drei.length === 2 ? 'Zwei' : 'Drei'} Dinge`} zum Verbessern` : 'Verbesserungen'}>
-      {drei.length ? <div class="karte liste">{drei.map((b, i) => <Klapp key={b.regel} offen={i === 0} kopf={<span class="zeilentitel">{REGEL[b.regel].titel}</span>}><DreiFragen b={b} /></Klapp>)}</div> : <Karte><p>Nichts Auffälliges in diesem Spiel.</p></Karte>}
+      {drei.length ? <div class="karte liste">{drei.map((b, i) => <Klapp key={b.regel} offen={i === 0} kopf={<span class="zeilentitel">{REGEL[b.regel].titel}</span>}><DreiFragen b={b} />{todeZu(b.regel, s).length > 0 && <Knopf art="sanft" onClick={() => { setzeRegel(b.regel); requestAnimationFrame(() => karte.current?.scrollIntoView({ block: 'start' })); }}>Auf der Karte zeigen</Knopf>}</Klapp>)}</div> : <Karte><p>Nichts Auffälliges in diesem Spiel.</p></Karte>}
       {a.vergleichSpiele < 3 && <p class="leise">Für den Vergleich mit deinem Schnitt fehlen noch Spiele in dieser Rolle. Bisher zählt nur dein direkter Gegner.</p>}
       {a.ohneTimeline && <p class="leise">Zu diesem Spiel gibt es keinen Minutenverlauf. Einige Prüfungen fallen deshalb weg.</p>}
     </Block>
     {a.minuten.length > 0 && <Block titel="Im Replay ansehen"><Liste>{a.minuten.map((m) => <Zeile key={m.sek} vorn={<b class="zeit zahlen">{minute(Math.max(0, m.sek - 30))}</b>} titel={m.text} />)}</Liste><p class="leise">Die Zeiten liegen 30 Sekunden vor der Szene.</p></Block>}
     {s.verlauf && <Gold s={s} />}
-    {s.tode && <Block titel="Karte deiner Tode"><Karte><TodesKarte tode={s.tode} /></Karte></Block>}
     <Notizfeld s={s} />
     <Erklaerung id={s.id} />
     <Block><div class="karte liste"><Klapp kopf={<span class="zeilentitel">Alle Werte</span>}><table class="werte"><thead><tr><th scope="col">Wert</th><th scope="col">Du</th><th scope="col">Gegner</th></tr></thead><tbody>{WERTE.map((w) => { const x = wertVon(w, s), g = s.gegner && KENNZAHLEN[w].gegner?.(s); return x == null && g == null ? null : <tr key={w}><th scope="row"><T t={KENNZAHLEN[w].name} /></th><td>{x == null ? '–' : KENNZAHLEN[w].zeige(x)}</td><td>{g == null ? '–' : KENNZAHLEN[w].zeige(g)}</td></tr>; })}</tbody></table></Klapp>

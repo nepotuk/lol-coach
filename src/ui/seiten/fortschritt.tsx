@@ -1,25 +1,27 @@
 import { signal } from '@preact/signals';
 import { ROLLEN, ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
 import { AB_MUSTER } from '../../kern/muster.ts';
-import { REGEL } from '../../kern/regeln.ts';
+import { REGEL, type RegelId } from '../../kern/regeln.ts';
+import { TOD_REGELN, sammleTode } from '../../kern/orte.ts';
 import { KENNZAHLEN, schnitt, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { datum, mehrzahl, prozent } from '../../kern/format.ts';
 import { bildVon, champName, raenge, rolle, spiele, zugang } from '../zustand.ts';
 import { Auswahl, Balken, Block, Karte, Klapp, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
-import { Linie } from '../diagramme.tsx';
+import { Linie, SammelKarte } from '../diagramme.tsx';
 
-const gewaehlt = signal<Rolle | null>(null), wert = signal<KennzahlId>('csMin');
+const gewaehlt = signal<Rolle | null>(null), wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
 const STUFE: Record<string, string> = { IRON: 'Eisen', BRONZE: 'Bronze', SILVER: 'Silber', GOLD: 'Gold', PLATINUM: 'Platin', EMERALD: 'Smaragd', DIAMOND: 'Diamant', MASTER: 'Meister', GRANDMASTER: 'Großmeister', CHALLENGER: 'Herausforderer' };
 export function Fortschritt() {
   const da = ROLLEN.filter((r) => spiele.value.some((s) => s.rolle === r)), r = gewaehlt.value && da.includes(gewaehlt.value) ? gewaehlt.value : rolle.value;
   if (!r) return <Seite titel="Fortschritt"><Leer titel="Hier siehst du bald, wie du besser wirst" icon="fortschritt"><p>Sobald Spiele da sind, erscheinen hier deine häufigsten Fehler und deine Entwicklung.</p></Leer></Seite>;
-  const b = bildVon(r), muster = b.muster.filter((m) => m.istMuster), rest = b.muster.filter((m) => !m.istMuster), meine = spiele.value.filter((s) => s.rolle === r);
+  const b = bildVon(r), muster = b.muster.filter((m) => m.istMuster), rest = b.muster.filter((m) => !m.istMuster), meine = spiele.value.filter((s) => s.rolle === r), mitKarte = meine.filter((s) => s.tode).slice(0, 10);
   const kz = Object.values(KENNZAHLEN).filter((k) => !k.ohne?.includes(r)), id = kz.some((k) => k.id === wert.value) ? wert.value : 'killBeteiligung', k = KENNZAHLEN[id];
   const reihe = [...meine].reverse().slice(-30).flatMap((s) => { const y = wertVon(id, s); return y == null ? [] : [{ s, y }]; }), avg = schnitt(id, reihe.map((x) => x.s));
   const jetzt = schnitt(id, reihe.slice(-10).map((x) => x.s)), vorher = schnitt(id, reihe.slice(-20, -10).map((x) => x.s)), rang = raenge.value.at(-1);
   const besser = jetzt && vorher ? (jetzt.wert - vorher.wert) * (k.besser === 'hoch' ? 1 : -1) : 0;
   return <Seite titel="Fortschritt" neben={da.length > 1 ? <Auswahl name="Rolle" wert={r} setze={(v) => (gewaehlt.value = v)} werte={da.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} /> : undefined} unter={`${mehrzahl(b.spiele, 'Spiel', 'Spiele')} als ${ROLLEN_NAME[r]}`}>
+    {mitKarte.length > 0 && <Block k="ort" titel="Wo du stirbst" neben={<Auswahl name="Welche Tode" wert={welche.value} setze={(v) => (welche.value = v)} werte={[['alle', 'Alle Tode'], ...TOD_REGELN]} />}><Karte><SammelKarte key={`${r}${welche.value}`} liste={sammleTode(mitKarte, welche.value)} spiele={mitKarte.length} /></Karte></Block>}
     <Block titel="Deine häufigsten Fehler">
       {b.zuWenig ? <Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]}. Das reicht noch nicht, um sichere Muster zu erkennen.</p></Karte> : !muster.length && <Karte><p>Kein Fehler kam in {AB_MUSTER} oder mehr der letzten 10 Spiele vor. Stark!</p></Karte>}
       {muster.length > 0 && <div class="karte liste">{muster.map((m) => <Klapp key={m.regel} kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={REGEL[m.regel].warum} /></p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p></Klapp>)}</div>}

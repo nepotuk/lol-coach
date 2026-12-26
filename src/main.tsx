@@ -6,7 +6,7 @@ import './ui/stil/designs.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
 import { bereit, design, meldung, rolle, schema, spiele, starte } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, weg, type IconName } from './ui/teile.tsx';
-import { TodesKarte } from './ui/diagramme.tsx';
+import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
 import { Heute } from './ui/seiten/heute.tsx';
 import { Spiele, SpielSeite } from './ui/seiten/spiele.tsx';
@@ -30,14 +30,14 @@ function Inhalt({ t }: { t: string[] }) {
 /** Nur im Design „Taktikkarte“: die Karte als Bühne hinter dem Inhalt. */
 function Buehne({ t }: { t: string[] }) {
   const eins = t[0] === 'spiele' && t[1] ? spiele.value.find((s) => s.id === t[1]) : null, r = rolle.value, letzte = spiele.value.filter((s) => s.rolle === r && s.tode).slice(0, 10), tode = eins ? eins.tode ?? [] : letzte.flatMap((s) => s.tode!);
-  return <div class="buehne" aria-hidden="true" inert><TodesKarte tode={tode} gross /><p>{eins ? 'Deine Tode in diesem Spiel' : letzte.length ? `Deine Tode in den letzten ${letzte.length} Spielen` : 'Hier erscheinen deine Tode'}</p></div>;
+  return <div class="buehne" aria-hidden="true" inert><BuehnenKarte tode={tode} /><p>{eins ? 'Deine Tode in diesem Spiel' : letzte.length ? `Deine Tode in den letzten ${letzte.length} Spielen` : 'Hier erscheinen deine Tode'}</p></div>;
 }
 const lage = new Map<string, number>(); let vorher = '';
 function App() {
   const w = weg.value, t = w.split('?')[0].split('/'), aktiv = REITER.find(([id, , , mit]) => id === t[0] || mit.includes(t[0]))?.[0] ?? 'heute', d = design.value, s = schema.value;
   useLayoutEffect(() => {
     const h = document.documentElement; h.dataset.design = d; h.dataset.schema = d === 'arena' ? 'dunkel' : s;
-    document.querySelector('meta[name="theme-color"]')!.setAttribute('content', getComputedStyle(h).getPropertyValue('--grund').trim() || '#f2f2f7');
+    document.querySelector('meta[name="theme-color"]')!.setAttribute('content', getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
   }, [d, s, w]);
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);

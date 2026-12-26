@@ -7,6 +7,7 @@ import type { Spiel } from '../../kern/typen.ts';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
 import { auswerter, beendeZiel, bildVon, champName, konto, nimmZiel, notizen, rolle, setzeNotiz, spiele, testmodus, ziel, zeige } from '../zustand.ts';
 import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
+import { SpielKarte } from '../diagramme.tsx';
 import { LadeKnopf } from './laden.tsx';
 
 export const kda = (s: Spiel) => [s.ich.k, s.ich.d, s.ich.a].map((n) => n ?? '–').join(' / ');
@@ -52,7 +53,7 @@ export function ZielKarte() {
     <p class="leise">Vorschlag für 5 Spiele, weil „{REGEL[v.ziel.regel].titel}“ in {v.anzahl} von {v.von} Spielen vorkam{v.istMuster ? '.' : '. Das ist noch kein sicheres Muster.'}</p>
     <div class="knoepfe"><Knopf onClick={async () => { await nimmZiel(v.ziel); zeige('Dein neues Ziel steht'); }}>Annehmen</Knopf><Knopf art="sanft" onClick={() => setze(true)}>Anderes Ziel</Knopf></div></>;
   else innen = <p>{bild.spiele < 3 ? `Nach 3 Spielen als ${ROLLEN_NAME[r]} schlägt dir die App ein Ziel vor. Du hast ${bild.spiele}.` : 'Gerade gibt es keinen Fehler, der sich wiederholt. Weiter so!'}</p>;
-  return <Block titel="Dein Ziel"><Karte k="zielkarte">{innen}</Karte><ZielWahl offen={wahl} zu={() => setze(false)} /></Block>;
+  return <Block k="zielblock" titel="Dein Ziel"><Karte k="zielkarte">{innen}</Karte><ZielWahl offen={wahl} zu={() => setze(false)} /></Block>;
 }
 
 export function Heute() {
@@ -62,12 +63,13 @@ export function Heute() {
   const a = auswerter.value(s), b = wichtigste(a.befunde, 1)[0], n = notizen.value.get(s.id), frisch = Date.now() - s.start < 864e5 && n?.gefuehl == null;
   return <Seite titel="Heute" neben={!testmodus.value && <LadeKnopf />}>
     {brauchtPause(spiele.value) && <Karte k="pause"><Icon n="pause" /><div><b>Drei Niederlagen in Folge. Zeit für eine Pause?</b><p>Steh kurz auf und trink etwas. Danach spielst du meist wieder klarer.</p></div></Karte>}
-    <Block titel="Letztes Spiel"><a class={`karte letztes ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/spiele/${s.id}`}>
+    <Block k="letzt" titel="Letztes Spiel"><a class={`karte letztes ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/spiele/${s.id}`}>
       <Portrait id={s.ich.champ} k="gross" /><div class="wer"><Ergebnis sieg={s.sieg} /><b class="gross">{champName(s.ich.champ)}</b><span class="leise">{s.gegner ? `gegen ${champName(s.gegner.champ)} · ` : ''}{vorWieLange(s.start)}</span></div>
       <div class="kda"><b>{kda(s)}</b><span class="leise">KDA</span></div></a>
       {(frisch || offen === s.id) && (offen === s.id ? <Karte><Kurzabfrage s={s} n={n} /></Karte> : <Knopf art="sanft" onClick={() => setzeOffen(s.id)}>Wie war es für dich?</Knopf>)}
     </Block>
-    <Block titel="Wichtigster Fehler" neben={b && <a class="mehr" href={`#/spiele/${s.id}`}>Alles ansehen</a>}><Karte k="fehler">{b ? <><h3>{REGEL[b.regel].titel}</h3><DreiFragen b={b} /></> : <p>In diesem Spiel ist nichts Auffälliges passiert. {a.vergleichSpiele < 3 && 'Mit mehr Spielen in dieser Rolle wird der Vergleich genauer.'}</p>}</Karte></Block>
+    {s.tode && s.tode.length > 0 && <Block k="ort" titel="Hier bist du gestorben" neben={<a class="mehr" href="#/fortschritt">Alle Spiele</a>}><Karte><SpielKarte key={s.id} tode={s.tode} /></Karte></Block>}
+    <Block k="wichtig" titel="Wichtigster Fehler" neben={b && <a class="mehr" href={`#/spiele/${s.id}`}>Alles ansehen</a>}><Karte k="fehler">{b ? <><h3>{REGEL[b.regel].titel}</h3><DreiFragen b={b} /></> : <p>In diesem Spiel ist nichts Auffälliges passiert. {a.vergleichSpiele < 3 && 'Mit mehr Spielen in dieser Rolle wird der Vergleich genauer.'}</p>}</Karte></Block>
     <ZielKarte />
   </Seite>;
 }

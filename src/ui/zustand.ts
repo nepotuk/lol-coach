@@ -21,7 +21,7 @@ const speicher = new Speicher();
 const version = signal(0);
 export const bereit = signal(false), zugang = signal<Zugang | null>(null), testAus = signal(false), imScriptable = signal(false);
 export const lage = signal<Lage>({ zustand: 'bereit', fehler: null, offen: 0, zuletzt: null });
-export const design = signal<Design>('ios'), schema = signal<'auto' | 'hell' | 'dunkel'>('auto');
+export const design = signal<Design>('arena'), schema = signal<'auto' | 'hell' | 'dunkel'>('auto');
 export const wartetAufLaden = signal<number | null>(null), meldung = signal<string | null>(null);
 export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(null);
 export const testmodus = computed(() => !zugang.value && !testAus.value);
