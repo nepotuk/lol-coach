@@ -1,5 +1,5 @@
 // Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
-import { bleibHier, uebergebenerZugang, zurVorschau } from './kanal.ts';
+import { haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
 import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
 import { duoDatei, type DuoDatei } from '../kern/duo.ts';
@@ -10,7 +10,8 @@ import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Z
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
-import { testMeta, testSpiele } from '../kern/testdaten.ts';
+import { alleKurz, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
+import { testMeta, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
 import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
 import { GhFehler, GitHub, setzeBasis } from '../abgleich/github.ts';
 import { Speicher } from '../abgleich/speicher.ts';
@@ -55,6 +56,10 @@ const liesEcht = <T,>(f: (l: Abgleich) => T) => computed(() => { version.value; 
 export const echteSpiele = liesEcht((l) => l.alle<Spiel>('spiele').length);
 
 export const spiele = lies((l) => nachZeit(l.alle<Spiel>('spiele')));
+/** Spiele aus ARAM, Swiftplay, Arena und Co. Bewusst getrennt: Ziele, Fehler und Training rechnen nur mit `spiele`. */
+export const modiSpiele = lies((l) => nachZeit(l.alle<ModusSpiel>('modi')));
+export const alleSpiele = computed(() => alleKurz(spiele.value, modiSpiele.value));
+export const modiMeta = lies((l) => Object.fromEntries(l.alle<ModusMeta>('meta').filter((m) => m.modus).map((m) => [m.modus, m])) as Partial<Record<ModusId, ModusMeta>>);
 export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));
 export const ziele = lies((l) => l.alle<Ziel>('ziele'));
 export const lernen = lies((l) => new Map(l.alle<Lernstand>('lernen').map((n) => [n.id, n])));
@@ -106,7 +111,7 @@ export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwue
 /** Reihenfolge der Symbole und wann „Letzte Spiele“ zuletzt offen war. Beides nur auf diesem Gerät. */
 export const ordnung = signal<string[]>([]), gesehen = signal<number | null>(null);
 export async function setzeOrdnung(o: string[]) { ordnung.value = o; await speicher.setzeKv('ordnung', o); }
-export async function merkeGesehen() { const n = spiele.value[0]?.start; if (n && n !== gesehen.value) { gesehen.value = n; await speicher.setzeKv('gesehen', n); } }
+export async function merkeGesehen() { const n = alleSpiele.value[0]?.start; if (n && n !== gesehen.value) { gesehen.value = n; await speicher.setzeKv('gesehen', n); } }
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
 export async function setzeTeams(t: Teams) { teams.value = t; await speicher.setzeKv('teams', t); }
@@ -204,7 +209,7 @@ export async function testdatenAn() { testAus.value = false; await speicher.setz
 export const aktualisiereJetzt = () => abgleich.los().then(uebernimm).then(ladeWennAlt);
 
 function fuelleTest(gemerkt: [string, any][] = []) {
-  test = new Testlager(); testSpiele().forEach((s) => test.d.set(`spiele/${s.id}.json`, s));
+  test = new Testlager(); testSpiele().forEach((s) => test.d.set(`spiele/${s.id}.json`, s)); testModi().forEach((s) => test.d.set(`modi/${s.id}.json`, s)); testModiMeta(champions.value).forEach((m) => test.d.set(`meta/modus-${m.modus}.json`, m));
   const m = testMeta(champions.value); m.meta.forEach((x) => test.d.set(`meta/${x.rolle}.json`, x)); m.konter.forEach((x) => test.d.set(`konter/${x.rolle}.json`, x)); m.duos.forEach((x) => test.d.set(`meta/${duoDatei(...x.duo, x.gegen)}.json`, x));
   test.d.set('status/laden.json', { zeit: Date.now(), ok: true, fehler: null, letzterErfolg: Date.now(), neu: 0, spiele: 27, patch: '16.24', claude: false } satisfies LadeStatus);
   gemerkt.forEach(([k, v]) => test.d.set(k, v)); version.value++;
@@ -228,7 +233,8 @@ export async function starte() {
   // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.
   (window as any).lolCoach = {
     verbinden: async (x: Zugang) => { imScriptable.value = true; const f = zugang.value?.token === x.token ? null : await verbinde(x, false); bereit.value = true; if (!f) await zurVorschau(x, true); return f; },
-    foto: async (b64: string) => { bleibHier(); location.hash = '#/neu'; await schickeFoto(b64); },
+    // Das Foto liegt nach dem Senden auf dem Gerät, beide Fassungen teilen sich diesen Speicher. Erst danach geht es weiter in die neue.
+    foto: async (b64: string) => { const weiter = haltAn(); location.hash = '#/neu'; try { await schickeFoto(b64); } finally { weiter?.(); } },
   };
   if ((!z || amMac) && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
   if (scriptable && !z) setTimeout(() => (bereit.value = true), 8000); else bereit.value = true;

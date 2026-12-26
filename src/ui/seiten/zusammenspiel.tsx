@@ -6,7 +6,7 @@ import type { Gegner } from '../../kern/konter.ts';
 import type { Teams } from '../../kern/vorspiel.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
 import { champName, champions, duos } from '../zustand.ts';
-import { Block, Icon, Karte, Portrait, T } from '../teile.tsx';
+import { Block, Icon, Karte, Portrait, T, Unsicher } from '../teile.tsx';
 
 const ch = (id?: string): Champion | undefined => (id ? champions.value[id] : undefined);
 /** Eine Combo: erst wer anfängt, dann wer nachlegt. Bei den Gegnern steht darunter, was dagegen hilft. */
@@ -15,7 +15,7 @@ const einmal = (l: { c: Combo; gegen: string }[]) => l.map((x, i) => ({ ...x, ge
 function ComboKarte({ c, gegen }: { c: Combo; gegen?: string }) {
   return <div class={`combo${gegen != null ? ' gefahr' : ''}`}><div class="comboreihe"><Portrait id={c.wer[0]} /><Icon n="vor" /><Portrait id={c.wer[1]} /><b>{c.titel}</b></div><p><T t={c.text} />{gegen == null && c.rat && <> <T t={c.rat} /></>}</p>{gegen && <p class="naechstes"><T t={gegen} /></p>}</div>;
 }
-const Gemessen = ({ g, text }: { g: Gegner | null; text: (q: string, n: string) => string }) => <p class="gemessen">{g ? <><b>Gemessen:</b> {text(prozent(g.quote, 1), mehrzahl(g.spiele, 'Spiel', 'Spielen'))}{!g.sicher && <span class="unsicher">unsicher</span>}</> : <><b>Gemessen:</b> Für dieses Paar gibt es noch zu wenige Spiele.</>}</p>;
+const Gemessen = ({ g, text }: { g: Gegner | null; text: (q: string, n: string) => string }) => <p class="gemessen">{g ? <><b>Gemessen:</b> {text(prozent(g.quote, 1), mehrzahl(g.spiele, 'Spiel', 'Spielen'))}{!g.sicher && <Unsicher />}</> : <><b>Gemessen:</b> Für dieses Paar gibt es noch zu wenige Spiele.</>}</p>;
 const Keine = ({ a, b }: { a: Champion; b: Champion }) => <p><T t={`Bei ${a.name} und ${b.name} greifen keine Fähigkeiten besonders ineinander. Greift einfach denselben Gegner an.`} /></p>;
 export function AchteAuf({ g }: { g: Champion }) {
   const l = achteAuf(g); if (!l.length) return null;
@@ -27,7 +27,7 @@ export function BotLane({ t }: { t: Teams }) {
   const gc = g1 && g2 ? combosVon(g1, g2) : [], c = p ? combosVon(ich, p) : [];
   return <>
     <Block titel={p ? `Du und ${p.name}` : 'Du und dein Partner'}>{p ? <Karte><Gemessen g={duoWert(d, t.ich, ich.id, r, p.id)} text={(q, n) => `Zusammen gewinnt ihr ${q} von ${n}.`} />{c.length ? c.map((x) => <ComboKarte key={x.titel} c={x} />) : <Keine a={ich} b={p} />}</Karte>
-      : <Karte>{beste.length ? <><p>Mit wem {ich.name} am häufigsten gewinnt:</p><ul class="duoliste">{beste.map((x) => <li key={x.id}><Portrait id={x.id} /><b>{champName(x.id)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}{!x.sicher && <span class="unsicher">unsicher</span>}</span><b class="zahlen gut">{prozent(x.quote, 1)}</b></li>)}</ul></> : <p>Trage deinen Partner auf der Botlane ein, dann stehen hier eure Combos.</p>}</Karte>}</Block>
+      : <Karte>{beste.length ? <><p>Mit wem {ich.name} am häufigsten gewinnt:</p><ul class="duoliste">{beste.map((x) => <li key={x.id}><Portrait id={x.id} /><b>{champName(x.id)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}{!x.sicher && <Unsicher />}</span><b class="zahlen gut">{prozent(x.quote, 1)}</b></li>)}</ul></> : <p>Trage deinen Partner auf der Botlane ein, dann stehen hier eure Combos.</p>}</Karte>}</Block>
     {(g1 || g2) && <Block titel="Die zwei gegen euch"><Karte>{g2 && <Gemessen g={duoWert(d, t.ich, ich.id, r, g2.id, true)} text={(q, n) => `${ich.name} gewinnt ${q} von ${n} gegen ${g2.name}.`} />}{g1 && g2 ? gc.length ? einmal(gc.map((c) => ({ c, gegen: gegenwehr(c, [g1, g2], wir) }))).map((x) => <ComboKarte key={x.c.titel} {...x} />) : <Keine a={g1} b={g2} /> : <p>Trage beide Gegner auf der Botlane ein, dann stehen hier ihre Combos.</p>}</Karte></Block>}</>;
 }
 

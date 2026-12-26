@@ -3,6 +3,7 @@ import { DUOS, type DuoDatei } from './duo.ts';
 import type { Champion, KonterRolle, MetaRolle, Rolle, Spiel } from './typen.ts';
 import { ROLLEN } from './typen.ts';
 import { baueSpiel } from './spiel.ts';
+import type { ModusId, ModusMeta, ModusSpiel } from './modus.ts';
 
 export function zufall(saat: number) {
   let a = saat >>> 0;
@@ -115,4 +116,19 @@ export function testMeta(champions: Record<string, Champion>, jetzt = Date.now()
   }
   const duos = DUOS.map(([a, b, gegen]): DuoDatei => { const r = zufall(a.length * 31 + b.length * 7 + +gegen), ids = (x: Rolle) => meta.find((m) => m.rolle === x)!.champions.map((c) => c.id); return { schema: 1, duo: [a, b], gegen, herkunft: HERKUNFT(jetzt), paare: Object.fromEntries(ids(a).map((x) => [x, ids(b).filter(() => r() < 0.6).map((y): [string, number, number] => { const n = 20 + Math.round(r() * r() * 400); return [y, n, Math.round(n * (0.42 + r() * 0.16))]; })])) }; });
   return { meta, konter, duos };
+}
+/** Erfundene Spiele aus anderen Modi */
+export function testModi(jetzt = Date.now()): ModusSpiel[] {
+  const r = zufall(4711), champs = ['Ahri', 'Lux', 'Smolder', 'Veigar', 'Ashe', 'Ziggs', 'Brand', 'Sona', 'Jinx', 'Malphite', 'Leona', 'Yasuo', 'Teemo', 'Garen', 'Annie', 'Ezreal'], z = (a: number, b: number) => a + Math.floor(r() * (b - a + 1)), aus: ModusSpiel[] = [];
+  const bau = (modus: ModusId, queue: number, n: number, i: number) => {
+    const arena = modus === 'arena', swift = modus === 'swift', start = jetzt - (i * 19 + n) * 36e5, mische = [...champs].sort(() => r() - 0.5), ich = champs[(i + n) % 5], rest = mische.filter((c) => c !== ich), platz = arena ? z(1, 8) : null, sieg = arena ? platz! <= 4 : r() < 0.55;
+    const werte = () => ({ k: z(4, 16), d: z(4, 12), a: z(8, 28), schaden: z(14000, 42000) }), ichW = werte(), dauer = z(15, 24) * 60, plaetze = [1, 2, 3, 4, 5, 6, 7, 8].filter((x) => x !== platz);
+    const andere = rest.slice(0, arena ? 15 : 9).map((champ, q) => ({ champ, wir: arena ? q === 0 : q < 4, ...werte(), platz: arena ? (q === 0 ? platz : plaetze[Math.floor((q - 1) / 2)]) : null }));
+    aus.push({ schema: 1, id: `test-${modus}-${i}`, modus, queue, start, dauer, patch: '16.24', sieg, platz, rolle: swift ? 'MIDDLE' : null, champ: ich, gegner: swift ? andere[5].champ : null, ...ichW, cs: swift ? z(120, 190) : z(30, 80), gold: z(9000, 15000), heilung: 0, killBeteiligung: 0.45 + r() * 0.4, schadensanteil: 0.12 + r() * 0.2, items: [3020, 6655, 3089, 3157].slice(0, z(2, 4)), team: [{ champ: ich, wir: true, ...ichW, platz }, ...andere] });
+  };
+  for (let i = 0; i < 9; i++) bau('aram', 450, 4, i); for (let i = 0; i < 12; i++) bau('chaos', 2400, 7, i); for (let i = 0; i < 4; i++) bau('swift', 480, 11, i); for (let i = 0; i < 5; i++) bau('arena', 1700, 14, i);
+  return aus;
+}
+export function testModiMeta(champions: Record<string, Champion>, jetzt = Date.now()): ModusMeta[] {
+  return (['aram', 'chaos'] as const).map((modus, n) => { const r = zufall(99 + n); return { schema: 1, modus, herkunft: HERKUNFT(jetzt), champions: Object.keys(champions).map((id): [string, number, number] => { const s = 40 + Math.round(r() * 600); return [id, s, Math.round(s * (0.43 + r() * 0.14))]; }) }; });
 }

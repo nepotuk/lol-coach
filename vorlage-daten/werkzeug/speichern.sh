@@ -2,7 +2,7 @@
 # Sichert Änderungen der Action. Kommt ein Gerät dazwischen, wird neu aufgesetzt, ohne etwas zu überschreiben.
 set -u
 git config user.name "LoL Coach"; git config user.email noreply@github.com
-git add -A --sparse -- status meta konter vergleich spiele rang ki entwuerfe inbox widget.json 2>/dev/null || for o in status meta konter vergleich spiele rang ki entwuerfe inbox widget.json; do git add -A --sparse -- "$o" 2>/dev/null; done
+git add -A --sparse -- status meta konter vergleich spiele modi rang ki entwuerfe inbox widget.json 2>/dev/null || for o in status meta konter vergleich spiele modi rang ki entwuerfe inbox widget.json; do git add -A --sparse -- "$o" 2>/dev/null; done
 git diff --cached --quiet && exit 0
 git commit -qm "$1"
 for i in 1 2 3 4 5 6; do

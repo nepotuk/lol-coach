@@ -4,7 +4,7 @@ import { KENNZAHLEN, schnitt, wertVon, type KennzahlId } from './kennzahlen.ts';
 import { REGEL, REGELN, werteAus, type Auswertung, type MatchupFinder, type RegelId } from './regeln.ts';
 
 export const FENSTER = 10, AB_MUSTER = 3;
-export const nachZeit = (spiele: Spiel[]) => [...spiele].sort((a, b) => b.start - a.start);
+export const nachZeit = <S extends { start: number }>(spiele: S[]): S[] => [...spiele].sort((a, b) => b.start - a.start);
 export interface Muster { regel: RegelId; anzahl: number; von: number; istMuster: boolean; spiele: string[]; gewicht: number }
 export interface RollenBild { rolle: Rolle; spiele: number; muster: Muster[]; abgestellt: { regel: RegelId; vorher: number; vorherVon: number; jetzt: number }[]; zuWenig: boolean }
 

@@ -56,13 +56,19 @@ const IDS = (n: number, ab = 0) => [...Array(n)].map((_, i) => `EUW1_${ab + i}`)
 describe('Spiele laden', () => {
   it('lädt beim ersten Mal genau 50, überspringt andere Modi, dann nur Neues und nichts doppelt', async () => {
     konto(); const q = (id: string) => (Number(id.split('_')[1]) % 4 === 0 ? 450 : 420), s = server(IDS(200, 100), { queue: q });
-    expect(await ladeLauf(ordner, {}, s.riot, DD as any)).toMatchObject({ neu: 50, fehler: null }); expect(ab.liste('spiele').length).toBe(50); expect(new Set(s.geholt).size).toBe(s.geholt.length);
+    expect(await ladeLauf(ordner, {}, s.riot, DD as any)).toMatchObject({ neu: 50 + ab.liste('modi').length, fehler: null }); expect(ab.liste('spiele').length).toBe(50); expect(ab.liste('modi').length).toBeGreaterThan(10); expect(new Set(s.geholt).size).toBe(s.geholt.length);
     const t = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, t.riot, DD as any)).neu).toBe(2); expect(t.geholt).toEqual(['EUW1_97', 'EUW1_98']);
     const u = server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }); expect((await ladeLauf(ordner, {}, u.riot, DD as any)).neu).toBe(0); expect(u.geholt).toEqual([]);
     expect(ab.lies<any>('widget.json').letztes.champ).toBe('Ahri'); expect(ab.liste('rang').length).toBe(1);
     // Ein altes Spiel ohne Kaufverlauf bekommt ihn nachgetragen, der Rest bleibt gleich.
     const { kaeufe, ...alt } = ab.lies<any>('spiele/EUW1_97.json'); expect(kaeufe.length).toBeGreaterThan(3); ab.schreib('spiele/EUW1_97.json', alt);
     await ladeLauf(ordner, {}, server([...IDS(2, 97), ...IDS(200, 100)], { queue: q }).riot, DD as any); expect(ab.lies<any>('spiele/EUW1_97.json')).toEqual({ ...alt, kaeufe });
+  });
+  it('holt früher übersprungene Modi einmal nach und legt sie getrennt ab', async () => {
+    konto(); const ids = IDS(12), q = (id: string) => ({ 0: 420, 1: 450, 2: 480, 3: 2400 })[Number(id.split('_')[1]) % 4]!;
+    ab.schreib('status/erstladung.json', { fertig: true }); ab.schreib('status/uebersprungen.json', ids.filter((x) => q(x) !== 420)); ids.filter((x) => q(x) === 420).forEach((x) => ab.schreib(`spiele/${x}.json`, { quelle: 'riot', start: 1, kaeufe: [], ich: {}, id: x }));
+    const s = server(ids, { queue: q }); await ladeLauf(ordner, {}, s.riot, DD as any); expect(s.geholt.length).toBe(9); expect(ab.liste('modi').length).toBe(9); expect(ab.liste('spiele').length).toBe(3); expect(ab.lies<any>('modi/EUW1_1.json')).toMatchObject({ modus: 'aram', queue: 450, champ: 'Ahri' });
+    const t = server(ids, { queue: q }); await ladeLauf(ordner, {}, t.riot, DD as any); expect(t.geholt).toEqual([]);
   });
   it('macht nach einem Abbruch weiter und behält alles', async () => {
     konto(); const e = await ladeLauf(ordner, {}, server(IDS(80), { kaputtAb: 21 }).riot, DD as any); expect(e.fehler).toBe('schluessel-abgelaufen'); const n = ab.liste('spiele').length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(50);

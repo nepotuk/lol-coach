@@ -3,12 +3,13 @@ import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, kaeufeVon, type Umfeld } from '../src/kern/spiel.ts';
 import { widgetDaten } from '../src/kern/uebersicht.ts';
+import { baueModusSpiel, modusAusschluss } from '../src/kern/modus.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
 export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean }
 interface Konto { name: string; tag: string; region: string }
-const ERSTLADUNG = 50, NACHTRAG = 50;
+const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150;
 
 export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: Konto): Promise<number> {
   const r = REGIONEN[konto.region] ?? REGIONEN.EUW;
@@ -17,7 +18,9 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   const weg = new Set(ab.lies<string[]>('status/uebersprungen.json') ?? []), da = new Set(ab.liste('spiele').map((f) => f.slice(0, -5)));
   // Solange die ersten 50 Spiele nicht vollständig sind, geht es dort weiter, auch nach einem Abbruch.
   let fertig = ab.lies<{ fertig: boolean }>('status/erstladung.json')?.fertig ?? false, neu = 0;
-  const vorher = weg.size;
+  const vorher = weg.size, modiWeg = new Set(ab.lies<string[]>('status/modi.json') ?? []), modiDa = new Set(ab.liste('modi').map((f) => f.slice(0, -5))), modiVorher = modiWeg.size;
+  // Andere Spielmodi kommen in den Ordner „modi“. Dort reicht das Spiel selbst, ohne Minutenverlauf.
+  const legeModus = (id: string, match: any) => { if (!match || modusAusschluss(match, acc.puuid)) modiWeg.add(id); else { ab.schreib(`modi/${id}.json`, baueModusSpiel(match, acc.puuid, umfeld)); modiDa.add(id); neu++; } };
   try {
     for (let start = 0; start < (fertig ? 200 : 400); start += 50) {
       const ids = (await riot.get<string[]>(r.gruppe, `/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=50`)) ?? [];
@@ -26,7 +29,7 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
         if (da.has(id) || weg.has(id)) { bekannt++; continue; }
         if (!fertig && da.size >= ERSTLADUNG) break;
         const match = await riot.get(r.gruppe, `/lol/match/v5/matches/${id}`);
-        if (!match || ausschluss(match, acc.puuid)) { weg.add(id); continue; }
+        if (!match || ausschluss(match, acc.puuid)) { weg.add(id); legeModus(id, match); continue; }
         const timeline = await riot.get(r.gruppe, `/lol/match/v5/matches/${id}/timeline`);
         ab.schreib(`spiele/${id}.json`, baueSpiel(match, timeline, acc.puuid, umfeld)); da.add(id); neu++;
       }
@@ -35,7 +38,9 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
     }
     if (!fertig) fertig = true;
     ab.schreib('status/erstladung.json', { fertig });
-  } finally { if (weg.size !== vorher) ab.schreib('status/uebersprungen.json', [...weg].slice(-1000)); }
+    // Früher wurden andere Modi nur übersprungen. Diese Spiele werden einmal nachgeholt, die neuesten zuerst.
+    for (const id of [...weg].filter((x) => !modiDa.has(x) && !modiWeg.has(x)).sort((a, b) => Number(b.split('_')[1]) - Number(a.split('_')[1])).slice(0, MODI_NACHTRAG)) legeModus(id, await riot.get(r.gruppe, `/lol/match/v5/matches/${id}`));
+  } finally { if (weg.size !== vorher) ab.schreib('status/uebersprungen.json', [...weg].slice(-1000)); if (modiWeg.size !== modiVorher) ab.schreib('status/modi.json', [...modiWeg].slice(-1000)); }
 
   const rang = (await riot.get<any[]>(r.plattform, `/lol/league/v4/entries/by-puuid/${acc.puuid}`)) ?? [];
   const stand = rang.filter((e) => e.queueType === 'RANKED_SOLO_5x5' || e.queueType === 'RANKED_FLEX_SR').map((e) => ({ queue: e.queueType === 'RANKED_SOLO_5x5' ? 'solo' : 'flex', stufe: e.tier, division: e.rank, lp: e.leaguePoints, siege: e.wins, niederlagen: e.losses }));

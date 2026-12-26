@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
 import { brauchtPause, vorschlaege, zielText } from '../../kern/muster.ts';
 import { REGEL } from '../../kern/regeln.ts';
-import { bildVon, cockpit, gesehen, konto, nimmZiel, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, zeige, ziel } from '../zustand.ts';
+import { alleSpiele, bildVon, cockpit, gesehen, konto, nimmZiel, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, zeige, ziel } from '../zustand.ts';
 import { Block, Icon, Karte, Knopf, Leer, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { Letztes, ZielKarte } from './heute.tsx';
@@ -30,7 +30,7 @@ export const name = (f: Fenster) => f[sprache.value];
 function Kacheln() {
   const en = sprache.value === 'en', [ordnen, setze] = useState(false), [zieht, setzeZieht] = useState<string | null>(null), uhr = useRef<number | undefined>(undefined), sperre = useRef(false);
   const rang = (id: string) => { const i = ordnung.value.indexOf(id); return i < 0 ? 99 : i; }, l = [...alleFenster()].sort((a, b) => rang(a.id) - rang(b.id)), ids = l.map((f) => f.id);
-  const neue = gesehen.value ? spiele.value.filter((s) => s.start > gesehen.value!).length : 0;
+  const neue = gesehen.value ? alleSpiele.value.filter((s) => s.start > gesehen.value!).length : 0;
   const nach = (id: string, ziel: number) => { if (ziel < 0 || ziel >= ids.length || ids[ziel] === id) return; const o = ids.filter((x) => x !== id); o.splice(ziel, 0, id); void setzeOrdnung(o); };
   const los = () => { clearTimeout(uhr.current); setzeZieht(null); };
   return <div class={`kachelfeld${ordnen ? ' ordnen' : ''}`}>

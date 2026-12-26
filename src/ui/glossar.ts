@@ -25,6 +25,7 @@ export const GLOSSAR: Begriff[] = [
   { id: 'ward', name: 'Ward', suche: ['Ward', 'Wards'], text: 'Ein kleiner Gegenstand, der dir einen Bereich der Karte zeigt.' },
   { id: 'welle', name: 'Vasallenwelle', suche: ['Vasallenwelle', 'Welle', 'Wellen'], text: 'Eine Gruppe Vasallen. Alle 30 Sekunden kommt auf jeder Lane eine neue.' },
   { id: 'quote', name: 'Siegquote', suche: ['Siegquote', 'Siegquoten'], text: 'Wie viel Prozent der Spiele gewonnen wurden. 50 % ist ausgeglichen.' },
+  { id: 'unsicher', name: 'Noch nicht sicher', suche: [], text: 'Hinter dieser Zahl stecken wenige Spiele, oder sie liegt sehr nah an 50 %. Nimm sie als Hinweis, nicht als Tatsache.' },
   { id: 'xp', name: 'XP', suche: ['XP'], text: 'Erfahrungspunkte. Damit steigst du im Spiel Level auf. Du bekommst sie, wenn Gegner in deiner Nähe sterben.' },
 ];
 const bau = (wort: (s: string) => string, art: string) => {

@@ -2,34 +2,41 @@ import { signal } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel } from '../../kern/typen.ts';
 import { QUEUE_NAME } from '../../kern/spiel.ts';
+import { MIT_ROLLE, type Kurz } from '../../kern/modus.ts';
 import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../../kern/format.ts';
 import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
 import { todeZu } from '../../kern/orte.ts';
 import { KENNZAHLEN, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
-import { auswerter, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, notizen, setzeNotiz, spiele, testmodus, wartetAufLaden } from '../zustand.ts';
+import { alleSpiele, auswerter, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAufLaden } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
 import { ItemBild, useItems } from './items.tsx';
 import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
+import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
 
 const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
-export const SpielZeile = ({ s }: { s: Spiel }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.ich.champ} />} titel={champName(s.ich.champ)} unter={<>{s.gegner ? `gegen ${champName(s.gegner.champ)}` : ROLLEN_NAME[s.rolle]}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{kda(s)}</span></>} />;
+export const SpielZeile = ({ s }: { s: Kurz }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={champName(s.champ)} unter={<>{!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
 
 export function Spiele() {
-  const alle = spiele.value, champs = [...new Set(alle.map((s) => s.ich.champ))].sort((a, b) => champName(a).localeCompare(champName(b), 'de'));
-  const gefiltert = alle.filter((s) => (fRolle.value === 'alle' || s.rolle === fRolle.value) && (fErgebnis.value === 'alle' || s.sieg === (fErgebnis.value === 'sieg')) && (fChamp.value === 'alle' || s.ich.champ === fChamp.value));
-  const tage = new Map<string, Spiel[]>(); gefiltert.slice(0, wieViele.value).forEach((s) => { const t = datum(s.start); tage.set(t, [...(tage.get(t) ?? []), s]); });
-  const filter = fRolle.value !== 'alle' || fErgebnis.value !== 'alle' || fChamp.value !== 'alle', siege = gefiltert.filter((s) => s.sieg).length;
+  const alle = alleSpiele.value; if (modus.value !== 'alle' && !alle.some((s) => s.modus === modus.value)) modus.value = 'alle';
+  const m = modus.value, hier = m === 'alle' ? alle : alle.filter((s) => s.modus === m), champs = [...new Set(hier.map((s) => s.champ))].sort((a, b) => champName(a).localeCompare(champName(b), 'de')), rollen = ROLLEN.filter((r) => hier.some((s) => s.rolle === r));
+  // Ein Filter, den es im gewählten Modus nicht gibt, gilt dort auch nicht.
+  const rolle = rollen.includes(fRolle.value as Rolle) ? fRolle.value : 'alle', champ = champs.includes(fChamp.value) ? fChamp.value : 'alle';
+  const gefiltert = hier.filter((s) => (rolle === 'alle' || s.rolle === rolle) && (fErgebnis.value === 'alle' || s.sieg === (fErgebnis.value === 'sieg')) && (champ === 'alle' || s.champ === champ));
+  const tage = new Map<string, Kurz[]>(); gefiltert.slice(0, wieViele.value).forEach((s) => { const t = datum(s.start); tage.set(t, [...(tage.get(t) ?? []), s]); });
+  const filter = rolle !== 'alle' || fErgebnis.value !== 'alle' || champ !== 'alle', siege = gefiltert.filter((s) => s.sieg).length;
   return <Seite titel="Spiele" neben={<span class="kopfknoepfe">{!testmodus.value && <LadeKnopf />}<a class="rund" href="#/neu" aria-label="Spiel eintragen" title="Spiel eintragen"><Icon n="plus" /></a></span>} unter={gefiltert.length ? `${mehrzahl(gefiltert.length, 'Spiel', 'Spiele')}, ${mehrzahl(siege, 'Sieg', 'Siege')}` : undefined}>
     <LadeStand />
     {entwuerfe.value.length > 0 && <Liste>{entwuerfe.value.map((e) => <Zeile key={e.id} href={`#/neu/${e.id}`} vorn={<span class="symbol"><Icon n="kamera" /></span>} titel="Foto prüfen" unter={e.status === 'bereit' ? 'Werte sind ausgelesen. Stimmen sie?' : 'Bitte von Hand ausfüllen'} />)}</Liste>}
-    {alle.length > 0 && <div class="filter"><Auswahl name="Rolle" wert={fRolle.value} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...ROLLEN.filter((r) => alle.some((s) => s.rolle === r)).map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />
+    <ModusReiter alle={alle} />
+    <ModusStand alle={alle} />
+    {alle.length > 0 && <div class="filter">{rollen.length > 0 && <Auswahl name="Rolle" wert={rolle} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...rollen.map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />}
       <Auswahl name="Ergebnis" wert={fErgebnis.value} setze={(v) => (fErgebnis.value = v)} werte={[['alle', 'Alle Ergebnisse'], ['sieg', 'Nur Siege'], ['niederlage', 'Nur Niederlagen']]} />
-      <Auswahl name="Champion" wert={fChamp.value} setze={(v) => (fChamp.value = v)} werte={[['alle', 'Alle Champions'], ...champs.map((c): [string, string] => [c, champName(c)])]} /></div>}
+      <Auswahl name="Champion" wert={champ} setze={(v) => (fChamp.value = v)} werte={[['alle', 'Alle Champions'], ...champs.map((c): [string, string] => [c, champName(c)])]} /></div>}
     {[...tage].map(([t, s]) => <Block titel={t} key={t}><Liste>{s.map((x) => <SpielZeile s={x} key={x.id} />)}</Liste></Block>)}
     {gefiltert.length > wieViele.value && <Knopf art="sanft" onClick={() => (wieViele.value += 25)}>Mehr anzeigen</Knopf>}
-    {!alle.length ? <Leer titel="Noch keine Spiele"><p>Normale und Ranked-Spiele auf der Kluft der Beschwörer erscheinen hier von selbst.</p>{testmodus.value ? null : <LadeKnopf gross />}<Knopf art="text" onClick={() => gehe('neu')}>Spiel von Hand eintragen</Knopf></Leer>
+    {!alle.length ? <Leer titel="Noch keine Spiele"><p>Deine Spiele aus allen Modi erscheinen hier von selbst.</p>{testmodus.value ? null : <LadeKnopf gross />}<Knopf art="text" onClick={() => gehe('neu')}>Spiel von Hand eintragen</Knopf></Leer>
       : !gefiltert.length && filter && <Leer titel="Nichts gefunden" icon="suche"><p>Zu diesen Filtern gibt es kein Spiel.</p><Knopf art="sanft" onClick={() => { fRolle.value = 'alle'; fErgebnis.value = 'alle'; fChamp.value = 'alle'; }}>Filter zurücksetzen</Knopf></Leer>}
   </Seite>;
 }
@@ -62,7 +69,8 @@ function Kaeufe({ s }: { s: Spiel }) {
 }
 export function SpielSeite({ id }: { id: string }) {
   const [regel, setzeRegel] = useState<RegelId | null>(null), karte = useRef<HTMLDivElement>(null);
-  const s = spiele.value.find((x) => x.id === id);
+  const s = spiele.value.find((x) => x.id === id), anderer = s ? null : modiSpiele.value.find((x) => x.id === id);
+  if (anderer) return <ModusSpielSeite s={anderer} />;
   if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
   const a = auswerter.value(s), drei = wichtigste(a.befunde), rest = a.befunde.filter((b) => !drei.includes(b));
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? QUEUE_NAME[s.queue] : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
