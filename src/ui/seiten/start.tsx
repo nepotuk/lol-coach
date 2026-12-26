@@ -1,12 +1,9 @@
 // Startseite: Symbole wie auf dem iPhone. Antippen lässt das Symbol zum farbigen Fenster aufwachsen.
-import { useEffect, useState } from 'preact/hooks';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
 import { brauchtPause, vorschlaege, zielText } from '../../kern/muster.ts';
 import { REGEL } from '../../kern/regeln.ts';
-import { meineChampions } from '../../kern/konter.ts';
-import { minute as dauer, mehrzahl, prozent } from '../../kern/format.ts';
-import { bildVon, champName, cockpit, konto, nimmZiel, testmodus, rolle, setzeSprache, spiele, sprache, zeige, ziel } from '../zustand.ts';
-import { Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
+import { bildVon, cockpit, konto, nimmZiel, testmodus, rolle, setzeSprache, spiele, sprache, zeige, ziel } from '../zustand.ts';
+import { Block, Icon, Karte, Knopf, Leer, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { Letztes, ZielKarte } from './heute.tsx';
 import { LadeKnopf } from './laden.tsx';
@@ -15,6 +12,7 @@ export interface Fenster { id: string; de: string; en: string; icon: IconName; f
 export const FENSTER: Fenster[] = [
   { id: 'spiele', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu'] },
   { id: 'champions', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'] },
+  { id: 'vorspiel', de: 'Vor dem Spiel', en: 'Before the game', icon: 'blitz', farbe: '#ffe45c', mit: [] },
   { id: 'items', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [] },
   { id: 'fehler', de: 'Fehler beheben', en: 'Fix mistakes', icon: 'warnung', farbe: '#7cc7ff', mit: [] },
   { id: 'training', de: 'Training', en: 'Training', icon: 'ziel', farbe: '#cda8ff', mit: [] },
@@ -46,15 +44,4 @@ export function Training() {
   return <Seite titel="Trainingsideen"><ZielKarte />
     {v.length > 0 && <Block titel="Das kannst du üben">{v.map((x) => <Karte key={x.ziel.regel}><h3>{REGEL[x.ziel.regel].titel}</h3><p><T t={REGEL[x.ziel.regel].naechstes} /></p><p class="leise">Kam in {x.anzahl} von {x.von} Spielen vor.</p>{ziel.value?.regel !== x.ziel.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(x.ziel); zeige('Dein neues Ziel steht'); }}>Als Ziel nehmen</Knopf>}</Karte>)}</Block>}
     <Block titel="Kopftraining"><div class="karte liste"><Zeile href="#/trainer/runde" titel="Schnelle Konter-Runde" unter="10 Fragen, gemischt" /><Zeile href="#/trainer/karten" titel="Karteikarten" unter="Erst überlegen, dann umdrehen" /></div></Block></Seite>;
-}
-type ItemDaten = { version: string; items: Record<string, [string, number]> };
-export function Items() {
-  const [d, setze] = useState<ItemDaten | null>(null); useEffect(() => { fetch('./daten/items.json').then((a) => a.json()).then(setze, () => {}); }, []);
-  const mit = spiele.value.filter((s) => s.ich.erstesItemId && s.ich.erstesItem), min = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
-  if (!d || !mit.length) return <Seite titel="Items"><Leer titel="Noch keine Items" icon="tasche"><p>Sobald Spiele da sind, siehst du hier dein erstes großes Item.</p></Leer></Seite>;
-  return <Seite titel="Items" unter="Dein erstes großes Item: was du kaufst, wann es fertig ist und wie oft du damit gewinnst.">
-    {meineChampions(mit).filter((c) => c.spiele >= 2).map((c) => { const l = mit.filter((s) => s.ich.champ === c.id), ids = [...new Set(l.map((s) => s.ich.erstesItemId!))].map((id) => l.filter((s) => s.ich.erstesItemId === id)).sort((a, b) => b.length - a.length), g = l.flatMap((s) => (s.gegner?.erstesItem ? [s.gegner.erstesItem] : []));
-      return <Block key={c.id} titel={champName(c.id)}><Karte k="itemkopf"><Portrait id={c.id} /><p>Fertig nach <b>{dauer(min(l.map((s) => s.ich.erstesItem!)))}</b> im Schnitt.{g.length > 0 && <> Deine Gegner: <b>{dauer(min(g))}</b>.</>}</p></Karte>
-        <div class="karte liste">{ids.slice(0, 5).map((x) => { const id = String(x[0].ich.erstesItemId), siege = x.filter((s) => s.sieg).length; return <Zeile key={id} vorn={<img class="portrait" src={`https://ddragon.leagueoflegends.com/cdn/${d.version}/img/item/${id}.png`} alt="" width="48" height="48" />} titel={d.items[id]?.[0] ?? `Item ${id}`} unter={`${mehrzahl(x.length, 'Spiel', 'Spiele')}, fertig nach ${dauer(min(x.map((s) => s.ich.erstesItem!)))}`} hinten={<b class="zahlen">{x.length >= 5 ? prozent(siege / x.length) : `${siege} S / ${x.length - siege} N`}</b>} />; })}</div></Block>; })}
-  </Seite>;
 }

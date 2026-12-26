@@ -6,6 +6,8 @@ import type { Matchup, MatchupFinder } from './regeln.ts';
 export const MIN_ZEIGEN = 20;
 /** Ab hier darf ein Matchup sicher heißen und im Trainer vorkommen */
 export const MIN_SICHER = 50;
+/** Erst ab zwei Punkten Abstand zu 50 % gilt ein Duell als Konter. */
+export const KLAR = 0.02;
 
 /** Wilson-Bereich: Wo liegt die wahre Siegquote mit 95 % Sicherheit? */
 export function bereich(siege: number, n: number, z = 1.96): [number, number] {
@@ -22,8 +24,8 @@ export interface KonterBild { stark: Gegner[]; schwach: Gegner[]; sicherStark: G
 export function konterBild(k: KonterRolle | undefined, champ: string): KonterBild {
   const alle = (k?.paare[champ] ?? []).filter((m) => m.spiele >= MIN_ZEIGEN);
   // Sortiert nach dem vorsichtigen Ende des Bereichs: Viele Spiele zählen mehr als ein Zufallstreffer.
-  const stark = alle.filter((m) => m.siege / m.spiele > 0.5).sort((a, b) => bereich(b.siege, b.spiele)[0] - bereich(a.siege, a.spiele)[0]).map(alsGegner);
-  const schwach = alle.filter((m) => m.siege / m.spiele < 0.5).sort((a, b) => bereich(a.siege, a.spiele)[1] - bereich(b.siege, b.spiele)[1]).map(alsGegner);
+  const stark = alle.filter((m) => m.siege / m.spiele >= 0.5 + KLAR).sort((a, b) => bereich(b.siege, b.spiele)[0] - bereich(a.siege, a.spiele)[0]).map(alsGegner);
+  const schwach = alle.filter((m) => m.siege / m.spiele <= 0.5 - KLAR).sort((a, b) => bereich(a.siege, a.spiele)[1] - bereich(b.siege, b.spiele)[1]).map(alsGegner);
   return { stark: stark.slice(0, 5), schwach: schwach.slice(0, 5), sicherStark: stark.filter((g) => g.sicher), sicherSchwach: schwach.filter((g) => g.sicher) };
 }
 

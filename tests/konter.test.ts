@@ -19,7 +19,7 @@ describe('Konter-Daten', () => {
   it('kein Gegner ist zugleich stark und schwach, je höchstens 5', () => { for (const k of konter) for (const id of Object.keys(k.paare)) { const b = konterBild(k, id); expect(b.stark.length).toBeLessThanOrEqual(5); expect(b.schwach.length).toBeLessThanOrEqual(5); expect(b.stark.filter((g) => b.schwach.some((s) => s.id === g.id))).toEqual([]); } });
   it('wenige Spiele sind unsicher oder fehlen ganz', () => {
     const b = konterBild(K({ Ahri: [['Zed', 30, 10], ['Fizz', 1000, 440], ['Lux', 10, 1], ['Annie', 60, 29]] }), 'Ahri');
-    expect(b.schwach.map((g) => [g.id, g.sicher])).toEqual([['Fizz', true], ['Zed', false], ['Annie', false]].sort((a, c) => b.schwach.findIndex((g) => g.id === a[0]) - b.schwach.findIndex((g) => g.id === c[0])));
+    expect(b.schwach.map((g) => [g.id, g.sicher])).toEqual([['Fizz', true], ['Zed', false]].sort((a, c) => b.schwach.findIndex((g) => g.id === a[0]) - b.schwach.findIndex((g) => g.id === c[0])));
     expect(b.schwach.some((g) => g.id === 'Lux')).toBe(false); expect(b.sicherSchwach.map((g) => g.id)).toEqual(['Fizz']);
   });
   it('Wilson-Bereich stimmt mit bekanntem Wert', () => { const [u, o] = bereich(50, 100); expect(u).toBeCloseTo(0.4038, 3); expect(o).toBeCloseTo(0.5962, 3); });

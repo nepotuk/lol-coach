@@ -71,3 +71,9 @@ main.main, main[data-seite] { margin-inline: auto; max-width: 46rem; padding-bot
 ::view-transition-old(fenster), ::view-transition-new(fenster) { width: 100%; height: 100%; object-fit: cover; object-position: top; animation-duration: .2s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 @media (prefers-reduced-motion: reduce) { .kacheln i, .zu { transition: none; } }
+
+/* ---------- Vor dem Spiel: zwei Teams nebeneinander, je Lane ein Platz ---------- */
+.teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5rem .625rem; padding: .875rem; } .teams > b:last-of-type { text-align: right; } .teams > .leise { text-align: center; min-width: 3.25rem; }
+.slot { display: flex; align-items: center; gap: .625rem; min-height: 3.25rem; padding: .25rem; background: var(--flaeche2); border-radius: var(--radius-klein); transition: transform .12s var(--raus); } .slot.sie { flex-direction: row-reverse; text-align: right; } .slot:active { transform: scale(.97); }
+.slot.bin { box-shadow: inset 0 0 0 2px var(--akzent); } .slot .portrait, .frei { flex: none; width: 2.75rem; height: 2.75rem; } .frei { display: grid; place-items: center; color: var(--leise); } .slotname { font-size: .9375rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 22rem) { .teams > .leise { min-width: 0; font-size: .75rem; } .slotname { font-size: .8125rem; } .slot .portrait, .frei { width: 2.25rem; height: 2.25rem; } }

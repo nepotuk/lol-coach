@@ -1,4 +1,5 @@
 // Zentraler Zustand der App. Ohne Verbindung laufen klar markierte Testdaten in einem eigenen, getrennten Lager.
+import type { Teams } from '../kern/vorspiel.ts';
 import { computed, signal } from '@preact/signals';
 import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
 import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
@@ -94,6 +95,9 @@ export async function setzeKonto(k: Konto) { const t = Date.now(); await echt().
 export async function setzeSpiel(s: Spiel, entwurf?: Entwurf) { await lager().aendere(`spiele/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); await schreibeWidget(); }
 export async function verwirfEntwurf(e: Entwurf) { await lager().aendere(`entwuerfe/${e.id}.json`, { ...e, status: 'erledigt' }); }
 
+/** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
+export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
+export async function setzeTeams(t: Teams) { teams.value = t; await speicher.setzeKv('teams', t); }
 export async function setzeSprache(s: 'de' | 'en') { sprache.value = s; document.documentElement.lang = s; await speicher.setzeKv('sprache', s); }
 async function setzeAnsicht(f: { design?: Design; schema?: typeof schema.value }) {
   if (f.design) design.value = f.design; if (f.schema) schema.value = f.schema;
@@ -182,6 +186,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
+  const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te;
   const sp = await speicher.kv<'de' | 'en'>('sprache'); if (sp === 'en') { sprache.value = sp; document.documentElement.lang = sp; }
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }
   testAus.value = scriptable || !!(await speicher.kv('testAus')); imScriptable.value = scriptable;

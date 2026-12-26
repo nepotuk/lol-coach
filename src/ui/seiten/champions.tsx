@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import { ROLLEN, ROLLEN_NAME, type Champion, type Herkunft, type Rolle } from '../../kern/typen.ts';
 import { bilanz, einstiegMid, konterBild, konterGeaendert, konterStand, meineChampions, metaZeilen, type Gegner, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
@@ -9,15 +9,17 @@ import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
 
-export const metaRolle = signal<Rolle>('MIDDLE'); const ansicht = signal<'konter' | 'meta' | 'trainer'>('konter'), suche = signal(''), alle = signal(false);
-export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => { metaRolle.value = r; alle.value = false; }} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
+export const rollenWahl = signal<Rolle | null>(null);
+/** Ohne eigene Wahl: die Lane, auf der man mit einem Champion am häufigsten spielt. */
+export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? ([...spiele.value.reduce((m, s) => m.set(`${s.rolle} ${s.ich.champ}`, (m.get(`${s.rolle} ${s.ich.champ}`) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0].split(' ')[0] as Rolle | undefined) ?? 'MIDDLE'); const ansicht = signal<'konter' | 'meta' | 'trainer'>('konter'), suche = signal(''), alle = signal(false);
+export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => { rollenWahl.value = r; alle.value = false; }} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
 export function Quelle({ h }: { h: Herkunft }) {
   const tage = Math.floor((Date.now() - +new Date(h.abgerufen)) / 864e5);
   return <p class="leise quelle">{h.test ? 'Erfundene Testdaten. ' : ''}Patch {h.patch ?? 'unbekannt'} · Stand {new Date(h.abgerufen).toLocaleDateString('de-DE')}{tage >= 10 ? ` (${tage} Tage alt)` : ''} · {zahl(h.spiele)} Ranked-Spiele{h.rang ? `, ${h.rang}` : ''}{h.regionen.length ? `, ${h.regionen.join(', ')}` : ''} · {h.quelle}</p>;
 }
 export function KeineMeta() {
   const s = metaStatus.value;
-  return <Leer titel="Noch keine Meta-Daten" icon="champions"><p>{testmodus.value ? 'Schalte unter „Mehr“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : 'Die App sammelt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
+  return <Leer titel="Noch keine Meta-Daten" icon="champions"><p>{testmodus.value ? 'Schalte unter „Mehr“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : spiele.value.length ? 'Die App zählt einmal pro Woche Spiele bei Riot. Die erste Zählung ist noch nicht fertig.' : 'Die App zählt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
 }
 
 export function Champions() {
@@ -62,9 +64,9 @@ export function ChampionSeite({ rolle: r, id }: { rolle: Rolle; id: string }) {
   return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${c.klassen.map((x) => KLASSE[x] ?? x).join(', ')} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
     <div class="szene"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
     {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(k, id) })}>Gesehen</Knopf></div></Karte>}
-    {z ? <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{prozent(z.quote, 1)}</dd></div><div><dt><T t="Pickrate" /></dt><dd>{prozent(z.pick, 1)}</dd></div><div><dt><T t="Bannrate" /></dt><dd>{z.bann == null ? '–' : prozent(z.bann, 1)}</dd></div></dl> : <Karte><p>{c.name} wird als {ROLLEN_NAME[r]} zu selten gespielt. Dafür gibt es keine verlässlichen Zahlen.</p></Karte>}
+    {z ? <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{prozent(z.quote, 1)}</dd></div><div><dt><T t="Pickrate" /></dt><dd>{prozent(z.pick, 1)}</dd></div><div><dt><T t="Bannrate" /></dt><dd>{z.bann == null ? '–' : prozent(z.bann, 1)}</dd></div></dl> : <Karte><p>{meta.value[r] ? `${c.name} wird als ${ROLLEN_NAME[r]} zu selten gespielt. Dafür gibt es keine verlässlichen Zahlen.` : `Die Zahlen zu ${c.name} kommen mit der ersten Zählung bei Riot. Sie ist noch nicht fertig.`}</p></Karte>}
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/champions/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}
-    {z && <>
+    {(z || b.schwach.length > 0 || b.stark.length > 0) && <>
       <Block titel="Schwach gegen">{b.schwach.length ? <div class="karte liste">{b.schwach.map((g) => <Matchup key={g.id} ich={c} g={g} stark={false} />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}</Block>
       <Block titel="Stark gegen">{b.stark.length ? <div class="karte liste">{b.stark.map((g) => <Matchup key={g.id} ich={c} g={g} stark />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}{k && <Quelle h={k.herkunft} />}</Block></>}
     <Block titel="Deine Bilanz"><Liste><Zeile titel={`Mit ${c.name}`} hinten={<b class="zahlen">{mit.spiele ? `${mit.siege} S / ${mit.spiele - mit.siege} N` : 'Noch nie'}</b>} /><Zeile titel={`Gegen ${c.name}`} hinten={<b class="zahlen">{gegen.spiele ? `${gegen.siege} S / ${gegen.spiele - gegen.siege} N` : 'Noch nie'}</b>} /></Liste></Block>

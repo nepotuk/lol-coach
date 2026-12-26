@@ -8,7 +8,9 @@ import { bereit, cockpit, design, meldung, rolle, schema, spiele, sprache, start
 import { BegriffBlatt, Icon, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
-import { Fehler, Items, Start, Training, fensterVon, name } from './ui/seiten/start.tsx';
+import { Items } from './ui/seiten/items.tsx';
+import { VorSpiel } from './ui/seiten/vorspiel.tsx';
+import { Fehler, Start, Training, fensterVon, name } from './ui/seiten/start.tsx';
 import { Spiele, SpielSeite } from './ui/seiten/spiele.tsx';
 import { Fortschritt } from './ui/seiten/fortschritt.tsx';
 import { Champions, ChampionSeite } from './ui/seiten/champions.tsx';
@@ -27,7 +29,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
     case 'mehr': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
-    case 'items': return <Items />; case 'fehler': return <Fehler />; case 'training': return <Training />;
+    case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': return <Fehler />; case 'training': return <Training />;
     default: return <Start />;
   }
 }
