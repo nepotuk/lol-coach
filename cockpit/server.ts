@@ -44,7 +44,7 @@ async function schluessel(x: { schluessel?: string; konto?: { name: string; tag:
   } catch { return { ok: false, text: 'Riot ist gerade nicht erreichbar. Prüf dein Internet und versuch es gleich noch einmal.' }; }
   try { await gh(['secret', 'set', 'RIOT_API_KEY', '-R', await meinRepo()], s); } catch { return { ok: false, text: 'GitHub hat den Schlüssel nicht gespeichert. Versuch es gleich noch einmal.' }; }
   // Gibt es einen Testzugang für einen Freund, bekommt er denselben Schlüssel.
-  try { const gast = (await meinRepo()).replace(/lol-coach-daten$/, 'lol-coach-gast'); await gh(['api', `repos/${gast}`, '--jq', '.name']); await gh(['secret', 'set', 'RIOT_API_KEY', '-R', gast], s); } catch { /* kein Testzugang */ }
+  for (const g of ['lol-coach-gast', 'lol-coach-gast-2']) try { const gast = (await meinRepo()).replace(/lol-coach-daten$/, g); await gh(['api', `repos/${gast}`, '--jq', '.name']); await gh(['secret', 'set', 'RIOT_API_KEY', '-R', gast], s); } catch { /* kein Testzugang */ }
   return { ok: true, konto, text: konto === false ? 'Schlüssel gespeichert. Aber Riot kennt deine Riot-ID nicht, prüf die Schreibweise.' : 'Schlüssel gespeichert. Deine Spiele werden jetzt geladen.' };
 }
 const env = () => { const e = { ...process.env }; for (const k of Object.keys(e)) if (/^(CLAUDE|ANTHROPIC|GEHEIM)/.test(k)) delete e[k]; return e; };

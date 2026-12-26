@@ -6,7 +6,8 @@ import { Block, Icon, Karte, Knopf, Seite, Wahl, gehe } from '../teile.tsx';
 import { KontoFeld } from './mehr.tsx';
 
 const besitzer = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1];
-export const GAST = 'lol-coach-gast';
+/** Jeder Tester hat sein eigenes privates Repo. Der Code passt nur zu einem davon, daran erkennt die App, wer es ist. */
+export const GAESTE = ['lol-coach-gast', 'lol-coach-gast-2'];
 const ARTEN: [Feedback['art'], string][] = [['fehler', 'Fehler'], ['wunsch', 'Wunsch'], ['unklar', 'Unklar']];
 
 export function Rueckmeldung() {
@@ -22,10 +23,10 @@ export function Rueckmeldung() {
 
 /** Einstieg für einen Freund: Code einfügen, Riot-ID eintragen, fertig. */
 export function Testzugang() {
-  const [code, setze] = useState(''), [f, setzeF] = useState(''), [l, setzeL] = useState(false), repo = `${besitzer ?? 'nutzer'}/${GAST}`, z = zugang.value;
-  if (z && z.repo !== repo) return <Seite titel="Testzugang"><Karte><p>Dieses Gerät ist schon mit eigenen Daten verbunden. Der Testzugang ist für das Handy oder den Rechner deines Freundes.</p></Karte></Seite>;
+  const [code, setze] = useState(''), [f, setzeF] = useState(''), [l, setzeL] = useState(false), repos = GAESTE.map((g) => `${besitzer ?? 'nutzer'}/${g}`), z = zugang.value;
+  if (z && !repos.includes(z.repo)) return <Seite titel="Testzugang"><Karte><p>Dieses Gerät ist schon mit eigenen Daten verbunden. Der Testzugang ist für das Handy oder den Rechner deines Freundes.</p></Karte></Seite>;
   return <Seite titel="Willkommen beim Test" unter="LoL Coach zeigt dir nach dem Spiel, was dich Spiele kostet.">
-    {!z ? <Block titel="1. Code einfügen"><form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!code.trim()) { setzeF('Füg zuerst den Code ein, den du bekommen hast.'); return; } setzeL(true); const x = await verbinde({ token: code.trim(), repo }); setzeL(false); setzeF(x ? 'Der Code passt nicht. Ist er vollständig kopiert und noch gültig?' : ''); if (!x) setze(''); }}>
+    {!z ? <Block titel="1. Code einfügen"><form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!code.trim()) { setzeF('Füg zuerst den Code ein, den du bekommen hast.'); return; } setzeL(true); let x: string | null = ''; for (const repo of repos) { x = await verbinde({ token: code.trim(), repo }); if (!x) break; } setzeL(false); setzeF(x ? 'Der Code passt nicht. Ist er vollständig kopiert und noch gültig?' : ''); if (!x) setze(''); }}>
       <label for="code">Dein Zugangscode</label><input id="code" type="password" value={code} onInput={(e) => setze(e.currentTarget.value)} autocomplete="off" autocapitalize="none" spellcheck={false} aria-describedby="cf" aria-invalid={!!f} />
       <p id="cf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Er bleibt nur auf diesem Gerät.'}</p><Knopf type="submit" disabled={l}>{l ? 'Prüft …' : 'Weiter'}</Knopf></form></Block>
       : !konto.value ? <Block titel="2. Deine Riot-ID"><KontoFeld /><p class="leise">Dein Riot-Passwort braucht hier niemand. Gib es nirgends in dieser App ein.</p></Block>
