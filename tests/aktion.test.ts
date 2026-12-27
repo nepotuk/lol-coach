@@ -42,20 +42,28 @@ describe('Riot-Zugang', () => {
 const DD = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : p.includes('item') ? { data: {} } : { version: '16.24.1', data: { Ahri: { id: 'Ahri', key: '103', name: 'Ahri' } } };
 const konto = () => ab.schreib('einstellungen/konto.json', { konto: { name: 'Mia Müller', tag: 'EUW', region: 'EUW' } });
 function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => number; alt?: string[]; gesperrt?: string[]; ohneVerlauf?: string[]; ohneRang?: boolean } = {}) {
-  const geholt: string[] = []; let n = 0;
+  const geholt: string[] = [], verlaeufe: string[] = []; let n = 0;
   const f = mitHost((p, host) => {
     if (p.startsWith('/riot/account')) { expect(p).toContain('Mia%20M%C3%BCller/EUW'); return antwort({ puuid: 'test-ich' }); }
     if (p.includes('/ids')) { expect(host).toBe('europe'); const w = new URLSearchParams(p.split('?')[1]), s = Number(w.get('start')), l = w.has('queue') ? [...ids, ...(o.alt ?? [])].filter((x) => o.queue?.(x) === Number(w.get('queue'))) : ids; return antwort(l.slice(s, s + 50)); }
     if (p.includes('/league/')) { expect(host).toBe('euw1'); return antwort(o.ohneRang ? [] : [{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 40, wins: 10, losses: 9 }]); }
     if (p.includes('/status/') && o.gesperrt) return antwort({}); const id = p.split('/')[5]; if (o.gesperrt?.includes(id)) return antwort({}, 403); if (p.endsWith('/timeline') && o.ohneVerlauf?.includes(id)) return antwort({}, 404); if (o.kaputtAb != null && n++ >= o.kaputtAb) return antwort({}, 403);
     const r = rohSpiel({ nr: Number(id.split('_')[1]), start: 1e12 - Number(id.split('_')[1]) * 36e5, rolle: 'MIDDLE', champ: 'Ahri', gegner: 'Zed', sieg: true, queue: o.queue?.(id) }); r.match.metadata.matchId = id;
-    if (p.endsWith('/timeline')) return antwort(r.timeline); geholt.push(id); return antwort(r.match);
+    if (p.endsWith('/timeline')) { verlaeufe.push(id); return antwort(r.timeline); } geholt.push(id); return antwort(r.match);
   });
-  return { riot: new Riot('k', 1e6, f, sofort, uhr), geholt };
+  return { riot: new Riot('k', 1e6, f, sofort, uhr), geholt, verlaeufe };
 }
 const IDS = (n: number, ab = 0) => [...Array(n)].map((_, i) => `EUW1_${ab + i}`);
 
 describe('Spiele laden', () => {
+  it('trägt älteren Spielen die Drachenart nach, und zwar nur einmal', async () => {
+    konto(); const s = server(IDS(3)); await ladeLauf(ordner, {}, s.riot, DD as any);
+    const pfad = 'spiele/EUW1_1.json', neu = ab.lies<any>(pfad), drachen = (x: any) => x.objekte.filter((o: any) => o.art === 'drache').map((o: any) => o.drache); expect(drachen(neu)).toContain('feuer');
+    ab.schreib(pfad, { ...neu, objekte: neu.objekte.map(({ drache: _, ...o }: any) => o) }); const lauf = async () => { const n = s.verlaeufe.length; await ladeLauf(ordner, {}, s.riot, DD as any); return s.verlaeufe.length - n; };
+    expect(await lauf()).toBe(1); expect(ab.lies<any>(pfad)).toEqual(neu); expect(await lauf()).toBe(0);
+    // Nennt Riot die Art nicht, wird trotzdem nicht immer wieder gefragt.
+    ab.schreib(pfad, { ...neu, objekte: [...neu.objekte, { sek: 1, art: 'drache', unser: true, ichDabei: false }] }); expect(await lauf()).toBe(1); expect(drachen(ab.lies(pfad)).at(-1)).toBeNull(); expect(await lauf()).toBe(0);
+  });
   it('wartet nach dem Spiel, bis Riot es herausgibt, und gibt nach vier Minuten auf', async () => {
     konto(); const ids = IDS(60, 100), s = server(ids); await ladeLauf(ordner, {}, s.riot, DD as any);
     const lauf = async (nach: number | null, x: object = {}) => { let jetzt = 2e12, n = 0; ab.schreib('inbox/a.json', { art: 'laden', warte: true, zeit: jetzt, ...x }); const e = await ladeLauf(ordner, {}, s.riot, DD as any, { jetzt: () => jetzt, schlaf: async (ms) => { jetzt += ms; if (++n === nach) ids.unshift('EUW1_99'); } }); return { neu: e.neu, n }; };

@@ -1,4 +1,5 @@
 // Läuft in der GitHub Action des privaten Repos: holt neue Spiele, Rang und bearbeitet den Ordner „inbox“.
+import { DRACHE } from '../src/kern/gruben.ts';
 import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, gegnerNummer, kaeufeVon, todeNachtragen, wardsVon, type Umfeld } from '../src/kern/spiel.ts';
@@ -92,9 +93,12 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   return neu;
 }
 
-function nachtragAus(s: Spiel, frames: any[], ich: number): Pick<Spiel, 'kaeufe' | 'wards' | 'tode'> {
+function nachtragAus(s: Spiel, frames: any[], ich: number): Pick<Spiel, 'kaeufe' | 'wards' | 'tode' | 'objekte'> {
   const g = ich ? gegnerNummer(s, ich) : null;
-  return { tode: s.tode?.some((t) => !t.von) ? todeNachtragen(s, frames, ich) : s.tode, kaeufe: s.kaeufe ?? (ich ? kaeufeVon(frames, ich) : []), wards: s.wards ?? { ich: ich ? wardsVon(frames, ich) : [], gegner: g ? wardsVon(frames, g) : null } };
+  // Kennt Riot die Art nicht, steht null da. Sonst käme das Spiel in jedem Lauf wieder dran.
+  const drachen = new Map<number, string>(frames.flatMap((f) => f.events ?? []).filter((e: any) => e.type === 'ELITE_MONSTER_KILL' && e.monsterType === 'DRAGON').map((e: any) => [Math.round(e.timestamp / 1000), e.monsterSubType]));
+  const objekte = !s.objekte ? s.objekte : s.objekte.map((o) => (o.art === 'drache' && o.drache === undefined ? { ...o, drache: DRACHE[drachen.get(o.sek) ?? ''] ?? null } : o));
+  return { objekte, tode: s.tode?.some((t) => !t.von) ? todeNachtragen(s, frames, ich) : s.tode, kaeufe: s.kaeufe ?? (ich ? kaeufeVon(frames, ich) : []), wards: s.wards ?? { ich: ich ? wardsVon(frames, ich) : [], gegner: g ? wardsVon(frames, g) : null } };
 }
 
 /** Nach einem Patch neue Items, Preise und Beschreibungen. Klappt das nicht, bleiben die alten stehen und der nächste Lauf versucht es wieder. */
