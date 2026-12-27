@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROLLEN, type Champion, type Rolle } from '../../kern/typen.ts';
 import { alsGegner } from '../../kern/konter.ts';
 import { PARTNER } from '../../kern/team.ts';
+import { ARAM_REGEL } from '../../kern/aram.ts';
+import { modusVon, MODUS_NAME, NUR_VON_HAND } from '../../kern/modus.ts';
 import { zielText } from '../../kern/muster.ts';
 import { liste } from '../../kern/format.ts';
 import { mitBau, naechsterPlatz, teamHinweis, vorschlaegeFuer, type Teams } from '../../kern/vorspiel.ts';
@@ -14,11 +16,12 @@ import { BAU, bauAus } from '../../kern/bau.ts';
 import { kurz, kurzGanks, kurzJungler, kurzKampf, kurzLane, type KurzZeile } from '../../kern/kurzplan.ts';
 import { tr } from '../uebersetzen.ts';
 import { BauItems, BauLeiste, BauSatz } from './bau.tsx';
-import { bauFuer, champLade, champName, champions, duos, istGast, itemArt, konter, leereTeams, merkePlan, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
-import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl } from '../teile.tsx';
+import { bauFuer, champLade, champName, champions, duos, istGast, itemArt, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
+import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl, gehe } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
 import { Matchup } from './champions.tsx';
+import { Teamreihen } from './modi.tsx';
 import { AchteAuf, BotLane, Ganks, Jungler, Teamkampf } from './zusammenspiel.tsx';
 import { Picker } from './konter.tsx';
 import { ItemBild, ItemText, useItems } from './items.tsx';
@@ -44,6 +47,14 @@ function Banns() {
 const FEHLER: Record<string, string> = { 'konto-fehlt': 'Trag zuerst deine Riot-ID in den Einstellungen ein.', 'konto-unbekannt': 'Riot kennt deine Riot-ID nicht. Prüf sie in den Einstellungen.', 'schluessel-abgelaufen': 'Riot lehnt den Schlüssel gerade ab.', 'schluessel-fehlt': 'Der Riot-Schlüssel fehlt noch.', 'riot-stoerung': 'Riot antwortet gerade nicht. Versuch es gleich noch einmal.' };
 /** Eingeladene können am Schlüssel nichts ändern. Sie lesen, was los ist und was trotzdem geht. */
 const GAST_SCHLUESSEL = 'Das geht gerade nicht. Trag die Teams unten selbst ein und sag der Person Bescheid, die dich eingeladen hat.';
+/** ARAM und Mayhem haben keine Lanes. Statt der Aufstellung stehen hier die zwei Dinge, die auf der Brücke am meisten ausmachen. */
+const brueckeJetzt = () => { const w = wache.value, p = letztePartie.value; return w?.stand === 'da' && p && p.zeit > w.ab ? p : null; };
+function BrueckePartie({ p }: { p: LetztePartie }) {
+  const m = modusVon(p.queue);
+  return <Karte k="brueckenpartie"><b>{`Du spielst ${MODUS_NAME[m]}`}</b><Teamreihen wir={p.wir} sie={p.sie} />
+    {(m === 'aram' || m === NUR_VON_HAND) && <ul class="punkte"><li>{ARAM_REGEL.aGleich.naechstes}</li><li>{ARAM_REGEL.aOhne.naechstes}</li></ul>}
+    <Knopf art="sanft" onClick={() => gehe('nachspiel')}>Nach dem Spiel auswerten</Knopf><Knopf art="text" onClick={() => (wache.value = null)}>Neues Spiel</Knopf></Karte>;
+}
 /** Beide Teams kommen von selbst, sobald das Spiel lädt. */
 function VonSelbst() {
   const w = wache.value; if (testmodus.value) return null;
@@ -83,6 +94,7 @@ function Aufstellung() {
     <h2>{s === 'wir' ? 'Dein Team' : 'Gegner'}</h2>
     <div class="ladekarten">{ROLLEN.map((r) => { const c = ch(t[s][r]), bin = s === 'wir' && r === t.ich; return <button type="button" key={r} class={`ladekarte${bin ? ' bin' : ''}`} onClick={() => setze([s, r])} aria-label={`${s === 'wir' ? 'Dein Team' : 'Gegner'}, ${LANE[r]}: ${c?.name ?? 'frei'}${bin ? ', das bist du' : ''}`}>
       <span class="ladebild">{c ? <img src={champLade(c.id)} alt="" /> : <Icon n="plus" />}{bin && <em>Du</em>}</span><b>{c?.name ?? 'Frei'}</b><span class="leise">{LANE[r]}</span></button>; })}</div></section>; };
+  const bruecke = brueckeJetzt(); if (bruecke) return <BrueckePartie p={bruecke} />;
   return <>
     {voll < 10 && <><LaneWahl /><VonSelbst /><Schnell /></>}
     <div class={`ladeschirm${voll === 10 ? ' klein' : ''}`}><Reihe farbe={seite} /><Reihe farbe={seite === 'blau' ? 'rot' : 'blau'} /></div>

@@ -5,6 +5,8 @@ import { DUOS, type DuoDatei } from './duo.ts';
 import type { Champion, KonterRolle, MetaRolle, Rolle, Spiel } from './typen.ts';
 import { ROLLEN } from './typen.ts';
 import { baueSpiel } from './spiel.ts';
+import { brueckeVon } from './aram.ts';
+import { totFuer } from './tod.ts';
 import type { ModusId, ModusMeta, ModusSpiel } from './modus.ts';
 
 export function zufall(saat: number) {
@@ -130,6 +132,14 @@ export function testModi(jetzt = Date.now()): ModusSpiel[] {
     const werte = () => ({ k: z(4, 16), d: z(4, 12), a: z(8, 28), schaden: z(14000, 42000) }), ichW = werte(), dauer = z(15, 24) * 60, plaetze = [1, 2, 3, 4, 5, 6, 7, 8].filter((x) => x !== platz);
     const andere = rest.slice(0, arena ? 15 : 9).map((champ, q) => ({ champ, wir: arena ? q === 0 : q < 4, ...werte(), platz: arena ? (q === 0 ? platz : plaetze[Math.floor((q - 1) / 2)]) : null }));
     aus.push({ schema: 1, id: `test-${modus}-${i}`, modus, queue, start, dauer, patch: '16.24', sieg, platz, rolle: swift ? 'MIDDLE' : null, champ: ich, gegner: swift ? andere[5].champ : null, ...ichW, cs: swift ? z(120, 190) : z(30, 80), gold: z(9000, 15000), heilung: 0, killBeteiligung: 0.45 + r() * 0.4, schadensanteil: 0.12 + r() * 0.2, items: [3020, 6655, 3089, 3157].slice(0, z(2, 4)), team: [{ champ: ich, wir: true, ...ichW, platz }, ...andere] });
+    const s = aus.at(-1)!, gegner = andere.filter((x) => !x.wir).map((x) => x.champ);
+    if (swift) s.voll = testSpiel({ nr: 900 + i, start, rolle: 'MIDDLE', champ: ich, gegner: s.gegner!, sieg, dauer: dauer / 60, queue, tode: [tod(4.2, 'mid'), tod(6.8, 'midTief'), tod(8.9, 'mid'), tod(11.2, 'fluss'), tod(13.4, 'jungleTief')].slice(0, 3 + (i % 3)), goldTasche: i % 2 ? 2900 : 700, drachenGegner: [13.9] });
+    if (modus === 'aram') {
+      let sek = 0; s.tode = [...Array(s.d!)].map((_, n) => {
+        const level = Math.min(18, 3 + n), tot = totFuer(level, sek, 'aram'); sek += n && n % 4 === 0 ? totFuer(level - 1, sek, 'aram') + 14 : Math.round(dauer / (s.d! + 1)); const v = z(4200, 8600), x = v + z(-300, 300), y = 2 * v - x, a = 200 + z(0, 900), b = z(100, 700);
+        return { sek, x, y, gebiet: brueckeVon(x, y, true), gegnerHaelfte: v > 6425, goldVorher: null, goldStandSek: null, beteiligte: 2, tot, von: [{ champ: gegner[n % 5], rolle: '', n: Math.max(a, b), womit: 'Q' as const, womitN: a }, { champ: gegner[(n + 2) % 5], rolle: '', n: Math.min(a, b), womit: 'A' as const, womitN: b }], sonst: { turm: 0, monster: 0, vasallen: 20 }, letzter: gegner[n % 5], dafuer: n % 5 === 0 || n % 4 === 0 ? 0 : z(0, 2) };
+      }).filter((t) => t.sek < dauer);
+    }
   };
   for (let i = 0; i < 9; i++) bau('aram', 450, 4, i); for (let i = 0; i < 12; i++) bau('chaos', 2400, 7, i); for (let i = 0; i < 4; i++) bau('swift', 480, 11, i); for (let i = 0; i < 5; i++) bau('arena', 1700, 14, i);
   return aus;

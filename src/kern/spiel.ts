@@ -7,6 +7,7 @@ import { todesDetails, todeVon } from './tod.ts';
 /** Normale und Ranked-Spiele auf Summoner's Rift: Draft, Solo/Duo, Blind, Flex, Quickplay. Swiftplay (480) ist ein eigener Modus. */
 export const ERLAUBTE_QUEUES = [400, 420, 430, 440, 490];
 export const QUEUE_NAME: Record<number, string> = { 400: 'Normal (Draft)', 420: 'Ranked Solo/Duo', 430: 'Normal (Blind)', 440: 'Ranked Flex', 490: 'Normal (Quickplay)' };
+export const SWIFT = 480;
 export const KARTE = 14870;
 
 export type AusschlussGrund = 'anderer Modus' | 'Remake' | 'abgebrochen' | 'keine Rolle' | 'nicht dabei';
@@ -36,7 +37,7 @@ export function gebietVon(x: number, y: number): Gebiet {
   if (Math.abs(x - y) < 1300) return 'mid';
   return 'jungle';
 }
-export const GEBIET_NAME: Record<Gebiet, string> = { top: 'auf der Toplane', mid: 'auf der Midlane', bot: 'auf der Botlane', fluss: 'im Fluss', jungle: 'im Dschungel', basis: 'in einer Basis' };
+export const GEBIET_NAME: Record<Gebiet, string> = { top: 'auf der Toplane', mid: 'auf der Midlane', bot: 'auf der Botlane', fluss: 'im Fluss', jungle: 'im Dschungel', basis: 'in einer Basis', eigen: 'auf deiner Seite der Brücke', mitte: 'in der Mitte der Brücke', gegen: 'auf der Seite des Gegners' };
 /** Wie GEBIET_NAME, sagt bei der Basis aber, wessen es ist. */
 export const ortVon = (t: { gebiet: Gebiet; gegnerHaelfte: boolean }) => (t.gebiet === 'basis' ? (t.gegnerHaelfte ? 'in der gegnerischen Basis' : 'in deiner Basis') : GEBIET_NAME[t.gebiet]);
 export const gegnerHaelfte = (x: number, y: number, blau: boolean) => blau ? x + y > KARTE + 300 : x + y < KARTE - 300;
@@ -88,7 +89,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
     return {
       sek: Math.round(e.timestamp / 1000), x, y, gebiet: gebietVon(x, y), gegnerHaelfte: gegnerHaelfte(x, y, blau),
       goldVorher: vor ? goldNachKaeufen(vor, frames[frame], e.timestamp, ich.participantId) : null, goldStandSek: vor ? Math.round(vor.timestamp / 1000) : null,
-      beteiligte: (e.killerId ? 1 : 0) + (e.assistingParticipantIds?.length ?? 0), ...todesDetails(e, level, wer),
+      beteiligte: (e.killerId ? 1 : 0) + (e.assistingParticipantIds?.length ?? 0), ...todesDetails(e, level, wer, info.queueId === SWIFT ? 'swift' : 'kluft'),
     };
   });
   const objekte: Objekt[] = [];

@@ -4,7 +4,7 @@ import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, gegnerNummer, kaeufeVon, todeNachtragen, wardsVon, type Umfeld } from '../src/kern/spiel.ts';
 import { widgetDaten } from '../src/kern/uebersicht.ts';
-import { baueModusSpiel, modusAusschluss, SELTENE_QUEUES } from '../src/kern/modus.ts';
+import { baueModusSpiel, brauchtVerlauf, MIT_VERLAUF, modusAusschluss, modusVon, SELTENE_QUEUES, type ModusSpiel } from '../src/kern/modus.ts';
 import { itemsAus, type ItemDaten } from '../src/kern/items.ts';
 import { letzterRang, OBEN, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
@@ -12,7 +12,7 @@ import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
 export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; /** Dieser Lauf hat nach einem Tipp auf „Nach dem Spiel“ auf das Spiel gewartet */ gewartet?: boolean; /** Zählung, die zuletzt wegen eines neuen Rangs bestellt wurde */ bestellt?: string }
 interface Konto { name: string; tag: string; region: string }
-const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, NACHHOLEN = 10, GEDULD = 5 * 864e5;
+const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, VERLAUF_NACHTRAG = 40, NACHHOLEN = 10, GEDULD = 5 * 864e5;
 /** Direkt nach dem Spiel braucht Riot etwas, bis es abrufbar ist. So oft und so lange wird nachgefragt. */
 export const WARTE_TAKT = 20e3, WARTE_MAX = 4 * 6e4;
 export interface Uhr { jetzt: () => number; schlaf: (ms: number) => Promise<void> }
@@ -43,8 +43,9 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
     if (alt && wartet[id]) return;
     ab.schreib(`spiele/${id}.json`, { ...baueSpiel(match, timeline, acc.puuid, umfeld), ...(alt?.medien?.length && { medien: alt.medien }) }); if (!da.has(id)) { da.add(id); neu++; }
   };
-  // Andere Spielmodi kommen in den Ordner „modi“. Dort reicht das Spiel selbst, ohne Minutenverlauf.
-  const legeModus = (id: string, match: any) => { const grund = match ? modusAusschluss(match, acc.puuid) : 'nicht gefunden'; if (grund) modiWeg.set(id, `${grund}, ${match?.info.queueId ?? '?'} ${match?.info.gameMode ?? ''}`.trim()); else { ab.schreib(`modi/${id}.json`, baueModusSpiel(match, acc.puuid, umfeld)); modiDa.add(id); neu++; } };
+  // Andere Spielmodi kommen in den Ordner „modi“. Swiftplay und ARAM bekommen den Minutenverlauf dazu. Fehlt er noch, holt ihn ein späterer Lauf unten nach.
+  const legeModus = async (id: string, match: any, mitVerlauf = false) => { const grund = match ? modusAusschluss(match, acc.puuid) : 'nicht gefunden'; if (grund) modiWeg.set(id, `${grund}, ${match?.info.queueId ?? '?'} ${match?.info.gameMode ?? ''}`.trim()); else { const t = mitVerlauf && MIT_VERLAUF.has(modusVon(match.info.queueId, match.info.gameMode)) ? await hole(`/lol/match/v5/matches/${id}/timeline`) : null; ab.schreib(`modi/${id}.json`, baueModusSpiel(match, acc.puuid, umfeld, t)); modiDa.add(id); neu++; } };
+  let nachtrag = 0;
   try {
     for (let start = 0; start < (fertig ? 200 : 400); start += 50) {
       const ids = (await riot.get<string[]>(r.gruppe, `/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=50`)) ?? [];
@@ -54,7 +55,7 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
         if (!fertig && da.size >= ERSTLADUNG) break;
         const match = await hole(`/lol/match/v5/matches/${id}`);
         if (!match) { wartet[id] = { seit: Date.now(), was: 'spiel' }; continue; }
-        if (ausschluss(match, acc.puuid)) { weg.add(id); legeModus(id, match); continue; }
+        if (ausschluss(match, acc.puuid)) { weg.add(id); await legeModus(id, match, true); continue; }
         await legeSpiel(id, match);
       }
       if (ids.length < 50 || (!fertig && da.size >= ERSTLADUNG)) { fertig = true; break; }
@@ -64,12 +65,12 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
     ab.schreib('status/erstladung.json', { fertig });
     for (const [id, w] of Object.entries(warteStand).slice(0, NACHHOLEN)) {
       const match = await hole(`/lol/match/v5/matches/${id}`);
-      if (match && ausschluss(match, acc.puuid)) { delete wartet[id]; weg.add(id); legeModus(id, match); } else if (match) await legeSpiel(id, match);
+      if (match && ausschluss(match, acc.puuid)) { delete wartet[id]; weg.add(id); await legeModus(id, match, true); } else if (match) await legeSpiel(id, match);
       // Nach ein paar Tagen ist Schluss. Ein Spiel ohne Verlauf bleibt dann so, ein gesperrtes wird übersprungen.
-      if (wartet[id] && Date.now() - w.seit > GEDULD) { delete wartet[id]; if (!da.has(id)) { weg.add(id); legeModus(id, null); } }
+      if (wartet[id] && Date.now() - w.seit > GEDULD) { delete wartet[id]; if (!da.has(id)) { weg.add(id); await legeModus(id, null); } }
     }
     // Früher wurden andere Modi nur übersprungen. Diese Spiele werden einmal nachgeholt, die neuesten zuerst.
-    let nachtrag = 0; const holeModus = async (id: string) => { nachtrag++; legeModus(id, await hole(`/lol/match/v5/matches/${id}`)); };
+    const holeModus = async (id: string) => { nachtrag++; await legeModus(id, await hole(`/lol/match/v5/matches/${id}`), nachtrag <= VERLAUF_NACHTRAG); };
     for (const id of [...weg].filter((x) => !modiDa.has(x) && !modiWeg.has(x)).sort((a, b) => Number(b.split('_')[1]) - Number(a.split('_')[1])).slice(0, MODI_NACHTRAG)) await holeModus(id);
     // Selten gespielte Modi liegen oft weiter zurück als die letzten Spiele. Riot wird deshalb je Modus einmal nach den letzten 50 gefragt.
     for (const q of SELTENE_QUEUES) {
@@ -89,6 +90,12 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   for (const s of ohne) {
     const t = await hole(`/lol/match/v5/matches/${s.id}/timeline`), ich = (t?.info?.participants?.find((p: any) => p.puuid === acc.puuid)?.participantId ?? (t?.metadata?.participants?.indexOf(acc.puuid) ?? -1) + 1);
     ab.schreib(`spiele/${s.id}.json`, { ...s, ...nachtragAus(s, t?.info?.frames ?? [], ich) });
+  }
+  // Swiftplay und ARAM von früher bekommen ihren Verlauf nach, die neuesten zuerst. Wartet gerade jemand auf sein Spiel, nur ein paar.
+  const kurz = [...modiDa].map((id) => ab.lies<ModusSpiel>(`modi/${id}.json`)).filter((s): s is ModusSpiel => !!s && brauchtVerlauf(s)).sort((a, b) => b.start - a.start).slice(0, warte ? 4 : Math.max(0, VERLAUF_NACHTRAG - nachtrag));
+  for (const s of kurz) {
+    const match = await hole(`/lol/match/v5/matches/${s.id}`), t = match && (await hole(`/lol/match/v5/matches/${s.id}/timeline`)), voll = match && t ? baueModusSpiel(match, acc.puuid, umfeld, t) : null;
+    if (voll && !brauchtVerlauf(voll)) ab.schreib(`modi/${s.id}.json`, { ...voll, ...(s.medien?.length && { medien: s.medien }) }); else if (Date.now() - s.start > GEDULD) ab.schreib(`modi/${s.id}.json`, { ...s, ohneVerlauf: true });
   }
   return neu;
 }

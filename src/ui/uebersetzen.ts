@@ -21,7 +21,8 @@ function eines(t: string, stark = true): string | null {
 }
 /** null, wenn es zu diesem Text nichts gibt. */
 function suche(roh: string): string | null {
-  if (!/\p{L}{2}/u.test(roh)) return null;
+  // „3 S / 1 N“ hat keine zwei Buchstaben hintereinander und muss trotzdem übersetzt werden.
+  if (!/\p{L}{2}|\d S \/ \d/u.test(roh)) return null;
   const da = cache.get(roh); if (da !== undefined) return da;
   const vorn = /^\s*/.exec(roh)![0], hinten = /\s*$/.exec(roh)![0], t = roh.trim().replace(/\s+/g, ' ');
   let e = eines(t);
@@ -30,7 +31,7 @@ function suche(roh: string): string | null {
   // Ein ganzer Satz mit Punkt am Ende, bevor er am Doppelpunkt zerlegt wird
   if (e == null && /[.!?]$/.test(t)) { const x = eines(t.slice(0, -1)); if (x != null) e = x + t.slice(-1); }
   // „12 Spiele“
-  if (e == null) { const z = /^([\d.,+−-]+) (.+)$/su.exec(t), x = z && suche(z[2]); if (x) e = `${z[1]} ${/^(Second|Minute|Game|Day|Death)s?$/.test(x) ? klein(x) : x}`; }
+  if (e == null) { const z = /^([\d.,+−-]+) (.+)$/su.exec(t), x = z && suche(z[2]); if (x) e = `${z[1]} ${/^(Second|Minute|Game|Day|Death|Kill)s?$/.test(x) ? klein(x) : x}`; }
   for (const teiler of [/( · )/u, /((?<=[.!?]) )/u, /( (?=\())/u, /(: )/u, /(, )/u, /( und | and | \/ )/u, null]) {
     if (e != null) break;
     if (!teiler) { const z = /^(.+?)([.!?:,…]+)$/su.exec(t), x = z && suche(z[1]); e = x ? x + z![2] : eines(t, false); break; }

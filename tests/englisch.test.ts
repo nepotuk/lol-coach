@@ -34,4 +34,5 @@ describe('Englisch', () => {
     expect(englisch('Blau, ADC: Jinx, das bist du')).toBe("Blue, ADC: Jinx, that's you");
   });
   it('findet Fachbegriffe auch im englischen Satz', () => { expect(zerlege('Place a ward before the next dragon.', true).flatMap((x) => (typeof x === 'string' ? [] : [x.begriff.id]))).toEqual(['ward', 'drache']); });
+  it('übersetzt Siege und Niederlagen in Kurzform', () => { expect(englisch('33 S / 26 N')).toBe('33 W / 26 L'); expect(englisch('Dein Team bekam dafür 3 Kills')).toBe('Your team got 3 kills in return'); });
 });

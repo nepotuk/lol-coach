@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Tod } from '../kern/typen.ts';
 import { GEBIET_NAME, KARTE, ortVon } from '../kern/spiel.ts';
+import { BRUECKE } from '../kern/aram.ts';
 import { haeufigstesGebiet, type TodImSpiel } from '../kern/orte.ts';
 import { datum, mehrzahl, minute, zahl as schreibe } from '../kern/format.ts';
 import { champDaten, champName } from './zustand.ts';
@@ -37,20 +38,23 @@ export function Linie({ punkte, titel, zeige, null0 = false, bezug, marken = [],
   </figure>;
 }
 /** Karte der Tode. Orte stammen aus den Todes-Ereignissen der Riot-Daten und sind genau. */
-const todText = (t: Tod) => `${ortVon(t)}${t.gegnerHaelfte && t.gebiet !== 'basis' ? ', beim Gegner' : ''}${t.goldVorher != null && t.goldVorher >= 500 ? `, rund ${schreibe(Math.round(t.goldVorher / 100) * 100)} Gold übrig` : ''}`;
-function Feld({ punkte, an, setze, hervor }: { punkte: { tod: Tod; name: string; zahl?: number }[]; an: number | null; setze: (n: number | null) => void; hervor?: number[] | null }) {
-  const v = champDaten.value?.version ?? '16.24.1';
+const todText = (t: Tod) => `${ortVon(t)}${t.gegnerHaelfte && !['basis', 'eigen', 'mitte', 'gegen'].includes(t.gebiet) ? ', beim Gegner' : ''}${t.goldVorher != null && t.goldVorher >= 500 ? `, rund ${schreibe(Math.round(t.goldVorher / 100) * 100)} Gold übrig` : ''}`;
+/** Welche Karte unter den Punkten liegt. Die Brücke ist ARAM. */
+export type KartenArt = 'kluft' | 'bruecke';
+const LAGE: Record<KartenArt, { x: number; y: number; b: number; h: number; bild: number }> = { kluft: { x: 0, y: 0, b: KARTE, h: KARTE, bild: 11 }, bruecke: { ...BRUECKE, bild: 12 } };
+function Feld({ punkte, an, setze, hervor, karte = 'kluft' }: { karte?: KartenArt; punkte: { tod: Tod; name: string; zahl?: number }[]; an: number | null; setze: (n: number | null) => void; hervor?: number[] | null }) {
+  const v = champDaten.value?.version ?? '16.24.1', L = LAGE[karte], links = (t: Tod) => (t.x - L.x) / L.b, oben = (t: Tod) => 1 - (t.y - L.y) / L.h;
   // Liegen Punkte dicht beieinander, zählt der nächste zum Finger.
-  const tippe = (e: MouseEvent, i: number) => { let n = i; if (e.detail) { const b = (e.currentTarget as HTMLElement).parentElement!.getBoundingClientRect(), ab = (t: Tod) => Math.hypot(b.left + (t.x / KARTE) * b.width - e.clientX, b.top + (1 - t.y / KARTE) * b.height - e.clientY); punkte.forEach((p, k) => { if (ab(p.tod) < ab(punkte[n].tod)) n = k; }); } setze(an === n ? null : n); };
-  return <div class={`feld ${punkte[0]?.zahl == null ? 'viele' : ''}`}><img src={`https://ddragon.leagueoflegends.com/cdn/${v}/img/map/map11.png`} alt="" width="512" height="512" />
-    {punkte.map(({ tod: x, name, zahl }, i) => <button type="button" key={i} class={`tod ${an === i ? 'an' : ''} ${hervor && !hervor.includes(i) ? 'matt' : ''}`} style={{ left: `${(x.x / KARTE) * 100}%`, top: `${(1 - x.y / KARTE) * 100}%` }} aria-label={name} aria-pressed={an === i} onClick={(e) => tippe(e, i)}><i>{zahl}</i></button>)}</div>;
+  const tippe = (e: MouseEvent, i: number) => { let n = i; if (e.detail) { const b = (e.currentTarget as HTMLElement).parentElement!.getBoundingClientRect(), ab = (t: Tod) => Math.hypot(b.left + links(t) * b.width - e.clientX, b.top + oben(t) * b.height - e.clientY); punkte.forEach((p, k) => { if (ab(p.tod) < ab(punkte[n].tod)) n = k; }); } setze(an === n ? null : n); };
+  return <div class={`feld ${punkte[0]?.zahl == null ? 'viele' : ''}`}><img src={`https://ddragon.leagueoflegends.com/cdn/${v}/img/map/map${L.bild}.png`} alt="" width="512" height="512" />
+    {punkte.map(({ tod: x, name, zahl }, i) => <button type="button" key={i} class={`tod ${an === i ? 'an' : ''} ${hervor && !hervor.includes(i) ? 'matt' : ''}`} style={{ left: `${links(x) * 100}%`, top: `${oben(x) * 100}%` }} aria-label={name} aria-pressed={an === i} onClick={(e) => tippe(e, i)}><i>{zahl}</i></button>)}</div>;
 }
 /** Nur die Karte mit einem hervorgehobenen Tod. Ein Tipp auf einen anderen springt dorthin. */
-export const TodesFeld = ({ tode, an, setze }: { tode: Tod[]; an: number; setze: (n: number) => void }) => <figure class="todeskarte todesfeld"><Feld punkte={tode.map((tod, i) => ({ tod, zahl: i + 1, name: `Tod ${i + 1} bei ${minute(tod.sek)}, ${todText(tod)}` }))} an={an} setze={(n) => n != null && setze(n)} hervor={[an]} /></figure>;
+export const TodesFeld = ({ tode, an, setze, karte }: { karte?: KartenArt; tode: Tod[]; an: number; setze: (n: number) => void }) => <figure class="todeskarte todesfeld"><Feld karte={karte} punkte={tode.map((tod, i) => ({ tod, zahl: i + 1, name: `Tod ${i + 1} bei ${minute(tod.sek)}, ${todText(tod)}` }))} an={an} setze={(n) => n != null && setze(n)} hervor={[an]} /></figure>;
 /** Ein Spiel: nummerierte Punkte, darunter Zeit und Ort. `hervor` hebt die Tode zu einem Fehler heraus. */
-export function SpielKarte({ tode, hervor = null, titel, zurueck }: { tode: Tod[]; hervor?: number[] | null; titel?: string; zurueck?: () => void }) {
+export function SpielKarte({ tode, hervor = null, titel, zurueck, karte }: { karte?: KartenArt; tode: Tod[]; hervor?: number[] | null; titel?: string; zurueck?: () => void }) {
   const [an, setze] = useState<number | null>(null), t = an == null ? null : tode[an], h = haeufigstesGebiet(tode, 3);
-  return <figure class="todeskarte"><Feld punkte={tode.map((tod, i) => ({ tod, zahl: i + 1, name: `Tod ${i + 1} bei ${minute(tod.sek)}, ${todText(tod)}` }))} an={an} setze={setze} hervor={hervor} />
+  return <figure class="todeskarte"><Feld karte={karte} punkte={tode.map((tod, i) => ({ tod, zahl: i + 1, name: `Tod ${i + 1} bei ${minute(tod.sek)}, ${todText(tod)}` }))} an={an} setze={setze} hervor={hervor} />
     <figcaption aria-live="polite">{t ? <><b>Tod {an! + 1} · Minute {minute(t.sek)}</b><span class="leise">{todText(t)}</span></> : hervor ? <><b>{titel}</b><span class="leise">{hervor.length === tode.length && tode.length > 1 ? `Alle ${tode.length} Tode gehören` : hervor.length === 1 ? `Tod ${hervor[0] + 1} gehört` : `Tod ${hervor.slice(0, -1).map((i) => i + 1).join(', ')} und ${hervor.at(-1)! + 1} gehören`} zu diesem Fehler.</span></> : !tode.length ? <b>Kein einziger Tod. Stark!</b> : <><b>{h ? `${h.anzahl} von ${h.von} Toden ${GEBIET_NAME[h.gebiet]}` : mehrzahl(tode.length, 'Tod', 'Tode')}</b><span class="leise">Tippe auf einen Punkt.</span></>}</figcaption>
     {hervor && zurueck && <button type="button" class="knopf sanft" onClick={() => { setze(null); zurueck(); }}>Alle Tode zeigen</button>}</figure>;
 }

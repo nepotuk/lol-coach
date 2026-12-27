@@ -91,7 +91,16 @@ describe('Spiele laden', () => {
   it('fragt einmal gezielt nach älteren Spielen seltener Modi und merkt sich, warum eins fehlt', async () => {
     konto(); const alt = IDS(60, 500), q = (id: string) => (Number(id.split('_')[1]) >= 500 ? 450 : id === 'EUW1_1' ? 870 : 420), s = server(IDS(4), { queue: q, alt }); await ladeLauf(ordner, {}, s.riot, DD as any);
     expect(ab.liste('modi').length).toBe(50); const st = ab.lies<any>('status/modi.json'); expect(st.geholt).toContain(450); expect(Object.keys(st.weg)).toEqual(['EUW1_1']);
-    const t = server(IDS(4), { queue: q, alt }); await ladeLauf(ordner, {}, t.riot, DD as any); expect(t.geholt).toEqual([]);
+    // Zu den ersten 40 kommt der Verlauf gleich mit, der Rest beim nächsten Mal. Danach wird nichts mehr doppelt geholt.
+    const t = server(IDS(4), { queue: q, alt }); await ladeLauf(ordner, {}, t.riot, DD as any); expect(t.geholt.length).toBe(10); expect(ab.alle<any>('modi').every((m) => Array.isArray(m.tode))).toBe(true);
+    const u = server(IDS(4), { queue: q, alt }); await ladeLauf(ordner, {}, u.riot, DD as any); expect(u.geholt).toEqual([]);
+  });
+  it('trägt Swiftplay und ARAM den Verlauf nach und hört auf, wenn Riot ihn nicht mehr hat', async () => {
+    konto(); const q = (id: string) => (id === 'EUW1_1' || id === 'EUW1_3' ? 480 : id === 'EUW1_2' ? 450 : 420), ids = IDS(4), s = server(ids, { queue: q, ohneVerlauf: ['EUW1_3'] }); await ladeLauf(ordner, {}, s.riot, DD as any);
+    const swift = ab.lies<any>('modi/EUW1_1.json'), aram = ab.lies<any>('modi/EUW1_2.json'); expect(swift.voll).toMatchObject({ queue: 480, rolle: 'MIDDLE', ich: { champ: 'Ahri' }, gegner: { champ: 'Zed' } }); expect(swift.voll.verlauf.cs.length).toBeGreaterThan(10); expect(aram.tode).toEqual([]); expect(aram.voll).toBeUndefined();
+    // Das Spiel ist älter als ein paar Tage und Riot hat keinen Verlauf: gemerkt, nie wieder gefragt.
+    expect(ab.lies<any>('modi/EUW1_3.json')).toMatchObject({ modus: 'swift', ohneVerlauf: true });
+    const { voll: _, ...alt } = swift; ab.schreib('modi/EUW1_1.json', alt); const t = server(ids, { queue: q, ohneVerlauf: ['EUW1_3'] }); await ladeLauf(ordner, {}, t.riot, DD as any); expect(t.geholt).toEqual(['EUW1_1']); expect(ab.lies<any>('modi/EUW1_1.json')).toEqual(swift); expect(ab.liste('spiele').length).toBe(1);
   });
   it('macht nach einem Abbruch weiter und behält alles', async () => {
     konto(); const e = await ladeLauf(ordner, {}, server(IDS(80), { kaputtAb: 21 }).riot, DD as any); expect(e.fehler).toBe('schluessel-abgelaufen'); const n = ab.liste('spiele').length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(50);

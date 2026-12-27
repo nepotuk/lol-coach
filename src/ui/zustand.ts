@@ -13,12 +13,13 @@ import { duoDatei, type DuoDatei } from '../kern/duo.ts';
 import { ort } from '../kern/format.ts';
 import { spricht } from './uebersetzen.ts';
 import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
-import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
+import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Auswerter, type Ziel } from '../kern/muster.ts';
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import { letzterRang } from '../kern/rang.ts';
 import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
-import { alleKurz, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
+import { istSwift } from '../kern/kennzahlen.ts';
+import { alleKurz, modusVon, NUR_VON_HAND, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
 import { testMeta, testBauten, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
 import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
 import { GhFehler, GitHub, setzeBasis } from '../abgleich/github.ts';
@@ -74,6 +75,8 @@ export const echteSpiele = liesEcht((l) => l.alle<Spiel>('spiele').length);
 export const spiele = lies((l) => nachZeit(l.alle<Spiel>('spiele')));
 /** Spiele aus ARAM, Swiftplay, Arena und Co. Bewusst getrennt: Ziele, Fehler und Training rechnen nur mit `spiele`. */
 export const modiSpiele = lies((l) => nachZeit(l.alle<ModusSpiel>('modi')));
+/** Swiftplay mit vollem Verlauf. Eigene Liste, damit die Schnitte von Ranked und Normal sauber bleiben. */
+export const swiftSpiele = computed(() => modiSpiele.value.flatMap((s) => s.voll ?? []));
 export const alleSpiele = computed(() => alleKurz(spiele.value, modiSpiele.value));
 export const modiMeta = lies((l) => Object.fromEntries(l.alle<ModusMeta>('meta').filter((m) => m.modus).map((m) => [m.modus, m])) as Partial<Record<ModusId, ModusMeta>>);
 export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));
@@ -113,6 +116,14 @@ export function bauFuer(id: string, r: Rolle) {
 }
 export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
 export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konter.value))));
+const swiftAuswerter = computed(() => (sprache.value, macheAuswerter(swiftSpiele.value, matchupFinder(konter.value))));
+/** Wertet jedes Spiel gegen die passenden eigenen Spiele aus: Swiftplay nur gegen Swiftplay. */
+export const werteSpiel: Auswerter = (s) => (istSwift(s) ? swiftAuswerter : auswerter).value(s);
+/** Die Partie, die zuletzt von selbst geholt wurde, wenn sie nicht auf der Kluft war. Bei Mayhem spart das nach dem Spiel das Eintippen. Bleibt nur auf diesem Gerät. */
+export interface LetztePartie { zeit: number; queue: number | null; champ: string; wir: string[]; sie: string[] }
+export const letztePartie = signal<LetztePartie | null>(null);
+/** Ein Mayhem-Spiel, das noch nicht eingetragen ist. Riot liefert es nie, deshalb fragt die App danach. */
+export const offeneHand = (jetzt = Date.now()) => { const p = letztePartie.value; return p && modusVon(p.queue) === NUR_VON_HAND && jetzt - p.zeit < 12 * 36e5 && !modiSpiele.value.some((s) => s.modus === NUR_VON_HAND && s.start >= p.zeit - 5 * 6e4) ? p : null; };
 /** Die im Coach gewählte Lane. Bleibt nur auf diesem Gerät. */
 const laneWahl = signal<Rolle | null>(null);
 export async function setzeLane(r: Rolle) { laneWahl.value = r; await speicher.setzeKv('lane', r); }
@@ -198,7 +209,7 @@ async function schaueNachPartie(id: string) {
     if (Date.now() - wache.value.ab > WACHE_MAX) { beendeWache({ stand: 'zu-lang' }); return; }
     if (document.visibilityState === 'visible') {
       const z = zugang.value, f = z && await new GitHub(z.token, z.repo).datei('status/partie.json').catch(() => null), s = f ? JSON.parse(f.text) as PartieStand : null;
-      if (s?.auftrag === id && wache.value?.id === id) { if (s.zustand === 'da' && s.partie) await setzeTeams(teamsAus(s.partie, meta.value, teams.value.ich)); beendeWache({ stand: s.zustand, fehler: s.fehler }); return; }
+      if (s?.auftrag === id && wache.value?.id === id) { if (s.zustand === 'da' && s.partie) { const p = s.partie; if (p.kluft) await setzeTeams(teamsAus(p, meta.value, teams.value.ich)); else { letztePartie.value = { zeit: s.zeit, queue: p.queue, champ: p.ich ?? '', wir: p.wir.map((x) => x.id), sie: p.sie.map((x) => x.id) }; await speicher.setzeKv('partie', letztePartie.value); } } beendeWache({ stand: s.zustand, fehler: s.fehler }); return; }
     }
     await new Promise((r) => setTimeout(r, 2500));
   }
@@ -230,7 +241,7 @@ export async function ladeWennAlt() {
   await speicher.setzeKv('autoLaden', Date.now()); await jetztLaden(true);
 }
 /** Ist das Spiel zu den eingetragenen Teams noch nicht da? Danach sind drei Stunden Zeit, dann gilt die Aufstellung als alt. */
-export const fehltSpiel = (jetzt = Date.now()) => { const z = teams.value.zeit; return !!z && jetzt - z < 3 * 36e5 && !alleSpiele.value.some((s) => s.start > z - 5 * 6e4); };
+export const fehltSpiel = (jetzt = Date.now()) => { const p = letztePartie.value, z = p && modusVon(p.queue) !== NUR_VON_HAND ? Math.max(p.zeit, teams.value.zeit ?? 0) : teams.value.zeit; return !!z && jetzt - z < 3 * 36e5 && !alleSpiele.value.some((s) => s.start > z - 5 * 6e4); };
 /** Beim Öffnen von „Nach dem Spiel“. Fehlt das eben gespielte Spiel, wartet der Lauf bei Riot darauf, sonst reicht normales Laden. Höchstens alle fünf Minuten. */
 export async function holeNachSpiel() {
   if (!zugang.value || !konto.value || (cockpit.value && !cockpit.value.riot)) return;
@@ -321,7 +332,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
-  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
+  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

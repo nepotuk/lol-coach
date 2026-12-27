@@ -1,6 +1,6 @@
 // Fehlererkennung mit festen Regeln. Verglichen wird nur mit dem eigenen Durchschnitt und dem direkten Gegner, nie mit Rang-Werten.
 import type { Spiel } from './typen.ts';
-import { KENNZAHLEN, gleichWieder, schnitt, todeMitGold, todeVorObjekt, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
+import { KENNZAHLEN, gleichWieder, istSwift, schnitt, todeMitGold, todeVorObjekt, vielGold, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
 import { ortVon } from './spiel.ts';
 import { liste, mehrzahl, minute, prozent, zahl } from './format.ts';
 
@@ -77,7 +77,8 @@ export const REGELN: Regel[] = [
     naechstes: 'Hol ab Minute 15 jede Welle auf der Seitenlane, solange kein Drache oder Baron ansteht. Danach zurück zum Team.',
     pruefe: (k) => {
       const w = wertVon('csHalten', k.s), g = KENNZAHLEN.csHalten.gegner!(k.s), avg = k.o('csHalten');
-      if (w == null || w >= FARM_GEHALTEN) return null;
+      // In Swiftplay kommen ab Minute 12 mehr Wellen. Dort sagt der Vergleich mit den ersten 15 Minuten nichts aus.
+      if (w == null || w >= FARM_GEHALTEN || istSwift(k.s)) return null;
       if (!((g != null && g - w > 0.15) || (avg && avg.wert - w > 0.12) || w < 0.45)) return null;
       return { schwere: w < 0.4 ? 3 : w < 0.55 ? 2 : 1, was: `Nach Minute 15 hast du nur noch ${prozent(w)} deines vorherigen Farm-Tempos geschafft.${g != null && g > w ? ` Dein Gegner hielt ${prozent(g)}.` : ''}`, minuten: [{ sek: 960, text: 'Ab hier: Wo waren freie Wellen?' }] };
     },
@@ -113,7 +114,9 @@ export const REGELN: Regel[] = [
     naechstes: 'Hast du weniger als die Hälfte deines Lebens, geh zurück, statt noch eine Welle zu holen. Schau vor jedem Vorstoß auf die Minikarte.',
     pruefe: ({ s }) => {
       const t = s.tode?.filter((x) => x.sek < 600) ?? [];
-      return t.length < 2 ? null : { schwere: t.length >= 4 ? 3 : t.length === 3 ? 2 : 1, was: `Du bist vor Minute 10 schon ${t.length}-mal gestorben (${t.map((x) => minute(x.sek)).join(', ')}).`, minuten: t.map((x) => ({ sek: x.sek, text: `Früher Tod ${ortVon(x)}` })) };
+      // Swiftplay beginnt auf Level 3, Kämpfe gibt es dort früher. Zwei frühe Tode sind normal.
+      const n = t.length - (istSwift(s) ? 1 : 0);
+      return n < 2 ? null : { schwere: n >= 4 ? 3 : n === 3 ? 2 : 1, was: `Du bist vor Minute 10 schon ${t.length}-mal gestorben (${t.map((x) => minute(x.sek)).join(', ')}).`, minuten: t.map((x) => ({ sek: x.sek, text: `Früher Tod ${ortVon(x)}` })) };
     },
   },
   {
@@ -177,7 +180,7 @@ export const REGELN: Regel[] = [
       const w = wertVon('objekte', k.s), avg = k.o('objekte');
       if (w == null || (k.s.teamObjekte ?? 0) < 3) return null;
       if (!(w < 0.34 || (avg && avg.wert - w > 0.3))) return null;
-      return { schwere: w === 0 ? 2 : 1, was: `Dein Team holte ${k.s.teamObjekte} große Monster (Drachen, Barone, Herolde). Du warst an ${k.s.meineObjekte} beteiligt.` };
+      return { schwere: w === 0 ? 2 : 1, was: `Dein Team holte ${k.s.teamObjekte} große Monster (${istSwift(k.s) ? 'Drachen und Barone' : 'Drachen, Barone, Herolde'}). Du warst an ${k.s.meineObjekte} beteiligt.` };
     },
   },
   {
@@ -216,10 +219,10 @@ export const REGELN: Regel[] = [
     naechstes: 'Hast du genug für das nächste Teil, schieb die Welle zum Gegner und geh einkaufen, bevor du wieder kämpfst.',
     pruefe: ({ s }) => {
       const t = todeMitGold(s) ?? [], max = Math.max(0, ...t.map((x) => x.goldVorher!));
-      if (!(t.length >= 2 || max >= 2200)) return null;
+      const mal = istSwift(s) ? 1.8 : 1; if (!(t.length >= 2 || max >= 2200 * mal)) return null;
       return {
-        schwere: t.length >= 3 || max >= 2800 ? 3 : 2,
-        was: t.length === 1 ? `Bei deinem Tod um ${minute(t[0].sek)} hattest du rund ${zahl(Math.round(max / 100) * 100)} Gold nicht ausgegeben.` : `Bei ${t.length} Toden hattest du mehr als 1.300 Gold nicht ausgegeben, einmal sogar rund ${zahl(Math.round(max / 100) * 100)}.`,
+        schwere: t.length >= 3 || max >= 2800 * mal ? 3 : 2,
+        was: t.length === 1 ? `Bei deinem Tod um ${minute(t[0].sek)} hattest du rund ${zahl(Math.round(max / 100) * 100)} Gold nicht ausgegeben.` : `Bei ${t.length} Toden hattest du mehr als ${zahl(vielGold(s))} Gold nicht ausgegeben, einmal sogar rund ${zahl(Math.round(max / 100) * 100)}.`,
         vermutung: 'Der Goldstand kommt nur einmal pro Minute. Er kann beim Tod etwas höher gewesen sein.',
         minuten: t.map((x) => ({ sek: x.sek, text: `Tod mit rund ${zahl(Math.round(x.goldVorher! / 100) * 100)} Gold` })),
       };

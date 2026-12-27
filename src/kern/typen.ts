@@ -16,7 +16,8 @@ export interface Werte {
   erstesItem: number | null; erstesItemId: number | null;
 }
 
-export type Gebiet = 'top' | 'mid' | 'bot' | 'fluss' | 'jungle' | 'basis';
+/** eigen, mitte und gegen gibt es nur auf der ARAM-Brücke. */
+export type Gebiet = 'top' | 'mid' | 'bot' | 'fluss' | 'jungle' | 'basis' | 'eigen' | 'mitte' | 'gegen';
 export interface Tod {
   sek: number; x: number; y: number; gebiet: Gebiet; gegnerHaelfte: boolean;
   /** Ungenutztes Gold laut letztem Minuten-Stand vor dem Tod. null, wenn danach noch eingekauft wurde. */
@@ -29,6 +30,8 @@ export interface Tod {
   sonst?: { turm: number; monster: number; vasallen: number };
   /** Wer den letzten Schlag hatte. null: kein Champion */
   letzter?: string | null;
+  /** Nur ARAM: Kills des eigenen Teams höchstens 10 Sekunden vor oder nach diesem Tod */
+  dafuer?: number;
 }
 /** `womit`: Taste mit dem meisten Schaden, A für normale Angriffe, P für das Passiv, Z für Entzünden. null: Item oder unbekannt */
 export interface Schadensquelle { champ: string; rolle: Rolle | string; n: number; womit: 'Q' | 'W' | 'E' | 'R' | 'P' | 'A' | 'Z' | null; womitN: number }

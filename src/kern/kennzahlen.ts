@@ -47,8 +47,11 @@ export function todeVorObjekt(s: Spiel) {
     return o ? [{ tod: t, objekt: o }] : [];
   });
 }
+export const istSwift = (s: Pick<Spiel, 'queue'>) => s.queue === 480;
 export const VIEL_GOLD = 1300;
-export const todeMitGold = (s: Spiel) => s.tode?.filter((t) => (t.goldVorher ?? 0) >= VIEL_GOLD) ?? null;
+/** In Swiftplay gibt es viel mehr Gold. Bei 1.300 läge dort fast jeder dritte Tod darüber, auf der Kluft nur jeder zehnte (gezählt am 27.12.2026, 26 und 56 Spiele). */
+export const vielGold = (s: Pick<Spiel, 'queue'>) => (istSwift(s) ? 2500 : VIEL_GOLD);
+export const todeMitGold = (s: Spiel) => s.tode?.filter((t) => (t.goldVorher ?? 0) >= vielGold(s)) ?? null;
 
 /** So lange dauert es höchstens, bis der gelbe Ward beide Ladungen wieder hat: zweimal 210 Sekunden (Patch 26.3, Level 1). Später geht es schneller. */
 export const WARD_PAUSE = 420;

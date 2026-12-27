@@ -1,9 +1,10 @@
 // Spielmodi: erkennt den Modus, macht aus Spielen außerhalb der normalen Kluft einen schlanken Eintrag und rechnet die Statistik je Modus.
 // Diese Spiele liegen in einem eigenen Ordner („modi“), damit sie die Auswertung der Kluft-Spiele nie verfälschen.
-import { ROLLEN, type Herkunft, type Rolle, type Spiel } from './typen.ts';
+import { ROLLEN, type Herkunft, type Rolle, type Spiel, type Tod } from './typen.ts';
+import { aramTode } from './aram.ts';
 import { bereich, MIN_SICHER, MIN_ZEIGEN, type Gegner } from './konter.ts';
 import { endItems } from './sammeln.ts';
-import { ERLAUBTE_QUEUES, patchVon, QUEUE_NAME, type AusschlussGrund, type Umfeld } from './spiel.ts';
+import { baueSpiel, ERLAUBTE_QUEUES, patchVon, QUEUE_NAME, type AusschlussGrund, type Umfeld } from './spiel.ts';
 
 export type ModusId = 'ranked' | 'normal' | 'swift' | 'aram' | 'chaos' | 'arena' | 'urf' | 'andere';
 export const MODI: ModusId[] = ['ranked', 'normal', 'swift', 'aram', 'chaos', 'arena', 'urf', 'andere'];
@@ -33,7 +34,14 @@ export interface ModusSpiel {
   champ: string; gegner: string | null; k: number | null; d: number | null; a: number | null; cs: number | null; gold: number | null; schaden: number | null; heilung: number;
   /** Fehlt bei Spielen von Riot. */ quelle?: 'hand' | 'foto'; medien?: { art: 'foto'; pfad: string }[];
   killBeteiligung: number | null; schadensanteil: number | null; items: number[]; team: ModusSpieler[];
+  /** Swiftplay: das ganze Spiel wie auf der Kluft, mit Verlauf und Toden. Es liegt hier, damit es Schnitte und Ziele von Ranked und Normal nie verändert. */ voll?: Spiel;
+  /** ARAM: jeder Tod mit Ort und Schaden */ tode?: Tod[];
+  /** Mayhem: beide Teams, wie sie vor dem Spiel geholt wurden. Werte gibt es dazu keine. */ dabei?: { wir: string[]; sie: string[] };
+  /** Riot liefert zu diesem Spiel keinen Verlauf mehr. */ ohneVerlauf?: true;
 }
+/** Modi, zu denen Riot einen Verlauf liefert, den die App auswertet */
+export const MIT_VERLAUF = new Set<ModusId>(['swift', 'aram']);
+export const brauchtVerlauf = (s: ModusSpiel) => !s.quelle && !s.ohneVerlauf && MIT_VERLAUF.has(s.modus) && !s.voll && !s.tode && (s.modus !== 'swift' || !!s.rolle);
 
 /** null, wenn das Spiel in die Modus-Statistik gehört. Eigene Spiele, Bots und Training zählen nicht. */
 export function modusAusschluss(match: any, puuid: string): AusschlussGrund | null {
@@ -44,12 +52,12 @@ export function modusAusschluss(match: any, puuid: string): AusschlussGrund | nu
   return ich.gameEndedInEarlySurrender || i.gameDuration < 180 ? 'Remake' : null;
 }
 
-export function baueModusSpiel(match: any, puuid: string, um: Pick<Umfeld, 'champName'>): ModusSpiel {
+export function baueModusSpiel(match: any, puuid: string, um: Pick<Umfeld, 'champName'> & Partial<Umfeld>, timeline: any = null): ModusSpiel {
   const i = match.info, p: any[] = i.participants, ich = p.find((q) => q.puuid === puuid), modus = modusVon(i.queueId, i.gameMode), arena = modus === 'arena';
   const wir = (q: any) => (arena ? q.playerSubteamId === ich.playerSubteamId : q.teamId === ich.teamId), team = p.filter(wir);
   const summe = (f: string) => team.reduce((s, q) => s + (q[f] ?? 0), 0), kills = summe('kills'), schaden = summe('totalDamageDealtToChampions');
   const rolle = MIT_ROLLE.has(modus) && ROLLEN.includes(ich.teamPosition) ? (ich.teamPosition as Rolle) : null, name = (q: any) => um.champName(q.championId, q.championName);
-  const platz = (q: any): number | null => (arena ? q.subteamPlacement || q.placement || null : null), geg = rolle && p.filter((q) => q.teamId !== ich.teamId && q.teamPosition === rolle);
+  const platz = (q: any): number | null => (arena ? q.subteamPlacement || q.placement || null : null), geg = rolle && p.filter((q) => q.teamId !== ich.teamId && q.teamPosition === rolle), frames: any[] = timeline?.info?.frames ?? [];
   return {
     schema: 1, id: match.metadata.matchId, modus, queue: i.queueId, start: i.gameStartTimestamp ?? i.gameCreation, dauer: i.gameDuration, patch: patchVon(i.gameVersion),
     sieg: ich.win, platz: platz(ich), rolle, champ: name(ich), gegner: geg && geg.length === 1 ? name(geg[0]) : null, k: ich.kills, d: ich.deaths, a: ich.assists,
@@ -57,6 +65,8 @@ export function baueModusSpiel(match: any, puuid: string, um: Pick<Umfeld, 'cham
     killBeteiligung: kills > 0 ? (ich.kills + ich.assists) / kills : null, schadensanteil: schaden > 0 ? ich.totalDamageDealtToChampions / schaden : null,
     items: endItems(ich),
     team: [...p].sort((a, b) => +wir(b) - +wir(a) || (platz(a) ?? 0) - (platz(b) ?? 0)).map((q) => ({ champ: name(q), wir: wir(q), k: q.kills, d: q.deaths, a: q.assists, schaden: q.totalDamageDealtToChampions, platz: platz(q) })),
+    ...(frames.length > 1 && modus === 'swift' && rolle && { voll: baueSpiel(match, timeline, puuid, { champName: um.champName, fertigeItems: um.fertigeItems ?? new Set() }) }),
+    ...(frames.length > 1 && modus === 'aram' && { tode: aramTode(frames, p, ich, name) }),
   };
 }
 
