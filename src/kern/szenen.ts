@@ -1,7 +1,7 @@
 // Quizfragen aus echten Ranked-Spielen anderer. Was richtig ist, steht im Spielverlauf von Riot, nichts davon ist geschätzt.
 // Gespeichert werden nur Champion, Rolle, Zeit und Ort, keine Namen und keine Kennungen von Spielern.
 import { ROLLEN, type Herkunft, type Rolle } from './typen.ts';
-import { minute, zahl } from './format.ts';
+import { mehrzahl, minute, zahl } from './format.ts';
 import { KARTE } from './spiel.ts';
 import type { FigurId, Frage, Ort } from './schulfragen.ts';
 
@@ -82,8 +82,8 @@ const figuren = (s: Stand): Partial<Record<FigurId, Ort>> => Object.fromEntries(
 export function ausEchten(d: SzenenDatei | null | undefined, rolle: Rolle, name: (id: string) => string): Frage[] {
   return (d?.szenen ?? []).flatMap((s): Frage[] => {
     const fest = { id: `x-${s.id}`, art: 'regel' as const, quelle: 'spiel' as const, echt: true as const, kern: `x-${s.art}` };
-    if (s.art === 'gold') return s.rolle !== rolle ? [] : [{ ...fest, thema: 'lane', frage: 'Zwei Gegner auf derselben Lane, nach genau 10 Minuten. Wer hat mehr Gold bekommen?',
-      antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${x.kills} Kills, ${x.farm} Vasallen und Monster` })),
+    if (s.art === 'gold') return s.rolle !== rolle ? [] : [{ ...fest, thema: 'lane', frage: 'Zwei Gegner mit derselben Rolle nach genau 10 Minuten. Wer hat mehr Gold bekommen?',
+      antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${mehrzahl(x.kills, 'Kill', 'Kills')}, ${x.farm} Vasallen und Monster` })),
       warum: `${name(s.mehr.champ)} hatte ${zahl(s.mehr.gold)} Gold, ${name(s.weniger.champ)} nur ${zahl(s.weniger.gold)}. Weniger Kills, aber mehr gefarmt, und trotzdem vorn.`, szene: { figuren: {} } }];
     // Wer gerade besiegt ist, steht nicht auf der Karte. Fehlt die eigene Figur, zeigt die Karte kein „Du“.
     const vor = figuren(s.vorher), szene = { uhr: minute(s.uhr * 60), figuren: vor, danach: Object.fromEntries(Object.entries(figuren(s.nachher)).filter(([k]) => k in vor)), ohneDu: !vor[rolle] };
