@@ -1,7 +1,7 @@
 // Läuft in der GitHub Action des privaten Repos: holt neue Spiele, Rang und bearbeitet den Ordner „inbox“.
 import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
-import { ausschluss, baueSpiel, fertigeItemsAus, gegnerNummer, kaeufeVon, wardsVon, type Umfeld } from '../src/kern/spiel.ts';
+import { ausschluss, baueSpiel, fertigeItemsAus, gegnerNummer, kaeufeVon, todeNachtragen, wardsVon, type Umfeld } from '../src/kern/spiel.ts';
 import { widgetDaten } from '../src/kern/uebersicht.ts';
 import { baueModusSpiel, modusAusschluss, SELTENE_QUEUES } from '../src/kern/modus.ts';
 import { itemsAus, type ItemDaten } from '../src/kern/items.ts';
@@ -73,8 +73,8 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   const stand = rang.filter((e) => e.queueType === 'RANKED_SOLO_5x5' || e.queueType === 'RANKED_FLEX_SR').map((e) => ({ queue: e.queueType === 'RANKED_SOLO_5x5' ? 'solo' : 'flex', stufe: e.tier, division: e.rank, lp: e.leaguePoints, siege: e.wins, niederlagen: e.losses }));
   const tag = new Date().toISOString().slice(0, 10), alt = ab.liste('rang').at(-1), altStand = alt ? ab.lies<any>(`rang/${alt}`)?.stand : null;
   if (JSON.stringify(altStand) !== JSON.stringify(stand)) ab.schreib(`rang/${tag}.json`, { schema: 1, tag, zeit: Date.now(), stand });
-  // Ältere Spiele bekommen Käufe und Wards nachgetragen, die neuesten zuerst. Alles andere an ihnen bleibt unberührt.
-  const ohne = [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && (!s.kaeufe || !s.wards) && !wartet[s.id]).sort((a, b) => b.start - a.start).slice(0, NACHTRAG);
+  // Ältere Spiele bekommen Käufe, Wards und die Einzelheiten zu den Toden nachgetragen, die neuesten zuerst. Alles andere an ihnen bleibt unberührt.
+  const ohne = [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && (!s.kaeufe || !s.wards || !!s.tode?.some((t) => !t.von)) && !wartet[s.id]).sort((a, b) => b.start - a.start).slice(0, NACHTRAG);
   for (const s of ohne) {
     const t = await hole(`/lol/match/v5/matches/${s.id}/timeline`), ich = (t?.info?.participants?.find((p: any) => p.puuid === acc.puuid)?.participantId ?? (t?.metadata?.participants?.indexOf(acc.puuid) ?? -1) + 1);
     ab.schreib(`spiele/${s.id}.json`, { ...s, ...nachtragAus(s, t?.info?.frames ?? [], ich) });
@@ -82,9 +82,9 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   return neu;
 }
 
-function nachtragAus(s: Spiel, frames: any[], ich: number): Pick<Spiel, 'kaeufe' | 'wards'> {
+function nachtragAus(s: Spiel, frames: any[], ich: number): Pick<Spiel, 'kaeufe' | 'wards' | 'tode'> {
   const g = ich ? gegnerNummer(s, ich) : null;
-  return { kaeufe: s.kaeufe ?? (ich ? kaeufeVon(frames, ich) : []), wards: { ich: ich ? wardsVon(frames, ich) : [], gegner: g ? wardsVon(frames, g) : null } };
+  return { tode: s.tode?.some((t) => !t.von) ? todeNachtragen(s, frames, ich) : s.tode, kaeufe: s.kaeufe ?? (ich ? kaeufeVon(frames, ich) : []), wards: s.wards ?? { ich: ich ? wardsVon(frames, ich) : [], gegner: g ? wardsVon(frames, g) : null } };
 }
 
 /** Nach einem Patch neue Items, Preise und Beschreibungen. Klappt das nicht, bleiben die alten stehen und der nächste Lauf versucht es wieder. */

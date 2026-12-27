@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
-import { vorschlaege, zielStand, zielText, type Ziel } from '../../kern/muster.ts';
+import { coachLanes, vorschlaege, zielStand, zielText, type Ziel } from '../../kern/muster.ts';
 import { REGEL, type Befund } from '../../kern/regeln.ts';
 import { vorWieLange } from '../../kern/format.ts';
 import type { Notiz } from '../../kern/abgleich.ts';
 import type { Spiel } from '../../kern/typen.ts';
-import { ROLLEN_NAME } from '../../kern/typen.ts';
-import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeNotiz, spiele, ziel, zeige } from '../zustand.ts';
-import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T } from '../teile.tsx';
+import { ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
+import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeLane, setzeNotiz, spiele, ziel } from '../zustand.ts';
+import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T, Wahl } from '../teile.tsx';
 
 export const kda = (s: Spiel) => [s.ich.k, s.ich.d, s.ich.a].map((n) => n ?? '–').join(' / ');
 export function DreiFragen({ b }: { b: Befund }) {
@@ -29,11 +29,16 @@ export function Kurzabfrage({ s, n }: { s: Spiel; n: Notiz | undefined }) {
   </div>;
 }
 
+/** Schaltet den ganzen Coach auf eine andere Lane. Erscheint erst, wenn es zu mehr als einer etwas zu sagen gibt. */
+export function LaneSchalter() {
+  const r = rolle.value, l = coachLanes(spiele.value, r); if (!r || l.length < 2) return null;
+  return <Wahl name="Lane" wert={r} setze={(x) => void setzeLane(x)} werte={l.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} />;
+}
 function ZielWahl({ offen, zu }: { offen: boolean; zu: () => void }) {
   const r = rolle.value; if (!r) return null;
   const v = vorschlaege(bildVon(r), spiele.value);
   return <Blatt offen={offen} zu={zu} titel="Ziel wählen"><p class="leise">Für deine nächsten 5 Spiele als {ROLLEN_NAME[r]}. Geschafft ist es, wenn 4 davon passen.</p>
-    <div class="auswahlliste">{v.map((x, i) => <button type="button" key={x.ziel.regel} onClick={async () => { await nimmZiel(x.ziel); zu(); zeige('Dein neues Ziel steht'); }}><b>{zielText(x.ziel)}</b><span class="leise">{REGEL[x.ziel.regel].titel}: {x.anzahl} von {x.von} Spielen{i === 0 ? ' · Empfohlen' : ''}</span></button>)}</div>
+    <div class="auswahlliste">{v.map((x, i) => <button type="button" key={x.ziel.regel} onClick={async () => { await nimmZiel(x.ziel); zu(); }}><b>{zielText(x.ziel)}</b><span class="leise">{REGEL[x.ziel.regel].titel}: {x.anzahl} von {x.von} Spielen{i === 0 ? ' · Empfohlen' : ''}</span></button>)}</div>
   </Blatt>;
 }
 export function ZielKarte() {
@@ -49,7 +54,7 @@ export function ZielKarte() {
       <div class="knoepfe">{fertig && <>{st.status === 'weiter üben' && <Knopf onClick={() => nimmZiel({ ...z } as Ziel)}>Noch einmal</Knopf>}<Knopf art={st.status === 'geschafft' ? 'voll' : 'sanft'} onClick={() => (st.status === 'geschafft' ? beendeZiel() : setze(true))}>Neues Ziel</Knopf></>}{!fertig && <Knopf art="text" onClick={() => setze(true)}>Ziel ändern</Knopf>}</div></>;
   } else if (v) innen = <><p class="ziel"><T t={zielText(v.ziel)} /></p>
     <p class="leise">Vorschlag für 5 Spiele, weil „{REGEL[v.ziel.regel].titel}“ in {v.anzahl} von {v.von} Spielen vorkam{v.istMuster ? '.' : '. Das ist noch kein sicheres Muster.'}</p>
-    <div class="knoepfe"><Knopf onClick={async () => { await nimmZiel(v.ziel); zeige('Dein neues Ziel steht'); }}>Annehmen</Knopf><Knopf art="sanft" onClick={() => setze(true)}>Anderes Ziel</Knopf></div></>;
+    <div class="knoepfe"><Knopf onClick={() => nimmZiel(v.ziel)}>Annehmen</Knopf><Knopf art="sanft" onClick={() => setze(true)}>Anderes Ziel</Knopf></div></>;
   else innen = <p>{bild.spiele < 3 ? `Nach 3 Spielen als ${ROLLEN_NAME[r]} schlägt dir die App ein Ziel vor. Du hast ${bild.spiele}.` : 'Gerade gibt es keinen Fehler, der sich wiederholt. Weiter so!'}</p>;
   return <Block k="zielblock" titel="Dein Ziel"><Karte k="zielkarte">{innen}</Karte><ZielWahl offen={wahl} zu={() => setze(false)} /></Block>;
 }

@@ -78,9 +78,18 @@ const WAHL: Record<Beute, string> = { drache: 'Den Drachen', larven: 'Die Larven
 const WER: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Der Jungler', MIDDLE: 'Mid', BOTTOM: 'Der ADC', UTILITY: 'Der Support' };
 const figuren = (s: Stand): Partial<Record<FigurId, Ort>> => Object.fromEntries(s.flatMap((o, i) => (o ? [[i < 5 ? ROLLEN[i] : `g${ROLLEN[i - 5]}`, o]] : [])));
 
+/** Die richtige Antwort einer Szene. null bei Gold-Vergleichen, dort stehen nur die zwei Champions zur Wahl. */
+export const loesung = (s: EchteSzene): string | null => (s.art === 'gold' ? null : s.art === 'hilft' ? s.rolle : s.beute);
+/** Damit man nicht mit immer derselben Antwort richtig liegt: Die häufigste Lösung einer Art kommt nie öfter vor als die zweithäufigste. */
+export function ausgeglichen(l: EchteSzene[]): EchteSzene[] {
+  const zahl = new Map<string, Map<string, number>>(), bisher = new Map<string, number>();
+  for (const s of l) { const a = loesung(s); if (!a) continue; const m = zahl.get(s.art) ?? new Map<string, number>(); zahl.set(s.art, m.set(a, (m.get(a) ?? 0) + 1)); }
+  return l.filter((s) => { const a = loesung(s); if (!a) return true; const grenze = [...zahl.get(s.art)!.values()].sort((x, y) => y - x)[1] ?? Infinity, k = `${s.art} ${a}`, n = (bisher.get(k) ?? 0) + 1; bisher.set(k, n); return n <= grenze; });
+}
+
 /** Macht aus den gesammelten Szenen Fragen für eine Rolle */
 export function ausEchten(d: SzenenDatei | null | undefined, rolle: Rolle, name: (id: string) => string): Frage[] {
-  return (d?.szenen ?? []).flatMap((s): Frage[] => {
+  return ausgeglichen(d?.szenen ?? []).flatMap((s): Frage[] => {
     const fest = { id: `x-${s.id}`, art: 'regel' as const, quelle: 'spiel' as const, echt: true as const, kern: `x-${s.art}` };
     if (s.art === 'gold') return s.rolle !== rolle ? [] : [{ ...fest, thema: 'lane', frage: 'Zwei Gegner mit derselben Rolle nach genau 10 Minuten. Wer hat mehr Gold bekommen?',
       antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${mehrzahl(x.kills, 'Kill', 'Kills')}, ${x.farm} Vasallen und Monster` })),

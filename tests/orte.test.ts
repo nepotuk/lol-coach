@@ -8,7 +8,7 @@ describe('Karte der Tode', () => {
   const s = S({ tode: [[4, ...mitte], [8, ...tief], [9.5, ...mitte], [18, ...mitte]], drachenGegner: [18.7], goldTasche: 100 });
   it('ordnet jeden Tod dem passenden Fehler zu', () => {
     expect(todeZu('todeFrueh', s)).toEqual([0, 1, 2]); expect(todeZu('todeTief', s)).toEqual([1]);
-    expect(todeZu('todeSerie', s)).toEqual([1, 2]); expect(todeZu('todeObjekt', s)).toEqual([3]); expect(todeZu('goldTod', s)).toEqual([]);
+    expect(todeZu('todeSerie', s)).toEqual([]); expect(todeZu('todeSerie', S({ tode: [[4, ...mitte], [4.7, ...mitte], [12, ...mitte]] }))).toEqual([1]); expect(todeZu('todeObjekt', s)).toEqual([3]); expect(todeZu('goldTod', s)).toEqual([]);
     expect(todeZu('farm10', s)).toEqual([]);
   });
   it('ohne Verlauf gibt es keine Punkte', () => { expect(todeZu('todeFrueh', { ...s, tode: null })).toEqual([]); expect(sammleTode([{ ...s, tode: null }])).toEqual([]); });

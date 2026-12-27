@@ -7,7 +7,7 @@ import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../
 import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
 import { todeZu } from '../../kern/orte.ts';
 import { KENNZAHLEN, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
-import { alleSpiele, auswerter, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAufLaden } from '../zustand.ts';
+import { alleSpiele, auswerter, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAuf, wartetAufLaden } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
 import { ItemBild, useItems } from './items.tsx';
@@ -47,7 +47,7 @@ function Erklaerung({ id }: { id: string }) {
   if (!(ladeStatus.value?.claude || cockpit.value?.claude) || testmodus.value) return null;
   const k = kiAntwort(id), l = !!wartetAufLaden.value;
   return <Block titel="Ausführliche Erklärung"><Karte>{k?.status === 'fertig' ? <><p><T t={k.kurz} /></p><ul class="momente">{k.momente.map((m: any) => <li key={m.minute}><b>Minute {m.minute}</b><span>{m.was}</span><span class="naechstes">{m.besser}</span></li>)}</ul><p><b>Übung:</b> {k.uebung}</p><p class="leise">Von Claude geschrieben, nur aus den Werten dieses Spiels. Kann Fehler enthalten.</p></>
-    : <><p>{k?.status === 'fehler' ? k.meldung : `Claude erklärt dir dieses Spiel Schritt für Schritt. ${cockpit.value?.claude ? 'Das läuft über dein Claude-Abo' : 'Das kostet ein paar Cent'} und dauert etwa eine Minute.`}</p><Knopf art="sanft" disabled={l} onClick={() => erklaere(id)}>{l ? 'Claude schreibt …' : 'Erklären lassen'}</Knopf></>}</Karte></Block>;
+    : <><p>{k?.status === 'fehler' ? k.meldung : `Claude erklärt dir dieses Spiel Schritt für Schritt. ${cockpit.value?.claude ? 'Das läuft über dein Claude-Abo' : 'Das kostet ein paar Cent'} und dauert etwa eine Minute.`}</p><Knopf art="sanft" disabled={l} onClick={() => erklaere(id)}>{wartetAuf.value === 'erklaerung' ? 'Claude schreibt …' : 'Erklären lassen'}</Knopf></>}</Karte></Block>;
 }
 function Notizfeld({ s }: { s: Spiel }) {
   const n = notizen.value.get(s.id), [t, setze] = useState<string | null>(null), wert = t ?? n?.text ?? '';

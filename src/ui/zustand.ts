@@ -39,6 +39,10 @@ export const lage = signal<Lage>({ zustand: 'bereit', fehler: null, offen: 0, zu
 export const sprache = signal<'de' | 'en'>('de');
 export const design = signal<Design>('arena'), schema = signal<'auto' | 'hell' | 'dunkel'>('auto');
 export const wartetAufLaden = signal<number | null>(null), meldung = signal<string | null>(null);
+/** Worauf gerade gewartet wird. Spiele laden, Foto auslesen und Erklären zeigen verschiedene Texte. */
+export type Warten = 'spiele' | 'foto' | 'erklaerung';
+const warteArt = signal<Warten>('spiele');
+export const wartetAuf = computed<Warten | null>(() => (wartetAufLaden.value ? warteArt.value : null));
 export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(null);
 /** Nur im Mac-Cockpit gesetzt. `beispiel` zeigt dort Testdaten, solange noch kein echtes Spiel da ist. */
 export interface Cockpit { ok: boolean; repo: string | null; riot: number | null; claude: boolean; sammelt?: boolean }
@@ -109,8 +113,12 @@ export function bauFuer(id: string, r: Rolle) {
 }
 export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
 export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konter.value))));
-export const ziel = computed(() => aktuellesZiel(ziele.value));
-export const rolle = computed<Rolle | null>(() => ziel.value?.rolle ?? hauptrolle(spiele.value));
+/** Die im Coach gewählte Lane. Bleibt nur auf diesem Gerät. */
+const laneWahl = signal<Rolle | null>(null);
+export async function setzeLane(r: Rolle) { laneWahl.value = r; await speicher.setzeKv('lane', r); }
+export const rolle = computed<Rolle | null>(() => (spiele.value.some((s) => s.rolle === laneWahl.value) ? laneWahl.value : aktuellesZiel(ziele.value)?.rolle ?? hauptrolle(spiele.value)));
+export const zielAuf = (r: Rolle | null) => aktuellesZiel(ziele.value, r);
+export const ziel = computed(() => (rolle.value ? zielAuf(rolle.value) : null));
 export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value);
 /** Eingeladene Person: hat nur einen Code bekommen und braucht nichts über Token, Schlüssel oder Repos zu wissen. */
 export const istGast = computed(() => /\/lol-coach-gast(-\d+)?$/.test(zugang.value?.repo ?? ''));
@@ -132,10 +140,15 @@ export async function setzeLernen(id: string, felder: Partial<Lernstand>, versuc
   await lager().aendere(`lernen/${id}.json`, { ...alt, ...felder, versuche: versuch ? [...alt.versuche, { ...versuch, t, g: geraet }].slice(-HOECHSTENS) : alt.versuche, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(felder).map((f) => [f, t])) } });
 }
 export async function nimmZiel(z: Ziel) {
-  const jetzt = Date.now(), alt = ziel.value;
+  const jetzt = Date.now(), alt = zielAuf(z.rolle), neu = { ...z, id: `${jetzt}-${z.regel}`, ab: jetzt };
   if (alt) await lager().aendere(`ziele/${alt.id}.json`, { ...alt, beendet: jetzt, geaendert: { beendet: jetzt } });
-  await lager().aendere(`ziele/${jetzt}-${z.regel}.json`, { ...z, id: `${jetzt}-${z.regel}`, ab: jetzt });
+  await lager().aendere(`ziele/${neu.id}.json`, neu);
   await schreibeWidget();
+  zeige('Dein neues Ziel steht', alt ? async () => {
+    const t = Date.now(); await lager().aendere(`ziele/${neu.id}.json`, { ...neu, beendet: neu.ab, geaendert: { beendet: t } });
+    // 0 statt leer: So gewinnt die Rücknahme auch dann, wenn das andere Gerät noch das Ende kennt.
+    await lager().aendere(`ziele/${alt.id}.json`, { ...alt, beendet: 0, geaendert: { beendet: t } }); await schreibeWidget();
+  } : undefined);
 }
 export async function beendeZiel() { const z = ziel.value; if (z) { await lager().aendere(`ziele/${z.id}.json`, { ...z, beendet: Date.now(), geaendert: { beendet: Date.now() } }); await schreibeWidget(); } }
 const schreibeWidget = async () => { if (!testmodus.value) await abgleich.aendere('widget.json', widgetDaten(spiele.value, ziele.value, champName), 'ersetzen'); };
@@ -150,6 +163,8 @@ export async function setzeOrdnung(o: string[]) { ordnung.value = o; await speic
 export async function merkeGesehen() { const n = alleSpiele.value[0]?.start; if (n && n !== gesehen.value) { gesehen.value = n; await speicher.setzeKv('gesehen', n); } }
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
+/** Leert beide Teams und bietet kurz an, das zurückzunehmen. */
+export async function leereTeams(t: Teams) { const alt = teams.value; await setzeTeams(t); if (Object.keys(alt.wir).length + Object.keys(alt.sie).length) zeige('Teams geleert', async () => { teams.value = alt; await speicher.setzeKv('teams', alt); }); }
 export async function setzeTeams(t: Teams) { const n = stempel(t, teams.value); teams.value = n; await speicher.setzeKv('teams', n); }
 export const plaene = lies((l) => l.alle<Plan>('plaene'));
 let planUhr: ReturnType<typeof setTimeout> | undefined;
@@ -215,8 +230,8 @@ export async function jetztLaden(leise: unknown = false) {
   if (abgleich.lage.fehler) return;
   warteBis(() => ladeStatus.value?.zeit !== vorher, 240, () => { const s = ladeStatus.value; return s?.ok ? (s.neu ? `${s.neu} ${s.neu === 1 ? 'neues Spiel' : 'neue Spiele'} geladen` : still ? null : 'Alles aktuell, keine neuen Spiele') : null; }, still);
 }
-function warteBis(fertig: () => boolean, sek: number, text: () => string | null, still = false) {
-  const ab = Date.now(); wartetAufLaden.value = ab;
+function warteBis(fertig: () => boolean, sek: number, text: () => string | null, still = false, art: Warten = 'spiele') {
+  const ab = Date.now(); warteArt.value = art; wartetAufLaden.value = ab;
   const tick = async () => {
     if (wartetAufLaden.value !== ab) return;
     await abgleich.los();
@@ -231,17 +246,20 @@ export async function frischeCockpit() { try { cockpit.value = await (await fetc
 export async function setzeSchluessel(s: string): Promise<{ ok: boolean; text: string }> { const a = await imCockpit('schluessel', { schluessel: s, konto: konto.value }); if (a.ok) { await frischeCockpit(); if (konto.value) void jetztLaden(); } return a; }
 export async function sammleMeta() { const a = await imCockpit('meta'); if (a.ok) cockpit.value = { ...cockpit.value!, sammelt: true }; zeige(a.ok ? 'Die Sammlung läuft, das dauert etwa zwei Stunden' : 'GitHub hat die Sammlung nicht gestartet. Versuch es gleich noch einmal.'); return !!a.ok; }
 export async function erklaere(id: string) {
-  if (cockpit.value?.claude) { const s = spiele.value.find((x) => x.id === id); if (!s) return; wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'erklaeren', spiel: s, alle: spiele.value.slice(0, 60) }); wartetAufLaden.value = null; await abgleich.aendere(`ki/${id}.json`, a.ok ? { schema: 1, id, status: 'fertig', zeit: Date.now(), ...a.antwort } : { schema: 1, id, status: 'fehler', meldung: a.text }, 'ersetzen'); zeige(a.ok ? 'Die Erklärung ist da' : a.text); return; }
-  const alt = JSON.stringify(kiAntwort(id)); await auftrag({ art: 'erklaeren', id }); warteBis(() => JSON.stringify(kiAntwort(id)) !== alt, 300, () => 'Die Erklärung ist da'); }
+  if (cockpit.value?.claude) { const s = spiele.value.find((x) => x.id === id); if (!s) return; warteArt.value = 'erklaerung'; wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'erklaeren', spiel: s, alle: spiele.value.slice(0, 60) }); wartetAufLaden.value = null; await abgleich.aendere(`ki/${id}.json`, a.ok ? { schema: 1, id, status: 'fertig', zeit: Date.now(), ...a.antwort } : { schema: 1, id, status: 'fehler', meldung: a.text }, 'ersetzen'); zeige(a.ok ? 'Die Erklärung ist da' : a.text); return; }
+  const alt = JSON.stringify(kiAntwort(id)); await auftrag({ art: 'erklaeren', id }); warteBis(() => JSON.stringify(kiAntwort(id)) !== alt, 300, () => 'Die Erklärung ist da', false, 'erklaerung'); }
 export async function schickeFoto(base64: string) {
   const id = `foto-${Date.now()}`; await abgleich.aendere(`fotos/${id}.jpg`, base64, 'bild');
-  if (cockpit.value?.claude) { wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'foto', bild: base64, name: konto.value?.name ?? '' }); wartetAufLaden.value = null; await abgleich.aendere(`entwuerfe/${id}.json`, { schema: 1, id, foto: `fotos/${id}.jpg`, zeit: Date.now(), status: a.ok ? 'bereit' : 'von-hand', werte: a.ok ? a.antwort : null, meldung: a.ok ? null : a.text }, 'ersetzen'); beispiel.value = false; location.hash = `#/neu/${id}`; return; }
-  await auftrag({ art: 'foto', id, name: konto.value?.name ?? '' }); warteBis(() => entwuerfe.value.some((e) => e.id === id), 300, () => 'Dein Foto ist ausgelesen. Prüf jetzt die Werte.'); }
+  if (cockpit.value?.claude) { warteArt.value = 'foto'; wartetAufLaden.value = Date.now(); const a = await imCockpit('claude', { art: 'foto', bild: base64, name: konto.value?.name ?? '' }); wartetAufLaden.value = null; await abgleich.aendere(`entwuerfe/${id}.json`, { schema: 1, id, foto: `fotos/${id}.jpg`, zeit: Date.now(), status: a.ok ? 'bereit' : 'von-hand', werte: a.ok ? a.antwort : null, meldung: a.ok ? null : a.text }, 'ersetzen'); beispiel.value = false; location.hash = `#/neu/${id}`; return; }
+  await auftrag({ art: 'foto', id, name: konto.value?.name ?? '' }); warteBis(() => entwuerfe.value.some((e) => e.id === id), 300, () => 'Dein Foto ist ausgelesen. Prüf jetzt die Werte.', false, 'foto'); }
 /** Holt ein Foto zum Prüfen aus dem privaten Repo. */
 export async function holeFoto(pfad: string): Promise<string | null> { const z = zugang.value; if (!z) return null; try { const b = await new GitHub(z.token, z.repo).bild(pfad); return b && URL.createObjectURL(b); } catch { return null; } }
 
 let weg: ReturnType<typeof setTimeout>;
-export function zeige(t: string) { meldung.value = t; clearTimeout(weg); weg = setTimeout(() => (meldung.value = null), 4200); }
+/** Was „Rückgängig“ in der Meldung gerade zurücknimmt */
+export const zurueck = signal<(() => unknown) | null>(null);
+export function zeige(t: string, rueckgaengig?: () => unknown) { meldung.value = t; zurueck.value = rueckgaengig ?? null; clearTimeout(weg); weg = setTimeout(() => { meldung.value = null; zurueck.value = null; }, rueckgaengig ? 9000 : 4200); }
+export function nimmZurueck() { const f = zurueck.value; clearTimeout(weg); meldung.value = null; zurueck.value = null; void f?.(); }
 
 // ---- Verbindung
 export async function verbinde(z: Zugang, merken = true): Promise<string | null> {
@@ -284,7 +302,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null;
-  const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
+  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

@@ -48,7 +48,7 @@ export function rohSpiel(w: TestWunsch) {
     events: [] as any[],
   }));
   const ereignis = (minute: number, e: any) => frames[Math.min(min, Math.floor(minute) + 1)].events.push({ timestamp: Math.round(minute * 60000), ...e });
-  for (const [t, x, y] of tode) ereignis(t, { type: 'CHAMPION_KILL', victimId: ichIdx + 1, killerId: ichIdx + 6, assistingParticipantIds: r() > 0.5 ? [7] : [], position: { x, y } });
+  for (const [t, x, y] of tode) ereignis(t, { type: 'CHAMPION_KILL', victimId: ichIdx + 1, killerId: ichIdx + 6, assistingParticipantIds: r() > 0.5 ? [7] : [], position: { x, y }, victimDamageReceived: [{ participantId: ichIdx + 6, spellSlot: 0, basic: false, magicDamage: 640, type: 'OTHER' }, { participantId: ichIdx + 6, spellSlot: 64, basic: true, physicalDamage: 210, type: 'OTHER' }, { participantId: 7, spellSlot: 3, basic: false, physicalDamage: 380, type: 'OTHER' }, { participantId: 0, spellSlot: 64, basic: true, physicalDamage: 45, type: 'MINION' }] });
   for (const t of w.drachenGegner ?? []) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 7, killerTeamId: 200 });
   for (const t of w.baronGegner ?? []) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'BARON_NASHOR', killerId: 7, killerTeamId: 200 });
   for (const t of w.drachenWir ?? [8]) ereignis(t, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 2, killerTeamId: 100, assistingParticipantIds: [ichIdx + 1] });

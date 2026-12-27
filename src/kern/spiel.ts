@@ -1,6 +1,7 @@
 // Macht aus den Rohdaten von Riot (match-v5 und Timeline) ein schlankes Spiel ohne fremde Spielernamen.
 import type { Gebiet, Objekt, ObjektArt, Rolle, Spiel, Tod, Verlauf, Werte } from './typen.ts';
 import { ROLLEN } from './typen.ts';
+import { todesDetails, todeVon } from './tod.ts';
 
 /** Normale und Ranked-Spiele auf Summoner's Rift: Draft, Solo/Duo, Blind, Flex, Quickplay. Swiftplay (480) ist ein eigener Modus. */
 export const ERLAUBTE_QUEUES = [400, 420, 430, 440, 490];
@@ -78,20 +79,19 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
     };
   };
 
-  const tode: Tod[] = [], objekte: Objekt[] = [];
-  frames.forEach((frame, i) => {
+  const wer = (nr: number) => { const q = p.find((x) => x.participantId === nr); return q && q.teamId !== ich.teamId ? { champ: um.champName(q.championId, q.championName), rolle: q.teamPosition as Rolle } : null; };
+  const tode = todeVon(frames, ich.participantId).map(({ e, frame, level }): Tod => {
+    const vor = frames[frame - 1], { x, y } = e.position;
+    return {
+      sek: Math.round(e.timestamp / 1000), x, y, gebiet: gebietVon(x, y), gegnerHaelfte: gegnerHaelfte(x, y, blau),
+      goldVorher: vor ? goldNachKaeufen(vor, frames[frame], e.timestamp, ich.participantId) : null, goldStandSek: vor ? Math.round(vor.timestamp / 1000) : null,
+      beteiligte: (e.killerId ? 1 : 0) + (e.assistingParticipantIds?.length ?? 0), ...todesDetails(e, level, wer),
+    };
+  });
+  const objekte: Objekt[] = [];
+  frames.forEach((frame) => {
     for (const e of frame.events ?? []) {
       const sek = Math.round(e.timestamp / 1000);
-      if (e.type === 'CHAMPION_KILL' && e.victimId === ich.participantId && e.position) {
-        const vor = frames[i - 1];
-        tode.push({
-          sek, x: e.position.x, y: e.position.y, gebiet: gebietVon(e.position.x, e.position.y),
-          gegnerHaelfte: gegnerHaelfte(e.position.x, e.position.y, blau),
-          goldVorher: vor ? goldNachKaeufen(vor, frame, e.timestamp, ich.participantId) : null,
-          goldStandSek: vor ? Math.round(vor.timestamp / 1000) : null,
-          beteiligte: (e.killerId ? 1 : 0) + (e.assistingParticipantIds?.length ?? 0),
-        });
-      }
       if (e.type === 'ELITE_MONSTER_KILL' && MONSTER[e.monsterType]) {
         const seite = e.killerTeamId || p.find((q) => q.participantId === e.killerId)?.teamId;
         if (!seite) continue;
@@ -155,6 +155,13 @@ export const wardsVon = (frames: any[], id: number): number[] => frames.flatMap(
 export function gegnerNummer(s: Pick<Spiel, 'team' | 'rolle'>, ich: number): number | null {
   const i = s.team.filter((t) => !t.wir).findIndex((t) => t.rolle === s.rolle);
   return i < 0 ? null : (ich <= 5 ? 6 : 1) + i;
+}
+/** Trägt bei früher geladenen Spielen nach, wer den Schaden gemacht hat und wie lange man weg war. Passt der Verlauf nicht, bleibt der Tod ohne Einzelheiten. */
+export function todeNachtragen(s: Pick<Spiel, 'tode' | 'team'>, frames: any[], ich: number): Tod[] | null {
+  if (!s.tode) return null;
+  const da = ich ? todeVon(frames, ich) : [], gegner = s.team.filter((t) => !t.wir), erster = ich <= 5 ? 6 : 1;
+  const wer = (nr: number) => { const q = gegner[nr - erster]; return q ? { champ: q.champ, rolle: q.rolle } : null; };
+  return s.tode.map((t) => { const x = da.find((d) => Math.round(d.e.timestamp / 1000) === t.sek); return { ...t, ...(x ? todesDetails(x.e, x.level, wer) : { tot: null, von: [] }) }; });
 }
 function erstesItem(frames: any[], id: number, fertig: Set<number>): { sek: number; id: number } | null {
   const kaeufe: { t: number; id: number }[] = [];

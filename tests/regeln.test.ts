@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { rohSpiel, testSpiel, testSpiele, type TestWunsch } from '../src/kern/testdaten.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, gebietVon, gegnerHaelfte } from '../src/kern/spiel.ts';
 import { REGELN, werteAus, wichtigste, type RegelId } from '../src/kern/regeln.ts';
-import { KENNZAHLEN, schnitt, todSerien } from '../src/kern/kennzahlen.ts';
+import { gleichWieder, KENNZAHLEN, schnitt } from '../src/kern/kennzahlen.ts';
 
 const H = 36e5;
 let nr = 1;
@@ -59,11 +59,15 @@ describe('Fehlerregeln', () => {
   });
   it('Farm: Einbruch nach der Laning-Phase', () => { expect(hat({ csDanach: 2 }, 'farmEinbruch')).toBe(true); expect(hat({ csDanach: 6 }, 'farmEinbruch')).toBe(false); expect(hat({ csDanach: 2, dauer: 20 }, 'farmEinbruch')).toBe(false); });
   it('Lane: Gold und XP', () => { expect(hat({ goldVorteil: -1500 }, 'laneGold')).toBe(true); expect(hat({ goldVorteil: 300 }, 'laneGold')).toBe(false); expect(hat({ csProMin: 1, gegnerCs: 9 }, 'laneXp')).toBe(true); expect(hat({}, 'laneXp')).toBe(false); });
-  it('Tode: früh, in Serie, tief beim Gegner', () => {
+  it('Tode: früh, gleich wieder, tief beim Gegner', () => {
     expect(hat({ tode: [[4, ...mitte], [8, ...mitte]] }, 'todeFrueh')).toBe(true); expect(hat({ tode: [[4, ...mitte], [11, ...mitte]] }, 'todeFrueh')).toBe(false);
-    expect(hat({ tode: [[14, ...mitte], [16.5, ...mitte]] }, 'todeSerie')).toBe(true); expect(hat({ tode: [[14, ...mitte], [18, ...mitte]] }, 'todeSerie')).toBe(false);
+    expect(hat({ tode: [[14, ...mitte], [15, ...mitte]] }, 'todeSerie')).toBe(true); expect(hat({ tode: [[14, ...mitte], [16.5, ...mitte]] }, 'todeSerie')).toBe(false);
     expect(hat({ tode: [[12, ...tief], [17, ...tief], [23, ...tief]] }, 'todeTief')).toBe(true); expect(hat({ tode: [[12, ...tief], [17, ...tief], [23, ...mitte]] }, 'todeTief')).toBe(false);
-    expect(todSerien(S({ tode: [[3, ...mitte], [5, ...mitte], [7, ...mitte], [15, ...mitte]] })).map((x) => x.length)).toEqual([3]);
+const dreimal = S({ tode: [[3, ...mitte], [3.8, ...mitte], [4.6, ...mitte], [15, ...mitte]] });
+    expect(gleichWieder(dreimal)!.map((x) => x.tod.sek)).toEqual([228, 276]);
+    // Ohne Wartezeit wird nichts behauptet, und in der eigenen Basis zählt es nicht.
+    expect(gleichWieder({ tode: dreimal.tode!.map((x) => ({ ...x, tot: null })) })).toBeNull();
+    expect(gleichWieder({ tode: dreimal.tode!.map((x) => ({ ...x, gebiet: 'basis' as const, gegnerHaelfte: false })) })).toEqual([]);
   });
   it('Tode: nur gegnerische Drachen und Barone innerhalb von 60 Sekunden zählen', () => {
     expect(hat({ tode: [[18, ...mitte]], drachenGegner: [18.7] }, 'todeObjekt')).toBe(true); expect(hat({ tode: [[18, ...mitte]], drachenGegner: [19.5] }, 'todeObjekt')).toBe(false);

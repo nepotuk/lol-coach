@@ -7,11 +7,11 @@ import { KENNZAHLEN, schnitt, wertVon, type KennzahlId } from '../../kern/kennza
 import { meineChampions } from '../../kern/konter.ts';
 import { datum, mehrzahl, prozent } from '../../kern/format.ts';
 import { STUFE } from '../../kern/rang.ts';
-import { bildVon, champName, nimmZiel, raenge, rolle, spiele, zeige, ziel, zugang } from '../zustand.ts';
+import { bildVon, champName, nimmZiel, raenge, rolle, setzeLane, spiele, ziel, zugang } from '../zustand.ts';
 import { Auswahl, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
 import { Linie, SammelKarte } from '../diagramme.tsx';
 
-const gewaehlt = signal<Rolle | null>(null), wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
+const wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
 /** Häufigste und abgestellte Fehler einer Rolle. */
 export function FehlerListe({ r }: { r: Rolle }) {
   const ziele = new Map(vorschlaege(bildVon(r), spiele.value).map((v) => [v.ziel.regel, v.ziel])), b = bildVon(r), muster = b.muster.filter((m) => m.istMuster), rest = b.muster.filter((m) => !m.istMuster);
@@ -19,21 +19,21 @@ export function FehlerListe({ r }: { r: Rolle }) {
     <Block titel="Deine häufigsten Fehler">
       <p class="leise">Aus deinen letzten Spielen als {ROLLEN_NAME[r]} in Ranked und Normal. Tippe auf einen Fehler.</p>
       {b.zuWenig ? <Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]}. Das reicht noch nicht, um sichere Muster zu erkennen.</p></Karte> : !muster.length && <Karte><p>Kein Fehler kam in {AB_MUSTER} oder mehr der letzten 10 Spiele vor. Stark!</p></Karte>}
-      {muster.length > 0 && <div class="karte liste">{muster.map((m) => <Klapp key={m.regel} kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={REGEL[m.regel].warum} /></p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p>{ziele.has(m.regel) && ziel.value?.regel !== m.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(ziele.get(m.regel)!); zeige('Dein neues Ziel steht'); scrollTo({ top: 0, behavior: 'smooth' }); }}>Als Ziel nehmen</Knopf>}</Klapp>)}</div>}
+      {muster.length > 0 && <div class="karte liste">{muster.map((m) => <Klapp key={m.regel} kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={REGEL[m.regel].warum} /></p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p>{ziele.has(m.regel) && ziel.value?.regel !== m.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(ziele.get(m.regel)!); scrollTo({ top: 0, behavior: 'smooth' }); }}>Als Ziel nehmen</Knopf>}</Klapp>)}</div>}
       {rest.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">Seltener aufgefallen</span>}><p class="leise">Unter {AB_MUSTER} Spielen gilt ein Fehler noch nicht als Muster.</p><ul class="schlicht">{rest.map((m) => <li key={m.regel}>{REGEL[m.regel].titel}<span class="leise">{m.anzahl} von {m.von}</span></li>)}</ul></Klapp></div>}
     </Block>
     {b.abgestellt.length > 0 && <Block titel="Abgestellt"><Liste>{b.abgestellt.map((x) => <Zeile key={x.regel} k="geschafft" titel={REGEL[x.regel].titel} unter={`Früher ${x.vorher} von ${x.vorherVon} Spielen, jetzt ${x.jetzt} von 10`} />)}</Liste></Block>}
   </>;
 }
 export function Fortschritt() {
-  const da = ROLLEN.filter((r) => spiele.value.some((s) => s.rolle === r)), r = gewaehlt.value && da.includes(gewaehlt.value) ? gewaehlt.value : rolle.value;
+  const da = ROLLEN.filter((r) => spiele.value.some((s) => s.rolle === r)), r = rolle.value;
   if (!r) return <Seite titel="Fortschritt"><Leer titel="Hier siehst du bald, wie du besser wirst" icon="fortschritt"><p>Sobald Spiele da sind, erscheinen hier deine häufigsten Fehler und deine Entwicklung.</p></Leer></Seite>;
   const b = bildVon(r), meine = spiele.value.filter((s) => s.rolle === r), mitKarte = meine.filter((s) => s.tode).slice(0, 10);
   const kz = Object.values(KENNZAHLEN).filter((k) => !k.ohne?.includes(r)), id = kz.some((k) => k.id === wert.value) ? wert.value : 'killBeteiligung', k = KENNZAHLEN[id];
   const reihe = [...meine].reverse().slice(-30).flatMap((s) => { const y = wertVon(id, s); return y == null ? [] : [{ s, y }]; }), avg = schnitt(id, reihe.map((x) => x.s));
   const jetzt = schnitt(id, reihe.slice(-10).map((x) => x.s)), vorher = schnitt(id, reihe.slice(-20, -10).map((x) => x.s)), rang = raenge.value.at(-1);
   const besser = jetzt && vorher ? (jetzt.wert - vorher.wert) * (k.besser === 'hoch' ? 1 : -1) : 0;
-  return <Seite titel="Fortschritt" neben={da.length > 1 ? <Auswahl name="Rolle" wert={r} setze={(v) => (gewaehlt.value = v)} werte={da.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} /> : undefined} unter={`${mehrzahl(b.spiele, 'Spiel', 'Spiele')} als ${ROLLEN_NAME[r]} in Ranked und Normal`}>
+  return <Seite titel="Fortschritt" neben={da.length > 1 ? <Auswahl name="Rolle" wert={r} setze={(v) => void setzeLane(v)} werte={da.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} /> : undefined} unter={`${mehrzahl(b.spiele, 'Spiel', 'Spiele')} als ${ROLLEN_NAME[r]} in Ranked und Normal`}>
     {mitKarte.length > 0 && <Block k="ort" titel="Wo du stirbst" neben={<Auswahl name="Welche Tode" wert={welche.value} setze={(v) => (welche.value = v)} werte={[['alle', 'Alle Tode'], ...TOD_REGELN]} />}><Karte><SammelKarte key={`${r}${welche.value}`} liste={sammleTode(mitKarte, welche.value)} spiele={mitKarte.length} /></Karte></Block>}
     <Block titel="Entwicklung" neben={<Auswahl name="Wert" wert={id} setze={(v) => (wert.value = v)} werte={kz.map((x): [KennzahlId, string] => [x.id, x.name])} />}><Karte>
       {jetzt && vorher && <p class="aussage">{Math.abs(besser) / (Math.abs(vorher.wert) || 1) < 0.03 ? 'Etwa gleich geblieben' : besser > 0 ? 'Du wirst besser' : 'Zuletzt schwächer'}<span class="leise">Letzte 10 Spiele: {k.zeige(jetzt.wert)}. Davor: {k.zeige(vorher.wert)}.</span></p>}

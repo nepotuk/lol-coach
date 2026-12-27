@@ -22,7 +22,16 @@ export interface Tod {
   /** Ungenutztes Gold laut letztem Minuten-Stand vor dem Tod. null, wenn danach noch eingekauft wurde. */
   goldVorher: number | null; goldStandSek: number | null;
   beteiligte: number;
+  /** Sekunden bis zum Wiederbeleben. null oder nicht da: unbekannt */
+  tot?: number | null;
+  /** Schaden von gegnerischen Champions kurz vor dem Tod, der meiste zuerst. Fehlt bei Spielen, die vor dieser Funktion geladen wurden. */
+  von?: Schadensquelle[];
+  sonst?: { turm: number; monster: number; vasallen: number };
+  /** Wer den letzten Schlag hatte. null: kein Champion */
+  letzter?: string | null;
 }
+/** `womit`: Taste mit dem meisten Schaden, A für normale Angriffe, P für das Passiv, Z für Entzünden. null: Item oder unbekannt */
+export interface Schadensquelle { champ: string; rolle: Rolle | string; n: number; womit: 'Q' | 'W' | 'E' | 'R' | 'P' | 'A' | 'Z' | null; womitN: number }
 export type ObjektArt = 'drache' | 'baron' | 'herold' | 'larven' | 'atakhan';
 export interface Objekt { sek: number; art: ObjektArt; unser: boolean; ichDabei: boolean }
 

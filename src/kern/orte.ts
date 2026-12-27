@@ -1,13 +1,13 @@
 import type { Gebiet, Spiel, Tod } from './typen.ts';
 import type { RegelId } from './regeln.ts';
-import { todSerien, todeMitGold, todeVorObjekt } from './kennzahlen.ts';
+import { gleichWieder, todeMitGold, todeVorObjekt } from './kennzahlen.ts';
 
 /** Fehler, zu denen einzelne Tode gehören. Nur sie lassen sich auf der Karte zeigen. */
-export const TOD_REGELN: [RegelId, string][] = [['todeFrueh', 'Vor Minute 10'], ['todeSerie', 'Kurz hintereinander'], ['goldTod', 'Mit viel Gold'], ['todeObjekt', 'Vor Drache oder Baron'], ['todeTief', 'Beim Gegner']];
+export const TOD_REGELN: [RegelId, string][] = [['todeFrueh', 'Vor Minute 10'], ['todeSerie', 'Gleich wieder gestorben'], ['goldTod', 'Mit viel Gold'], ['todeObjekt', 'Vor Drache oder Baron'], ['todeTief', 'Beim Gegner']];
 /** Welche Tode dieses Spiels gehören zu diesem Fehler? Liefert die Plätze in s.tode. */
 export function todeZu(regel: RegelId, s: Spiel): number[] {
   const alle = s.tode ?? [];
-  const treffer: Tod[] = regel === 'todeFrueh' ? alle.filter((t) => t.sek < 600) : regel === 'todeTief' ? alle.filter((t) => t.gegnerHaelfte) : regel === 'todeSerie' ? todSerien(s).flat() : regel === 'todeObjekt' ? (todeVorObjekt(s) ?? []).map((x) => x.tod) : regel === 'goldTod' ? todeMitGold(s) ?? [] : [];
+  const treffer: Tod[] = regel === 'todeFrueh' ? alle.filter((t) => t.sek < 600) : regel === 'todeTief' ? alle.filter((t) => t.gegnerHaelfte) : regel === 'todeSerie' ? (gleichWieder(s) ?? []).map((x) => x.tod) : regel === 'todeObjekt' ? (todeVorObjekt(s) ?? []).map((x) => x.tod) : regel === 'goldTod' ? todeMitGold(s) ?? [] : [];
   return alle.flatMap((t, i) => (treffer.includes(t) ? [i] : []));
 }
 export interface TodImSpiel { spiel: Spiel; tod: Tod; nr: number }

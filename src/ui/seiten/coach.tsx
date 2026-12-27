@@ -8,7 +8,7 @@ import { mehrzahl } from '../../kern/format.ts';
 import { STUFE, zaehlung } from '../../kern/rang.ts';
 import { alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
 import { Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
-import { Letztes, ZielKarte } from './heute.tsx';
+import { LaneSchalter, Letztes, ZielKarte } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 import { PasstZuDir } from './wissen.tsx';
 import { Kacheln } from './start.tsx';
@@ -48,6 +48,7 @@ export function Coach() {
   const s = spiele.value[0], r = rolle.value;
   if (!alleSpiele.value.length) return <Seite titel="Mein Coach"><Aufbau />{(!zugang.value || !konto.value) && <Leer titel="Dein Coach kennt dich noch nicht" icon="ziel"><p>Verbinde die App einmal mit deinem Konto. Dann richtet sich hier alles nach deinem Rang und deinen Spielen.</p><Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf></Leer>}<LernKarte /></Seite>;
   return <Seite titel="Mein Coach"><Aufbau />
+    <LaneSchalter />
     <Kopf />
     <Kacheln gruppe="coach" />
     <LernKarte />

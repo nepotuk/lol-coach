@@ -1,6 +1,6 @@
 // Fehlererkennung mit festen Regeln. Verglichen wird nur mit dem eigenen Durchschnitt und dem direkten Gegner, nie mit Rang-Werten.
 import type { Spiel } from './typen.ts';
-import { KENNZAHLEN, schnitt, todSerien, todeMitGold, todeVorObjekt, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
+import { KENNZAHLEN, gleichWieder, schnitt, todeMitGold, todeVorObjekt, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
 import { GEBIET_NAME } from './spiel.ts';
 import { liste, mehrzahl, minute, prozent, zahl } from './format.ts';
 
@@ -41,6 +41,8 @@ const schwere = (stark: number): 1 | 2 | 3 => (stark >= 2.2 ? 3 : stark >= 1.5 ?
 const matchupSatz = (m: Matchup | null) => (m?.schwer ? ` Das Matchup war laut Konter-Daten schwer (${prozent(m.quote, 1)} Siegquote), das ist schon eingerechnet.` : '');
 const orte = (t: { gebiet: keyof typeof GEBIET_NAME }[]) => liste([...new Set(t.map((x) => GEBIET_NAME[x.gebiet]))]);
 
+/** Ab diesem Anteil des Tempos aus der Laning-Phase gilt die Farm danach als gehalten. Von Hand festgelegt, nicht gemessen. */
+export const FARM_GEHALTEN = 0.7;
 export const REGELN: Regel[] = [
   {
     id: 'farm10', bereich: 'Farm', titel: 'Wenig Farm in den ersten 10 Minuten', kennzahl: 'cs10',
@@ -75,7 +77,7 @@ export const REGELN: Regel[] = [
     naechstes: 'Hol ab Minute 15 jede Welle auf der Seitenlane, solange kein Drache oder Baron ansteht. Danach zurück zum Team.',
     pruefe: (k) => {
       const w = wertVon('csHalten', k.s), g = KENNZAHLEN.csHalten.gegner!(k.s), avg = k.o('csHalten');
-      if (w == null || w >= 0.7) return null;
+      if (w == null || w >= FARM_GEHALTEN) return null;
       if (!((g != null && g - w > 0.15) || (avg && avg.wert - w > 0.12) || w < 0.45)) return null;
       return { schwere: w < 0.4 ? 3 : w < 0.55 ? 2 : 1, was: `Nach Minute 15 hast du nur noch ${prozent(w)} deines vorherigen Farm-Tempos geschafft.${g != null && g > w ? ` Dein Gegner hielt ${prozent(g)}.` : ''}`, minuten: [{ sek: 960, text: 'Ab hier: Wo waren freie Wellen?' }] };
     },
@@ -115,14 +117,13 @@ export const REGELN: Regel[] = [
     },
   },
   {
-    id: 'todeSerie', bereich: 'Tode', titel: 'Mehrere Tode kurz hintereinander', kennzahl: 'todeSerie',
+    id: 'todeSerie', bereich: 'Tode', titel: 'Gleich nach dem Wiederbeleben gestorben', kennzahl: 'todeSerie',
     warum: 'Nach einem Tod liegst du zurück. Wer sofort wieder kämpft, tut das mit Nachteil und macht den Rückstand größer.',
     naechstes: 'Farm nach einem Tod erst eine sichere Welle, bevor du wieder kämpfst. Atme einmal durch und schau, wer vom Gegner fehlt.',
     pruefe: ({ s }) => {
-      const r = todSerien(s);
-      if (!r.length) return null;
-      const l = r.reduce((a, b) => (b.length > a.length ? b : a));
-      return { schwere: l.length >= 4 ? 3 : l.length === 3 || r.length > 1 ? 2 : 1, was: `Zwischen ${minute(l[0].sek)} und ${minute(l.at(-1)!.sek)} bist du ${l.length}-mal gestorben.${r.length > 1 ? ` So eine Serie gab es ${r.length}-mal.` : ''}`, minuten: r.map((x) => ({ sek: x[0].sek, text: `${x.length} Tode in kurzer Zeit` })) };
+      const r = gleichWieder(s) ?? []; if (!r.length) return null;
+      const l = r.reduce((a, b) => (b.nach < a.nach ? b : a));
+      return { schwere: Math.min(3, r.length) as 1 | 2 | 3, was: `Bei ${minute(l.tod.sek)} bist du gestorben, nur ${mehrzahl(l.nach, 'Sekunde', 'Sekunden')} nach dem Wiederbeleben.${r.length > 1 ? ` So etwas ist ${r.length}-mal passiert.` : ''}`, minuten: r.map((x) => ({ sek: x.tod.sek, text: 'Gleich nach dem Wiederbeleben gestorben' })) };
     },
   },
   {

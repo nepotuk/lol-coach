@@ -1,7 +1,8 @@
 // Aus Befunden werden Muster, aus Mustern Ziele.
 import type { Rolle, Spiel } from './typen.ts';
-import { KENNZAHLEN, schnitt, WARD_PAUSE, wertVon, type KennzahlId } from './kennzahlen.ts';
-import { REGEL, REGELN, werteAus, type Auswertung, type MatchupFinder, type RegelId } from './regeln.ts';
+import { minute } from './format.ts';
+import { KENNZAHLEN, wertVon, type KennzahlId } from './kennzahlen.ts';
+import { FARM_GEHALTEN, REGEL, REGELN, werteAus, type Auswertung, type MatchupFinder, type RegelId } from './regeln.ts';
 
 export const FENSTER = 10, AB_MUSTER = 3;
 export const nachZeit = <S extends { start: number }>(spiele: S[]): S[] => [...spiele].sort((a, b) => b.start - a.start);
@@ -25,35 +26,33 @@ export function rollenBild(rolle: Rolle, alle: Spiel[], auswerter: Auswerter): R
   const abgestellt = jetzt.length === FENSTER && davor.length >= 5
     ? REGELN.map((x) => ({ regel: x.id, vorher: zaehle(davor, x.id).length, vorherVon: davor.length, jetzt: zaehle(jetzt, x.id).length })).filter((x) => x.vorher >= AB_MUSTER && x.jetzt <= 1)
     : [];
-  return { rolle, spiele: r.length, muster, abgestellt, zuWenig: jetzt.length < 5 };
+  return { rolle, spiele: r.length, muster, abgestellt, zuWenig: jetzt.length < GENUG };
 }
 
 export interface Ziel { schema: 1; id: string; regel: RegelId; rolle: Rolle; kennzahl: KennzahlId; schwelle: number; anzahl: number; noetig: number; ab: number; beendet?: number }
-/** Kennzahlen, bei denen das Ziel eine Obergrenze ist */
-const GRENZE: Partial<Record<RegelId, number>> = { todeFrueh: 1, todeSerie: 0, todeObjekt: 0, todeTief: 2, goldTod: 0, wardPause: WARD_PAUSE };
+/** Wie grob ein Zielwert gerundet wird, damit er sich merken lässt */
+const STUFE: Partial<Record<KennzahlId, number>> = { csMin: 0.1, csHalten: 0.05, gold15: 50, xp15: 50, killBeteiligung: 0.01, schadensanteil: 0.01, objekte: 0.05, visionMin: 0.05, erstesItem: 15, wardPause: 15 };
 
-/** Ein messbares Ziel aus den eigenen Zahlen. null, wenn dafür die Daten fehlen. */
+/** Ein messbares Ziel aus den eigenen Zahlen: der beste Wert, den du in mindestens der Hälfte deiner letzten Spiele schon geschafft hast. null, wenn dafür die Daten fehlen. */
 export function zielFuer(regel: RegelId, rolle: Rolle, alle: Spiel[], ab = Date.now()): Ziel | null {
   const r = REGEL[regel], k = KENNZAHLEN[r.kennzahl];
   if (k.ohne?.includes(rolle)) return null;
-  let schwelle: number;
-  if (regel in GRENZE) schwelle = GRENZE[regel]!;
-  else if (regel === 'controlWards') schwelle = rolle === 'UTILITY' ? 3 : 1;
-  else {
-    const avg = schnitt(r.kennzahl, nachZeit(alle.filter((s) => s.rolle === rolle)).slice(0, FENSTER));
-    if (!avg) return null;
-    const w = avg.wert;
-    schwelle = ({
-      cs10: Math.round(w * 1.05), cs15: Math.round(w * 1.05), csMin: Math.round(w * 10.5) / 10, csHalten: Math.min(0.85, Math.round((w + 0.1) * 20) / 20),
-      gold15: Math.round(Math.min(0, w + 300) / 50) * 50, xp15: Math.round(Math.min(0, w + 300) / 50) * 50,
-      killBeteiligung: Math.min(0.75, Math.round((w + 0.04) * 100) / 100), schadensanteil: Math.round((w + 0.02) * 100) / 100,
-      objekte: Math.min(0.8, Math.round((w + 0.1) * 20) / 20), visionMin: Math.round((w + 0.1) * 20) / 20, erstesItem: Math.round((w - 45) / 15) * 15,
-    } as Partial<Record<KennzahlId, number>>)[r.kennzahl]!;
-  }
+  const tief = k.besser === 'tief', w = nachZeit(alle.filter((s) => s.rolle === rolle)).slice(0, FENSTER).map((s) => wertVon(r.kennzahl, s)).filter((n): n is number => n != null).sort((a, b) => (tief ? a - b : b - a));
+  if (w.length < 3) return null;
+  const mitte = w[Math.ceil(w.length / 2) - 1], stufe = STUFE[r.kennzahl] ?? 1;
+  // Gerundet wird immer zur leichteren Seite, sonst wäre das Ziel schwerer als berechnet. Der kleine Zuschlag gleicht Rechenfehler bei Kommazahlen aus.
+  let schwelle = Math.round((tief ? Math.ceil(mitte / stufe - 1e-6) : Math.floor(mitte / stufe + 1e-6)) * stufe * 100) / 100;
+  if (r.kennzahl === 'gold15' || r.kennzahl === 'xp15') schwelle = Math.min(0, schwelle);
+  // Strenger als die Regel selbst muss ein Ziel nie sein: Ab diesem Anteil gilt das Farm-Tempo als gehalten.
+  if (r.kennzahl === 'csHalten') schwelle = Math.min(FARM_GEHALTEN, schwelle);
+  // „Mindestens 0“ wäre kein Ziel. Dann gilt der kleinste Wert, den du überhaupt schon erreicht hast.
+  if (schwelle === 0 && r.kennzahl === 'controlWards') schwelle = 1;
+  else if (r.kennzahl === 'objekte' && schwelle === 0) { const kleinster = w.filter((n) => n > 0).at(-1); if (kleinster == null) return null; schwelle = Math.floor(kleinster * 100 + 1e-6) / 100; }
   // Math.round kann -0 liefern
   return { schema: 1, id: `${ab}-${regel}`, regel, rolle, kennzahl: r.kennzahl, schwelle: schwelle + 0, anzahl: 5, noetig: 4, ab };
 }
 
+const hoechstens = (n: number) => (n <= 0 ? 'Kein Tod' : n === 1 ? 'Höchstens ein Tod' : `Höchstens ${n} Tode`);
 export function zielText(z: Pick<Ziel, 'regel' | 'kennzahl' | 'schwelle'>): string {
   const n = KENNZAHLEN[z.kennzahl].zeige(z.schwelle);
   switch (z.kennzahl) {
@@ -63,12 +62,12 @@ export function zielText(z: Pick<Ziel, 'regel' | 'kennzahl' | 'schwelle'>): stri
     case 'csHalten': return `Nach Minute 15 mindestens ${n} deines Farm-Tempos halten`;
     case 'gold15': return z.schwelle >= 0 ? 'Bei Minute 15 kein Gold-Rückstand auf deinen Gegner' : `Bei Minute 15 höchstens ${n.slice(1)} Gold Rückstand`;
     case 'xp15': return z.schwelle >= 0 ? 'Bei Minute 15 kein XP-Rückstand auf deinen Gegner' : `Bei Minute 15 höchstens ${n.slice(1)} XP Rückstand`;
-    case 'todeFrueh': return 'Höchstens ein Tod vor Minute 10';
-    case 'todeSerie': return 'Nie zweimal in drei Minuten sterben';
-    case 'todeObjekt': return 'Kein Tod in der Minute vor einem gegnerischen Drachen oder Baron';
-    case 'todeTief': return 'Höchstens zwei Tode in der gegnerischen Hälfte';
-    case 'goldTod': return 'Kein Tod mit mehr als 1.300 ungenutztem Gold';
-    case 'wardPause': return 'Nie länger als 7 Minuten ohne neuen Ward';
+    case 'todeFrueh': return `${hoechstens(z.schwelle)} vor Minute 10`;
+    case 'todeSerie': return z.schwelle ? `${hoechstens(z.schwelle)} gleich nach dem Wiederbeleben` : 'Nach dem Wiederbeleben nicht gleich wieder sterben';
+    case 'todeObjekt': return `${hoechstens(z.schwelle)} in der Minute vor einem gegnerischen Drachen oder Baron`;
+    case 'todeTief': return `${hoechstens(z.schwelle)} in der gegnerischen Hälfte`;
+    case 'goldTod': return `${hoechstens(z.schwelle)} mit mehr als 1.300 ungenutztem Gold`;
+    case 'wardPause': return `Nie länger als ${minute(z.schwelle)} Minuten ohne neuen Ward`;
     case 'controlWards': return z.schwelle === 1 ? 'Mindestens einen Control Ward kaufen' : `Mindestens ${n} Control Wards kaufen`;
     case 'killBeteiligung': return `An mindestens ${n} der Kills beteiligt sein`;
     case 'schadensanteil': return `Mindestens ${n} des Team-Schadens machen`;
@@ -91,7 +90,8 @@ export function zielStand(z: Ziel, alle: Spiel[]): ZielStand {
   const status = treffer >= z.noetig ? 'geschafft' : gewertet.length >= z.anzahl ? 'weiter üben' : z.beendet ? 'beendet' : 'laeuft';
   return { spiele, treffer, gewertet: gewertet.length, status };
 }
-export const aktuellesZiel = (ziele: Ziel[]) => [...ziele].filter((z) => !z.beendet).sort((a, b) => b.ab - a.ab)[0] ?? null;
+/** Das laufende Ziel, mit `rolle` nur das für diese Lane. Je Lane kann eins laufen. */
+export const aktuellesZiel = (ziele: Ziel[], rolle?: Rolle | null) => [...ziele].filter((z) => !z.beendet && (!rolle || z.rolle === rolle)).sort((a, b) => b.ab - a.ab)[0] ?? null;
 
 export interface Vorschlag { ziel: Ziel; anzahl: number; von: number; istMuster: boolean }
 /** Vorschläge nach Häufigkeit. Der erste ist die Empfehlung. */
@@ -110,4 +110,11 @@ export function hauptrolle(alle: Spiel[]): Rolle | null {
   const z = new Map<Rolle, number>();
   nachZeit(alle).slice(0, 15).forEach((s) => z.set(s.rolle, (z.get(s.rolle) ?? 0) + 1));
   return [...z].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+/** So viele Spiele braucht es, bis sich zu einer Lane etwas sagen lässt */
+export const GENUG = 5;
+/** Lanes, zu denen der Coach etwas sagen kann, die meistgespielte zuerst. Die gerade gezeigte ist immer dabei. */
+export function coachLanes(alle: Spiel[], jetzt: Rolle | null): Rolle[] {
+  const z = new Map<Rolle, number>(); for (const s of alle) z.set(s.rolle, (z.get(s.rolle) ?? 0) + 1);
+  return [...z].filter(([r, n]) => n >= GENUG || r === jetzt).sort((a, b) => b[1] - a[1]).map(([r]) => r);
 }

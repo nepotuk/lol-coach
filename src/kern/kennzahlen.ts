@@ -1,5 +1,5 @@
 // Kennzahlen eines Spiels. null heißt immer „nicht bekannt“, nie 0.
-import type { Rolle, Spiel, Werte } from './typen.ts';
+import type { Rolle, Spiel, Tod, Werte } from './typen.ts';
 import { minute, prozent, vorzeichen, zahl } from './format.ts';
 
 export type KennzahlId =
@@ -28,15 +28,16 @@ function halten(cs: (number | null)[] | undefined, dauer: number): number | null
   // Seit Patch 26.1 starten die Vasallen bei 0:30 und sind kurz vor Minute 1 auf der Lane. Davor ist keine Farmzeit.
   return ((ende - cs[15]) / (dauer / 60 - 15)) / (cs[15] / 14.1);
 }
-export function todSerien(s: Spiel, fenster = 180) {
-  const t = s.tode ?? [], serien: typeof t[] = [];
-  let lauf: typeof t = [];
-  for (const x of t) {
-    if (lauf.length && x.sek - lauf.at(-1)!.sek <= fenster) lauf.push(x);
-    else { if (lauf.length > 1) serien.push(lauf); lauf = [x]; }
-  }
-  if (lauf.length > 1) serien.push(lauf);
-  return serien;
+/**
+ * So bald nach dem Wiederbeleben gilt ein Tod als „gleich wieder“. Nicht festgelegt, sondern gezählt (27.12.2026, 56 Spiele, alle 10 Spieler):
+ * Bei gleich vielen Toden verlieren Spieler mit so einem Tod öfter, und bei 45 Sekunden ist dieser Unterschied am größten.
+ * Die alte Regel, zweimal in drei Minuten, sagte über Sieg oder Niederlage fast nichts aus. Das ist ein Zusammenhang, kein Beweis für die Ursache.
+ */
+export const GLEICH_WIEDER = 45;
+/** Tode kurz nach dem Wiederbeleben. In der eigenen Basis zählen sie nicht, dort muss man oft verteidigen. null, wenn die Wartezeiten fehlen. */
+export function gleichWieder(s: Pick<Spiel, 'tode'>): { tod: Tod; nach: number }[] | null {
+  const t = s.tode; if (!t || t.slice(0, -1).some((x) => x.tot == null)) return null;
+  return t.slice(1).flatMap((x, i) => { const nach = Math.max(0, x.sek - t[i].sek - t[i].tot!); return nach <= GLEICH_WIEDER && (x.gebiet !== 'basis' || x.gegnerHaelfte) ? [{ tod: x, nach }] : []; });
 }
 /** Tode, nach denen der Gegner innerhalb von 60 Sekunden Drache oder Baron holte */
 export function todeVorObjekt(s: Spiel) {
@@ -72,7 +73,7 @@ export const KENNZAHLEN: Record<KennzahlId, Kennzahl> = {
   xp15: { id: 'xp15', name: 'XP-Abstand bei Minute 15', kurz: 'XP @15', besser: 'hoch', wert: (s) => diff(s, 'xp15'), zeige: vorzeichen },
   tode: { id: 'tode', name: 'Tode pro Spiel', kurz: 'Tode', besser: 'tief', wert: (s) => s.ich.d, gegner: (s) => s.gegner?.d ?? null, zeige: ganz },
   todeFrueh: { id: 'todeFrueh', name: 'Tode vor Minute 10', kurz: 'Frühe Tode', besser: 'tief', wert: (s) => s.tode?.filter((t) => t.sek < 600).length ?? null, zeige: ganz },
-  todeSerie: { id: 'todeSerie', name: 'Tode kurz hintereinander', kurz: 'Todesserien', besser: 'tief', wert: (s) => (s.tode ? todSerien(s).length : null), zeige: ganz },
+  todeSerie: { id: 'todeSerie', name: 'Tode gleich nach dem Wiederbeleben', kurz: 'Gleich wieder tot', besser: 'tief', wert: (s) => gleichWieder(s)?.length ?? null, zeige: ganz },
   todeObjekt: { id: 'todeObjekt', name: 'Tode kurz vor Drache oder Baron', kurz: 'Tode vor Drache/Baron', besser: 'tief', wert: (s) => todeVorObjekt(s)?.length ?? null, zeige: ganz },
   todeTief: { id: 'todeTief', name: 'Tode in der gegnerischen Hälfte', kurz: 'Tode tief drin', besser: 'tief', wert: (s) => s.tode?.filter((t) => t.gegnerHaelfte).length ?? null, zeige: ganz },
   killBeteiligung: { id: 'killBeteiligung', name: 'Kill-Beteiligung', kurz: 'Beteiligung', besser: 'hoch', wert: (s) => s.ich.killBeteiligung, gegner: (s) => s.gegner?.killBeteiligung ?? null, zeige: (n) => prozent(n) },

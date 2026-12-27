@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel, type Werte } from '../../kern/typen.ts';
 import { MIT_ROLLE, MODUS_NAME, type ModusId } from '../../kern/modus.ts';
 import { modus } from './modi.tsx';
-import { champions, cockpit, entwuerfe, holeFoto, imScriptable, istGast, ladeStatus, rolle, schickeFoto, setzeModusSpiel, setzeSpiel, testmodus, verwirfEntwurf, wartetAufLaden, zeige } from '../zustand.ts';
+import { champions, cockpit, entwuerfe, holeFoto, imScriptable, istGast, ladeStatus, rolle, schickeFoto, setzeModusSpiel, setzeSpiel, testmodus, verwirfEntwurf, wartetAuf, zeige } from '../zustand.ts';
 import { Auswahl, Block, Icon, Karte, Knopf, Leer, Seite, T, Wahl, gehe } from '../teile.tsx';
 
 const glatt = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -24,7 +24,7 @@ export function Neu({ id }: { id?: string }) {
   const nimm = async (d: File | undefined) => { if (!d) return; setze(true); try { await schickeFoto(await alsJpeg(d)); } catch { zeige('Dieses Bild lässt sich nicht öffnen.'); } setze(false); };
   return <Seite titel={e ? 'Foto prüfen' : 'Spiel eintragen'} zurueck={['spiele', 'Spiele']}>
     {!e && (!testmodus.value || cockpit.value) && <Block titel="Mit Foto"><Karte><p>Fotografiere den Endbildschirm. {ladeStatus.value?.claude || cockpit.value?.claude ? 'Claude liest die Werte aus, du prüfst sie danach.' : 'Danach trägst du die Werte selbst ein.'}</p>
-      {wartetAufLaden.value ? <p role="status"><b>Das Foto wird ausgelesen.</b> Das dauert etwa eine Minute. Du kannst weiter in der App bleiben.</p> : <div class="knoepfe">{imScriptable.value && <a class="knopf voll" href="lolcoach://foto"><Icon n="kamera" />Kamera öffnen</a>}
+      {wartetAuf.value === 'foto' ? <p role="status"><b>Das Foto wird ausgelesen.</b> Das dauert etwa eine Minute. Du kannst weiter in der App bleiben.</p> : <div class="knoepfe">{imScriptable.value && <a class="knopf voll" href="lolcoach://foto"><Icon n="kamera" />Kamera öffnen</a>}
         <label class={`knopf ${imScriptable.value ? 'sanft' : 'voll'} datei`}><input type="file" accept="image/*" disabled={laedt} onChange={(x) => { void nimm(x.currentTarget.files?.[0]); x.currentTarget.value = ''; }} /><Icon n="kamera" />{laedt ? 'Lädt …' : imScriptable.value ? 'Foto wählen' : 'Foto aufnehmen oder wählen'}</label></div>}</Karte></Block>}
     <Formular key={e?.id ?? 'hand'} e={e} />
   </Seite>;

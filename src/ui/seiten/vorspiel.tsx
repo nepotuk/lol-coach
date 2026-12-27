@@ -14,7 +14,7 @@ import { BAU, bauAus } from '../../kern/bau.ts';
 import { kurz, kurzGanks, kurzJungler, kurzKampf, kurzLane, type KurzZeile } from '../../kern/kurzplan.ts';
 import { tr } from '../uebersetzen.ts';
 import { BauItems, BauLeiste, BauSatz } from './bau.tsx';
-import { bauFuer, champLade, champName, champions, duos, istGast, itemArt, konter, merkePlan, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, ziel } from '../zustand.ts';
+import { bauFuer, champLade, champName, champions, duos, istGast, itemArt, konter, leereTeams, merkePlan, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
@@ -66,7 +66,7 @@ export function VorSpiel() {
 const Kurz = ({ l }: { l: KurzZeile[] }) => <Karte><ul class="kurzplan">{l.map((x) => <li key={x.text}>{x.wer ? <Portrait id={x.wer} /> : <span class="symbol"><Icon n="ziel" /></span>}<p><T t={kurz(tr(x.text), x.saetze)} /></p></li>)}</ul></Karte>;
 function Aufstellung() {
   const t = teams.value, [platz, setze] = useState<Platz | null>(null), [sicht, setzeSicht] = useState<'lane' | 'jungler' | 'team' | 'items'>('lane'), items = useItems(), ch = (id?: string) => (id ? champions.value[id] : undefined), da = (x: Teams['wir']) => ROLLEN.flatMap((r) => ch(x[r]) ?? []) as Champion[];
-  const ich = ch(t.wir[t.ich]), bau = ich ? bauFuer(ich.id, t.ich).b : null, sie = da(t.sie), wir = da(t.wir).map((c) => (c === ich ? mitBau(c, bau) : c)), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, v = ich ? vorschlaegeFuer(ich, sie, lane, bau) : [], hinweis = teamHinweis(wir);
+  const ich = ch(t.wir[t.ich]), bau = ich ? bauFuer(ich.id, t.ich).b : null, sie = da(t.sie), wir = da(t.wir).map((c) => (c === ich ? mitBau(c, bau) : c)), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, v = ich ? vorschlaegeFuer(ich, sie, lane, bau) : [], hinweis = teamHinweis(wir), ziel = zielAuf(t.ich);
   const wert = ich && lane && konter.value[t.ich]?.paare[ich.id]?.find((x) => x.id === lane.id);
   const plan = testmodus.value ? null : planAus(t, v, wert ? { quote: wert.siege / wert.spiele, spiele: wert.spiele } : null), planText = JSON.stringify(plan);
   useEffect(() => { if (plan) merkePlan(plan); }, [planText]);
@@ -76,7 +76,7 @@ function Aufstellung() {
   const oftNamen = ich ? (bauFuer(ich.id, t.ich).zahl?.items ?? []).flatMap(([i]) => items?.items[i]?.name ?? []).slice(0, 3) : [], ersterSchuh = v.find((x) => SCHUHE.has(x.id)), oben = v.filter((x) => !SCHUHE.has(x.id) || x === ersterSchuh).slice(0, oftNamen.length ? 2 : 3), rest = v.filter((x) => !oben.includes(x));
   const vorschlagListe = (l: typeof v) => <div class="karte liste">{l.map((x) => { const i = items?.items[x.id]; return i && <Klapp key={x.id} kopf={<><ItemBild id={x.id} /><span class="zeilentext"><span class="zeilentitel">{i.name}</span><span class="leise">{liste(x.gruende.map((g) => g.text))}</span></span></>}><ul class="punkte">{x.gruende.map((g) => <li key={g.bedarf}>{g.text}: {liste(g.wer.map(champName))}</li>)}</ul><ItemText i={i} /></Klapp>; })}</div>;
   const itemsKurz = () => <>{oben.length ? vorschlagListe(oben) : <Karte><p>Gegen dieses Team fällt nichts Besonderes auf. Bau, was du sonst mit {ich!.name} baust.</p></Karte>}{oftNamen.length > 0 && <p>Oft gebaut mit {BAU[bau!].name}: {liste(oftNamen)}.</p>}</>;
-  const kurzesicht = (): KurzZeile[] => sicht === 'jungler' ? kurzJungler(ich!, t.ich, ch(t.wir.JUNGLE), ch(t.sie.JUNGLE), lane) : sicht === 'team' ? kurzKampf(wir, sie) : t.ich === 'JUNGLE' ? kurzGanks(ich!, Object.fromEntries(ROLLEN.map((r) => [r, ch(t.wir[r])]))) : kurzLane(ich!, t.ich, bau, lane, PARTNER[t.ich] && ch(t.wir[PARTNER[t.ich]!]), ziel.value ? zielText(ziel.value) : null);
+  const kurzesicht = (): KurzZeile[] => sicht === 'jungler' ? kurzJungler(ich!, t.ich, ch(t.wir.JUNGLE), ch(t.sie.JUNGLE), lane) : sicht === 'team' ? kurzKampf(wir, sie) : t.ich === 'JUNGLE' ? kurzGanks(ich!, Object.fromEntries(ROLLEN.map((r) => [r, ch(t.wir[r])]))) : kurzLane(ich!, t.ich, bau, lane, PARTNER[t.ich] && ch(t.wir[PARTNER[t.ich]!]), ziel ? zielText(ziel) : null);
   const trage = (id: string) => { if (!platz) return; const neu: Teams = { ...t, [platz[0]]: { ...t[platz[0]], [platz[1]]: id } }, warVoll = !!t[platz[0]][platz[1]]; void setzeTeams(neu); setze(warVoll ? null : naechsterPlatz(neu)); }, wechsle = (r: Rolle) => { if (platz) void setzeTeams(tausche(t, platz[0], platz[1], r)); setze(null); };
   const leere = () => { if (!platz) return; const seite = { ...t[platz[0]] }; delete seite[platz[1]]; void setzeTeams({ ...t, [platz[0]]: seite }); setze(null); };
   const seite = t.seite ?? 'blau', Reihe = ({ farbe }: { farbe: 'blau' | 'rot' }) => { const s = farbe === seite ? 'wir' : 'sie'; return <section class={`ladereihe ${farbe}`}>
@@ -87,7 +87,7 @@ function Aufstellung() {
     {voll < 10 && <><LaneWahl /><VonSelbst /><Schnell /></>}
     <div class={`ladeschirm${voll === 10 ? ' klein' : ''}`}><Reihe farbe={seite} /><Reihe farbe={seite === 'blau' ? 'rot' : 'blau'} /></div>
     {voll > 0 && <p class="leise">Falsche Lane? Tippe auf den Champion und tausche.</p>}
-    {voll > 0 && <Knopf art="sanft" onClick={() => { wache.value = null; void setzeTeams({ ...t, seite: 'blau', wir: {}, sie: {} }); }}>Neues Spiel</Knopf>}
+    {voll > 0 && <Knopf art="sanft" onClick={() => { wache.value = null; void leereTeams({ ...t, seite: 'blau', wir: {}, sie: {} }); }}>Neues Spiel</Knopf>}
     {!ich || !sie.length ? <Karte><p>{!ich ? 'Sobald dein Champion und ein Gegner eingetragen sind, steht hier dein Plan.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
       <BauLeiste c={ich} r={t.ich} kurz />
       <Wahl name="Ansicht" wert={sicht} setze={setzeSicht} werte={[['lane', t.ich === 'JUNGLE' ? 'Ganks' : 'Lane'], ['jungler', 'Jungler'], ['team', 'Kampf'], ['items', 'Items']]} />
@@ -96,7 +96,7 @@ function Aufstellung() {
       {sicht === 'lane' && <>
         {lane ? <Block titel="Dein Duell"><div class="karte liste"><Matchup key={`${ich.id}${lane.id}`} ich={ich} r={t.ich} g={wert ? alsGegner(wert) : { id: lane.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /></div><AchteAuf g={lane} /></Block> : <Karte><p>Trage deinen Gegner auf der Lane ein, dann steht hier euer Duell.</p></Karte>}
         {t.ich === 'JUNGLE' ? <Ganks t={t} /> : PARTNER[t.ich] && <BotLane t={t} />}
-        {ziel.value && <Block titel="Dein Ziel"><Karte><p class="ziel"><T t={zielText(ziel.value)} /></p></Karte></Block>}</>}
+        {ziel && <Block titel="Dein Ziel"><Karte><p class="ziel"><T t={zielText(ziel)} /></p></Karte></Block>}</>}
       {sicht === 'jungler' && <Jungler t={t} />}
       {sicht === 'team' && <Teamkampf wir={wir} sie={sie} hinweis={hinweis} />}
       {sicht !== 'items' && <p class="leise">Die Combos erklärt die App aus Riots Beschreibungen der Fähigkeiten. Nur bei „Gemessen“ stehen Zahlen aus echten Spielen.</p>}

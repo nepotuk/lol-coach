@@ -6,7 +6,7 @@ import './ui/stil/designs.css';
 import './ui/stil/buehne.css';
 import './ui/stil/lernen.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
-import { alleSpiele, bereit, cockpit, design, meldung, rolle, schema, merkeGesehen, spiele, sprache, starte } from './ui/zustand.ts';
+import { alleSpiele, bereit, cockpit, design, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zurueck } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
@@ -68,7 +68,7 @@ function App() {
     <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-stufe={!f ? 0 : f.gruppe ? 2 : 1} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
       {f && <div class="fensterkopf"><Icon n={f.icon} /><b>{name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
       {bereit.value && <><Hinweise /><div class="wechsel" key={w}><Inhalt t={t} /></div></>}</main>
-    <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}</span>}</div><BegriffBlatt /></>;
+    <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}{zurueck.value && <button type="button" onClick={nimmZurueck}>Rückgängig</button>}</span>}</div><BegriffBlatt /></>;
 }
 /** Beim Umschalten der Sprache baut sich alles neu auf. */
 const Wurzel = () => <App key={sprache.value} />;
