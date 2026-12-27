@@ -9,7 +9,7 @@ import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegn
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { bauFuer, champName, champSzene, champions, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
+import { bauFuer, champName, champSzene, champions, istGast, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
@@ -24,7 +24,7 @@ export function Quelle({ h }: { h: Herkunft }) {
 }
 export function KeineMeta() {
   const s = metaStatus.value;
-  return <Leer titel="Noch keine Meta-Daten" icon="champions"><p>{testmodus.value ? 'Schalte unter „Einstellungen“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : spiele.value.length ? 'Die App zählt einmal pro Woche Spiele bei Riot. Die erste Zählung ist noch nicht fertig.' : 'Die App zählt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
+  return <Leer titel="Noch keine Zahlen" icon="champions"><p>{testmodus.value ? 'Schalte unter „Einstellungen“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : istGast.value ? 'Die App zählt einmal pro Woche. Du musst nichts tun, schau in ein paar Tagen wieder rein.' : spiele.value.length ? 'Die App zählt einmal pro Woche Spiele bei Riot. Die erste Zählung ist noch nicht fertig.' : 'Die App zählt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
 }
 
 export function Champions() {

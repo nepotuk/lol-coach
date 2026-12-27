@@ -23,7 +23,10 @@ const SAG = 'Sag der Person Bescheid, die dich eingeladen hat.', NEU = 'Lass dir
 export const GAST_FEHLER: Record<string, [string, string]> = {
   'schluessel-fehlt': ['Neue Spiele laden gerade nicht', SAG], 'schluessel-abgelaufen': ['Neue Spiele laden gerade nicht', SAG],
   token: ['Dein Code gilt nicht mehr', NEU], rechte: ['Dein Code gilt nicht mehr', NEU], 'nicht-gefunden': ['Dein Code gilt nicht mehr', NEU],
+  limit: ['Gerade geht es nicht weiter', 'Du musst nichts tun. In spätestens einer Stunde klappt es wieder.'], stoerung: ['Die Verbindung klappt gerade nicht', 'Die App versucht es gleich noch einmal.'],
 };
+/** Kurzer Titel zu einem Ladefehler, passend zur Person. */
+export const ladeFehler = (f: string) => ((istGast.value && GAST_FEHLER[f]) || (LADE_FEHLER[f] ?? LADE_FEHLER.unbekannt));
 export function LadeKnopf({ gross = false }: { gross?: boolean }) {
   const l = !!wartetAufLaden.value;
   if (!zugang.value) return gross ? <Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf> : null;
@@ -43,7 +46,7 @@ export function Hinweise() {
   // Die letzte Meldung über das Konto ist überholt, sobald eine Riot-ID eingetragen ist und neu geladen wird.
   const g = lage.value, alt = ladeStatus.value, s = alt?.fehler?.startsWith('konto') && konto.value && (alt.fehler === 'konto-fehlt' || wartetAufLaden.value) || (weg.value === 'start' && alt?.fehler?.startsWith('konto') && anmeldungOffen()) ? null : alt;
   if (g.zustand === 'offline') return <aside class="hinweis"><p><b>Kein Internet.</b> Du siehst den letzten Stand{g.zuletzt ? ` (${vorWieLange(g.zuletzt)})` : ''}.{g.offen ? ` ${g.offen === 1 ? 'Eine Änderung wird' : `${g.offen} Änderungen werden`} später übertragen.` : ''}</p></aside>;
-  const f = g.zustand === 'fehler' && g.fehler ? (istGast.value && GAST_FEHLER[g.fehler]) || GH_FEHLER[g.fehler] : s && !s.ok && s.fehler ? (istGast.value && GAST_FEHLER[s.fehler]) || (LADE_FEHLER[s.fehler] ?? LADE_FEHLER.unbekannt) : null;
+  const f = g.zustand === 'fehler' && g.fehler ? (istGast.value && GAST_FEHLER[g.fehler]) || GH_FEHLER[g.fehler] : s && !s.ok && s.fehler ? ladeFehler(s.fehler) : null;
   return f && <aside class="hinweis warn"><Icon n="warnung" /><p><b>{f[0]}.</b> {f[1]}</p><button type="button" onClick={() => gehe(s?.fehler?.startsWith('konto') && g.zustand !== 'fehler' ? 'mehr' : 'einrichtung')}>Beheben</button></aside>;
 }
 export function LadeStand() {

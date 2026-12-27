@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle, type Spiel, type Werte } from '../../kern/typen.ts';
 import { MIT_ROLLE, MODUS_NAME, type ModusId } from '../../kern/modus.ts';
 import { modus } from './modi.tsx';
-import { champions, cockpit, entwuerfe, holeFoto, imScriptable, ladeStatus, rolle, schickeFoto, setzeModusSpiel, setzeSpiel, testmodus, verwirfEntwurf, wartetAufLaden, zeige } from '../zustand.ts';
+import { champions, cockpit, entwuerfe, holeFoto, imScriptable, istGast, ladeStatus, rolle, schickeFoto, setzeModusSpiel, setzeSpiel, testmodus, verwirfEntwurf, wartetAufLaden, zeige } from '../zustand.ts';
 import { Auswahl, Block, Icon, Karte, Knopf, Leer, Seite, T, Wahl, gehe } from '../teile.tsx';
 
 const glatt = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -23,7 +23,7 @@ export function Neu({ id }: { id?: string }) {
   if (id && !e) return <Seite titel="Foto prüfen" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Foto ist schon erledigt" icon="kamera" /></Seite>;
   const nimm = async (d: File | undefined) => { if (!d) return; setze(true); try { await schickeFoto(await alsJpeg(d)); } catch { zeige('Dieses Bild lässt sich nicht öffnen.'); } setze(false); };
   return <Seite titel={e ? 'Foto prüfen' : 'Spiel eintragen'} zurueck={['spiele', 'Spiele']}>
-    {!e && (!testmodus.value || cockpit.value) && <Block titel="Mit Foto"><Karte><p>Fotografiere den Endbildschirm. {ladeStatus.value?.claude || cockpit.value?.claude ? 'Claude liest die Werte aus, du prüfst sie danach.' : 'Ohne Claude-Schlüssel trägst du die Werte danach selbst ein.'}</p>
+    {!e && (!testmodus.value || cockpit.value) && <Block titel="Mit Foto"><Karte><p>Fotografiere den Endbildschirm. {ladeStatus.value?.claude || cockpit.value?.claude ? 'Claude liest die Werte aus, du prüfst sie danach.' : 'Danach trägst du die Werte selbst ein.'}</p>
       {wartetAufLaden.value ? <p role="status"><b>Das Foto wird ausgelesen.</b> Das dauert etwa eine Minute. Du kannst weiter in der App bleiben.</p> : <div class="knoepfe">{imScriptable.value && <a class="knopf voll" href="lolcoach://foto"><Icon n="kamera" />Kamera öffnen</a>}
         <label class={`knopf ${imScriptable.value ? 'sanft' : 'voll'} datei`}><input type="file" accept="image/*" disabled={laedt} onChange={(x) => { void nimm(x.currentTarget.files?.[0]); x.currentTarget.value = ''; }} /><Icon n="kamera" />{laedt ? 'Lädt …' : imScriptable.value ? 'Foto wählen' : 'Foto aufnehmen oder wählen'}</label></div>}</Karte></Block>}
     <Formular key={e?.id ?? 'hand'} e={e} />
@@ -49,7 +49,7 @@ function Formular({ e }: { e?: (typeof entwuerfe.value)[number] }) {
     const s: Spiel = { schema: 1, id: e ? e.id : `hand-${Date.now()}`, quelle: e ? 'foto' : 'hand', start, dauer: dauer! * 60 + (z('sek') ?? 0), queue: null, patch: null, sieg: sieg === 'ja', rolle: r, ich: { ...leer(champ!), ...Object.fromEntries(FELDER.map(([k]) => [k, z(k)])) }, gegner: gegner ? leer(gegner) : null, teamObjekte: null, meineObjekte: null, tode: null, objekte: null, verlauf: null, team: [], medien: e ? [{ art: 'foto', pfad: e.foto }] : [] };
     await setzeSpiel(s, e); zeige('Spiel gespeichert'); gehe(`spiele/${s.id}`);
   };
-  return <Block titel={e ? 'Stimmen die Werte?' : 'Von Hand'}>{e && <><p class="leise">{e.meldung ?? w.hinweis ?? 'Markierte Felder waren nicht lesbar. Du kannst sie leer lassen.'}</p>{bild && <a href={bild} target="_blank" rel="noopener"><img class="beleg" src={bild} alt="Dein Foto vom Endbildschirm" /></a>}</>}
+  return <Block titel={e ? 'Stimmen die Werte?' : 'Von Hand'}>{e && <><p class="leise">{(istGast.value && e.meldung?.includes('Claude') ? 'Trag die Werte vom Foto hier selbst ein.' : e.meldung) ?? w.hinweis ?? 'Markierte Felder waren nicht lesbar. Du kannst sie leer lassen.'}</p>{bild && <a href={bild} target="_blank" rel="noopener"><img class="beleg" src={bild} alt="Dein Foto vom Endbildschirm" /></a>}</>}
     <form class="karte formular" onSubmit={(x) => { x.preventDefault(); void sichere(); }}><datalist id="champs">{namen.map((n) => <option value={n} key={n} />)}</datalist>
       <Auswahl name="Spielmodus" wert={m} setze={setzeM} werte={EINTRAGBAR.map((x): [ModusId, string] => [x, x === 'normal' ? 'Normal oder Ranked' : MODUS_NAME[x]])} />
       <Wahl name="Ergebnis" wert={sieg as 'ja'} setze={setzeS as any} werte={[['ja', 'Sieg'], ['nein' as 'ja', 'Niederlage']]} />

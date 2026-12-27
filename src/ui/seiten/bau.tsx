@@ -6,10 +6,14 @@ import { bauFuer, setzeBau } from '../zustand.ts';
 import { Block, Karte, Klapp, Unsicher, Wahl } from '../teile.tsx';
 import { ItemBild, ItemText, useItems } from './items.tsx';
 
-export function BauLeiste({ c, r }: { c: Champion; r: Rolle }) {
-  const { liste, b, eigener, anteil, selten } = bauFuer(c.id, r); if (liste.length < 2) return null;
-  return <div class="bauwahl"><b>Wie baust du {c.name}?</b><Wahl name="Build" wert={b} setze={(x: Bau) => void setzeBau(c.id, r, x)} werte={liste.map((x): [Bau, string] => [x.b, BAU[x.b].name])} />
-    <p class="leise">{BAU[b].was}{anteil != null && (anteil > 0.95 ? ' Fast alle spielen ihn so.' : ` ${prozent(anteil, 0)} spielen ihn so.`)}{selten && ' Das wird gerade kaum gespielt.'}{eigener === b && ' So hast du ihn zuletzt gebaut.'}</p></div>;
+/** `kurz` lässt den Satz zum Build weg. Er steht dann an anderer Stelle als `BauSatz`. */
+export function BauLeiste({ c, r, kurz = false }: { c: Champion; r: Rolle; kurz?: boolean }) {
+  const { liste, b } = bauFuer(c.id, r); if (liste.length < 2) return null;
+  return <div class="bauwahl"><b>Wie baust du {c.name}?</b><Wahl name="Build" wert={b} setze={(x: Bau) => void setzeBau(c.id, r, x)} werte={liste.map((x): [Bau, string] => [x.b, BAU[x.b].name])} />{!kurz && <BauSatz c={c} r={r} />}</div>;
+}
+export function BauSatz({ c, r }: { c: Champion; r: Rolle }) {
+  const { b, eigener, anteil, selten } = bauFuer(c.id, r);
+  return <p class="leise">{BAU[b].was}{anteil != null && (anteil > 0.95 ? ' Fast alle spielen ihn so.' : ` ${prozent(anteil, 0)} spielen ihn so.`)}{selten && ' Das wird gerade kaum gespielt.'}{eigener === b && ' So hast du ihn zuletzt gebaut.'}</p>;
 }
 /** Die häufigsten Items dieses Builds aus gezählten Spielen. Bewusst nur Häufigkeit, keine Siegquote je Item. */
 export function BauItems({ c, r, titel }: { c: Champion; r: Rolle; titel: string }) {

@@ -1531,5 +1531,22 @@ export const EN: Record<string, string> = {
   "Gekauft bei {0}": "Bought at {0}",
   "Nicht gekauft. Grund war: {0}": "Not bought. The reason was: {0}",
   "Nicht gekauft": "Not bought",
-  "Du musst nicht alles kaufen. Die Vorschläge zeigen nur, was gegen dieses Team gepasst hätte.": "You don't have to buy everything. The suggestions only show what would have fit against this team."
+  "Du musst nicht alles kaufen. Die Vorschläge zeigen nur, was gegen dieses Team gepasst hätte.": "You don't have to buy everything. The suggestions only show what would have fit against this team.",
+  "Für diese Lane sind noch zu wenige Duelle gezählt. Bis dahin fragt der Trainer vor allem nach Fähigkeiten.": "Too few matchups have been counted for this lane. Until then, the trainer mostly asks about abilities.",
+  "Hier ist noch kein Champion dabei. Wähl eine andere Gruppe.": "There is no champion in here yet. Choose another group.",
+  "Welche Fähigkeit von {0} ist das?": "Which of {0}'s abilities is this?",
+  "Am Anfang ist sie {0} Sekunden lang weg, wenn sie benutzt wurde.": "At first it's gone for {0} seconds after being used.",
+  "Mehr dazu": "More on this",
+  "Oft gebaut mit {0}: {1}.": "Often built with {0}: {1}.",
+  "Mit {0} greifst du einfach denselben Gegner an.": "With {0}, just attack the same enemy.",
+  "Trage mehr Champions ein, dann steht hier euer Plan für den großen Kampf.": "Enter more champions, then your plan for the big fight shows up here.",
+  "Kämpft lieber in kleinen Gruppen, denn hier passt keine große Fähigkeit von allein zusammen.": "Better fight in small groups, because no big abilities fit together on their own here.",
+  "Das geht gerade nicht. Trag die Teams unten selbst ein und sag der Person Bescheid, die dich eingeladen hat.": "That isn't working right now. Enter the teams yourself below and tell the person who invited you.",
+  "Das dauert gerade länger. Schau in ein paar Minuten noch einmal.": "This is taking longer right now. Check again in a few minutes.",
+  "Die App zählt einmal pro Woche. Du musst nichts tun, schau in ein paar Tagen wieder rein.": "The app counts once a week. You don't have to do anything, check back in a few days.",
+  "Danach trägst du die Werte selbst ein.": "Afterwards you enter the values yourself.",
+  "Trag die Werte vom Foto hier selbst ein.": "Enter the values from the photo here yourself.",
+  "Gerade geht es nicht weiter": "It's stuck right now",
+  "Du musst nichts tun. In spätestens einer Stunde klappt es wieder.": "You don't have to do anything. It will work again within an hour.",
+  "Die Verbindung klappt gerade nicht": "The connection isn't working right now"
 };

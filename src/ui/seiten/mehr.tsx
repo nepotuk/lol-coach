@@ -6,7 +6,7 @@ import { beispiel, champName, cockpit, design, istGast, konto, lage, ladeStatus,
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { liesRiotId } from '../../kern/riotid.ts';
-import { GAST_FEHLER, GH_FEHLER, LADE_FEHLER, LadeKnopf } from './laden.tsx';
+import { GAST_FEHLER, GH_FEHLER, ladeFehler, LadeKnopf } from './laden.tsx';
 
 export const DESIGNS: [Design, string, string][] = [['ios', 'iOS klassisch', 'Hell, klar, zurückhaltend'], ['glas', 'Glas', 'Tiefe und weiche Ebenen'], ['arena', 'Arena', 'Dunkel und spielerischer'], ['karte', 'Taktikkarte', 'Deine Tode auf der Karte']];
 export const REGIONEN: [string, string][] = [['EUW', 'Europa West (EUW)'], ['EUNE', 'Europa Nord & Ost (EUNE)'], ['NA', 'Nordamerika (NA)'], ['KR', 'Korea (KR)'], ['BR', 'Brasilien (BR)'], ['TR', 'Türkei (TR)'], ['JP', 'Japan (JP)'], ['LAN', 'Lateinamerika Nord (LAN)'], ['LAS', 'Lateinamerika Süd (LAS)'], ['OCE', 'Ozeanien (OCE)'], ['RU', 'Russland (RU)']];
@@ -35,8 +35,8 @@ export function Mehr() {
     </Liste></Block>
     <Blatt offen={daten} zu={() => setze(false)} titel="Datenstand"><dl class="stand-liste">
       <dt>App</dt><dd>{`Fassung vom ${datum(__STAND__)}, ${uhrzeit(__STAND__)}`}</dd>
-      <dt>Spiele</dt><dd>{s ? <>{s.letzterErfolg ? `Zuletzt ${vorWieLange(s.letzterErfolg)}` : 'Noch nie geladen'}{s.fehler && <span class="fehlertext">{(LADE_FEHLER[s.fehler] ?? LADE_FEHLER.unbekannt)[0]}</span>}</> : 'Noch keine Meldung'}</dd>
-      <dt>Meta und Konter</dt><dd>{m ? <>{m.gezeigterPatch ? `Patch ${m.gezeigterPatch}` : 'Noch nichts zu sehen'}, {zahl(m.gesammelt)} Spiele gezählt, {vorWieLange(m.zeit)}{m.fehler && <span class="fehlertext">Letzter Versuch: {m.fehler === 'pruefung' ? 'Die Zahlen haben die Prüfung nicht bestanden. Die alten Daten bleiben.' : (LADE_FEHLER[m.fehler] ?? LADE_FEHLER.unbekannt)[0]}</span>}</> : testmodus.value ? 'Testdaten' : 'Noch nicht gesammelt'}</dd>
+      <dt>Spiele</dt><dd>{s ? <>{s.letzterErfolg ? `Zuletzt ${vorWieLange(s.letzterErfolg)}` : 'Noch nie geladen'}{s.fehler && <span class="fehlertext">{ladeFehler(s.fehler)[0]}</span>}</> : 'Noch keine Meldung'}</dd>
+      <dt>Meta und Konter</dt><dd>{m ? <>{m.gezeigterPatch ? `Patch ${m.gezeigterPatch}` : 'Noch nichts zu sehen'}, {zahl(m.gesammelt)} Spiele gezählt, {vorWieLange(m.zeit)}{m.fehler && <span class="fehlertext">Letzter Versuch: {m.fehler === 'pruefung' ? 'Die Zahlen haben die Prüfung nicht bestanden. Die alten Daten bleiben.' : ladeFehler(m.fehler)[0]}</span>}</> : testmodus.value ? 'Testdaten' : 'Noch nicht gesammelt'}</dd>
       {m?.pruefung && <><dt>Gegenprobe</dt><dd>{m.pruefung.ergebnis.length} zufällige Champions frisch bei Riot nachgesehen: {m.pruefung.ok ? 'alles gleich' : 'Abweichungen gefunden'}</dd></>}
       {m?.luecken && <><dt>Lücken</dt><dd>{m.luecken.ohneDaten.length ? `Ohne Zahlen: ${m.luecken.ohneDaten.map(champName).join(', ')}` : 'Jeder Champion hat Zahlen'}. {m.luecken.ohneSichereKonter.length} Champions noch ohne sichere Konter.</dd></>}
       <dt>Dieses Gerät</dt><dd>{lage.value.offen ? `${lage.value.offen} Änderungen warten auf Übertragung` : 'Alles übertragen'}</dd></dl>{zugang.value && <LadeKnopf gross />}</Blatt>

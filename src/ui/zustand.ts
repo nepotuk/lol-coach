@@ -213,7 +213,7 @@ function warteBis(fertig: () => boolean, sek: number, text: () => string | null,
     if (wartetAufLaden.value !== ab) return;
     await abgleich.los();
     if (fertig()) { wartetAufLaden.value = null; const x = text(); if (x) zeige(x); return; }
-    if (Date.now() - ab > sek * 1000) { wartetAufLaden.value = null; if (!still) zeige('GitHub braucht gerade länger. Schau in ein paar Minuten noch einmal.'); return; }
+    if (Date.now() - ab > sek * 1000) { wartetAufLaden.value = null; if (!still) zeige('Das dauert gerade länger. Schau in ein paar Minuten noch einmal.'); return; }
     setTimeout(tick, 6000);
   };
   setTimeout(tick, 8000);

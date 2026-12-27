@@ -174,3 +174,14 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--schlecht); }
 /* 11 Zeilen */
 [data-design="arena"] .liste > .zeile { gap: .5rem; } [data-design="arena"] .liste > .zeile > .stufe { width: 2rem; height: 2rem; }
 .anmeldung .auswahl select { background: var(--flaeche2); border-color: transparent; }
+/* 12 Plan in Kurzform, alles Weitere hinter „Mehr dazu“ */
+.kurzplan { display: grid; gap: .875rem; } .kurzplan li { display: flex; align-items: center; gap: .75rem; } .kurzplan p { min-width: 0; }
+.mehrdazu > summary { border-radius: var(--radius-klein); background: var(--flaeche); font-weight: 600; } .mehrdazu > .klappinhalt { padding: 1rem 0 0; gap: var(--luft); } .klappinhalt > * { min-width: 0; }
+.antworten button > span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+/* 13 Sehr schmale Handys: Neben Bild, Stufe und Zahlen blieben sonst nur rund 30 Pixel für den Namen */
+@media (max-width: 22rem) {
+  .liste > .zeile, .klapp > summary { gap: .5rem; } .liste > .zeile, .liste > .klapp > summary { padding-inline: .625rem; }
+  :is(.zeile, .klapp > summary) > .portrait { width: 2.25rem; height: 2.25rem; } .liste > .zeile > .stufe, [data-design="arena"] .liste > .zeile > .stufe { width: 1.75rem; height: 1.75rem; }
+  .liste .zeilentitel { font-size: .9375rem; } .zeile > .hinten .leise { font-size: .8125rem; } .zeile > .hinten + .pfeil { display: none; }
+  .ladekarte b { font-size: .6875rem; letter-spacing: -.02em; }
+}
