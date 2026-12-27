@@ -1,0 +1,29 @@
+name: Echte Szenen für das Quiz sammeln
+on:
+  schedule:
+    - cron: '20 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: szenen-sammeln
+  cancel-in-progress: false
+jobs:
+  sammeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MINUTEN: '20'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/fotos/
+      - run: node werkzeug/szenen.mjs
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+      - name: Speichern
+        run: bash werkzeug/speichern.sh "Szenen für das Quiz"

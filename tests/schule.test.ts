@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Versuch } from '../src/kern/abgleich.ts';
 import { ROLLEN, type Rolle } from '../src/kern/typen.ts';
 import { FRAGEN, LANE, ORTE, QUELLEN, ROLLENHILFE, THEMEN } from '../src/kern/schulfragen.ts';
-import { aufLane, ausSpielen, baueRunde, dabei, dran, faecher, fragenFuer, gespiegelt, RUNDE, sitzt, stelle, tageAmStueck, themenStand } from '../src/kern/schule.ts';
+import { ausEchten, ziehe } from '../src/kern/szenen.ts';
+import { sammleSzenen } from '../aktion/szenen.ts';
+import { aufLane, ausSpielen, baueRunde, dabei, dran, faecher, fragenFuer, gespiegelt, kernVon, MINDESTENS, RUNDE, sitzt, stelle, tageAmStueck, themenStand } from '../src/kern/schule.ts';
 import { anteil, leer, zaehleZiele, ZIELE } from '../src/kern/rollenwerte.ts';
 import { REGEL } from '../src/kern/regeln.ts';
 import { testSpiele } from '../src/kern/testdaten.ts';
@@ -42,7 +44,7 @@ describe('Lernstand', () => {
     // Reihenfolge aus zwei Geräten ist egal, es zählt die Zeit.
     expect(faecher([v('a', false, 5), v('a', true, 1)]).get('a')).toMatchObject({ reihe: 0, falsch: true, mal: 2 });
   });
-  it('lässt gelernte Fragen länger ruhen', () => { const f = faecher([v('a', true, jetzt - 2 * TAG), v('a', true, jetzt - TAG)]).get('a'); expect(dran(f, jetzt)).toBe(false); expect(dran(f, jetzt + 2.1 * TAG)).toBe(true); expect(dran(undefined, jetzt)).toBe(true); });
+  it('lässt gelernte Fragen länger ruhen', () => { const f = faecher([v('a', true, jetzt - 2 * TAG), v('a', true, jetzt - TAG)]).get('a'); expect(dran(f, jetzt)).toBe(false); expect(dran(f, jetzt + 6.1 * TAG)).toBe(true); expect(dran(undefined, jetzt)).toBe(true); });
   it('zählt Tage am Stück und verzeiht den heutigen Tag', () => { expect(tageAmStueck([v('a', true, jetzt - TAG), v('a', true, jetzt - 2 * TAG)], jetzt)).toBe(2); expect(tageAmStueck([v('a', true), v('a', true, jetzt - TAG)], jetzt)).toBe(2); expect(tageAmStueck([v('a', true, jetzt - 2 * TAG)], jetzt)).toBe(0); expect(tageAmStueck([], jetzt)).toBe(0); });
   it('zählt je Thema nur Fragen der eigenen Rolle', () => { const f = fragenFuer('TOP', 'ziele')[0], s = faecher([v(f.id, true, 1), v(f.id, true, 2)]); expect(themenStand('TOP', s).find((x) => x.thema === 'ziele')).toEqual({ thema: 'ziele', gelernt: 1, von: fragenFuer('TOP', 'ziele').length }); });
 });
@@ -53,7 +55,15 @@ describe('Runde', () => {
     const mit = (f: string[]) => { let n = 0; for (let i = 0; i < 60; i++) n += baueRunde({ rolle: 'MIDDLE', fehler: f as any, stand: new Map() }).filter((x) => x.hilft?.includes('goldTod')).length; return n; };
     expect(FRAGEN.some((f) => f.hilft?.includes('goldTod'))).toBe(true); expect(mit(['goldTod'])).toBeGreaterThan(mit([]) * 1.5);
   });
-  it('bringt falsch beantwortete Fragen wieder', () => { const f = fragenFuer('JUNGLE', 'kampf')[0]; let n = 0; for (let i = 0; i < 40; i++) if (baueRunde({ rolle: 'JUNGLE', stand: faecher([v(f.id, false)]), jetzt }).some((x) => x.id === f.id)) n++; expect(n).toBe(40); });
+  it('bringt falsch beantwortete Fragen frühestens am nächsten Tag wieder, höchstens eine je Runde', () => {
+    const l = fragenFuer('JUNGLE', 'kampf').slice(0, 3), st = faecher(l.map((f) => v(f.id, false))), t = Math.max(...[...st.values()].map((x) => x.zuletzt));
+    const zahl = (jetzt: number) => baueRunde({ rolle: 'JUNGLE', stand: st, jetzt }).filter((x) => l.includes(x)).length;
+    for (let i = 0; i < 20; i++) { expect(zahl(t + 6e4)).toBe(0); expect(zahl(t + 2 * 864e5)).toBe(1); }
+  });
+  it('wiederholt nichts, solange es neue Fragen gibt, und fragt nie zweimal fast dasselbe', () => {
+    for (const r of ROLLEN) { const versuche: any[] = [], ges = new Set<string>(); let t = jetzt;
+      for (let i = 0; i < 6; i++) { const l = baueRunde({ rolle: r, stand: faecher(versuche), jetzt: t }); expect(new Set(l.map(kernVon)).size).toBe(l.length); expect(l.length).toBeGreaterThanOrEqual(MINDESTENS); for (const f of l) { expect(ges.has(f.id), `${r} ${f.id}`).toBe(false); ges.add(f.id); versuche.push({ ...v(f.id, i % 2 === 0), t: (t += 1000) }); } } }
+  });
   it('bleibt beim gewählten Thema', () => { expect(baueRunde({ rolle: 'UTILITY', thema: 'sicht', stand: new Map() }).every((f) => f.thema === 'sicht')).toBe(true); });
 });
 
@@ -67,7 +77,7 @@ describe('Fragen aus eigenen Spielen', () => {
       if (f.id.startsWith('e-ziel')) expect(s.objekte!.some((o) => !o.unser && s.tode!.some((t) => o.sek > t.sek && o.sek - t.sek <= 60))).toBe(true);
     }
   });
-  it('kommen höchstens zweimal je Runde vor', () => { const r = rollen[0], l = baueRunde({ rolle: r, stand: new Map(), eigene: ausSpielen(spiele, r, (x) => x) }); expect(l.filter((f) => f.spiel).length).toBeLessThanOrEqual(2); expect(l).toHaveLength(RUNDE); });
+  it('kommen höchstens einmal je Runde vor', () => { const r = rollen[0], l = baueRunde({ rolle: r, stand: new Map(), eigene: ausSpielen(spiele, r, (x) => x) }); expect(l.filter((f) => f.spiel).length).toBeLessThanOrEqual(1); expect(l).toHaveLength(RUNDE); });
   it('zählt nur Ziele des eigenen Teams', () => { for (const r of ROLLEN) for (const x of Object.values(dabei(spiele, r))) expect(x!.ich).toBeLessThanOrEqual(x!.team); });
 });
 
@@ -76,4 +86,29 @@ describe('Beteiligung je Rolle', () => {
   it('zählt das eigene Team, nie die Gegner in derselben Liste', () => { const z = leer(); expect(zaehleZiele(z, match, { info: { frames: [{ events: [tod(2, [3, 7, 8]), tod(7, [10])] }] } })).toBe(true); expect(z.ziele.drache).toEqual({ mal: 2, rollen: [0, 2, 1, 0, 1] }); });
   it('überspringt Ziele ohne Spieler und Spiele ohne Verlauf', () => { const z = leer(); expect(zaehleZiele(z, match, null)).toBe(false); zaehleZiele(z, match, { info: { frames: [{ events: [tod(0), tod(2, [], 'FREMD')] }] } }); expect(z.ziele.drache.mal).toBe(0); expect(z.spiele).toBe(1); });
   it('nennt keinen Anteil aus zu wenigen Zielen', () => { const z = leer(); z.ziele.drache = { mal: 99, rollen: [10, 90, 40, 40, 60] }; expect(anteil(z, 'drache', 'MIDDLE')).toBe(null); z.ziele.drache.mal = 100; expect(anteil(z, 'drache', 'MIDDLE')).toBe(0.4); });
+});
+
+describe('Szenen aus echten Ranked-Spielen', () => {
+  // Ein kleines Spiel: Bei 12:10 bis 12:20 fallen drei Gegner, bei 12:40 fällt der Drache an Blau, der Support hilft.
+  const match = { info: { queueId: 420, gameVersion: '16.24.1', participants: [...Array(10)].map((_, i) => ({ participantId: i + 1, teamId: i < 5 ? 100 : 200, teamPosition: ROLLEN[i % 5], championName: `C${i}`, puuid: `geheim-${i}`, riotIdGameName: 'geheim' })) } };
+  const pf = (i: number, min: number) => ({ position: { x: 1000 + i * 900, y: 1000 + i * 700 }, championStats: { health: i === 9 && min >= 13 ? 0 : 500 }, totalGold: i === 0 ? 4000 : 3000, minionsKilled: i === 0 ? 90 : 60, jungleMinionsKilled: 0 });
+  const ev = (sek: number, x: object) => ({ timestamp: sek * 1000, ...x });
+  const ereignisse = [ev(200, { type: 'CHAMPION_KILL', killerId: 6, victimId: 1 }), ev(730, { type: 'CHAMPION_KILL', killerId: 2, victimId: 7 }), ev(735, { type: 'CHAMPION_KILL', killerId: 2, victimId: 8 }), ev(740, { type: 'CHAMPION_KILL', killerId: 3, victimId: 10 }), ev(760, { type: 'ELITE_MONSTER_KILL', monsterType: 'DRAGON', killerId: 2, killerTeamId: 100, assistingParticipantIds: [5] })];
+  const verlauf = { info: { frames: [...Array(16)].map((_, m) => ({ timestamp: m * 60000, participantFrames: Object.fromEntries([...Array(10)].map((_, i) => [i + 1, pf(i, m)])), events: ereignisse.filter((e) => Math.ceil(e.timestamp / 60000) === m) })) } };
+  const sz = ziehe('1', match, verlauf), d = { schema: 1 as const, herkunft: {} as any, szenen: sz };
+  it('geben genau das wieder, was im Verlauf steht', () => {
+    const holt = sz.find((s) => s.art === 'holt')!, hilft = sz.find((s) => s.art === 'hilft')!, gold = sz.find((s) => s.art === 'gold')!;
+    expect(holt).toMatchObject({ kills: 3, beute: 'drache', nach: 20 }); expect((holt as any).falsch).not.toContain('drache'); expect(hilft).toMatchObject({ rolle: 'UTILITY', ziel: 'drache' }); expect((hilft as any).falsch).toHaveLength(3); expect(gold).toMatchObject({ rolle: 'TOP', mehr: { kills: 0, farm: 90 }, weniger: { kills: 1, farm: 60 } });
+  });
+  it('enthalten keine Spielernamen', () => { expect(JSON.stringify(sz)).not.toContain('geheim'); });
+  it('werden zu Fragen mit der richtigen Antwort vorn, höchstens eine je Art und Runde', () => {
+    const l = ausEchten(d, 'TOP', (x) => x); expect(l.map((f) => f.antworten[0].text)).toEqual(['Den Drachen', 'Der Support', 'C0: 0 Kills, 90 Vasallen und Monster']); expect(ausEchten(d, 'MIDDLE', (x) => x)).toHaveLength(2); expect(ausEchten(null, 'TOP', (x) => x)).toEqual([]);
+    for (const f of l) { expect(new Set(f.antworten.map((a) => a.text)).size).toBe(f.antworten.length); for (const o of Object.values(f.szene.figuren)) expect(drin(o!)).toBe(true); }
+    const viele = ['a', 'b', 'c'].flatMap((k) => l.map((f) => ({ ...f, id: f.id + k }))), r = baueRunde({ rolle: 'TOP', stand: new Map(), echte: viele }); expect(r.filter((f) => f.echt)).toHaveLength(2); expect(new Set(r.map(kernVon)).size).toBe(r.length);
+  });
+  it('sammelt nur, wenn genug zusammenkommt, und schreibt keine Kennungen', async () => {
+    let n = 0, zeit = 1e12; const datei: any[] = [], riot = { get: async (_: string, p: string) => { zeit += 100; return p.includes('/league/') ? [...Array(20)].map((_, i) => ({ puuid: `geheim-${n}-${i}` })) : p.includes('/ids') ? [`EUW1_${n++}`, `EUW1_${n++}`] : p.endsWith('/timeline') ? verlauf : match; } } as any, ab = { schreib: (p: string, x: any) => datei.push([p, x]) } as any;
+    expect((await sammleSzenen(ab, riot, 0.01, () => zeit)).szenen).toBe(0); expect(datei).toHaveLength(0);
+    const e = await sammleSzenen(ab, riot, 1, () => zeit); expect(e.szenen).toBeGreaterThanOrEqual(40); expect(datei[0][0]).toBe('meta/szenen.json'); expect(JSON.stringify(datei[0][1])).not.toMatch(/geheim|EUW1_/); expect(new Set(datei[0][1].szenen.map((s: any) => s.id)).size).toBe(e.szenen);
+  });
 });

@@ -57,6 +57,7 @@ let test = new Testlager();
 let abgleich = new Abgleich(speicher, null, () => aktualisiere());
 const lager = () => (testmodus.value ? test : abgleich);
 /** Einstellungen und Ladestand gelten auch dann, wenn das Cockpit gerade Testdaten zeigt. */
+import type { SzenenDatei } from '../kern/szenen.ts';
 import type { RollenDatei } from '../kern/rollenwerte.ts';
 const echt = () => (zugang.value ? abgleich : lager());
 function aktualisiere() { lage.value = abgleich.lage; version.value++; }
@@ -83,6 +84,8 @@ export const meinRang = computed(() => letzterRang(raenge.value));
 export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
 /** Wer in echten Ranked-Spielen bei Drache, Larven, Herold und Baron dabei ist. Fehlt, bis die Automatik genug gezählt hat. */
 export const rollenWerte = lies((l) => (l.lies as (p: string) => RollenDatei | null | undefined)('meta/rollen.json') ?? null);
+/** Szenen aus echten Ranked-Spielen für das Quiz */
+export const echteSzenen = lies((l) => (l.lies as (p: string) => SzenenDatei | null | undefined)('meta/szenen.json') ?? null);
 /** Gemessene Duos, je Datei ein Rollenpaar */
 export const duos = lies((l) => Object.fromEntries(l.alle<DuoDatei>('meta').filter((m) => m.duo).map((m) => [duoDatei(...m.duo, m.gegen), m])));
 export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });

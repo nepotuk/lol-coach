@@ -1,0 +1,34 @@
+// Sammelt echte Szenen aus Ranked-Spielen anderer für das Quiz. Behalten werden nur Champion, Rolle, Zeit und Ort.
+import { ROLLEN } from '../src/kern/typen.ts';
+import { ziehe, type EchteSzene, type SzenenDatei } from '../src/kern/szenen.ts';
+import type { Ablage } from './dateien.ts';
+import { RiotFehler, type Riot } from './riot.ts';
+
+/** So viele Szenen je Art. Gold-Vergleiche gelten nur für eine Rolle, davon je Rolle so viele wie JE_ROLLE. */
+export const JE_ART = 45, JE_ROLLE = 20;
+const topf = (s: EchteSzene) => (s.art === 'gold' ? `gold-${s.rolle}` : s.art), grenze = (t: string) => (t.startsWith('gold-') ? JE_ROLLE : JE_ART);
+const TOEPFE = ['holt', 'tausch', 'hilft', ...ROLLEN.filter((r) => r !== 'UTILITY').map((r) => `gold-${r}`)];
+
+export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten: number, uhr = () => Date.now()): Promise<{ spiele: number; szenen: number }> {
+  const bis = uhr() + minuten * 6e4, l = new Map<string, EchteSzene[]>(TOEPFE.map((t) => [t, []])), gesehen = new Set<string>(); let spiele = 0, patch = '', daneben = 0;
+  const voll = () => TOEPFE.every((t) => l.get(t)!.length >= grenze(t)), weiter = () => uhr() < bis && !voll();
+  const frag = async (host: string, pfad: string): Promise<any> => { try { const a = await riot.get(host, pfad); daneben = 0; return a; } catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; return null; } };
+  while (weiter()) {
+    const teil = ['I', 'II', 'III', 'IV'][Math.floor(Math.random() * 4)], seite = 1 + Math.floor(Math.random() * 20);
+    const spieler = ((await frag('euw1', `/lol/league/v4/entries/RANKED_SOLO_5x5/EMERALD/${teil}?page=${seite}`)) ?? []).filter((e: any) => e.puuid).sort(() => Math.random() - 0.5).slice(0, 20);
+    if (!spieler.length && ++daneben >= 20) break;
+    for (const s of spieler) { if (!weiter()) break;
+      // Höchstens zwei Spiele je Person, damit die Szenen verschieden sind.
+      for (const id of ((await frag('europe', `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=420&count=2`)) ?? []) as string[]) { if (!weiter() || gesehen.has(id)) continue; gesehen.add(id);
+        const m = await frag('europe', `/lol/match/v5/matches/${id}`); if (!m || m.info?.queueId !== 420) continue;
+        const p = String(m.info.gameVersion).split('.').slice(0, 2).join('.'); if (!patch) patch = p; if (p !== patch) continue;
+        const neu = ziehe(String(gesehen.size), m, await frag('europe', `/lol/match/v5/matches/${id}/timeline`)); spiele++;
+        for (const x of neu) { const t = l.get(topf(x))!; if (t.length < grenze(topf(x))) t.push(x); } } }
+  }
+  const szenen = [...l.values()].flat();
+  // Zu wenig für Abwechslung: Dann bleibt der alte Stand.
+  if (szenen.length < 40) return { spiele, szenen: 0 };
+  // Eigene Kennung je Sammlung, damit neue Szenen nicht als schon gesehen gelten.
+  const lauf = Math.floor(uhr() / 864e5).toString(36), d: SzenenDatei = { schema: 1, herkunft: { quelle: 'Riot-API', abgerufen: new Date(uhr()).toISOString(), patch, rang: 'Smaragd', regionen: ['EUW'], spiele }, szenen: szenen.map((x) => ({ ...x, id: `${lauf}-${x.id}` })) };
+  ab.schreib('meta/szenen.json', d); return { spiele, szenen: szenen.length };
+}

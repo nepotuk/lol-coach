@@ -59,6 +59,10 @@ export interface Frage {
   warum: string; art: 'regel' | 'rat'; quelle: QuelleId; szene: Szene;
   /** Nur bei Fragen aus eigenen Spielen */
   spiel?: string;
+  /** Aus einem echten Ranked-Spiel anderer Spieler */
+  echt?: true;
+  /** Fragen mit gleichem Kern ähneln sich und kommen nie in derselben Runde */
+  kern?: string;
 }
 
 export const ORTE = {

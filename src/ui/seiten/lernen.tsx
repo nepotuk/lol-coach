@@ -2,12 +2,13 @@
 import { computed, signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
+import { ausEchten } from '../../kern/szenen.ts';
 import { ausSpielen, baueRunde, dabei, faecher, mische, RUNDE, schulId, sitzt, stelle, tageAmStueck, themenStand } from '../../kern/schule.ts';
 import { LANE, QUELLEN, ROLLENHILFE, THEMEN, themaFuer, type Frage, type Thema } from '../../kern/schulfragen.ts';
 import { anteil, ZIELE, type ZielName } from '../../kern/rollenwerte.ts';
 import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bildVon, champName, lernen, rolle, rollenWerte, setzeLernen, spiele } from '../zustand.ts';
+import { bildVon, champName, echteSzenen, lernen, rolle, rollenWerte, setzeLernen, spiele } from '../zustand.ts';
 import { ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
 import { Block, Icon, Karte, Knopf, Seite, T, gehe, type IconName } from '../teile.tsx';
 
@@ -64,15 +65,14 @@ export function RollenSeite({ r }: { r: Rolle }) {
 
 type Antwortet = { f: Frage; richtig: boolean };
 export function Quiz({ thema }: { thema: Thema | null }) {
-  const r = lernRolle.value, neu = () => baueRunde({ rolle: r, thema, fehler: fehlerVon(r), stand: stand.peek(), eigene: ausSpielen(spiele.peek(), r, champName) });
+  const r = lernRolle.value, neu = () => baueRunde({ rolle: r, thema, fehler: fehlerVon(r), stand: stand.peek(), eigene: ausSpielen(spiele.peek(), r, champName), echte: ausEchten(echteSzenen.peek(), r, champName) });
   const [liste, setzeListe] = useState<Frage[]>(neu), [nr, setzeNr] = useState(0), [antworten, setzeA] = useState<Antwortet[]>([]), f = liste[nr];
-  // Falsche Fragen kommen am Ende der Runde noch einmal. Dann zählt der Versuch für den Lernstand, aber nicht für das Ergebnis.
-  const anzahl = useRef(liste.length), [geloest, setzeGeloest] = useState(0);
-  const fertig = (richtig: boolean) => { const erst = nr < anzahl.current; void setzeLernen(schulId(f.spiel ? 'eigene' : f.thema), {}, { r: richtig, art: 'schule', f: f.id }); if (erst) setzeA((a) => [...a, { f, richtig }]); if (richtig) setzeGeloest((n) => n + 1); if (!richtig && !liste.slice(nr + 1).includes(f)) setzeListe((l) => [...l, f]); };
-  const nochmal = () => { const l = neu(); anzahl.current = l.length; setzeListe(l); setzeNr(0); setzeA([]); setzeGeloest(0); };
+  // Jede Frage kommt in einer Runde nur einmal. Falsche stehen am Ende in der Auswertung und kommen frühestens am nächsten Tag wieder.
+  const fertig = (richtig: boolean) => { void setzeLernen(schulId(f.spiel ? 'eigene' : f.echt ? 'echt' : f.thema), {}, { r: richtig, art: 'schule', f: f.id }); setzeA((a) => [...a, { f, richtig }]); };
+  const nochmal = () => { setzeListe(neu()); setzeNr(0); setzeA([]); };
   if (!f) return <Auswertung antworten={antworten} r={r} thema={thema} nochmal={nochmal} />;
   return <div class="seite quizseite"><header class="kopf nurlesen"><h1 tabIndex={-1}>Quiz</h1></header>
-    <div class="rundenkopf"><a href="#/lernen" class="rund" aria-label="Quiz beenden"><Icon n="kreuz" /></a><div class="rundenbalken" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={anzahl.current} aria-valuenow={geloest}><i style={{ '--anteil': geloest / anzahl.current } as any} /></div><span class="zahlen leise">{nr >= anzahl.current ? 'Nochmal' : `${nr + 1} von ${anzahl.current}`}</span></div>
+    <div class="rundenkopf"><a href="#/lernen" class="rund" aria-label="Quiz beenden"><Icon n="kreuz" /></a><div class="rundenbalken" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={liste.length} aria-valuenow={antworten.length}><i style={{ '--anteil': antworten.length / liste.length } as any} /></div><span class="zahlen leise">{`${nr + 1} von ${liste.length}`}</span></div>
     <FrageKarte key={`${f.id}${nr}`} f={f} r={r} fertig={fertig} weiter={() => setzeNr((n) => n + 1)} /></div>;
 }
 function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (richtig: boolean) => void; weiter: () => void }) {
@@ -84,12 +84,12 @@ function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (ric
   const zustand = (i: number): 'richtig' | 'falsch' | 'blass' | '' => (!um ? '' : f.reihe ? (wahl.indexOf(i) === i ? 'richtig' : 'falsch') : i === 0 ? 'richtig' : i === wahl[0] ? 'falsch' : 'blass'), q = QUELLEN[f.quelle];
   const mitKarte = Object.keys(szene.figuren).length > 0 || szene.ziel || szene.tod || szene.wards || karte;
   return <><div class={`frage-karte ${um ? 'offen' : ''}`}>
-    {mitKarte && <figure class="buehne-karte">{szene.uhr && <span class="spieluhr"><Icon n="uhr" />{szene.uhr}</span>}{f.spiel && <span class="spieluhr eigen">Aus deinem Spiel</span>}
+    {mitKarte && <figure class="buehne-karte">{szene.uhr && <span class="spieluhr"><Icon n="uhr" />{szene.uhr}</span>}{(f.spiel || f.echt) && <span class="spieluhr eigen">{f.spiel ? 'Aus deinem Spiel' : 'Echtes Ranked-Spiel'}</span>}
       <TaktikKarte szene={szene} ich={r} fertig={um} marken={karte ? folge.map((i) => ({ ort: f.antworten[i].ort!, text: f.antworten[i].text, zustand: zustand(i) })) : undefined} tippe={karte ? (n) => nimm(folge[n]) : undefined} /></figure>}
     <h2 class="fragetext"><T t={f.frage} /></h2>
     <div class={`auswahlen ${f.reihe ? 'reihe' : ''}`}>{folge.map((i, n) => { const x = zustand(i), platz = wahl.indexOf(i) + 1; return <button type="button" key={i} aria-disabled={um} class={`${x} ${f.reihe && platz ? 'gesetzt' : ''}`} onClick={() => nimm(i)}><i aria-hidden="true">{x === 'richtig' ? <Icon n="haken" /> : x === 'falsch' ? <Icon n="kreuz" /> : f.reihe ? platz || '' : n + 1}</i><span>{f.antworten[i].text}</span></button>; })}</div></div>
     {um && <div class={`loesung ${richtig ? 'gut' : 'schlecht'}`} role="status"><div class="loesung-innen"><b class="loesung-titel"><Icon n={richtig ? 'haken' : 'kreuz'} />{richtig ? 'Richtig!' : 'Nicht ganz.'}</b>{!richtig && !f.reihe && <p><b>Richtig ist: </b>{f.antworten[0].text}</p>}<p><T t={f.warum} /></p>
-      <p class="herkunft">{f.spiel ? 'Zeit und Ort aus Riots Daten, der Rat ist nicht gemessen' : f.art === 'regel' ? 'Spielregel' : 'Tipp, nicht gemessen'}{!f.spiel && <> · <a href={q.url} target="_blank" rel="noreferrer">{q.name}</a></>}{f.spiel && <> · <a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></>}</p>
+      <p class="herkunft">{f.echt ? <>Gemessen in einem echten Ranked-Spiel. Daten von Riot, Patch {echteSzenen.value?.herkunft.patch}, {echteSzenen.value?.herkunft.rang}</> : f.spiel ? 'Zeit und Ort aus Riots Daten, der Rat ist nicht gemessen' : f.art === 'regel' ? 'Spielregel' : 'Tipp, nicht gemessen'}{!f.spiel && !f.echt && <> · <a href={q.url} target="_blank" rel="noreferrer">{q.name}</a></>}{f.spiel && <> · <a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></>}</p>
       <button type="button" class="knopf voll" ref={unten} onClick={weiter}>Weiter</button></div></div>}</>;
 }
 function Auswertung({ antworten, r, thema, nochmal }: { antworten: Antwortet[]; r: Rolle; thema: Thema | null; nochmal: () => void }) {
@@ -99,7 +99,7 @@ function Auswertung({ antworten, r, thema, nochmal }: { antworten: Antwortet[]; 
   const passend = fehler.find((x) => falsch.some((a) => a.f.hilft?.includes(x))), schwach = [...themen].sort((a, b) => a.gut / a.von - b.gut / b.von)[0], sitzen = antworten.filter((a) => sitzt(s.get(a.f.id))).length;
   return <div class="seite auswertung"><header class="kopf"><h1 tabIndex={-1}>{quote === 1 ? 'Alles richtig!' : quote >= 0.7 ? 'Stark gespielt!' : quote >= 0.4 ? 'Guter Anfang!' : 'Dranbleiben lohnt sich!'}</h1></header>
     <div class="ergebniskopf"><span class="ergebnisring" style={{ '--anteil': quote } as any}><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><circle class="an" cx="60" cy="60" r="52" pathLength="1" /></svg><b>{gut}<small>von {n}</small></b></span><ul>{tage > 0 && <li class="glut"><Icon n="flamme" /><span><b>{mehrzahl(tage, 'Tag', 'Tage')}</b> am Stück</span></li>}<li><Icon n="haken" /><span><b>{sitzen}</b> davon sitzen jetzt</span></li></ul></div>
-    {passend && <Karte k="lob mies"><Icon n="warnung" /><div><b>Das passt zu deinen Spielen</b><p>„{REGEL[passend].titel}“ ist einer deiner häufigsten Fehler, und dazu war hier etwas falsch. Die Frage kommt bald wieder.</p><p class="naechstes"><T t={REGEL[passend].naechstes} /></p></div></Karte>}
+    {passend && <Karte k="lob mies"><Icon n="warnung" /><div><b>Das passt zu deinen Spielen</b><p>„{REGEL[passend].titel}“ ist einer deiner häufigsten Fehler, und dazu war hier etwas falsch. Die Frage kommt frühestens morgen wieder.</p><p class="naechstes"><T t={REGEL[passend].naechstes} /></p></div></Karte>}
     {themen.length > 1 && <Block titel="Nach Themen"><div class="karte themenbalken">{themen.map((t) => <div key={t.id}><span>{t.name}</span><b class="zahlen">{t.gut} von {t.von}</b><div class="rundenbalken" aria-hidden="true"><i style={{ '--anteil': t.gut / t.von } as any} /></div></div>)}</div></Block>}
     {falsch.length > 0 && <Block titel="Das merkst du dir"><ul class="merkliste">{falsch.map((a) => <li key={a.f.id}><b>{a.f.reihe ? a.f.antworten.map((x) => x.text).join(', ') : a.f.antworten[0].text}</b><p>{a.f.warum}</p></li>)}</ul></Block>}
     <div class="knoepfe"><Knopf onClick={nochmal}>Noch eine Runde</Knopf>{!thema && schwach && schwach.gut < schwach.von ? <Knopf art="sanft" onClick={() => gehe(`lernen/quiz/${schwach.id}`)}>{schwach.name} üben</Knopf> : <Knopf art="sanft" onClick={() => gehe('lernen')}>Fertig</Knopf>}</div></div>;

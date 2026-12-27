@@ -8,13 +8,25 @@ import { FRAGEN, LANE, THEMEN, type FigurId, type Frage, type Ort, type Szene, t
 
 export const RUNDE = 8;
 /** So viele Fragen einer Runde dürfen aus eigenen Spielen kommen */
-export const AUS_SPIELEN = 2;
+export const AUS_SPIELEN = 1;
+/** Und so viele aus echten Ranked-Spielen anderer */
+export const AUS_ECHTEN = 2;
+/** Weniger neue Fragen als das gibt es nie in einer Runde. Erst dann füllen die ältesten auf. */
+export const MINDESTENS = 4;
 /** Nach so vielen richtigen Antworten am Stück gilt eine Frage als gelernt */
 export const SITZT = 2;
 /** Tage, bis eine Frage wiederkommt, je nachdem, wie oft sie zuletzt am Stück richtig war */
-const PAUSE = [0, 1, 3, 7, 21], TAG = 864e5;
+const PAUSE = [1, 3, 7, 14, 30], TAG = 864e5;
 
-export type Bereich = Thema | 'eigene';
+export type Bereich = Thema | 'eigene' | 'echt';
+/** Fragen, die fast dasselbe wollen */
+const GRUPPEN: Record<string, string[]> = {
+  drachekommt: ['z-vorher', 'z-sup-sicht', 'z-jgl-vorher', 's-wann', 'z-tod', 'z-gegnerseele'], ping: ['z-ping', 'z-ping-nein', 'z-top-tp', 'z-top-ohne', 'z-baron-blind'], zeit: ['z-erster', 'z-naechster', 'z-reihe'],
+  gewonnen: ['b-kills', 'z-baron-gut', 'l-gewonnen', 'z-herold', 'z-baron', 'b-inhib'], gold: ['l-gold', 'j-gold', 'l-rueckruf'], fehlen: ['s-fehlen', 's-ping', 'k-spaet', 's-oben', 's-busch'], platz: ['k-platz', 'k-frueh', 'k-vorn', 'k-zuerst', 'k-eng'],
+  turm: ['b-turm1', 'b-turm2'], welle: ['l-halten', 'l-schieben', 'l-spaeter'], wer: ['r-smite', 'r-sicht', 'r-mid', 'r-top', 'r-adc', 'r-farm-sup', 's-alle'],
+};
+const KERN = new Map(Object.entries(GRUPPEN).flatMap(([k, l]) => l.map((id) => [id, k] as const)));
+export const kernVon = (f: Frage) => f.kern ?? KERN.get(f.id) ?? f.id;
 export const schulId = (b: Bereich) => `schule-${b}`;
 export const passt = (f: Frage, r: Rolle) => !f.rollen || f.rollen.includes(r);
 export const fragenFuer = (r: Rolle, t?: Thema | null) => FRAGEN.filter((f) => passt(f, r) && (!t || f.thema === t));
@@ -43,18 +55,27 @@ export function tageAmStueck(versuche: Versuch[], jetzt = Date.now()): number {
 /** Je höher, desto eher kommt die Frage dran. `fehler` ist nach Häufigkeit sortiert, der häufigste zuerst. */
 export function gewicht(f: Frage, fach: Fach | undefined, fehler: RegelId[], jetzt: number): number {
   const platz = Math.min(...(f.hilft ?? []).map((h) => fehler.indexOf(h)).filter((i) => i >= 0)), hilft = Number.isFinite(platz) ? Math.max(2, 6 - platz) : 0;
-  if (fach?.falsch) return 7 + hilft;
   if (!fach) return 4 + hilft;
   return dran(fach, jetzt) ? 3 + hilft : hilft / 4 - 4;
 }
 export function mische<X>(l: X[], zufall = Math.random): X[] { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /** Eine Runde. Ohne Thema mischt sie alles, dann sind bis zu zwei Fragen aus eigenen Spielen dabei. */
-export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
-  const nimm = (l: Frage[], n: number) => l.map((f) => ({ f, w: gewicht(f, stand.get(f.id), fehler, jetzt) + zufall() * 2.5 })).sort((a, b) => b.w - a.w).slice(0, n).map((x) => x.f);
-  const selbst = thema ? [] : nimm(eigene.filter((f) => dran(stand.get(f.id), jetzt)), AUS_SPIELEN), rest = nimm(fragenFuer(rolle, thema), anzahl - selbst.length);
+export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], echte = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; echte?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
+  const alle = [...fragenFuer(rolle, thema), ...[...eigene, ...echte].filter((f) => !thema || f.thema === thema)], runde: Frage[] = [], kerne = new Set<string>();
+  const nimm = (l: Frage[], n: number, streng = true) => { for (const f of l) { if (n <= 0 || runde.length >= anzahl) return; if (runde.includes(f) || (streng && kerne.has(kernVon(f)))) continue; runde.push(f); kerne.add(kernVon(f)); n--; } };
+  const nachWert = (l: Frage[]) => l.map((f) => ({ f, w: gewicht(f, stand.get(f.id), fehler, jetzt) + zufall() * 2.5 })).sort((a, b) => b.w - a.w).map((x) => x.f), alter = (f: Frage) => stand.get(f.id)?.zuletzt ?? 0;
+  const neu = nachWert(alle.filter((f) => !stand.has(f.id))), alt = alle.filter((f) => stand.has(f.id)).sort((a, b) => alter(a) - alter(b)), faellig = alt.filter((f) => dran(stand.get(f.id), jetzt));
+  // Höchstens eine Wiederholung: die älteste falsch beantwortete, frühestens am nächsten Tag. Sonst nur Fragen, die noch nie dran waren.
+  nimm(faellig.filter((f) => stand.get(f.id)!.falsch), 1);
+  // Bei Fragen aus Spielen wechseln sich die Arten ab: Was am längsten nicht dran war, kommt zuerst.
+  const zuletzt = new Map<string, number>(); for (const f of alt) zuletzt.set(kernVon(f), Math.max(zuletzt.get(kernVon(f)) ?? 0, alter(f)));
+  const reihum = (l: Frage[]) => [...l].sort((a, b) => (zuletzt.get(kernVon(a)) ?? 0) - (zuletzt.get(kernVon(b)) ?? 0));
+  nimm(reihum(neu.filter((f) => f.spiel)), AUS_SPIELEN); nimm(reihum(neu.filter((f) => f.echt)), AUS_ECHTEN); nimm(neu.filter((f) => !f.spiel && !f.echt), anzahl); nimm(reihum(neu), anzahl);
+  // Alles Neue gesehen: erst fällige, die ältesten zuerst. Lieber eine kürzere Runde, als etwas von heute noch einmal zu fragen.
+  nimm(faellig, anzahl); if (runde.length < MINDESTENS) nimm([...neu, ...faellig, ...alt], MINDESTENS - runde.length, false);
   // Nie zwei Fragen zum selben Thema direkt nacheinander, solange es anders geht.
-  const offen = mische([...selbst, ...rest], zufall), aus: Frage[] = [];
+  const offen = mische(runde, zufall), aus: Frage[] = [];
   while (offen.length) { const i = offen.findIndex((f) => f.thema !== aus.at(-1)?.thema); aus.push(offen.splice(Math.max(0, i), 1)[0]); }
   return aus;
 }
@@ -70,7 +91,7 @@ export const GOLD_AB = 1300;
 export function ausSpielen(spiele: Spiel[], rolle: Rolle, name: (id: string) => string, letzte = 15): Frage[] {
   const aus: Frage[] = [];
   for (const s of [...spiele].filter((x) => x.rolle === rolle && x.tode?.length && x.quelle !== 'foto').sort((a, b) => b.start - a.start).slice(0, letzte)) {
-    const kopf = `Dein Spiel mit ${name(s.ich.champ)}`, neu = (art: string, f: Omit<Frage, 'id' | 'art' | 'quelle' | 'spiel'>) => aus.push({ ...f, id: `e-${art}-${s.id}`, art: 'rat', quelle: 'spiel', spiel: s.id });
+    const kopf = `Dein Spiel mit ${name(s.ich.champ)}`, neu = (art: string, f: Omit<Frage, 'id' | 'art' | 'quelle' | 'spiel'>) => aus.push({ ...f, id: `e-${art}-${s.id}`, art: 'rat', quelle: 'spiel', spiel: s.id, kern: `e-${art}` });
     const vor = s.tode!.flatMap((t) => { const o = s.objekte?.find((x) => !x.unser && ['drache', 'baron', 'herold'].includes(x.art) && x.sek > t.sek && x.sek - t.sek <= 60); return o ? [{ t, o }] : []; })[0];
     if (vor) neu('ziel', { thema: 'ziele', hilft: ['todeObjekt'], frage: `${kopf}: Du bist bei ${minute(vor.t.sek)} hier gestorben. ${Math.round(vor.o.sek - vor.t.sek)} Sekunden später holte der Gegner ${NAME[vor.o.art]}. Was hilft beim nächsten Mal?`,
       antworten: [{ text: 'Vor dem Ziel zurückziehen und am Leben bleiben' }, { text: 'Vor dem Ziel noch schnell einen Kill suchen' }, { text: 'Das Ziel nicht beachten' }], warum: 'Lebst du, seid ihr am Ziel zu fünft. Schau gut eine Minute vorher auf die Uhr und geh dann kein Risiko mehr ein.', szene: { uhr: minute(vor.t.sek), ziel: vor.o.art, figuren: {}, tod: ort(vor.t.x, vor.t.y) } });
