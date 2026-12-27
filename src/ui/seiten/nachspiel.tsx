@@ -75,20 +75,22 @@ function TodSchritt({ s, lehre }: { s: TodSpiel; lehre: Lehre }) {
       : t.von && <Karte><p>{t.sonst?.turm ? 'Ein Turm hat dich besiegt.' : t.sonst?.monster ? 'Ein Monster hat dich besiegt.' : 'Kein Champion hat dir Schaden gemacht.'}</p></Karte>}</>;
 }
 
+/** Fällt nichts Großes auf, bleibt der Rat zum wichtigsten Tod. Sonst stünde „kein Fehler“ direkt neben den Tipps. */
+export const einRat = (s: TodSpiel) => (s.tode ? lehren(s, undefined, champName, womitName, 1)[0]?.rat : null);
 /** Der wichtigste Fehler, was besser geht, und das Ziel dazu. Alles auf einer Seite, damit nichts doppelt dasteht. */
 function PunktSchritt({ s }: { s: Spiel }) {
   // Ziele zählen nur in Ranked und Normal, deshalb gibt es hier in Swiftplay keins.
-  const swift = istSwift(s), b = wichtigste(werteSpiel(s).befunde, 1)[0], z = swift ? null : zielAuf(s.rolle), st = z && zielStand(z, spiele.value), hier = st?.spiele.find((x) => x.id === s.id)?.geschafft, neu = b && !swift && (!z || z.regel !== b.regel) ? zielFuer(b.regel, s.rolle, spiele.value) : null;
+  const swift = istSwift(s), b = wichtigste(werteSpiel(s).befunde, 1)[0], eins = einRat(s), z = swift ? null : zielAuf(s.rolle), st = z && zielStand(z, spiele.value), hier = st?.spiele.find((x) => x.id === s.id)?.geschafft, neu = b && !swift && (!z || z.regel !== b.regel) ? zielFuer(b.regel, s.rolle, spiele.value) : null;
   return <>{b ? <><section class="merksatz"><h2>{REGEL[b.regel].titel}</h2><p><T t={b.was} /></p></section>
       <Karte k="rat merkkarte"><b>So geht es besser</b><p><T t={b.naechstes} /></p>{neu && <Knopf art={z ? 'sanft' : 'voll'} onClick={() => void nimmZiel(neu)}>Als Ziel nehmen</Knopf>}</Karte></>
+      : eins ? <section class="merksatz"><h2>Nimm dir eins vor</h2><p><T t={eins} /></p></section>
       : <section class="merksatz"><h2>Kein auffälliger Fehler</h2><p>In diesem Spiel ist nichts aufgefallen, das dich viel gekostet hat. Spiel genau so weiter.</p></section>}
     {z && st && <Block titel={`Dein Ziel als ${ROLLEN_NAME[s.rolle]}`}><Karte><p><b><T t={zielText(z)} /></b></p>
       {hier != null ? <p class={`zielurteil ${hier ? 'gut' : 'schlecht'}`}><Icon n={hier ? 'haken' : 'kreuz'} /><b>{hier ? 'In diesem Spiel geschafft' : 'In diesem Spiel noch nicht'}</b></p> : !st.gewertet && <p class="leise">Zählt ab deinem nächsten Spiel</p>}</Karte></Block>}
     <a class="knopf text" href={`#/spiele/${s.id}`}>Alles zu diesem Spiel</a></>;
 }
 function ModusSchritt({ m }: { m: ModusSpiel }) {
-  // Fällt nichts Großes auf, bleibt der Rat zum wichtigsten Tod. Sonst stünde hier „kein Fehler“ direkt nach drei Tipps.
-  const b = m.tode && aramAuswertung(m, modiSpiele.value).befunde[0], eins = m.tode && lehren(m, undefined, champName, womitName, 1)[0]?.rat, alle = modusVergleich(m, modiSpiele.value), x = alle.filter((y) => y.besser < 0).at(-1), bruecke = m.modus === NUR_VON_HAND || m.modus === 'aram';
+  const b = m.tode && aramAuswertung(m, modiSpiele.value).befunde[0], eins = einRat(m), alle = modusVergleich(m, modiSpiele.value), x = alle.filter((y) => y.besser < 0).at(-1), bruecke = m.modus === NUR_VON_HAND || m.modus === 'aram';
   return <>{b ? <><section class="merksatz"><h2>{ARAM_REGEL[b.regel].titel}</h2><p><T t={b.was} /></p></section><Karte k="rat merkkarte"><b>So geht es besser</b><p><T t={ARAM_REGEL[b.regel].naechstes} /></p></Karte></>
       : eins ? <section class="merksatz"><h2>Nimm dir eins vor</h2><p><T t={eins} /></p></section>
       : m.tode ? <section class="merksatz"><h2>Kein auffälliger Fehler</h2><p>In diesem Spiel ist nichts aufgefallen, das dich viel gekostet hat. Spiel genau so weiter.</p></section>
