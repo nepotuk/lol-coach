@@ -13,12 +13,11 @@ export const FUNKTIONEN: Funktion[] = [
   { titel: 'Champions', text: 'Wie man sie spielt und welche Items passen.', ziel: 'champs', gruppe: 'vorbereiten' },
   { titel: 'Konter', text: 'Wer wen schlägt, je Rolle.', ziel: 'champions', gruppe: 'vorbereiten' },
   { titel: 'Items', text: 'Was sie kosten und können.', ziel: 'items', gruppe: 'vorbereiten' },
-  { titel: 'Letzte Spiele', text: 'Jede Partie mit Fehlern, Toden auf der Karte und dem nächsten Schritt.', ziel: 'spiele', gruppe: 'auswerten' },
+  { titel: 'Letzte Spiele', text: 'Jede Partie mit Fehlern, Toden auf der Karte und dem nächsten Schritt. Jetzt auch für Swiftplay und ARAM.', ziel: 'spiele', gruppe: 'auswerten', seit: '2026-12-27' },
   { titel: 'Training', text: 'Dein Ziel und deine häufigsten Fehler.', ziel: 'training', gruppe: 'auswerten' },
   { titel: 'Fortschritt', text: 'Wo du stirbst und ob du besser wirst.', ziel: 'fortschritt', gruppe: 'auswerten' },
   { titel: 'Wochenrückblick', text: 'Deine Woche in Kürze.', ziel: 'woche', gruppe: 'auswerten' },
   { titel: 'Nach dem Spiel', text: 'Dein letztes Spiel Schritt für Schritt: was gut war, jeder Tod, dein wichtigster Punkt und ein Ziel.', ziel: 'nachspiel', gruppe: 'auswerten', seit: '2026-12-27' },
-  { titel: 'Swiftplay und ARAM', text: 'Beide Modi mit Toden auf der Karte, Fehlern und Tipps. ARAM: Mayhem trägst du nach dem Spiel kurz ein.', ziel: 'spiele', gruppe: 'auswerten', seit: '2026-12-27' },
   { titel: 'Wer dich besiegt', text: 'Welche Rolle und welche Champions dir vor deinen Toden am meisten Schaden machen.', ziel: 'statistik', gruppe: 'auswerten', seit: '2026-12-27' },
 ];
 export const istFrisch = (f: Funktion, jetzt = Date.now()) => { if (!f.seit) return false; const alter = jetzt - new Date(`${f.seit}T00:00`).getTime(); return alter >= 0 && alter < 14 * 864e5; };
