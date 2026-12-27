@@ -107,8 +107,11 @@ describe('Szenen aus echten Ranked-Spielen', () => {
     const viele = ['a', 'b', 'c'].flatMap((k) => l.map((f) => ({ ...f, id: f.id + k }))), r = baueRunde({ rolle: 'TOP', stand: new Map(), echte: viele }); expect(r.filter((f) => f.echt)).toHaveLength(2); expect(new Set(r.map(kernVon)).size).toBe(r.length);
   });
   it('sammelt nur, wenn genug zusammenkommt, und schreibt keine Kennungen', async () => {
-    let n = 0, zeit = 1e12; const datei: any[] = [], riot = { get: async (_: string, p: string) => { zeit += 100; return p.includes('/league/') ? [...Array(20)].map((_, i) => ({ puuid: `geheim-${n}-${i}` })) : p.includes('/ids') ? [`EUW1_${n++}`, `EUW1_${n++}`] : p.endsWith('/timeline') ? verlauf : n <= 2 ? { info: { ...match.info, gameVersion: '16.20.1' } } : match; } } as any, ab = { schreib: (p: string, x: any) => datei.push([p, x]) } as any;
+    let n = 0, zeit = 1e12; const datei: any[] = [], riot = { get: async (_: string, p: string) => { zeit += 100; return p.includes('/league/') ? [...Array(20)].map((_, i) => ({ puuid: `geheim-${n}-${i}` })) : p.includes('/ids') ? [`EUW1_${n++}`, `EUW1_${n++}`] : p.endsWith('/timeline') ? { info: { frames: verlauf.info.frames.map((f: any) => ({ ...f, participantFrames: Object.fromEntries(Object.entries(f.participantFrames).map(([k, x]: any) => [k, { ...x, totalGold: x.totalGold + n, position: { x: x.position.x + n * 20, y: x.position.y } }])) })) } } : n <= 2 ? { info: { ...match.info, gameVersion: '16.20.1' } } : match; } } as any, ab = { lies: () => datei.at(-1)?.[1] ?? null, schreib: (p: string, x: any) => datei.push([p, x]) } as any;
     expect((await sammleSzenen(ab, riot, 0.01, '', () => zeit)).szenen).toBe(0); expect(datei).toHaveLength(0);
     const e = await sammleSzenen(ab, riot, 1, '16.23', () => zeit); expect(datei[0][1].herkunft.patch).toBe('16.24'); expect(e.szenen).toBeGreaterThanOrEqual(40); expect(datei[0][0]).toBe('meta/szenen.json'); expect(JSON.stringify(datei[0][1])).not.toMatch(/geheim|EUW1_/); expect(new Set(datei[0][1].szenen.map((s: any) => s.id)).size).toBe(e.szenen);
+    // Ein zweiter Lauf ergänzt, ohne etwas zu verlieren oder doppelt zu zählen. Ein neuer Patch beginnt von vorn.
+    const z = await sammleSzenen(ab, riot, 0.2, '16.24', () => zeit), ids = datei[1][1].szenen.map((s: any) => s.id); expect(new Set(ids).size).toBe(ids.length); expect(z.szenen).toBeGreaterThanOrEqual(e.szenen); for (const x of datei[0][1].szenen) expect(ids).toContain(x.id);
+    expect((await sammleSzenen(ab, riot, 0.01, '16.25', () => zeit)).szenen).toBe(0);
   });
 });
