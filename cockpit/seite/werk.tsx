@@ -93,8 +93,9 @@ const Daten = ({ s }: { s: Stand }) => <><section class="teil"><h2>Was Riot herg
 const Store = ({ s }: { s: Stand }) => !s.fahrplan ? <p class="leise">Noch kein Fahrplan da.</p> : <><section class="teil"><h2>Kostenlos in den App Store, mit Werbung</h2><p>{s.fahrplan.kurz}</p></section><ol class="liste nummer">{s.fahrplan.schritte.map((x) => <li key={x.t}><div><div class="zeile"><h3>{x.t}</h3><span class="marke">{x.wer === 'du' ? 'Du' : x.wer === 'beide' ? 'Zusammen' : 'Claude'}</span></div><p>{x.text}</p><p class="klein leise">Quelle: {x.quelle}</p></div></li>)}</ol><p class="leise klein">Stand {new Date(s.fahrplan.stand).toLocaleDateString('de-DE')}. Regeln können sich ändern, vor dem Antrag noch einmal prüfen.</p></>;
 
 function Vorschau({ s }: { s: Stand }) {
-  const [neu, setze] = useState(true), r = useRef<HTMLIFrameElement>(null), da = neu && s.vorschauDa;
-  return <aside class="rechts"><div class="reihe aus"><Auswahl name="Fassung" wert={neu ? 'neu' : 'fest'} werte={[['neu', 'Neueste'], ['fest', 'Eingebaute']]} setze={(x) => setze(x === 'neu')} /><Knopf onClick={() => { r.current!.contentWindow!.location.hash = '#/zentrale'; }}>Anschlüsse</Knopf></div><iframe ref={r} key={`${da}${bild.value}`} title="Deine App" src={da ? '/neu/?cockpit=1' : '/?cockpit=1'} /></aside>;
+  const [neu, setze] = useState(true), r = useRef<HTMLIFrameElement>(null), da = neu && s.vorschauDa, [laedt, setzeLaedt] = useState(true), k = `${da}${bild.value}`;
+  useEffect(() => { setzeLaedt(true); const i = setInterval(() => { if (r.current?.contentDocument?.querySelector('main')?.textContent) { setzeLaedt(false); clearInterval(i); } }, 300); return () => clearInterval(i); }, [k]);
+  return <aside class="rechts"><div class="reihe aus"><Auswahl name="Fassung" wert={neu ? 'neu' : 'fest'} werte={[['neu', 'Neueste'], ['fest', 'Eingebaute']]} setze={(x) => setze(x === 'neu')} /><Knopf onClick={() => { r.current!.contentWindow!.location.hash = '#/zentrale'; }}>Anschlüsse</Knopf></div><div class="buehne"><iframe ref={r} key={k} title="Deine App" src={da ? '/neu/?cockpit=1' : '/?cockpit=1'} />{laedt && <p class="reihe leise"><span class="laeuft" />Deine App lädt</p>}</div></aside>;
 }
 function Werk() {
   const s = stand.value, laeuft = !!s?.auftrag;

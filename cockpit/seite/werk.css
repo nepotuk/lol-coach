@@ -1,10 +1,10 @@
 :root { --grund: #0d1210; --flaeche: #161d1a; --hoch: #1f2824; --linie: #2f3a35; --text: #eef3f0; --leise: #a3b1aa; --akzent: #c8f04a; --auf: #141a06; --gut: #6fe0a0; --schlecht: #ff9086; --warn: #ffc266; --r: 12px;
   font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: var(--text); background: var(--grund); -webkit-font-smoothing: antialiased; }
-* { box-sizing: border-box; } body { margin: 0; } h1, h2, h3, p, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; } button, textarea { font: inherit; color: inherit; }
+* { box-sizing: border-box; } html, body, #werk { height: 100%; } body { margin: 0; overflow: hidden; } h1, h2, h3, p, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; } button, textarea { font: inherit; color: inherit; }
 h2 { font-size: 22px; line-height: 1.25; letter-spacing: -.01em; } h3 { font-size: 16px; line-height: 1.35; } p { max-width: 65ch; text-wrap: pretty; }
 .leise { color: var(--leise); } .klein { font-size: 14px; line-height: 1.45; } .gut { color: var(--gut); } .schlecht { color: var(--schlecht); } .warn { color: var(--warn); }
 :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-.rahmen { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100dvh; }
+.rahmen { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100%; grid-template-rows: minmax(0, 1fr); }
 .links { overflow-y: auto; padding: 0 28px 48px; } .inhalt { display: grid; gap: 28px; max-width: 860px; margin: 0 auto; } .inhalt > * { min-width: 0; }
 .kopf { position: sticky; top: 0; z-index: 2; background: var(--grund); padding: 40px 0 12px; margin: 0 auto 20px; max-width: 860px; border-bottom: 1px solid var(--linie); }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; } .tabs button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; color: var(--leise); cursor: pointer; font-weight: 550; white-space: nowrap; } .tabs button:hover { color: var(--text); background: var(--flaeche); } .tabs button[aria-selected="true"] { background: var(--hoch); color: var(--text); }
@@ -22,6 +22,7 @@ details > summary { cursor: pointer; color: var(--leise); font-size: 14px; } det
 .antwort { white-space: pre-wrap; overflow-wrap: anywhere; } code { font: 13px/1.5 ui-monospace, SFMono-Regular, monospace; background: var(--grund); padding: 8px 10px; border-radius: 8px; display: block; overflow-wrap: anywhere; }
 .nummer { counter-reset: n; } .nummer > li { counter-increment: n; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; } .nummer > li::before { content: counter(n); font-weight: 700; color: var(--akzent); font-variant-numeric: tabular-nums; } .nummer > li > div { display: grid; gap: 4px; }
 .rechts { border-left: 1px solid var(--linie); background: #080b0a; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 40px 14px 14px; gap: 12px; min-width: 0; } .rechts iframe { width: 100%; height: 100%; border: 1px solid var(--linie); border-radius: 22px; background: #000; }
+.buehne { position: relative; min-height: 0; } .buehne > .reihe { position: absolute; inset: 0; justify-content: center; }
 .meldung { position: fixed; left: 28px; bottom: 24px; background: var(--text); color: #101512; padding: 12px 18px; border-radius: 10px; max-width: 460px; font-weight: 550; z-index: 5; }
 .laeuft { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--linie); border-top-color: var(--akzent); animation: dreh .9s linear infinite; display: inline-block; flex: none; } @keyframes dreh { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .laeuft { animation-duration: 3s; } }
 @media (max-width: 1080px) { .rahmen { grid-template-columns: minmax(0, 1fr); } .rechts { display: none; } }
