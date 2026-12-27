@@ -606,7 +606,7 @@ export const EN: Record<string, string> = {
   "{0} Änderungen warten auf Übertragung": "{0} changes waiting to be sent",
   "Alles übertragen": "Everything sent",
   "Champion-Zahlen: Riot-API, von dieser App selbst gezählt. Einzelne Duelle:": "Champion numbers: Riot API, counted by this app itself. Single duels:",
-  ", dort jeweils verlinkt. Namen, Bilder und Fähigkeiten: Data Dragon.": ", linked there each time. Names, images and abilities: Data Dragon.",
+  ", dort jeweils verlinkt. Tipps im Quiz: Ratgeber von MetaBot.GG und Dignitas. Namen, Bilder und Fähigkeiten: Data Dragon.": ", linked there each time. Quiz tips: guides by MetaBot.GG and Dignitas. Names, images and abilities: Data Dragon.",
   "Mit der App Scriptable, dauert etwa zwei Minuten.": "With the Scriptable app, takes about two minutes.",
   "1. Skript kopieren": "1. Copy the script",
   "Das Kopieren klappt hier nicht. Öffne das Skript, tippe lange auf den Text und wähle „Alles auswählen“, dann „Kopieren“.": "Copying doesn't work here. Open the script, long-press the text and choose “Select all”, then “Copy”.",
@@ -2085,5 +2085,8 @@ export const EN: Record<string, string> = {
   "Die Larven": "The Voidgrubs",
   "Den Herold": "The Herald",
   "Einen Turm": "A tower",
-  "Einen Inhibitor": "An inhibitor"
+  "Einen Inhibitor": "An inhibitor",
+  "So spielst du es": "How to play it",
+  "So gut stehen deine Chancen": "How good your chances are",
+  "Die Zahlen sind {0} Tage alt.": "These numbers are {0} days old."
 };

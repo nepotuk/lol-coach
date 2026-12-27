@@ -43,6 +43,8 @@ export const champDaten = signal<(ChampionDaten & { version?: string }) | null>(
 /** Nur im Mac-Cockpit gesetzt. `beispiel` zeigt dort Testdaten, solange noch kein echtes Spiel da ist. */
 export interface Cockpit { ok: boolean; repo: string | null; riot: number | null; claude: boolean; sammelt?: boolean }
 export const cockpit = signal<Cockpit | null>(null), beispiel = signal(false);
+/** Woher eine Zahl kommt und was nicht gemessen ist, steht nur in der Ansicht im Mac-Cockpit. Die App selbst bleibt einfach. */
+export const zeigtHerkunft = computed(() => !!cockpit.value);
 export const testmodus = computed(() => beispiel.value || (!zugang.value && !testAus.value));
 
 /** Lager für den Testmodus: gleiche Schnittstelle, bleibt nur auf diesem Gerät. */

@@ -7,7 +7,7 @@ import { wissen } from '../../kern/wissen.ts';
 import { konterBild, konterGeaendert, konterStand, meineChampions, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent } from '../../kern/format.ts';
-import { champName, champions, konter, lernen, meta, setzeLernen, spiele, sprache } from '../zustand.ts';
+import { champName, champions, konter, lernen, meta, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
 import { Auswahl, Balken, Blatt, Block, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
 import { KannIch, KeineMeta, metaRolle, RollenWahl } from './champions.tsx';
 
@@ -85,7 +85,7 @@ function Quiz({ r, art }: { r: Rolle; art: Exclude<Spielart, 'karten'> }) {
   return <div class="quiz">{stand}
     <div class="fragekopf"><Portrait id={f.champ} k="riesig" /><h2>{f.art === 'schwach' ? <>Wer kontert {champName(f.champ)}?</> : <>Gegen wen ist {champName(f.champ)} stark?</>}</h2></div>
     <div class="antworten">{f.antworten.map((id) => <button type="button" key={id} disabled={!!gewaehlt} class={gewaehlt ? (id === f.richtig ? 'richtig' : id === gewaehlt ? 'falsch' : 'blass') : ''} onClick={() => antworte(id)}><Portrait id={id} /><span>{champName(id)}</span>{gewaehlt && (id === f.richtig ? <Icon n="haken" /> : id === gewaehlt && <Icon n="kreuz" />)}</button>)}</div>
-    <div ref={weiterKnopf} aria-live="polite">{gewaehlt && <Karte k="aufloesung"><b>{richtig ? 'Richtig!' : `Leider nein. Richtig ist ${champName(f.richtig)}.`}</b><p class="gemessen">Gemessen: {champName(f.champ)} gewinnt {prozent(f.quote, 1)} von {mehrzahl(f.spiele, 'Spiel', 'Spielen')} gegen {champName(f.richtig)}.</p><p><T t={grundFuer(f.champ, f.richtig, f.art)} /></p><Knopf onClick={() => { setzeG(null); setzeNr((n) => n + 1); setzeF(neue()); }}>Weiter</Knopf></Karte>}</div>
+    <div ref={weiterKnopf} aria-live="polite">{gewaehlt && <Karte k="aufloesung"><b>{richtig ? 'Richtig!' : `Leider nein. Richtig ist ${champName(f.richtig)}.`}</b><p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}{champName(f.champ)} gewinnt {prozent(f.quote, 1)} von {mehrzahl(f.spiele, 'Spiel', 'Spielen')} gegen {champName(f.richtig)}.</p><p><T t={grundFuer(f.champ, f.richtig, f.art)} /></p><Knopf onClick={() => { setzeG(null); setzeNr((n) => n + 1); setzeF(neue()); }}>Weiter</Knopf></Karte>}</div>
   </div>;
 }
 function Karten({ r }: { r: Rolle }) {
@@ -93,7 +93,7 @@ function Karten({ r }: { r: Rolle }) {
   const [id, setze] = useState(neue), [auf, dreh] = useState(false); if (!id) return null;
   const b = konterBild(k, id), weiter = (gewusst: boolean) => { void setzeLernen(lernId(r, id), {}, { r: gewusst, art: 'karte' }); dreh(false); setze(neue()); };
   const seite = (t: string, l: typeof b.stark, art: Art) => l.length > 0 && <Block titel={t}><Liste>{l.slice(0, 3).map((g) => <Zeile key={g.id} vorn={<Portrait id={g.id} />} titel={champName(g.id)} unter={grundFuer(id, g.id, art)} hinten={<b class="zahlen">{prozent(g.quote, 1)}</b>} />)}</Liste></Block>;
-  return <div class="quiz"><div class="fragekopf"><Portrait id={id} k="riesig" /><h2>{champName(id)}</h2><p class="leise">{auf ? 'Siegquoten gemessen, Begründung von der App' : 'Wer ist hier ein schwerer Gegner, wer ein leichter?'}</p></div>
+  return <div class="quiz"><div class="fragekopf"><Portrait id={id} k="riesig" /><h2>{champName(id)}</h2><p class="leise">{auf ? (zeigtHerkunft.value ? 'Siegquoten gemessen, Begründung von der App' : 'So gut stehen deine Chancen') : 'Wer ist hier ein schwerer Gegner, wer ein leichter?'}</p></div>
     {auf ? <>{seite('Schwach gegen', b.sicherSchwach, 'schwach')}{seite('Stark gegen', b.sicherStark, 'stark')}<div class="knoepfe zwei"><Knopf art="sanft" onClick={() => weiter(false)}>Noch nicht</Knopf><Knopf onClick={() => weiter(true)}>Wusste ich</Knopf></div><KannIch id={id} r={r} /></> : <Knopf onClick={() => dreh(true)}>Umdrehen</Knopf>}
   </div>;
 }

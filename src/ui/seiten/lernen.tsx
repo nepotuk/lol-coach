@@ -8,7 +8,7 @@ import { LANE, QUELLEN, ROLLENHILFE, THEMEN, themaFuer, type Frage, type Thema }
 import { anteil, ZIELE, type ZielName } from '../../kern/rollenwerte.ts';
 import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bildVon, champName, echteSzenen, lernen, rolle, rollenWerte, setzeLernen, spiele } from '../zustand.ts';
+import { bildVon, champName, echteSzenen, lernen, rolle, rollenWerte, setzeLernen, spiele, zeigtHerkunft } from '../zustand.ts';
 import { ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
 import { Block, Icon, Karte, Knopf, Seite, T, gehe, type IconName } from '../teile.tsx';
 
@@ -55,11 +55,11 @@ export function RollenSeite({ r }: { r: Rolle }) {
       <div class="wahl" role="radiogroup" aria-label="Ziel">{ZIELE.map((x) => <button type="button" role="radio" key={x} aria-checked={x === z} onClick={() => setze(x)}>{ZIEL_NAME[x]}<small>{ZIEL_ZEIT[x]}</small></button>)}</div>
       <p class="zielsatz">{h.ziele[z]}</p>
       {(ich || alle != null) && <dl class="vergleich">{ich && <div><dt>Du</dt><dd>{ich.team >= 5 ? prozent(ich.ich / ich.team) : `${ich.ich} von ${ich.team}`}</dd></div>}{alle != null && <div><dt>Andere {ROLLEN_KURZ[r]}</dt><dd>{prozent(alle)}</dd></div>}</dl>}
-      {(ich || alle != null) && <div class="leise klein"><p>So oft beteiligt, wenn das eigene Team das Ziel holt.</p>{ich && <p>{`Gezählt aus ${ich.team} Zielen in deinen Spielen.`}</p>}{alle != null && w && <p>{`Andere: ${zahl(w.herkunft.spiele)} Ranked-Spiele, ${w.herkunft.rang}, Patch ${w.herkunft.patch}.`}</p>}</div>}</div></Block>
+      {(ich || alle != null) && <div class="leise klein"><p>So oft beteiligt, wenn das eigene Team das Ziel holt.</p>{zeigtHerkunft.value && ich && <p>{`Gezählt aus ${ich.team} Zielen in deinen Spielen.`}</p>}{zeigtHerkunft.value && alle != null && w && <p>{`Andere: ${zahl(w.herkunft.spiele)} Ranked-Spiele, ${w.herkunft.rang}, Patch ${w.herkunft.patch}.`}</p>}</div>}</div></Block>
     <Block titel="So läuft ein Spiel für dich"><ol class="phasen">{h.phasen.map((p) => <li key={p.name}><b>{p.name}</b><span class="leise">{p.zeit}</span><p><T t={p.text} /></p></li>)}</ol></Block>
     <Block titel="Deine Rollenaufgabe"><Karte><p>{h.quest}</p></Karte></Block>
     <Knopf onClick={() => gehe('lernen/quiz')}>Dazu eine Runde spielen</Knopf>
-    <p class="leise rechtliches">Zeiten und Belohnungen sind Spielregeln (Stand Patch 26.24). Die Tipps stammen aus Ratgebern von metabot.gg und Dignitas und sind nicht nachgemessen.</p>
+    {zeigtHerkunft.value && <p class="leise rechtliches">Zeiten und Belohnungen sind Spielregeln (Stand Patch 26.24). Die Tipps stammen aus Ratgebern von metabot.gg und Dignitas und sind nicht nachgemessen.</p>}
   </Seite>;
 }
 
@@ -89,7 +89,7 @@ function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (ric
     <h2 class="fragetext"><T t={f.frage} /></h2>
     <div class={`auswahlen ${f.reihe ? 'reihe' : ''}`}>{folge.map((i, n) => { const x = zustand(i), platz = wahl.indexOf(i) + 1; return <button type="button" key={i} aria-disabled={um} class={`${x} ${f.reihe && platz ? 'gesetzt' : ''}`} onClick={() => nimm(i)}><i aria-hidden="true">{x === 'richtig' ? <Icon n="haken" /> : x === 'falsch' ? <Icon n="kreuz" /> : f.reihe ? platz || '' : n + 1}</i><span>{f.antworten[i].text}</span></button>; })}</div></div>
     {um && <div class={`loesung ${richtig ? 'gut' : 'schlecht'}`} role="status"><div class="loesung-innen"><b class="loesung-titel"><Icon n={richtig ? 'haken' : 'kreuz'} />{richtig ? 'Richtig!' : 'Nicht ganz.'}</b>{!richtig && !f.reihe && <p><b>Richtig ist: </b>{f.antworten[0].text}</p>}<p><T t={f.warum} /></p>
-      <p class="herkunft">{f.echt ? <>Gemessen in einem echten Ranked-Spiel. Daten von Riot, Patch {echteSzenen.value?.herkunft.patch}, {echteSzenen.value?.herkunft.rang}</> : f.spiel ? 'Zeit und Ort aus Riots Daten, der Rat ist nicht gemessen' : f.art === 'regel' ? 'Spielregel' : 'Tipp, nicht gemessen'}{!f.spiel && !f.echt && <> · <a href={q.url} target="_blank" rel="noreferrer">{q.name}</a></>}{f.spiel && <> · <a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></>}</p>
+      {zeigtHerkunft.value ? <p class="herkunft">{f.echt ? <>Gemessen in einem echten Ranked-Spiel. Daten von Riot, Patch {echteSzenen.value?.herkunft.patch}, {echteSzenen.value?.herkunft.rang}</> : f.spiel ? 'Zeit und Ort aus Riots Daten, der Rat ist nicht gemessen' : f.art === 'regel' ? 'Spielregel' : 'Tipp, nicht gemessen'}{!f.spiel && !f.echt && <> · <a href={q.url} target="_blank" rel="noreferrer">{q.name}</a></>}{f.spiel && <> · <a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></>}</p> : f.spiel && <p class="herkunft"><a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></p>}
       <button type="button" class="knopf voll" ref={unten} onClick={weiter}>Weiter</button></div></div>}</>;
 }
 function Auswertung({ antworten, r, thema, nochmal }: { antworten: Antwortet[]; r: Rolle; thema: Thema | null; nochmal: () => void }) {

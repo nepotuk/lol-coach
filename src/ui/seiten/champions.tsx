@@ -9,7 +9,7 @@ import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegn
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { bauFuer, champName, champSzene, champions, istGast, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus } from '../zustand.ts';
+import { bauFuer, champName, champSzene, champions, istGast, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
@@ -20,6 +20,8 @@ export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? ([...spiele.v
 export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => (rollenWahl.value = r)} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
 export function Quelle({ h }: { h: Herkunft }) {
   const tage = Math.floor((Date.now() - +new Date(h.abgerufen)) / 864e5);
+  // In der App nur sagen, was man wissen muss: erfundene oder alte Zahlen.
+  if (!zeigtHerkunft.value) return h.test ? <p class="leise quelle">Erfundene Testdaten.</p> : tage >= 10 ? <p class="leise quelle">{`Die Zahlen sind ${tage} Tage alt.`}</p> : null;
   return <p class="leise quelle">{h.test ? 'Erfundene Testdaten. ' : ''}Patch {h.patch ?? 'unbekannt'} · Stand {tagKurz(h.abgerufen)}{tage >= 10 ? ` (${tage} Tage alt)` : ''} · {zahl(h.spiele)} Ranked-Spiele{h.rang ? `, ${h.rang}` : ''}{h.regionen.length ? `, ${h.regionen.join(', ')}` : ''} · {h.quelle}</p>;
 }
 export function KeineMeta() {
@@ -36,8 +38,8 @@ export function Matchup({ ich, g, r, stark, offen = false }: { ich: Champion; g:
   const geg = champions.value[g.id]; if (!geg) return null;
   const grund = stark ? begruende(ich, geg) : begruende(geg, ich), b = bilanz(spiele.value, (s) => s.ich.champ === ich.id && s.gegner?.champ === g.id), { b: bau, ueblich, gemessen } = bauFuer(ich.id, r), d = duellMit(ich, bau, geg, r);
   return <Klapp offen={offen} kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{g.spiele ? mehrzahl(g.spiele, 'Spiel', 'Spiele') : 'Noch keine Zahlen'}{g.spiele > 0 && !g.sicher && <Unsicher />}</span></span>{g.spiele > 0 && <b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b>}</>}>
-    {g.spiele > 0 ? <p class="gemessen"><b>Gemessen:</b> {ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />, nicht nur aus deinem Rang.</>}{bau !== ueblich && (gemessen ? ` Darin zählen alle Builds zusammen, die meisten spielen ${BAU[ueblich].name}.` : ' Darin zählen alle Builds zusammen, nicht nur deiner.')}</p> : <p class="gemessen"><b>Gemessen:</b> Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
-    <div class="erklaert"><b>Erklärung der App</b>{g.spiele > 0 && (grund || !d) && <p><T t={grund ?? OHNE_GRUND} /></p>}{d && <><p class="naechstes"><b>Mit {BAU[bau].name}:</b> <T t={d.kampf} /></p><p><T t={d.spaeter} /></p></>}<p><T t={tipp(ich, geg)} /></p></div>
+    {g.spiele > 0 ? <p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}{ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />, nicht nur aus deinem Rang.</>}{zeigtHerkunft.value && bau !== ueblich && (gemessen ? ` Darin zählen alle Builds zusammen, die meisten spielen ${BAU[ueblich].name}.` : ' Darin zählen alle Builds zusammen, nicht nur deiner.')}</p> : <p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
+    <div class="erklaert"><b>{zeigtHerkunft.value ? 'Erklärung der App' : 'So spielst du es'}</b>{g.spiele > 0 && (grund || !d) && <p><T t={grund ?? OHNE_GRUND} /></p>}{d && <><p class="naechstes"><b>Mit {BAU[bau].name}:</b> <T t={d.kampf} /></p><p><T t={d.spaeter} /></p></>}<p><T t={tipp(ich, geg)} /></p></div>
     {geg.tippsGegen.length > 0 && <div class="erklaert"><b>Tipps von Riot gegen {geg.name}</b><ul class="punkte">{geg.tippsGegen.slice(0, 2).map((t) => <li key={t}>{t}</li>)}</ul></div>}
     {b.spiele > 0 && <p><b>Deine Bilanz:</b> {b.siege} S / {b.spiele - b.siege} N mit {ich.name} gegen {geg.name}</p>}
   </Klapp>;

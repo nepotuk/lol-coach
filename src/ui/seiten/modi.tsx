@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
 import { MODI, MODUS_NAME, NUR_VON_HAND, modusName, modusStatistik, modusWert, starkImModus, type Kurz, type ModusId, type ModusSpiel } from '../../kern/modus.ts';
 import { datum, mehrzahl, minute, prozent, tagKurz, uhrzeit, zahl } from '../../kern/format.ts';
-import { champName, modiMeta, modiSpiele, sprache } from '../zustand.ts';
+import { champName, modiMeta, modiSpiele, sprache, zeigtHerkunft } from '../zustand.ts';
 import { Balken, Block, Ergebnis, gehe, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Zeile } from '../teile.tsx';
 import { ItemBild, useItems } from './items.tsx';
 
@@ -31,7 +31,7 @@ export function ModusStand({ alle }: { alle: Kurz[] }) {
       <div class="form"><span class="leise">{`Letzte ${s.form.length}, rechts das neueste`}</span><span class="formreihe" role="img" aria-label={`${s.form.filter(Boolean).length} von ${s.form.length} gewonnen`}>{s.form.map((x, i) => <i key={i} class={x ? 'gut' : 'schlecht'}>{sprache.value === 'en' ? (x ? 'W' : 'L') : x ? 'S' : 'N'}</i>)}</span></div>
       {s.spiele < 10 && <p class="leise">Das sind noch wenige Spiele. Die Werte schwanken deshalb stark.</p>}</Karte>{vonHand}</Block>
     <Block titel="Deine Champions hier"><Karte><ul class="duoliste">{s.champs.slice(0, 5).map((c) => { const w = modusWert(meta, c.id); return <li key={c.id}><Portrait id={c.id} /><span class="zeilentext"><b>{champName(c.id)}</b>{w && <span class="leise">Alle Spieler: {prozent(w.quote, 1)}{!w.sicher && <Unsicher />}</span>}</span><b class="zahlen">{`${c.siege} S / ${c.spiele - c.siege} N`}</b></li>; })}</ul></Karte></Block>
-    {meta && stark.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">{`Stark in ${MODUS_NAME[m]}`}</span>}><ul class="duoliste">{stark.map((g) => <li key={g.id}><Portrait id={g.id} /><span class="zeilentext"><b>{champName(g.id)}</b><span class="leise">{mehrzahl(g.spiele, 'Spiel', 'Spiele')}{!g.sicher && <Unsicher />}</span></span><b class="zahlen gut">{prozent(g.quote, 1)}</b></li>)}</ul><p class="leise">{`Selbst gezählt über Riot, aus ${zahl(meta.herkunft.spiele)} Spielen im Patch ${meta.herkunft.patch}, Stand ${tagKurz(meta.herkunft.abgerufen)}.`}</p></Klapp></div>}</>;
+    {meta && stark.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">{`Stark in ${MODUS_NAME[m]}`}</span>}><ul class="duoliste">{stark.map((g) => <li key={g.id}><Portrait id={g.id} /><span class="zeilentext"><b>{champName(g.id)}</b><span class="leise">{mehrzahl(g.spiele, 'Spiel', 'Spiele')}{!g.sicher && <Unsicher />}</span></span><b class="zahlen gut">{prozent(g.quote, 1)}</b></li>)}</ul>{zeigtHerkunft.value && <p class="leise">{`Selbst gezählt über Riot, aus ${zahl(meta.herkunft.spiele)} Spielen im Patch ${meta.herkunft.patch}, Stand ${tagKurz(meta.herkunft.abgerufen)}.`}</p>}</Klapp></div>}</>;
 }
 
 /** Ein Spiel aus einem anderen Modus. Verglichen wird nur mit deinen eigenen Spielen im selben Modus. */

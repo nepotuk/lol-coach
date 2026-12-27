@@ -9,8 +9,10 @@ export const JE_ART = 45, JE_ROLLE = 20;
 const topf = (s: EchteSzene) => (s.art === 'gold' ? `gold-${s.rolle}` : s.art), grenze = (t: string) => (t.startsWith('gold-') ? JE_ROLLE : JE_ART);
 const TOEPFE = ['holt', 'tausch', 'hilft', ...ROLLEN.filter((r) => r !== 'UTILITY').map((r) => `gold-${r}`)];
 
-export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten: number, uhr = () => Date.now()): Promise<{ spiele: number; szenen: number }> {
-  const bis = uhr() + minuten * 6e4, l = new Map<string, EchteSzene[]>(TOEPFE.map((t) => [t, []])), gesehen = new Set<string>(); let spiele = 0, patch = '', daneben = 0;
+const neuer = (a: string, b: string) => { const [x, y] = [a, b].map((p) => p.split('.').map(Number)); return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1]; };
+
+export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten: number, patch = '', uhr = () => Date.now()): Promise<{ spiele: number; szenen: number }> {
+  const bis = uhr() + minuten * 6e4, l = new Map<string, EchteSzene[]>(TOEPFE.map((t) => [t, []])), gesehen = new Set<string>(); let spiele = 0, daneben = 0;
   const voll = () => TOEPFE.every((t) => l.get(t)!.length >= grenze(t)), weiter = () => uhr() < bis && !voll();
   const frag = async (host: string, pfad: string): Promise<any> => { try { const a = await riot.get(host, pfad); daneben = 0; return a; } catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; return null; } };
   while (weiter()) {
@@ -19,9 +21,10 @@ export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten:
     if (!spieler.length && ++daneben >= 20) break;
     for (const s of spieler) { if (!weiter()) break;
       // Höchstens zwei Spiele je Person, damit die Szenen verschieden sind.
-      for (const id of ((await frag('europe', `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=420&count=2`)) ?? []) as string[]) { if (!weiter() || gesehen.has(id)) continue; gesehen.add(id);
+      for (const id of ((await frag('europe', `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=420&count=2&startTime=${Math.floor(uhr() / 1000) - 14 * 86400}`)) ?? []) as string[]) { if (!weiter() || gesehen.has(id)) continue; gesehen.add(id);
         const m = await frag('europe', `/lol/match/v5/matches/${id}`); if (!m || m.info?.queueId !== 420) continue;
-        const p = String(m.info.gameVersion).split('.').slice(0, 2).join('.'); if (!patch) patch = p; if (p !== patch) continue;
+        const p = String(m.info.gameVersion).split('.').slice(0, 2).join('.'); // Nur der neueste Patch zählt. Kommt mitten im Lauf ein neuerer, beginnt die Sammlung neu.
+        if (!patch || neuer(p, patch)) { patch = p; for (const t of TOEPFE) l.set(t, []); spiele = 0; } if (p !== patch) continue;
         const neu = ziehe(String(gesehen.size), m, await frag('europe', `/lol/match/v5/matches/${id}/timeline`)); spiele++;
         for (const x of neu) { const t = l.get(topf(x))!; if (t.length < grenze(topf(x))) t.push(x); } } }
   }

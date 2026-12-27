@@ -11,9 +11,9 @@ concurrency:
 jobs:
   sammeln:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     env:
-      MINUTEN: '20'
+      MINUTEN: '12'
     steps:
       - uses: actions/checkout@v7
         with:
