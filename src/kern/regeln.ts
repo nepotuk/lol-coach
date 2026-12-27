@@ -249,7 +249,7 @@ function groessterGoldverlust(s: Spiel): Befund['minuten'] {
 }
 
 export type MatchupFinder = (champ: string, gegner: string, rolle: Spiel['rolle']) => Matchup | null;
-export interface Auswertung { befunde: Befund[]; gut: string; matchup: Matchup | null; vergleichSpiele: number; minuten: Befund['minuten']; ohneTimeline: boolean }
+export interface Auswertung { befunde: Befund[]; gut: string; /** Bis zu drei Dinge, das stärkste zuerst. Das erste ist `gut`. */ gutes: string[]; matchup: Matchup | null; vergleichSpiele: number; minuten: Befund['minuten']; ohneTimeline: boolean }
 
 /** Vergleichsbasis: bis zu 20 frühere Spiele derselben Rolle. */
 export const fruehere = (s: Spiel, alle: Spiel[]) =>
@@ -267,7 +267,8 @@ export function werteAus(s: Spiel, alle: Spiel[], finde?: MatchupFinder): Auswer
   }).sort((a, b) => b.schwere - a.schwere || GEWICHT.indexOf(REGEL[a.regel].bereich) - GEWICHT.indexOf(REGEL[b.regel].bereich));
   const minuten = befunde.flatMap((b) => b.minuten).sort((a, b) => a.sek - b.sek)
     .filter((m, i, a) => i === 0 || m.sek - a[i - 1].sek > 45).slice(0, 5);
-  return { befunde, gut: wasGutLief(k, befunde), matchup, vergleichSpiele: basis.length, minuten, ohneTimeline: !s.verlauf };
+  const gutes = wasGutLief(k, befunde);
+  return { befunde, gut: gutes[0], gutes, matchup, vergleichSpiele: basis.length, minuten, ohneTimeline: !s.verlauf };
 }
 const GEWICHT: Bereich[] = ['Tode', 'Lane', 'Farm', 'Gold', 'Wirkung', 'Vision'];
 
@@ -284,21 +285,21 @@ const LOB: Partial<Record<KennzahlId, { ab: number; satz: (w: string) => string 
   erstesItem: { ab: 60, satz: (w) => `Schnelles erstes Item: fertig bei ${w}` }, gold15: { ab: 500, satz: (w) => `Lane gewonnen: ${w} Gold gegen deinen Gegner bei Minute 15` },
 };
 /** Lobt nie etwas, das im selben Spiel als Fehler auftaucht. */
-function wasGutLief({ s, o }: Kontext, befunde: Befund[]): string {
+function wasGutLief({ s, o }: Kontext, befunde: Befund[]): string[] {
   const fehler = new Set(befunde.map((b) => { const k = REGEL[b.regel].kennzahl; return k?.startsWith('tode') ? 'tode' : k; }));
-  let best: { stark: number; satz: string } | null = null;
+  const alle: { stark: number; satz: string }[] = [];
   for (const [id, l] of Object.entries(LOB) as [KennzahlId, NonNullable<(typeof LOB)[KennzahlId]>][]) {
     const k = KENNZAHLEN[id], w = wertVon(id, s);
     if (w == null || fehler.has(id)) continue;
     const dir = k.besser === 'hoch' ? 1 : -1, avg = o(id), g = k.gegner?.(s) ?? (id === 'gold15' ? 0 : null);
     const stark = Math.max(avg ? ((w - avg.wert) * dir) / l.ab : 0, g != null ? ((w - g) * dir) / (l.ab * 1.3) : 0);
-    if (stark >= 0.8 && (!best || stark > best.stark)) {
+    if (stark >= 0.8) {
       const mehr = avg && (w - avg.wert) * dir > 0 ? `. Dein Schnitt: ${k.zeige(avg.wert)}.` : g != null && id !== 'gold15' ? `. Dein Gegner: ${k.zeige(g)}.` : '.';
-      best = { stark, satz: (l.satz(k.zeige(w)) + mehr).replace(/\.\.(?=\s|$)/g, '.') };
+      alle.push({ stark, satz: (l.satz(k.zeige(w)) + mehr).replace(/\.\.(?=\s|$)/g, '.') });
     }
   }
-  if (best) return best.satz;
-  if (s.tode && !s.tode.some((t) => t.sek < 600)) return 'Du bist in den ersten 10 Minuten nicht gestorben.';
-  if (s.ich.a != null && s.ich.k != null && s.ich.k + s.ich.a > 0) return `Du hast an ${mehrzahl(s.ich.k + s.ich.a, 'Kill', 'Kills')} mitgewirkt.`;
-  return s.sieg ? 'Du hast das Spiel gewonnen.' : 'Du hast das Spiel zu Ende gespielt. Daraus lernst du am meisten.';
+  if (alle.length) return alle.sort((a, b) => b.stark - a.stark).slice(0, 3).map((x) => x.satz);
+  if (s.tode && !s.tode.some((t) => t.sek < 600)) return ['Du bist in den ersten 10 Minuten nicht gestorben.'];
+  if (s.ich.a != null && s.ich.k != null && s.ich.k + s.ich.a > 0) return [`Du hast an ${mehrzahl(s.ich.k + s.ich.a, 'Kill', 'Kills')} mitgewirkt.`];
+  return [s.sieg ? 'Du hast das Spiel gewonnen.' : 'Du hast das Spiel zu Ende gespielt. Daraus lernst du am meisten.'];
 }

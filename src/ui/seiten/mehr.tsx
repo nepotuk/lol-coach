@@ -2,7 +2,7 @@ import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
 import { datum, uhrzeit, vorWieLange, zahl } from '../../kern/format.ts';
-import { beispiel, champName, cockpit, design, istGast, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { beispiel, champName, cockpit, darfDesign, design, istGast, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { liesRiotId } from '../../kern/riotid.ts';
@@ -25,8 +25,8 @@ export function Mehr() {
     <Block titel="Hilfe"><Liste><Zeile href="#/glossar" vorn={<Bild n="karten" />} titel="Glossar" unter="Alle Begriffe einfach erklärt" /><Zeile href="#/feedback" vorn={<Bild n="stift" />} titel="Rückmeldung" unter="Fehler melden oder etwas wünschen" /></Liste></Block>
     {testmodus.value ? <Block titel="Testdaten"><Karte><p>Du siehst gerade erfundene Spiele und Zahlen. Mit einem Klick sind sie weg.</p><Knopf art="gefahr" onClick={() => { if (cockpit.value) beispiel.value = false; else void testdatenWeg(); zeige('Testdaten entfernt'); }}>Testdaten entfernen</Knopf></Karte></Block>
       : zugang.value && <Block titel="Dein Konto"><KontoFeld key={konto.value ? `${konto.value.name}${konto.value.region}` : ''} /></Block>}
-    <Block titel="Design"><div class="designs" role="radiogroup" aria-label="Design">{DESIGNS.map(([id, t, u]) => <button type="button" role="radio" aria-checked={design.value === id} key={id} onClick={() => waehleDesign(id)}><span class={`probe p-${id}`} aria-hidden="true"><i /><i /><i /></span><b>{t}</b><span class="leise">{u}</span></button>)}</div>
-      {design.value === 'arena' ? <p class="leise">Arena ist immer dunkel.</p> : <Wahl name="Hell oder dunkel" wert={schema.value} setze={waehleSchema} werte={[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']]} />}</Block>
+    {darfDesign.value && <Block titel="Design"><div class="designs" role="radiogroup" aria-label="Design">{DESIGNS.map(([id, t, u]) => <button type="button" role="radio" aria-checked={design.value === id} key={id} onClick={() => waehleDesign(id)}><span class={`probe p-${id}`} aria-hidden="true"><i /><i /><i /></span><b>{t}</b><span class="leise">{u}</span></button>)}</div>
+      {design.value === 'arena' ? <p class="leise">Arena ist immer dunkel.</p> : <Wahl name="Hell oder dunkel" wert={schema.value} setze={waehleSchema} werte={[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']]} />}</Block>}
     <Block titel="App"><Liste>
       <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={istGast.value ? 'Verbunden' : zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
       {!istGast.value && <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />}

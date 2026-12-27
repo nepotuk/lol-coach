@@ -24,5 +24,5 @@ export function sammleTexte(wurzel = '.') {
   return alle;
 }
 /** Sieht nach Text für Menschen aus, nicht nach Kennung, Pfad oder Farbe. */
-export const lesbar = (k) => { const r = k.replace(/\{\d+\}/g, ' ').trim(); return !/^[a-zäöü0-9_.:#/?=&%,()\[\]*>+~"'$|^!-]+$/.test(r) && !/^(M\d|https?:|\.\/|#\/|[a-z]+\(|rgb|--)/.test(r) && !/^[A-Z0-9_]+$/.test(r); };
+export const lesbar = (k) => { const r = k.replace(/\{\d+\}/g, ' ').trim(); return !/^[a-zäöü0-9_.:#/?=&%,()\[\]*>+~"'$|^!-]+$/.test(r) && !/^(M[\d ]|https?:|\.\/|#\/|[a-z]+\(|rgb|--)/.test(r) && !/^[A-Z0-9_]+$/.test(r); };
 if (process.argv[1]?.endsWith('texte.mjs')) { const a = [...sammleTexte()]; const l = a.filter(([k]) => lesbar(k)); console.log(l.length, 'lesbar', l.reduce((s, [k]) => s + k.length, 0), 'Zeichen;', a.length - l.length, 'andere'); if (process.argv[2] === 'liste') { let w = ''; for (const [k, s] of l) { const f = [...s][0]; if (f !== w) console.log(`## ${w = f}`); console.log(k); } } if (process.argv[2] === 'andere') console.log(a.filter(([k]) => !lesbar(k)).map(([k]) => k).join(' ¦ ')); }

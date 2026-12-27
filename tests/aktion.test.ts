@@ -56,6 +56,14 @@ function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => n
 const IDS = (n: number, ab = 0) => [...Array(n)].map((_, i) => `EUW1_${ab + i}`);
 
 describe('Spiele laden', () => {
+  it('wartet nach dem Spiel, bis Riot es herausgibt, und gibt nach vier Minuten auf', async () => {
+    konto(); const ids = IDS(60, 100), s = server(ids); await ladeLauf(ordner, {}, s.riot, DD as any);
+    const lauf = async (nach: number | null, x: object = {}) => { let jetzt = 2e12, n = 0; ab.schreib('inbox/a.json', { art: 'laden', warte: true, zeit: jetzt, ...x }); const e = await ladeLauf(ordner, {}, s.riot, DD as any, { jetzt: () => jetzt, schlaf: async (ms) => { jetzt += ms; if (++n === nach) ids.unshift('EUW1_99'); } }); return { neu: e.neu, n }; };
+    expect(await lauf(3)).toEqual({ neu: 1, n: 3 }); expect(ab.lies<any>('status/laden.json')).toMatchObject({ ok: true, neu: 1, gewartet: true }); expect(ab.liste('inbox')).toEqual([]);
+    expect(await lauf(null)).toEqual({ neu: 0, n: 12 });
+    // Ein alter Auftrag, der offline liegen blieb, und das normale Laden warten nicht.
+    expect(await lauf(null, { zeit: 1e12 })).toEqual({ neu: 0, n: 0 }); expect(await lauf(null, { warte: undefined })).toEqual({ neu: 0, n: 0 }); expect(ab.lies<any>('status/laden.json').gewartet).toBeUndefined();
+  });
   it('lädt beim ersten Mal genau 50, überspringt andere Modi, dann nur Neues und nichts doppelt', async () => {
     konto(); const q = (id: string) => (Number(id.split('_')[1]) % 4 === 0 ? 450 : 420), s = server(IDS(200, 100), { queue: q });
     expect(await ladeLauf(ordner, {}, s.riot, DD as any)).toMatchObject({ neu: 50 + ab.liste('modi').length, fehler: null }); expect(ab.liste('spiele').length).toBe(50); expect(ab.liste('modi').length).toBeGreaterThan(10); expect(new Set(s.geholt).size).toBe(s.geholt.length);

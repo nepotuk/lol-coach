@@ -30,8 +30,8 @@ export const ladeFehler = (f: string) => ((istGast.value && GAST_FEHLER[f]) || (
 export function LadeKnopf({ gross = false }: { gross?: boolean }) {
   const l = !!wartetAufLaden.value;
   if (!zugang.value) return gross ? <Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf> : null;
-  return gross ? <Knopf disabled={l} onClick={jetztLaden}>{l ? 'Lädt …' : 'Jetzt laden'}</Knopf>
-    : <button type="button" class={`rund ${l ? 'dreht' : ''}`} disabled={l} aria-label={l ? 'Spiele werden geladen' : 'Jetzt laden'} title="Jetzt laden" onClick={jetztLaden}><Icon n="laden" /></button>;
+  return gross ? <Knopf disabled={l} onClick={() => void jetztLaden()}>{l ? 'Lädt …' : 'Jetzt laden'}</Knopf>
+    : <button type="button" class={`rund ${l ? 'dreht' : ''}`} disabled={l} aria-label={l ? 'Spiele werden geladen' : 'Jetzt laden'} title="Jetzt laden" onClick={() => void jetztLaden()}><Icon n="laden" /></button>;
 }
 /** Eine Zeile oben, nur wenn etwas nicht stimmt. */
 export function Hinweise() {

@@ -17,7 +17,7 @@ import { LadeKnopf, LadeStand } from './laden.tsx';
 import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
 
 const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
-export const SpielZeile = ({ s }: { s: Kurz }) => <Zeile href={`#/spiele/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={champName(s.champ)} unter={<>{!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
+export const SpielZeile = ({ s, weg = 'spiele' }: { s: Kurz; weg?: 'spiele' | 'nachspiel' }) => <Zeile href={`#/${weg}/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={champName(s.champ)} unter={<>{!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
 
 export function Spiele() {
   const alle = alleSpiele.value; if (modus.value !== 'alle' && (modus.value !== NUR_VON_HAND || !alle.length) && !alle.some((s) => s.modus === modus.value)) modus.value = 'alle';
@@ -73,9 +73,10 @@ export function SpielSeite({ id }: { id: string }) {
   const s = spiele.value.find((x) => x.id === id), anderer = s ? null : modiSpiele.value.find((x) => x.id === id);
   if (anderer) return <ModusSpielSeite s={anderer} />;
   if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
-  const a = auswerter.value(s), drei = wichtigste(a.befunde), rest = a.befunde.filter((b) => !drei.includes(b));
+  const a = auswerter.value(s), drei = wichtigste(a.befunde), erster = drei[0], rest = a.befunde.filter((b) => !drei.includes(b));
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? QUEUE_NAME[s.queue] : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
+    <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : 'Spiel genau so weiter'}</b></div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
     {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}
     <Block titel="Das lief gut"><Karte k="lob"><Icon n="haken" /><p><T t={a.gut} /></p></Karte></Block>

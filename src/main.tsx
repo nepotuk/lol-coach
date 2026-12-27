@@ -5,8 +5,9 @@ import './ui/stil/basis.css';
 import './ui/stil/designs.css';
 import './ui/stil/buehne.css';
 import './ui/stil/lernen.css';
+import './ui/stil/nachspiel.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
-import { alleSpiele, bereit, cockpit, design, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zurueck } from './ui/zustand.ts';
+import { alleSpiele, bereit, cockpit, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zurueck } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
@@ -26,6 +27,8 @@ import { Coach } from './ui/seiten/coach.tsx';
 import { Statistik } from './ui/seiten/statistik.tsx';
 import { Lernen, Quiz, RollenSeite } from './ui/seiten/lernen.tsx';
 import { THEMEN, type Thema } from './kern/schulfragen.ts';
+import { NachSpiel, Durchgang } from './ui/seiten/nachspiel.tsx';
+import { Symbol, SymbolFarben } from './ui/symbole.tsx';
 import { Neu } from './ui/seiten/neu.tsx';
 import { Rueckmeldung, Testzugang } from './ui/seiten/test.tsx';
 
@@ -43,7 +46,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'champs': return t[2] ? <ChampionSeite von="champs" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Wissensliste />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
     case 'mehr': case 'hilfe': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
-    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'fehler': case 'training': return <Training />;
+    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'nachspiel': return t[1] ? <Durchgang key={t[1]} id={decodeURIComponent(t[1])} /> : <NachSpiel />; case 'fehler': case 'training': return <Training />;
     default: return <Start />;
   }
 }
@@ -54,7 +57,7 @@ function Buehne({ t }: { t: string[] }) {
 }
 const lage = new Map<string, number>(); let vorher = '';
 function App() {
-  const w = weg.value, t = w.split('?')[0].split('/'), f = fensterVon(t[0]), d = design.value, s = schema.value;
+  const w = weg.value, t = w.split('?')[0].split('/'), f = fensterVon(t[0]), d = zeigtDesign.value, s = schema.value;
   useLayoutEffect(() => {
     const h = document.documentElement; h.dataset.design = d; h.classList.toggle('im-cockpit', !!cockpit.value); h.dataset.schema = d === 'arena' ? 'dunkel' : s;
     document.querySelector('meta[name="theme-color"]')!.setAttribute('content', (d !== 'arena' && f?.farbe) || getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
@@ -66,9 +69,9 @@ function App() {
   const oben = !!f && t.length === 1 && t[0] === f.id;
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}
     <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-stufe={!f ? 0 : f.gruppe ? 2 : 1} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
-      {f && <div class="fensterkopf"><Icon n={f.icon} /><b>{name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
+      {f && <div class="fensterkopf"><i><Symbol n={f.icon} /></i><b>{name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
       {bereit.value && <><Hinweise /><div class="wechsel" key={w}><Inhalt t={t} /></div></>}</main>
-    <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}{zurueck.value && <button type="button" onClick={nimmZurueck}>Rückgängig</button>}</span>}</div><BegriffBlatt /></>;
+    <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}{zurueck.value && <button type="button" onClick={nimmZurueck}>Rückgängig</button>}</span>}</div><BegriffBlatt /><SymbolFarben /></>;
 }
 /** Beim Umschalten der Sprache baut sich alles neu auf. */
 const Wurzel = () => <App key={sprache.value} />;

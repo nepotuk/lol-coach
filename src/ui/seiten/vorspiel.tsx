@@ -88,6 +88,7 @@ function Aufstellung() {
     <div class={`ladeschirm${voll === 10 ? ' klein' : ''}`}><Reihe farbe={seite} /><Reihe farbe={seite === 'blau' ? 'rot' : 'blau'} /></div>
     {voll > 0 && <p class="leise">Falsche Lane? Tippe auf den Champion und tausche.</p>}
     {voll > 0 && <Knopf art="sanft" onClick={() => { wache.value = null; void leereTeams({ ...t, seite: 'blau', wir: {}, sie: {} }); }}>Neues Spiel</Knopf>}
+    {ich && sie.length > 0 && !testmodus.value && <a class="karte spielvorbei" href="#/nachspiel"><Icon n="haken" /><span><b>Spiel vorbei?</b><span class="leise">Jetzt auswerten</span></span><Icon n="vor" k="pfeil" /></a>}
     {!ich || !sie.length ? <Karte><p>{!ich ? 'Sobald dein Champion und ein Gegner eingetragen sind, steht hier dein Plan.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
       <BauLeiste c={ich} r={t.ich} kurz />
       <Wahl name="Ansicht" wert={sicht} setze={setzeSicht} werte={[['lane', t.ich === 'JUNGLE' ? 'Ganks' : 'Lane'], ['jungler', 'Jungler'], ['team', 'Kampf'], ['items', 'Items']]} />

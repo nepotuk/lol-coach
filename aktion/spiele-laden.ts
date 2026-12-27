@@ -9,13 +9,17 @@ import { letzterRang, OBEN, zaehlung, type RangStand } from '../src/kern/rang.ts
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
-export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; /** Zählung, die zuletzt wegen eines neuen Rangs bestellt wurde */ bestellt?: string }
+export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; /** Dieser Lauf hat nach einem Tipp auf „Nach dem Spiel“ auf das Spiel gewartet */ gewartet?: boolean; /** Zählung, die zuletzt wegen eines neuen Rangs bestellt wurde */ bestellt?: string }
 interface Konto { name: string; tag: string; region: string }
 const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, NACHHOLEN = 10, GEDULD = 5 * 864e5;
+/** Direkt nach dem Spiel braucht Riot etwas, bis es abrufbar ist. So oft und so lange wird nachgefragt. */
+export const WARTE_TAKT = 20e3, WARTE_MAX = 4 * 6e4;
+export interface Uhr { jetzt: () => number; schlaf: (ms: number) => Promise<void> }
+const UHR: Uhr = { jetzt: () => Date.now(), schlaf: (ms) => new Promise((r) => setTimeout(r, ms)) };
 /** Spiele, die Riot gerade nicht oder nur ohne Minutenverlauf herausgibt. Sie werden einige Tage lang erneut versucht. */
 type Wartend = Record<string, { seit: number; was: 'spiel' | 'verlauf' }>;
 
-export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: Konto): Promise<number> {
+export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: Konto, warte: Uhr | null = null): Promise<number> {
   const r = REGIONEN[konto.region] ?? REGIONEN.EUW;
   const acc = await riot.get(r.gruppe === 'sea' ? 'asia' : r.gruppe, `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(konto.name)}/${encodeURIComponent(konto.tag)}`);
   if (!acc) throw new RiotFehler('konto-unbekannt', 'Riot-ID nicht gefunden.');
@@ -23,9 +27,15 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   // Solange die ersten 50 Spiele nicht vollständig sind, geht es dort weiter, auch nach einem Abbruch.
   let fertig = ab.lies<{ fertig: boolean }>('status/erstladung.json')?.fertig ?? false, neu = 0;
   const vorher = weg.size, modiStand = ab.lies<{ weg?: Record<string, string>; geholt?: number[] }>('status/modi.json'), modiWeg = new Map(Object.entries(modiStand?.weg ?? {})), geholt = new Set(modiStand?.geholt ?? []), modiDa = new Set(ab.liste('modi').map((f) => f.slice(0, -5))), modiVorher = modiWeg.size + geholt.size;
+  const warteStand = ab.lies<Wartend>('status/nachholen.json') ?? {}, wartet: Wartend = { ...warteStand };
+  // Nur die neuesten fünf Nummern, das ist eine kleine Anfrage. Sobald eine unbekannte dabei ist, geht es normal weiter.
+  if (warte && fertig) for (const ende = warte.jetzt() + WARTE_MAX; ;) {
+    const ids = (await riot.get<string[]>(r.gruppe, `/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=0&count=5`)) ?? [];
+    if (ids.some((id) => !da.has(id) && !weg.has(id) && !wartet[id]) || warte.jetzt() + WARTE_TAKT > ende) break;
+    await warte.schlaf(WARTE_TAKT);
+  }
   // Ein 403 kann heißen: Schlüssel ungültig, oder nur dieses eine Spiel ist gesperrt. Antwortet Riot auf eine andere Frage, liegt es am Spiel.
   const hole = async (pfad: string): Promise<any> => { try { return await riot.get(r.gruppe, pfad); } catch (e) { if (!(e instanceof RiotFehler) || e.status !== 403) throw e; await riot.get(r.plattform, '/lol/status/v4/platform-data'); return null; } };
-  const warteStand = ab.lies<Wartend>('status/nachholen.json') ?? {}, wartet: Wartend = { ...warteStand };
   const legeSpiel = async (id: string, match: any) => {
     const timeline = await hole(`/lol/match/v5/matches/${id}/timeline`), alt = ab.lies<Spiel>(`spiele/${id}.json`);
     if (timeline?.info?.frames?.length) delete wartet[id]; else wartet[id] = { seit: wartet[id]?.seit ?? Date.now(), was: 'verlauf' };
@@ -96,9 +106,11 @@ async function erneuereItemDaten(ab: Ablage, version: string, deutsch: any, dd: 
   } catch (e) { console.log('Items nicht erneuert:', e instanceof Error ? e.message : e); }
 }
 
-export async function lauf(wurzel: string, env: Record<string, string | undefined>, riot = new Riot(env.RIOT_API_KEY, 90), dd = ddragon) {
+export async function lauf(wurzel: string, env: Record<string, string | undefined>, riot = new Riot(env.RIOT_API_KEY, 90), dd = ddragon, uhr = UHR) {
   const ab = new Ablage(wurzel), alt = ab.lies<LadeStatus>('status/laden.json');
   const posten = ab.liste('inbox');
+  // Ein Auftrag, der lange ohne Internet auf dem Handy lag, wartet nicht mehr.
+  const warten = posten.some((f) => { const d = ab.lies<any>(`inbox/${f}`); return d?.art === 'laden' && d.warte === true && uhr.jetzt() - d.zeit < 15 * 6e4; });
   let fehler: FehlerArt | null = null, neu = 0, patch: string | null = alt?.patch ?? null;
   const ch = ab.lies<ChampionDaten>('meta/champions.json')?.champions ?? {};
   try {
@@ -108,7 +120,7 @@ export async function lauf(wurzel: string, env: Record<string, string | undefine
     const [champs, items] = await Promise.all([dd(`/cdn/${version}/data/de_DE/champion.json`), dd(`/cdn/${version}/data/de_DE/item.json`)]);
     const nachKey = new Map(Object.values<any>(champs.data).map((c) => [Number(c.key), c.id as string]));
     await erneuereItemDaten(ab, version, items, dd);
-    neu = await ladeSpiele(ab, riot, { champName: (k, roh) => nachKey.get(k) ?? roh, fertigeItems: fertigeItemsAus(items) }, konto);
+    neu = await ladeSpiele(ab, riot, { champName: (k, roh) => nachKey.get(k) ?? roh, fertigeItems: fertigeItemsAus(items) }, konto, warten ? uhr : null);
   } catch (e) { fehler = e instanceof RiotFehler ? e.art : 'unbekannt'; console.log('Fehler:', fehler, e instanceof RiotFehler ? e.message : e); }
 
   if (posten.length) {
@@ -118,7 +130,7 @@ export async function lauf(wurzel: string, env: Record<string, string | undefine
   }
   const stufe = letzterRang(ab.liste('rang').map((f) => ab.lies<{ stand: RangStand[] }>(`rang/${f}`))), soll = zaehlung(stufe), zahlen = ab.lies<{ gezeigterRang?: string }>('status/meta.json'), gilt = zahlen && (zahlen.gezeigterRang ?? OBEN), neuerRang = !fehler && !!stufe && !!gilt && gilt !== soll && alt?.bestellt !== soll;
   const spiele = ab.alle<Spiel>('spiele');
-  ab.schreib('status/laden.json', { zeit: Date.now(), ok: !fehler, fehler, letzterErfolg: fehler ? alt?.letzterErfolg ?? null : Date.now(), neu, spiele: spiele.length, patch, claude: !!env.ANTHROPIC_API_KEY, ...(neuerRang ? { bestellt: soll } : gilt !== soll && alt?.bestellt ? { bestellt: alt.bestellt } : {}) } satisfies LadeStatus);
+  ab.schreib('status/laden.json', { zeit: Date.now(), ok: !fehler, fehler, letzterErfolg: fehler ? alt?.letzterErfolg ?? null : Date.now(), neu, spiele: spiele.length, patch, claude: !!env.ANTHROPIC_API_KEY, ...(warten && { gewartet: true }), ...(neuerRang ? { bestellt: soll } : gilt !== soll && alt?.bestellt ? { bestellt: alt.bestellt } : {}) } satisfies LadeStatus);
   ab.schreib('widget.json', widgetDaten(spiele, ab.alle<Ziel>('ziele'), (id) => ch[id]?.name ?? id));
   return { neu, fehler, patch, neuerRang, neuerPatch: !!patch && !!alt?.patch && alt.patch !== patch };
 }

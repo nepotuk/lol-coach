@@ -45,6 +45,8 @@ function Feld({ punkte, an, setze, hervor }: { punkte: { tod: Tod; name: string;
   return <div class={`feld ${punkte[0]?.zahl == null ? 'viele' : ''}`}><img src={`https://ddragon.leagueoflegends.com/cdn/${v}/img/map/map11.png`} alt="" width="512" height="512" />
     {punkte.map(({ tod: x, name, zahl }, i) => <button type="button" key={i} class={`tod ${an === i ? 'an' : ''} ${hervor && !hervor.includes(i) ? 'matt' : ''}`} style={{ left: `${(x.x / KARTE) * 100}%`, top: `${(1 - x.y / KARTE) * 100}%` }} aria-label={name} aria-pressed={an === i} onClick={(e) => tippe(e, i)}><i>{zahl}</i></button>)}</div>;
 }
+/** Nur die Karte mit einem hervorgehobenen Tod. Ein Tipp auf einen anderen springt dorthin. */
+export const TodesFeld = ({ tode, an, setze }: { tode: Tod[]; an: number; setze: (n: number) => void }) => <figure class="todeskarte todesfeld"><Feld punkte={tode.map((tod, i) => ({ tod, zahl: i + 1, name: `Tod ${i + 1} bei ${minute(tod.sek)}, ${todText(tod)}` }))} an={an} setze={(n) => n != null && setze(n)} hervor={[an]} /></figure>;
 /** Ein Spiel: nummerierte Punkte, darunter Zeit und Ort. `hervor` hebt die Tode zu einem Fehler heraus. */
 export function SpielKarte({ tode, hervor = null, titel, zurueck }: { tode: Tod[]; hervor?: number[] | null; titel?: string; zurueck?: () => void }) {
   const [an, setze] = useState<number | null>(null), t = an == null ? null : tode[an], h = haeufigstesGebiet(tode, 3);

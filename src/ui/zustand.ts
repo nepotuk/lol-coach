@@ -27,7 +27,7 @@ import { Speicher } from '../abgleich/speicher.ts';
 export type Design = 'ios' | 'glas' | 'arena' | 'karte';
 export interface Zugang { token: string; repo: string }
 export interface Konto { name: string; tag: string; region: string }
-export interface LadeStatus { zeit: number; ok: boolean; fehler: string | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean }
+export interface LadeStatus { zeit: number; ok: boolean; fehler: string | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; gewartet?: boolean }
 export interface MetaStatus { zeit: number; ok: boolean; fehler: string | null; patch: string | null; gesammelt: number; gezeigterPatch: string | null; probleme: string[]; luecken: { ohneDaten: string[]; ohneSichereKonter: string[] } | null; pruefung: { zeit: number; ok: boolean; ergebnis: { champion: string; geprueft: number; gleich: number }[] } | null }
 export interface Feedback { schema: 1; id: string; art: 'fehler' | 'wunsch' | 'unklar'; text: string; zeit: number; geraet: string }
 export interface Entwurf { schema: 1; id: string; foto: string; zeit: number; status: 'bereit' | 'von-hand' | 'erledigt'; werte: Record<string, any> | null; meldung: string | null }
@@ -119,9 +119,14 @@ export async function setzeLane(r: Rolle) { laneWahl.value = r; await speicher.s
 export const rolle = computed<Rolle | null>(() => (spiele.value.some((s) => s.rolle === laneWahl.value) ? laneWahl.value : aktuellesZiel(ziele.value)?.rolle ?? hauptrolle(spiele.value)));
 export const zielAuf = (r: Rolle | null) => aktuellesZiel(ziele.value, r);
 export const ziel = computed(() => (rolle.value ? zielAuf(rolle.value) : null));
+/** Einzelheiten zu Toden gibt es nur in Ranked und Normal. Dieses Spiel wurde zuletzt Schritt für Schritt angesehen, bleibt nur auf diesem Gerät. */
+export const durchgegangen = signal<number | null>(null);
+export async function merkeDurchgegangen(start: number) { if (start > (durchgegangen.value ?? 0)) { durchgegangen.value = start; await speicher.setzeKv('durchgegangen', start); } }
 export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value);
 /** Eingeladene Person: hat nur einen Code bekommen und braucht nichts über Token, Schlüssel oder Repos zu wissen. */
 export const istGast = computed(() => /\/lol-coach-gast(-\d+)?$/.test(zugang.value?.repo ?? ''));
+/** Nur die Fassung mit dem Haupt-Repo darf das Design wechseln. Bei Eingeladenen ist es immer Arena. */
+export const darfDesign = computed(() => !!cockpit.value || !!zugang.value?.repo.endsWith('/lol-coach-daten')), zeigtDesign = computed<Design>(() => (istGast.value ? 'arena' : design.value));
 export const champName = (id: string) => champions.value[id]?.name ?? id;
 export const champBild = (id: string) => `https://ddragon.leagueoflegends.com/cdn/${champDaten.value?.version ?? '16.24.1'}/img/champion/${id}.png`;
 export const champSzene = (id: string) => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
@@ -221,14 +226,25 @@ export async function ladeWennAlt() {
   if (!zugang.value || !konto.value || wartetAufLaden.value || document.visibilityState !== 'visible' || abgleich.lage.fehler || abgleich.lage.zustand === 'offline' || (cockpit.value && !cockpit.value.riot) || !alt(ladeStatus.value?.zeit) || !alt(await speicher.kv<number>('autoLaden'))) return;
   await speicher.setzeKv('autoLaden', Date.now()); await jetztLaden(true);
 }
-export async function jetztLaden(leise: unknown = false) {
-  const still = leise === true;
+/** Ist das Spiel zu den eingetragenen Teams noch nicht da? Danach sind drei Stunden Zeit, dann gilt die Aufstellung als alt. */
+export const fehltSpiel = (jetzt = Date.now()) => { const z = teams.value.zeit; return !!z && jetzt - z < 3 * 36e5 && !alleSpiele.value.some((s) => s.start > z - 5 * 6e4); };
+/** Beim Öffnen von „Nach dem Spiel“. Fehlt das eben gespielte Spiel, wartet der Lauf bei Riot darauf, sonst reicht normales Laden. Höchstens alle fünf Minuten. */
+export async function holeNachSpiel() {
+  if (!zugang.value || !konto.value || (cockpit.value && !cockpit.value.riot)) return;
+  await abgleich.los(); const alt = (t?: number | null) => !t || Date.now() - t > 5 * 6e4;
+  if (wartetAufLaden.value || abgleich.lage.fehler || abgleich.lage.zustand === 'offline' || !alt(ladeStatus.value?.zeit) || !alt(await speicher.kv<number>('autoLaden'))) return;
+  await speicher.setzeKv('autoLaden', Date.now()); await jetztLaden(true, fehltSpiel());
+}
+export async function jetztLaden(leise: unknown = false, warte: unknown = false) {
+  const still = leise === true, bleib = warte === true, neuestes = alleSpiele.value[0]?.start ?? 0;
   if (!zugang.value) { zeige('Im Testmodus gibt es nichts zu laden.'); return; }
   const vorher = ladeStatus.value?.zeit;
-  await auftrag({ art: 'laden' });
+  await auftrag({ art: 'laden', ...(bleib && { warte: true }) });
   if (abgleich.lage.zustand === 'offline') { if (!still) zeige('Kein Internet. Der Auftrag geht raus, sobald du wieder online bist.'); return; }
   if (abgleich.lage.fehler) return;
-  warteBis(() => ladeStatus.value?.zeit !== vorher, 240, () => { const s = ladeStatus.value; return s?.ok ? (s.neu ? `${s.neu} ${s.neu === 1 ? 'neues Spiel' : 'neue Spiele'} geladen` : still ? null : 'Alles aktuell, keine neuen Spiele') : null; }, still);
+  // Läuft gerade noch der stündliche Lauf, zählt erst der eigene. Der meldet, dass er gewartet hat.
+  const da = () => { const s = ladeStatus.value; return s?.zeit !== vorher && (!bleib || !!s?.gewartet || !s?.ok || (alleSpiele.value[0]?.start ?? 0) > neuestes); };
+  warteBis(da, bleib ? 420 : 240, () => { const s = ladeStatus.value; return s?.ok ? (s.neu ? `${s.neu} ${s.neu === 1 ? 'neues Spiel' : 'neue Spiele'} geladen` : still ? null : 'Alles aktuell, keine neuen Spiele') : null; }, still);
 }
 function warteBis(fertig: () => boolean, sek: number, text: () => string | null, still = false, art: Warten = 'spiele') {
   const ab = Date.now(); warteArt.value = art; wartetAufLaden.value = ab;
@@ -301,7 +317,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
-  const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null;
+  const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
   laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);

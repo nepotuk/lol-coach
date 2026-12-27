@@ -2,14 +2,15 @@
 import { useRef, useState } from 'preact/hooks';
 import { STUFE } from '../../kern/rang.ts';
 import { englisch } from '../uebersetzen.ts';
-import { alleSpiele, cockpit, gesehen, konto, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden } from '../zustand.ts';
-import { Block, Icon, Leer, Seite, Zeile, type IconName } from '../teile.tsx';
+import { alleSpiele, cockpit, durchgegangen, gesehen, konto, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden } from '../zustand.ts';
+import { Symbol, type SymbolName } from '../symbole.tsx';
+import { Block, Leer, Seite, Zeile } from '../teile.tsx';
 import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { LaneSchalter, ZielKarte } from './heute.tsx';
 
 export type Gruppe = 'statistik' | 'coach' | 'mehr';
-export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet. Ohne Angabe liegt es auf der Startseite */ gruppe?: Gruppe; de: string; en: string; icon: IconName; farbe: string; mit: string[]; /** Ein Satz dazu, was man hier findet */ text?: string }
+export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet. Ohne Angabe liegt es auf der Startseite */ gruppe?: Gruppe; de: string; en: string; icon: SymbolName; farbe: string; mit: string[]; /** Kein eigenes Symbol auf der Startseite, nur das Zahnrad oben */ oben?: true; /** Ein Satz dazu, was man hier findet */ text?: string }
 export const FENSTER: Fenster[] = [
   { id: 'meta', gruppe: 'statistik', de: 'Meta', en: 'Meta', icon: 'krone', farbe: '#5fd9e8', mit: [], text: 'Wer gerade am meisten gewinnt' },
   { id: 'champs', gruppe: 'statistik', de: 'Champions', en: 'Champions', icon: 'helm', farbe: '#ffb3c7', mit: [], text: 'Wie man sie spielt und baut' },
@@ -20,7 +21,8 @@ export const FENSTER: Fenster[] = [
   { id: 'training', gruppe: 'coach', de: 'Training', en: 'Training', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Fehler, Ziele, Konter' },
   { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'], text: 'Wirst du besser?' },
   { id: 'vorspiel', de: 'Vor dem Spiel', en: 'Before the game', icon: 'blitz', farbe: '#ffe45c', mit: [], text: 'Banns, Teams, Items' },
-  { id: 'mehr', de: 'Einstellungen', en: 'Settings', icon: 'regler', farbe: '#c3cec8', mit: ['einrichtung', 'iphone', 'hilfe', 'glossar', 'feedback'], text: 'Hilfe, Konto, Design' },
+  { id: 'nachspiel', de: 'Nach dem Spiel', en: 'After the game', icon: 'flagge', farbe: '#ffa3d1', mit: [], text: 'Schritt für Schritt' },
+  { id: 'mehr', de: 'Einstellungen', en: 'Settings', icon: 'regler', oben: true, farbe: '#c3cec8', mit: ['einrichtung', 'iphone', 'hilfe', 'glossar', 'feedback'], text: 'Hilfe, Konto, Design' },
 ];
 /** Die beiden großen Bereiche auf der Startseite */
 export const BEREICHE: Fenster[] = [
@@ -48,7 +50,7 @@ export function Kacheln({ gruppe }: { gruppe: Gruppe }) {
         onPointerDown={(e) => { sperre.current = ordnen; if (ordnen) { (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId); setzeZieht(f.id); } else uhr.current = window.setTimeout(() => { sperre.current = true; setze(true); setzeZieht(f.id); }, 500); }}
         onClick={(e) => { clearTimeout(uhr.current); if (sperre.current || ordnen) e.preventDefault(); }}
         onKeyDown={(e) => { const d = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -spalten, ArrowDown: spalten } as Record<string, number>)[e.key]; if (ordnen && d) { e.preventDefault(); nach(f.id, i + d); } }}>
-        <i style={{ background: f.farbe }}><Icon n={f.icon} />{f.id === 'spiele' && neue > 0 && !ordnen && <em>{neue > 99 ? '99+' : neue}<span class="nurlesen"> {en ? 'new' : 'neu'}</span></em>}</i><b>{name(f)}</b>{f.text && <span>{f.text}</span>}</a>)}</nav>
+        <i style={{ background: f.farbe }}><Symbol n={f.icon} />{f.id === 'spiele' && neue > 0 && !ordnen && <em>{neue > 99 ? '99+' : neue}<span class="nurlesen"> {en ? 'new' : 'neu'}</span></em>}</i><b>{name(f)}</b>{f.text && <span>{f.text}</span>}</a>)}</nav>
     {ordnen && <><p class="leise mitte-text">{en ? 'Drag an icon to its new place.' : 'Zieh ein Symbol an seinen neuen Platz.'}</p><button type="button" class="anordnen" onClick={() => setze(false)}>{en ? 'Done' : 'Fertig'}</button></>}
   </div>;
 }
@@ -62,13 +64,16 @@ function coachText(en: boolean) {
   if (n) return en ? `${n} new` : `${n} neu`;
   return ich ? (en ? `Set up for ${englisch(STUFE[ich])}` : `Passend zu ${STUFE[ich]}`) : en ? 'Made for you' : 'Auf dich abgestimmt';
 }
-/** Oben die Begrüßung, unten die Anmeldung. Dazwischen vier Symbole: zwei große Bereiche, darunter der schnelle Weg vor dem Spiel und die Einstellungen. */
+/** Liegt ein Spiel bereit, das noch nicht durchgegangen wurde? Beim ersten Mal zählt nur, ob überhaupt eins da ist. */
+const wartetNachspiel = () => !testmodus.value && !!alleSpiele.value[0] && alleSpiele.value[0].start > (durchgegangen.value ?? 0);
+/** Oben die Begrüßung, unten die Anmeldung. Dazwischen vier Symbole: zwei große Bereiche, darunter vor und nach dem Spiel. Die Einstellungen sind das Zahnrad oben. */
 export function Start() {
-  const en = sprache.value === 'en', K = (f: Fenster) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Icon n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.text}</span></a>;
+  const en = sprache.value === 'en', K = (f: Fenster) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.id === 'nachspiel' && wartetNachspiel() ? (en ? 'Your game is ready' : 'Dein Spiel ist bereit') : f.text}</span></a>, rad = FENSTER.find((f) => f.oben)!;
   return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>LoL Coach</h1>
-    <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></header>
+    <div class="kopfrechts"><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
+    <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></div></header>
     <Begruessung />
-    <nav class="bereiche" aria-label={en ? 'Areas' : 'Bereiche'}>{BEREICHE.map(K)}<div class="kleinere">{FENSTER.filter((f) => !f.gruppe).map(K)}</div></nav>
+    <nav class="bereiche" aria-label={en ? 'Areas' : 'Bereiche'}>{BEREICHE.map(K)}<div class="kleinere">{FENSTER.filter((f) => !f.gruppe && !f.oben).map(K)}</div></nav>
     <Anmeldung />
   </div>;
 }
