@@ -7,7 +7,7 @@ export const LADE_FEHLER: Record<string, [string, string]> = {
   'schluessel-fehlt': ['Der Riot-Schlüssel fehlt noch', 'Trag RIOT_API_KEY bei GitHub ein. Die Schritte stehen unter „Einrichtung“.'],
   'schluessel-abgelaufen': ['Dein Riot-Schlüssel ist abgelaufen', 'Hol dir auf developer.riotgames.com einen neuen und ersetze RIOT_API_KEY bei GitHub.'],
   'konto-fehlt': ['Deine Riot-ID fehlt noch', 'Trag sie unter „Einstellungen“ ein, zum Beispiel Name#EUW.'],
-  'konto-unbekannt': ['Riot kennt diese Riot-ID nicht', 'Prüf Schreibweise, Kürzel nach dem # und Region.'],
+  'konto-unbekannt': ['Riot kennt diese Riot-ID nicht', 'Nach dem # steht nicht immer EUW. Schreib Name und Kürzel genau so ab, wie sie im LoL-Client stehen.'],
   'riot-stoerung': ['Riot antwortet gerade nicht', 'Das liegt nicht an dir. Die App versucht es später von selbst wieder.'],
   unbekannt: ['Beim Laden ist etwas schiefgegangen', 'Die App versucht es später von selbst noch einmal.'],
 };

@@ -42,7 +42,7 @@ export function Anmeldung() {
 }
 function Formular() {
   const k = konto.value, ohneCode = !!zugang.value, falsch = !!k && unbekannt();
-  const [id, setzeId] = useState(k ? `${k.name}#${k.tag}` : ''), [code, setzeCode] = useState(''), [region, setzeR] = useState(k?.region ?? 'EUW'), [f, setzeF] = useState<{ id?: string; code?: string }>(falsch ? { id: 'Riot kennt diese Riot-ID nicht. Prüf Name, Kürzel und Region.' } : {}), [l, setzeL] = useState(false);
+  const [id, setzeId] = useState(k ? `${k.name}#${k.tag}` : ''), [code, setzeCode] = useState(''), [region, setzeR] = useState(k?.region ?? 'EUW'), [f, setzeF] = useState<{ id?: string; code?: string }>(falsch ? { id: 'Diese Riot-ID gibt es bei Riot nicht. Dein Anmeldename ist etwas anderes, und nach dem # steht nicht immer EUW. Geh im LoL-Client mit der Maus über deinen Namen und schreib beides genau so ab.' } : {}), [l, setzeL] = useState(false);
   const los = async (e: Event) => {
     e.preventDefault(); if (l) return; const r = liesRiotId(id), c = code.trim();
     const neu = { id: r ? undefined : id.trim() ? 'Schreib sie mit Kürzel, zum Beispiel Name#EUW.' : 'Trag deine Riot-ID ein, zum Beispiel Name#EUW.', code: ohneCode || c ? undefined : 'Füg den Code ein, den du bekommen hast.' };
