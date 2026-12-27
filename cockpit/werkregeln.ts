@@ -47,6 +47,18 @@ export const NEUES = ['neu', 'werkzeug'];
 export const istNeues = (p: { bereich?: string }) => NEUES.includes(p.bereich ?? '');
 /** Wartet auf die Entscheidung des Nutzers. Steht unter „Freigeben“, nie unter den Bauaufträgen. */
 export const istFreigabe = (p: { bereich?: string }) => p.bereich === 'freigabe';
+/** Was auf der Startseite des Cockpits steht. Kommt aus werkstatt/weiter.json, das am Ende jeder Sitzung neu geschrieben wird. */
+export interface Weiter { stand: number; zuletzt: string[]; weiter: { titel: string; text: string; knopf: string; /** Fenster, das der Knopf öffnet */ tab?: string; /** oder eine Frage, die schon ausgefüllt wird */ frage?: string }[] }
+export const gruss = (stunde: number) => (stunde >= 4 && stunde < 11 ? 'Guten Morgen' : stunde >= 18 || stunde < 4 ? 'Guten Abend' : 'Hallo');
+/** Vorschläge, zu denen es noch keine Antwort gibt. Empfohlene zuerst. */
+export const geplant = (punkte: Punkt[], wahl: Record<string, { wahl: Wahl }>, anzahl = 3) => punkte.filter((p) => p.status === 'offen' && !istFreigabe(p) && !wahl[p.id]?.wahl).sort((a, b) => Number(!!b.tipp) - Number(!!a.tipp) || (a.reihe ?? 0) - (b.reihe ?? 0)).slice(0, anzahl);
+/** Ein Testerplatz in einem Satz. gut null: wartet noch auf die Person. */
+export function platzText(l: { ok?: boolean; fehler?: string | null } | null, rang: string | null, wann: string): { gut: boolean | null; text: string } {
+  if (!l) return { gut: null, text: 'Stand nicht lesbar.' };
+  if (l.fehler === 'konto-fehlt') return { gut: null, text: 'Die Riot-ID ist noch nicht eingetragen.' };
+  if (!l.ok) return { gut: false, text: `Laden klappt nicht: ${l.fehler ?? 'unbekannter Grund'}.` };
+  return { gut: true, text: `Spiele sind da, zuletzt geladen ${wann}. Champion-Zahlen für ${rang ?? 'einen unbekannten Rang'}.` };
+}
 /** Auftrag für den Knopf „Neue Ideen suchen“ im Fenster „Neues“ */
 export const IDEEN_SUCHE = 'Ganz neue Funktionen (Bereich „neu“) und kleine Werkzeuge zum Ausprobieren (Bereich „werkzeug“), vor allem für jemanden, der League noch lernt';
 export function auftragsText(art: Art, text: string, punkte: Punkt[], alle: Punkt[]): string {

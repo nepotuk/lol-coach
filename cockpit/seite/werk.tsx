@@ -2,14 +2,14 @@
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { darfFragen, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl } from '../werkregeln.ts';
+import { darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Weiter } from '../werkregeln.ts';
 import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe } from '../werkstatt.ts';
 
 interface Schnitt { id: string; titel: string; stand: string; text: string; beleg: string; punkt?: string }
-interface Stand { gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: { kurz: string; stand: string; schritte: { t: string; wer: string; text: string; quelle: string }[] } | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number }; vorschauDa: boolean; claudeDa: boolean }
-const TABS = { arbeiten: 'Arbeiten', freigeben: 'Freigeben', neues: 'Neues', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', store: 'App Store' }; type Tab = keyof typeof TABS;
-const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'arbeiten');
+interface Stand { weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: { kurz: string; stand: string; schritte: { t: string; wer: string; text: string; quelle: string }[] } | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number }; vorschauDa: boolean; claudeDa: boolean }
+const TABS = { start: 'Start', arbeiten: 'Arbeiten', freigeben: 'Freigeben', neues: 'Neues', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', store: 'App Store' }; type Tab = keyof typeof TABS;
+const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'start');
 const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(''), bild = signal(0), /** Seite der App, die rechts gezeigt werden soll */ zeig = signal<{ ziel: string } | null>(null), beschaeftigt = signal('');
 addEventListener('hashchange', () => { tab.value = ausAdresse(); });
 const gehe = (t: Tab) => { location.hash = t; document.querySelector('.links')?.scrollTo(0, 0); };
@@ -121,6 +121,23 @@ const Daten = ({ s }: { s: Stand }) => <><section class="teil"><h2>Was Riot herg
   {GRUPPE.map(([k, t, f, w]) => <section class="teil" key={t}><h2>{t}</h2><ul class="liste">{s.schnittstellen.filter((x) => k.includes(x.stand)).map((x) => <li key={x.id}><div class="zeile"><h3>{x.titel}</h3><span class={`marke ${f}`}>{EXTRA[x.stand] ?? w}</span></div><p>{x.text}</p><p class="klein leise">{x.beleg}{x.punkt && s.punkte.some((p) => p.id === x.punkt) ? '. Steht auch bei den Vorschlägen.' : ''}</p></li>)}</ul></section>)}</>;
 const Store = ({ s }: { s: Stand }) => !s.fahrplan ? <p class="leise">Noch kein Fahrplan da.</p> : <><section class="teil"><h2>Kostenlos in den App Store, mit Werbung</h2><p>{s.fahrplan.kurz}</p></section><ol class="liste nummer">{s.fahrplan.schritte.map((x) => <li key={x.t}><div><div class="zeile"><h3>{x.t}</h3><span class="marke">{x.wer === 'du' ? 'Du' : x.wer === 'beide' ? 'Zusammen' : 'Claude'}</span></div><p>{x.text}</p><p class="klein leise">Quelle: {x.quelle}</p></div></li>)}</ol><p class="leise klein">Stand {new Date(s.fahrplan.stand).toLocaleDateString('de-DE')}. Regeln können sich ändern, vor dem Antrag noch einmal prüfen.</p></>;
 
+/** Das erste Fenster: Begrüßung, die Frage nach dem nächsten Schritt und was noch geplant ist */
+function Anfang({ s }: { s: Stand }) {
+  const w = s.weiter, frei = wartend(s).length, ja = offeneJa(s), plan = geplant(s.punkte, s.wahl), seit = s.verlauf.filter((a) => a.stand === 'fertig' && a.start > (w?.stand ?? 0)).slice(0, 3);
+  const frage = (t: string, a: Art = 'fragen') => { art.value = a; text.value = t; gehe('arbeiten'); };
+  // Ein Klick heißt Ja und legt den Punkt zum Bauen bereit. Gebaut wird erst mit „Los“.
+  const nimm = async (p: Punkt) => { if (await sende('waehle', { id: p.id, wahl: 'ja' })) { art.value = 'bauen'; gewaehlt.value = [p.id]; gehe('arbeiten'); } };
+  const Weg = ({ titel, was, knopf, los, haupt }: { titel: string; was: string; knopf: string; los: () => void; haupt?: boolean }) => <li><div class="zeile"><div><h3>{titel}</h3><p class="leise">{was}</p></div><Knopf haupt={haupt} onClick={los}>{knopf}</Knopf></div></li>;
+  return <><section class="teil begruessung"><h1>{gruss(new Date().getHours())}{s.name ? `, ${s.name}` : ''}</h1><p class="leise">{s.auftrag ? 'Claude arbeitet gerade an deinem Auftrag.' : s.gesperrt ?? 'Schön, dass du da bist.'}</p></section>
+    <section class="teil"><h2>Womit machen wir weiter?</h2><ul class="liste">
+      {s.auftrag && <Weg titel="Zusehen, was Claude gerade macht" was={s.auftrag.text} knopf="Ansehen" haupt los={() => gehe('arbeiten')} />}
+      {w?.weiter.map((x, i) => <Weg key={x.titel} titel={x.titel} was={x.text} knopf={x.knopf} haupt={!i && !s.auftrag} los={() => (x.frage ? frage(x.frage) : gehe((x.tab && x.tab in TABS ? x.tab : 'arbeiten') as Tab))} />)}
+      {frei > 0 && <Weg titel={frei === 1 ? 'Eine Sache wartet auf dich' : `${frei} Sachen warten auf dich`} was="Das kann Claude nicht ohne dich erledigen." knopf="Ansehen" los={() => gehe('freigeben')} />}
+      {ja.length > 0 && <Weg titel={ja.length === 1 ? 'Einen Punkt mit deinem Ja bauen' : `${ja.length} Punkte mit deinem Ja bauen`} was={ja.slice(0, 3).map((p) => p.titel).join(', ')} knopf="Zum Bauen" los={() => { art.value = 'bauen'; gehe('arbeiten'); }} />}
+      <Weg titel="Etwas ganz anderes" was="Schreib einfach auf, was du willst." knopf="Schreiben" los={() => frage('', 'bauen')} /></ul></section>
+    {plan.length > 0 && <section class="teil"><div class="reihe aus"><div><h2>Noch geplant</h2><p class="leise">„Das nehmen wir“ legt es zum Bauen bereit. Los geht es erst, wenn du dort auf „Los“ drückst.</p></div><Knopf onClick={() => gehe('vorschlaege')}>Alle Vorschläge</Knopf></div><ul class="liste">{plan.map((p) => <Weg key={p.id} titel={p.titel} was={p.text} knopf="Das nehmen wir" los={() => void nimm(p)} />)}</ul></section>}
+    {(seit.length > 0 || !!w?.zuletzt.length) && <section class="teil"><div><h2>Zuletzt fertig geworden</h2>{w && <p class="leise klein">{tag(w.stand)}</p>}</div><ul class="karte haken-liste">{seit.map((a) => <li key={a.id}>{a.text}</li>)}{w?.zuletzt.map((x) => <li key={x}>{x}</li>)}</ul></section>}</>;
+}
 function Vorschau({ s }: { s: Stand }) {
   const [neu, setze] = useState(true), r = useRef<HTMLIFrameElement>(null), da = neu && s.vorschauDa, [laedt, setzeLaedt] = useState(true), k = `${da}${bild.value}`;
   useEffect(() => { setzeLaedt(true); const i = setInterval(() => { if (r.current?.contentDocument?.querySelector('main')?.textContent) { setzeLaedt(false); clearInterval(i); } }, 300); return () => clearInterval(i); }, [k]);
@@ -131,7 +148,7 @@ function Werk() {
   const s = stand.value, laeuft = !!s?.auftrag;
   useEffect(() => { void hole(); const i = setInterval(() => void hole(), laeuft ? 1500 : 15000); return () => clearInterval(i); }, [laeuft]);
   return <div class="rahmen"><div class="links"><header class="kopf"><nav class="tabs" role="tablist" aria-label="Bereiche">{(Object.keys(TABS) as Tab[]).map((t) => <button type="button" role="tab" key={t} aria-selected={tab.value === t} onClick={() => gehe(t)}>{TABS[t]}{t === 'arbeiten' && laeuft && <span class="punktan" title="Claude arbeitet" />}{t === 'freigeben' && s && wartend(s).length > 0 && <span class="zahl">{wartend(s).length}</span>}</button>)}</nav></header>
-    <main class="inhalt">{weg.value && <p class="schlecht">Das Cockpit antwortet nicht. Schließ das Fenster und öffne es neu.</p>}{!s ? !weg.value && <p class="reihe leise"><span class="laeuft" />Wird geladen</p> : tab.value === 'arbeiten' ? <Arbeiten s={s} /> : tab.value === 'freigeben' ? <Freigeben s={s} /> : tab.value === 'neues' ? <Neues s={s} /> : tab.value === 'vorschlaege' ? <Vorschlaege s={s} /> : tab.value === 'pruefen' ? <Pruefen s={s} /> : tab.value === 'daten' ? <Daten s={s} /> : <Store s={s} />}</main></div>
+    <main class="inhalt">{weg.value && <p class="schlecht">Das Cockpit antwortet nicht. Schließ das Fenster und öffne es neu.</p>}{!s ? !weg.value && <p class="reihe leise"><span class="laeuft" />Wird geladen</p> : tab.value === 'start' ? <Anfang s={s} /> : tab.value === 'arbeiten' ? <Arbeiten s={s} /> : tab.value === 'freigeben' ? <Freigeben s={s} /> : tab.value === 'neues' ? <Neues s={s} /> : tab.value === 'vorschlaege' ? <Vorschlaege s={s} /> : tab.value === 'pruefen' ? <Pruefen s={s} /> : tab.value === 'daten' ? <Daten s={s} /> : <Store s={s} />}</main></div>
     {s && <Vorschau s={s} />}{meldung.value && <div class="meldung" role="status">{meldung.value}</div>}</div>;
 }
 render(<Werk />, document.getElementById('werk')!);

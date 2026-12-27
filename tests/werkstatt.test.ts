@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FUNKTIONEN, GRUPPEN, istFrisch } from '../cockpit/funktionen.ts';
-import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
+import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
 const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
 describe('Werkstatt im Cockpit', () => {
   it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
@@ -35,4 +35,16 @@ describe('Fenster „Neues“', () => {
   it('führt nur auf Seiten, die es in der App gibt', () => { const main = readFileSync('src/main.tsx', 'utf8'); for (const f of FUNKTIONEN) expect(main, f.ziel).toContain(`case '${f.ziel.split('/')[0]}'`); expect(new Set(FUNKTIONEN.map((f) => f.ziel)).size).toBe(FUNKTIONEN.length); for (const [g] of GRUPPEN) expect(FUNKTIONEN.some((f) => f.gruppe === g)).toBe(true); });
   it('zeigt Neues zwei Wochen lang oben', () => { const f = { titel: '', text: '', ziel: '', gruppe: 'lernen' as const, seit: '2026-12-27' }, t = new Date('2026-12-27T00:00').getTime(); expect(istFrisch(f, t + 864e5)).toBe(true); expect(istFrisch(f, t + 15 * 864e5)).toBe(false); expect(istFrisch({ ...f, seit: undefined }, t)).toBe(false); });
   it('trennt Ideen von Verbesserungen und lässt Claude beide Bereiche nutzen', () => { expect(istNeues({ bereich: 'neu' })).toBe(true); expect(istNeues({ bereich: 'fehler' })).toBe(false); expect(istFreigabe({ bereich: 'freigabe' })).toBe(true); expect(istNeues({ bereich: 'freigabe' })).toBe(false); expect(VORSCHLAG_SCHEMA.properties.vorschlaege.items.properties.bereich.enum).toEqual(expect.arrayContaining(['neu', 'werkzeug', 'fehler'])); expect(auftragsText('vorschlaege', IDEEN_SUCHE, [], [])).toContain('Bereich „werkzeug“'); });
+});
+
+describe('Fenster „Start“', () => {
+  it('grüßt passend zur Uhrzeit', () => { expect([3, 4, 10, 11, 17, 18].map(gruss)).toEqual(['Guten Abend', 'Guten Morgen', 'Guten Morgen', 'Hallo', 'Hallo', 'Guten Abend']); });
+  it('zeigt nur offene Vorschläge ohne Antwort, empfohlene zuerst', () => {
+    const p = (id: string, x = {}) => ({ id, titel: id, text: '', status: 'offen', bereich: 'daten', reihe: 5, ...x });
+    expect(geplant([p('a'), p('b', { tipp: true }), p('c', { status: 'gebaut' }), p('d', { bereich: 'freigabe' }), p('e'), p('f', { reihe: 1 })], { e: { wahl: 'nein' } }).map((x) => x.id)).toEqual(['b', 'f', 'a']);
+  });
+  it('erklärt den Stand eines Testerplatzes', () => {
+    expect(platzText(null, null, '').gut).toBeNull(); expect(platzText({ ok: false, fehler: 'konto-fehlt' }, null, '').gut).toBeNull(); expect(platzText({ ok: false, fehler: 'netz' }, null, '').gut).toBe(false);
+    expect(platzText({ ok: true, fehler: null }, 'Smaragd', 'vor 5 Minuten')).toEqual({ gut: true, text: 'Spiele sind da, zuletzt geladen vor 5 Minuten. Champion-Zahlen für Smaragd.' });
+  });
 });

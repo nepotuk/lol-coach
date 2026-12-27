@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { REGELSTAND, regelnVeraltet } from '../src/kern/schulfragen.ts';
-import { auftragsText, darfFragen, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, sperrGrund } from './werkregeln.ts';
+import { auftragsText, darfFragen, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, type Weiter, sperrGrund } from './werkregeln.ts';
 
 export const APP = process.env.LOL_APP ?? join(homedir(), 'lol-coach'), DATEN = process.env.LOL_DATEN ?? join(homedir(), 'lol-coach-daten');
 const ORT = join(DATEN, 'werkstatt'), ZWEIG = 'umbau', PROBE = !!process.env.PROBE;
@@ -18,6 +18,7 @@ const git = (...a: string[]) => ruf('git', a, APP);
 /** Claude Code soll die eigene Anmeldung des Macs nehmen und nichts vom Cockpit wissen. */
 export function sauber() { const e = { ...process.env }; for (const k of Object.keys(e)) if (/^(CLAUDE|ANTHROPIC|GEHEIM|MIT_APP|GIT_DIR|GIT_WORK_TREE)/.test(k)) delete e[k]; return e; }
 
+const spielerName = (): string | null => { try { return JSON.parse(readFileSync(join(DATEN, 'einstellungen/konto.json'), 'utf8')).konto?.name ?? null; } catch { return null; } };
 function privateNamen(): string[] {
   const aus = (p: string) => { try { return JSON.parse(readFileSync(join(DATEN, p), 'utf8')); } catch { return null; } }, k = aus('einstellungen/konto.json')?.konto;
   return [...(k?.name ? [String(k.name)] : []), ...lies<string[]>('privat.json', [])];
@@ -34,7 +35,7 @@ async function lageGit() {
 }
 export async function stand() {
   const g = await lageGit();
-  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<unknown>('fahrplan.json', null), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, verlauf()[0]), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
+  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<unknown>('fahrplan.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, verlauf()[0]), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
 }
 export function waehle(id: string, wahl: unknown) {
   if (!istWahl(wahl)) return { ok: false, text: 'Diese Auswahl gibt es nicht.' };
@@ -177,11 +178,14 @@ export async function pruefstand(gh: string, repo: string): Promise<Probe[]> {
   const netz = async (u: string) => { try { return (await fetch(u, { signal: AbortSignal.timeout(12000), cache: 'no-store' })).ok; } catch { return null; } };
   const ich = repo.split('/')[0], seit = new Date(Date.now() - 864e5).toISOString();
   const [code, l, m, laeufe, da, vs, dd, items] = await Promise.all([pruefeCode(), datei(repo, 'status/laden.json'), datei(repo, 'status/meta.json'), ruf(gh, ['api', `repos/${repo}/actions/workflows/spiele.yml/runs?event=schedule&per_page=50&created=>${seit}`, '--jq', '.total_count'], APP, 20000), netz(`https://${ich}.github.io/lol-coach/`), netz(`https://${ich}.github.io/lol-coach/vorschau/`), fetch('https://ddragon.leagueoflegends.com/api/versions.json', { signal: AbortSignal.timeout(12000) }).then((r) => r.json() as Promise<string[]>).catch(() => null), ruf('git', ['log', '-1', '--format=%ct', '--', 'src/kern/itemklassen.json'], APP)]);
+  // Wer an welchem Platz sitzt, steht nur im privaten Daten-Repo.
+  const plaetze = await Promise.all(lies<{ repo: string; name: string }[]>('plaetze.json', []).map(async (x) => { const [pl, pm] = await Promise.all([datei(`${ich}/${x.repo}`, 'status/laden.json'), datei(`${ich}/${x.repo}`, 'status/meta.json')]); return { id: x.repo, titel: `Platz von ${x.name}`, ...platzText(pl, pm?.gezeigterRang ?? null, pl ? vor(pl.zeit) : '') }; }));
   const patch = dd?.[0]?.split('.').slice(0, 2).join('.') ?? null, n = laeufe.ok ? Number(laeufe.aus) : null;
   return [
     { id: 'tests', titel: 'Automatische Tests', gut: code.tests, text: code.text }, { id: 'bau', titel: 'App lässt sich bauen', gut: code.bau, text: code.bau ? 'Die Vorschau rechts ist frisch.' : 'Der Bau bricht ab.' },
     { id: 'online', titel: 'App im Netz', gut: da, text: da ? 'Erreichbar.' : 'Antwortet nicht.' }, { id: 'vorschau', titel: 'Deine Vorschau im Netz', gut: vs, text: vs ? 'Erreichbar.' : 'Antwortet nicht.' },
     { id: 'laden', titel: 'Deine Spiele', gut: l ? !!l.ok : null, text: l ? `${l.spiele} Spiele, zuletzt geladen ${vor(l.zeit)}.${l.fehler ? ` Fehler: ${l.fehler}.` : ''}` : 'Stand nicht lesbar.' },
+    ...plaetze,
     { id: 'takt', titel: 'Laden, wenn die App zu ist', gut: n == null ? null : n >= 18, text: n == null ? 'Nicht prüfbar.' : `${n} von 24 stündlichen Läufen in den letzten 24 Stunden. GitHub lässt Termine aus.` },
     { id: 'patch', titel: 'Champion-Zahlen zum Patch', gut: patch && m ? m.gezeigterPatch === patch : null, text: m ? `Gezeigt: ${m.gezeigterPatch} (${m.gezeigterRang ?? 'Rang unbekannt'}), ${m.gesammelt} Spiele gezählt. Aktuell bei Riot: ${patch ?? 'nicht abrufbar'}.` : 'Stand nicht lesbar.' },
     { id: 'quiz', titel: 'Spielregeln im Quiz', gut: patch ? !regelnVeraltet(patch) : null, text: regelnVeraltet(patch) ? `Die Regeln sind von Patch ${REGELSTAND}, Riot hat seitdem einen neuen. Zeiten und Boni sollten nachgesehen werden.` : patch ? `Passend zum Patch ${REGELSTAND}.` : 'Aktueller Patch nicht abrufbar.' },
