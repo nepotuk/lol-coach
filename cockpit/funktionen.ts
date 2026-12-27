@@ -7,6 +7,7 @@ export const FUNKTIONEN: Funktion[] = [
   { titel: 'Deine Rolle erklärt', text: 'Drei Aufgaben, drei Spielphasen und was du bei Drache, Larven, Herold und Baron machst.', ziel: 'lernen/rolle/MIDDLE', gruppe: 'lernen', seit: '2026-12-27' },
   { titel: 'Konter-Trainer', text: 'Üben, welcher Champion gegen welchen gut ist.', ziel: 'trainer/runde', gruppe: 'lernen' },
   { titel: 'Glossar', text: 'Alle Fachbegriffe in einfachen Worten.', ziel: 'glossar', gruppe: 'lernen' },
+  { titel: 'Drache und Baron im Quiz', text: 'Karte links, Legende rechts. Ein Tipp zeigt, was Rolle, Drache, Larven, Herold oder Baron bringen.', ziel: 'lernen/quiz/ziele', gruppe: 'lernen', seit: '2026-12-27' },
   { titel: 'Banns und Teams', text: 'Wen du bannst und worauf du bei beiden Teams achtest.', ziel: 'vorspiel', gruppe: 'vorbereiten' },
   { titel: 'Meta', text: 'Wer in deinem Rang gerade am meisten gewinnt.', ziel: 'meta', gruppe: 'vorbereiten' },
   { titel: 'Champions', text: 'Wie man sie spielt und welche Items passen.', ziel: 'champs', gruppe: 'vorbereiten' },
@@ -16,5 +17,7 @@ export const FUNKTIONEN: Funktion[] = [
   { titel: 'Training', text: 'Dein Ziel und deine häufigsten Fehler.', ziel: 'training', gruppe: 'auswerten' },
   { titel: 'Fortschritt', text: 'Wo du stirbst und ob du besser wirst.', ziel: 'fortschritt', gruppe: 'auswerten' },
   { titel: 'Wochenrückblick', text: 'Deine Woche in Kürze.', ziel: 'woche', gruppe: 'auswerten' },
+  { titel: 'Nach dem Spiel', text: 'Dein letztes Spiel Schritt für Schritt: was gut war, jeder Tod, dein wichtigster Punkt und ein Ziel.', ziel: 'nachspiel', gruppe: 'auswerten', seit: '2026-12-27' },
+  { titel: 'Wer dich besiegt', text: 'Welche Rolle und welche Champions dir vor deinen Toden am meisten Schaden machen.', ziel: 'statistik', gruppe: 'auswerten', seit: '2026-12-27' },
 ];
 export const istFrisch = (f: Funktion, jetzt = Date.now()) => { if (!f.seit) return false; const alter = jetzt - new Date(`${f.seit}T00:00`).getTime(); return alter >= 0 && alter < 14 * 864e5; };

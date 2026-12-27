@@ -1,5 +1,6 @@
 // Inhalt des Lernbereichs: Quellen, Karte, Fragen und was jede Rolle tut. Die Auswahl der Fragen steht in schule.ts.
 // Jede Frage nennt ihre Quelle. „regel“ ist eine feste Spielregel, „rat“ ein Tipp aus einem Ratgeber, den niemand hier nachgemessen hat.
+import type { Gruben } from './gruben.ts';
 import type { RegelId } from './regeln.ts';
 import type { ObjektArt, Rolle } from './typen.ts';
 
@@ -38,7 +39,7 @@ export type Ort = readonly [number, number];
 /** Eigene Figuren heißen wie ihre Rolle, Gegner haben ein g davor. „ich“ ist immer die eigene Figur. */
 export type FigurId = Rolle | `g${Rolle}`;
 export interface Szene {
-  uhr?: string; figuren: Partial<Record<FigurId, Ort>>; ziel?: ObjektArt; ping?: Ort; wards?: Ort[]; busch?: Ort;
+  uhr?: string; figuren: Partial<Record<FigurId, Ort>>; ziel?: ObjektArt; /** Was in den Gruben lebt. Fehlt es, richtet sich die Karte nach dem Ziel. */ gruben?: Gruben; ping?: Ort; wards?: Ort[]; busch?: Ort;
   /** Vasallenwellen: Ort und Seite */
   wellen?: { ort: Ort; wir: boolean; nach?: Ort }[];
   /** Was sich nach der Antwort bewegt. „heim“ heißt: zurück an einen sicheren Platz der eigenen Rolle */

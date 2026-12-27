@@ -1,10 +1,11 @@
 // Lernbereich: welche Fragen als Nächstes kommen, was schon sitzt und Fragen aus eigenen Spielen. Der Inhalt steht in schulfragen.ts.
+import { obenUm, uebungsDrache, type GrubenId, type Oben } from './gruben.ts';
 import type { Versuch } from './abgleich.ts';
 import { minute, zahl } from './format.ts';
 import type { RegelId } from './regeln.ts';
 import { KARTE } from './spiel.ts';
 import type { ObjektArt, Rolle, Spiel } from './typen.ts';
-import { FRAGEN, LANE, THEMEN, type FigurId, type Frage, type Ort, type Szene, type Thema } from './schulfragen.ts';
+import { FRAGEN, LANE, ORTE, THEMEN, type FigurId, type Frage, type Ort, type Szene, type Thema } from './schulfragen.ts';
 
 export const RUNDE = 8;
 /** So viele Fragen einer Runde dürfen aus eigenen Spielen kommen */
@@ -94,7 +95,7 @@ export function ausSpielen(spiele: Spiel[], rolle: Rolle, name: (id: string) => 
     const kopf = `Dein Spiel mit ${name(s.ich.champ)}`, neu = (art: string, f: Omit<Frage, 'id' | 'art' | 'quelle' | 'spiel'>) => aus.push({ ...f, id: `e-${art}-${s.id}`, art: 'rat', quelle: 'spiel', spiel: s.id, kern: `e-${art}` });
     const vor = s.tode!.flatMap((t) => { const o = s.objekte?.find((x) => !x.unser && ['drache', 'baron', 'herold'].includes(x.art) && x.sek > t.sek && x.sek - t.sek <= 60); return o ? [{ t, o }] : []; })[0];
     if (vor) neu('ziel', { thema: 'ziele', hilft: ['todeObjekt'], frage: `${kopf}: Du bist bei ${minute(vor.t.sek)} hier gestorben. ${Math.round(vor.o.sek - vor.t.sek)} Sekunden später holte der Gegner ${NAME[vor.o.art]}. Was hilft beim nächsten Mal?`,
-      antworten: [{ text: 'Vor dem Ziel zurückziehen und am Leben bleiben' }, { text: 'Vor dem Ziel noch schnell einen Kill suchen' }, { text: 'Das Ziel nicht beachten' }], warum: 'Lebst du, seid ihr am Ziel zu fünft. Schau gut eine Minute vorher auf die Uhr und geh dann kein Risiko mehr ein.', szene: { uhr: minute(vor.t.sek), ziel: vor.o.art, figuren: {}, tod: ort(vor.t.x, vor.t.y) } });
+      antworten: [{ text: 'Vor dem Ziel zurückziehen und am Leben bleiben' }, { text: 'Vor dem Ziel noch schnell einen Kill suchen' }, { text: 'Das Ziel nicht beachten' }], warum: 'Lebst du, seid ihr am Ziel zu fünft. Schau gut eine Minute vorher auf die Uhr und geh dann kein Risiko mehr ein.', szene: { uhr: minute(vor.t.sek), ziel: vor.o.art, gruben: vor.o.art === 'drache' ? [vor.o.drache ?? 'drache', null] : [null, vor.o.art as Oben], figuren: {}, tod: ort(vor.t.x, vor.t.y) } });
     const gold = s.tode!.filter((t) => t.goldVorher != null && t.goldVorher >= GOLD_AB && t !== vor?.t).sort((a, b) => b.goldVorher! - a.goldVorher!)[0];
     if (gold) neu('gold', { thema: 'lane', hilft: ['goldTod', 'itemSpaet'], frage: `${kopf}: Du bist bei ${minute(gold.sek)} mit rund ${zahl(Math.round(gold.goldVorher! / 100) * 100)} Gold in der Tasche gestorben. Was wäre besser gewesen?`,
       antworten: [{ text: 'Vorher zurückgehen und einkaufen' }, { text: 'Noch mehr Gold sparen' }, { text: 'Früher angreifen' }], warum: 'Mit dem gekauften Teil wärst du stärker in den Kampf gegangen. Schieb deine Welle und geh dann zurück.', szene: { uhr: minute(gold.sek), figuren: {}, tod: ort(gold.x, gold.y) } });
@@ -135,3 +136,16 @@ export function stelle(s: Szene, ich: Rolle): Gestellt {
 }
 /** Spiegelt am Fluss, der von links oben nach rechts unten läuft. */
 export const gespiegelt = ([x, y]: Ort): Ort => [y, x];
+
+/**
+ * Was auf der Karte in den Gruben steht. Bei echten Spielen nur, was der Spielverlauf belegt.
+ * Übungsszenen bekommen eine feste Drachenart und dazu, was zu der gezeigten Zeit erscheint. Liegt dort eine Antwort zum Antippen, bleibt die Grube frei.
+ */
+export function grubenIn(f: Frage): GrubenId[] {
+  const s = f.szene, z = s.ziel;
+  if (s.gruben) return s.gruben.filter((x) => x != null);
+  if (f.echt || f.spiel) return z && z !== 'atakhan' ? [z] : [];
+  const frei = (o: Ort) => !f.antworten.some((a) => a.ort && Math.hypot(a.ort[0] - o[0], a.ort[1] - o[1]) < 9), [min, sek] = (s.uhr ?? '0:0').split(':').map(Number), t = min * 60 + sek;
+  const unten = z === 'drache' || (t >= 300 && frei(ORTE.drache)), oben = z && z !== 'drache' && z !== 'atakhan' ? z : frei(ORTE.baron) ? obenUm(t) : null;
+  return [...(unten ? [uebungsDrache(f.id)] : []), ...(oben ? [oben] : [])];
+}

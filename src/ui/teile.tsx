@@ -84,7 +84,12 @@ export function Blatt({ offen, zu, titel, children }: K & { offen: boolean; zu: 
 }
 export const begriff = signal<Begriff | null>(null);
 /** Text mit antippbaren Fachbegriffen */
-export const T = ({ t }: { t: string }) => <>{zerlege(tr(t), spricht.en).map((x) => typeof x === 'string' ? x : <button type="button" class="begriff" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = x.begriff; }}>{x.wort}</button>)}</>;
+export const T = ({ t }: { t: string }) => <>{zerlege(tr(t), spricht.en).map((x, i, l) => {
+  // Ein Satzzeichen direkt nach dem Fachwort rutscht nie allein in die nächste Zeile.
+  const zeichen = (y: unknown) => (typeof y === 'string' && /^[.,:;!?“”)]+/.exec(y)?.[0]) || '';
+  if (typeof x === 'string') return i ? x.slice(typeof l[i - 1] === 'string' ? 0 : zeichen(x).length) : x;
+  const knopf = <button type="button" class="begriff" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = x.begriff; }}>{x.wort}</button>, z = zeichen(l[i + 1]);
+  return z ? <span class="beisammen">{knopf}{z}</span> : knopf; })}</>;
 /** Kleines Zeichen hinter Zahlen, die noch wackeln. Antippen erklärt, warum. */
 export const Unsicher = () => <button type="button" class="begriff unsicher" aria-label="Noch nicht sicher" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = GLOSSAR.find((b) => b.id === 'unsicher')!; }}>?</button>;
 export const BegriffBlatt = () => <Blatt offen={!!begriff.value} zu={() => (begriff.value = null)} titel={begriff.value?.name ?? 'Begriff'}><p>{begriff.value?.text}</p></Blatt>;

@@ -84,7 +84,7 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   const tag = new Date().toISOString().slice(0, 10), alt = ab.liste('rang').at(-1), altStand = alt ? ab.lies<any>(`rang/${alt}`)?.stand : null;
   if (JSON.stringify(altStand) !== JSON.stringify(stand)) ab.schreib(`rang/${tag}.json`, { schema: 1, tag, zeit: Date.now(), stand });
   // Ältere Spiele bekommen Käufe, Wards und die Einzelheiten zu den Toden nachgetragen, die neuesten zuerst. Alles andere an ihnen bleibt unberührt.
-  const ohne = [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && (!s.kaeufe || !s.wards || !!s.tode?.some((t) => !t.von)) && !wartet[s.id]).sort((a, b) => b.start - a.start).slice(0, NACHTRAG);
+  const ohne = [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && (!s.kaeufe || !s.wards || !!s.tode?.some((t) => !t.von) || !!s.objekte?.some((o) => o.art === 'drache' && o.drache === undefined)) && !wartet[s.id]).sort((a, b) => b.start - a.start).slice(0, NACHTRAG);
   for (const s of ohne) {
     const t = await hole(`/lol/match/v5/matches/${s.id}/timeline`), ich = (t?.info?.participants?.find((p: any) => p.puuid === acc.puuid)?.participantId ?? (t?.metadata?.participants?.indexOf(acc.puuid) ?? -1) + 1);
     ab.schreib(`spiele/${s.id}.json`, { ...s, ...nachtragAus(s, t?.info?.frames ?? [], ich) });

@@ -21,7 +21,9 @@ export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten:
   const bis = uhr() + minuten * 6e4, l = new Map<string, EchteSzene[]>(TOEPFE.map((t) => [t, []])), gesehen = new Set<string>(); let spiele = 0, daneben = 0, fehler: unknown = null;
   // Was vom selben Patch schon da ist, bleibt und wird ergänzt.
   const alt = ab.lies<SzenenDatei>('meta/szenen.json'), da = new Set<string>(); if (alt && (!patch || !neuer(patch, alt.herkunft.patch!))) { patch = alt.herkunft.patch!; spiele = alt.herkunft.spiele; for (const x of alt.szenen) { const t = l.get(topf(x)); if (t && t.length < JE_TOPF) t.push(x); da.add(inhalt(x)); } }
-  const voll = () => TOEPFE.every((t) => l.get(t)!.length >= JE_TOPF), weiter = () => uhr() < bis && !voll();
+  /** Szenen von früher wissen noch nicht, was in den Gruben lebte. Neue ersetzen sie nach und nach. */
+  const alte = (x: EchteSzene) => x.art !== 'gold' && !x.gruben;
+  const voll = () => TOEPFE.every((t) => l.get(t)!.filter((x) => !alte(x)).length >= JE_TOPF), weiter = () => uhr() < bis && !voll();
   const frag = async (host: string, pfad: string): Promise<any> => { try { const a = await riot.get(host, pfad); daneben = 0; return a; } catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; return null; } };
   try { while (weiter()) {
     const teil = ['I', 'II', 'III', 'IV'][Math.floor(Math.random() * 4)], seite = 1 + Math.floor(Math.random() * 20);
@@ -34,7 +36,10 @@ export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten:
         const p = String(m.info.gameVersion).split('.').slice(0, 2).join('.'); // Nur der neueste Patch zählt. Kommt mitten im Lauf ein neuerer, beginnt die Sammlung neu.
         if (!patch || neuer(p, patch)) { patch = p; for (const t of TOEPFE) l.set(t, []); spiele = 0; da.clear(); } if (p !== patch) continue;
         const neu = ziehe(kennung(id), m, await frag('europe', `/lol/match/v5/matches/${id}/timeline`)); spiele++;
-        for (const x of neu) { const t = l.get(topf(x))!; if (t.length < JE_TOPF && !da.has(inhalt(x))) { t.push(x); da.add(inhalt(x)); } } } }
+        for (const x of neu) { const t = l.get(topf(x))!, gleich = t.findIndex((y) => alte(y) && inhalt(y) === inhalt(x));
+          // Dieselbe Szene noch einmal: Kennung behalten, Gruben ergänzen.
+          if (gleich >= 0) { t[gleich] = { ...x, id: t[gleich].id }; continue; } if (da.has(inhalt(x))) continue;
+          if (t.length >= JE_TOPF) { const i = t.findIndex(alte); if (i < 0) continue; t.splice(i, 1); } t.push(x); da.add(inhalt(x)); } } }
   } } catch (e) { fehler = e; }
   const szenen = [...l.values()].flat();
   // Zu wenig für Abwechslung: Dann bleibt der alte Stand.

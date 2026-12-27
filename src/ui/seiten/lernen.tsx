@@ -3,13 +3,13 @@ import { computed, signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
 import { ausEchten } from '../../kern/szenen.ts';
-import { ausSpielen, baueRunde, dabei, faecher, mische, RUNDE, schulId, sitzt, stelle, tageAmStueck, themenStand } from '../../kern/schule.ts';
+import { ausSpielen, baueRunde, dabei, faecher, grubenIn, mische, RUNDE, schulId, sitzt, stelle, tageAmStueck, themenStand } from '../../kern/schule.ts';
 import { LANE, QUELLEN, ROLLENHILFE, THEMEN, themaFuer, type Frage, type Thema } from '../../kern/schulfragen.ts';
 import { anteil, ZIELE, type ZielName } from '../../kern/rollenwerte.ts';
 import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
 import { bildVon, champName, echteSzenen, lernen, rolle, rollenWerte, setzeLernen, spiele, zeigtHerkunft } from '../zustand.ts';
-import { ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
+import { Legende, ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
 import { Block, Icon, Karte, Knopf, Seite, T, gehe, type IconName } from '../teile.tsx';
 
 const THEMA_ICON: Record<Thema, IconName> = { basis: 'krone', rolle: 'helm', ziele: 'drache', lane: 'schwert', sicht: 'auge', kampf: 'champions' };
@@ -76,16 +76,17 @@ export function Quiz({ thema }: { thema: Thema | null }) {
     <FrageKarte key={`${f.id}${nr}`} f={f} r={r} fertig={fertig} weiter={() => setzeNr((n) => n + 1)} /></div>;
 }
 function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (richtig: boolean) => void; weiter: () => void }) {
-  const folge = useMemo(() => { let x = mische(f.antworten.map((_, i) => i)); if (f.reihe) while (x.every((v, i) => v === i)) x = mische(x); return x; }, [f]), szene = useMemo(() => stelle(f.szene, r), [f, r]);
+  const folge = useMemo(() => { let x = mische(f.antworten.map((_, i) => i)); if (f.reihe) while (x.every((v, i) => v === i)) x = mische(x); return x; }, [f]), szene = useMemo(() => stelle(f.szene, r), [f, r]), gruben = useMemo(() => grubenIn(f), [f]);
   const [wahl, setzeWahl] = useState<number[]>([]), karte = !!f.antworten[0].ort, um = f.reihe ? wahl.length === f.antworten.length : wahl.length > 0, richtig = um && (f.reihe ? wahl.every((v, i) => v === i) : wahl[0] === 0), unten = useRef<HTMLButtonElement>(null);
   const nimm = (i: number) => { if (um || wahl.includes(i)) return; const w = [...wahl, i]; setzeWahl(w); if (!f.reihe) fertig(i === 0); else if (w.length === f.antworten.length) fertig(w.every((v, k) => v === k)); };
   useEffect(() => { if (um) unten.current?.focus({ preventScroll: true }); }, [um]);
   useEffect(() => { const h = (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= folge.length && !um) nimm(folge[n - 1]); }; addEventListener('keydown', h); return () => removeEventListener('keydown', h); });
   const zustand = (i: number): 'richtig' | 'falsch' | 'blass' | '' => (!um ? '' : f.reihe ? (wahl.indexOf(i) === i ? 'richtig' : 'falsch') : i === 0 ? 'richtig' : i === wahl[0] ? 'falsch' : 'blass'), q = QUELLEN[f.quelle];
   const mitKarte = Object.keys(szene.figuren).length > 0 || szene.ziel || szene.tod || szene.wards || karte;
+  const mitLegende = Object.keys(szene.figuren).length + gruben.length > 0, uhr = szene.uhr && <span class="spieluhr"><Icon n="uhr" />{szene.uhr}</span>, herkunft = (f.spiel || f.echt) && <span class="spieluhr eigen">{f.spiel ? 'Aus deinem Spiel' : 'Echtes Ranked-Spiel'}</span>;
   return <><div class={`frage-karte ${um ? 'offen' : ''}`}>
-    {mitKarte && <figure class="buehne-karte">{szene.uhr && <span class="spieluhr"><Icon n="uhr" />{szene.uhr}</span>}{(f.spiel || f.echt) && <span class="spieluhr eigen">{f.spiel ? 'Aus deinem Spiel' : 'Echtes Ranked-Spiel'}</span>}
-      <TaktikKarte szene={szene} ich={r} fertig={um} marken={karte ? folge.map((i) => ({ ort: f.antworten[i].ort!, text: f.antworten[i].text, zustand: zustand(i) })) : undefined} tippe={karte ? (n) => nimm(folge[n]) : undefined} /></figure>}
+    {mitKarte && <div class={mitLegende ? 'kartenzeile' : ''}><div><figure class={`buehne-karte ${mitLegende ? 'quadrat' : ''}`}>{!mitLegende && <>{uhr}{herkunft}</>}
+      <TaktikKarte szene={szene} ich={r} fertig={um} gruben={gruben} quadrat={mitLegende} marken={karte ? folge.map((i) => ({ ort: f.antworten[i].ort!, text: f.antworten[i].text, zustand: zustand(i) })) : undefined} tippe={karte ? (n) => nimm(folge[n]) : undefined} /></figure>{mitLegende && (uhr || herkunft) && <div class="unterkarte">{uhr}{herkunft}</div>}</div>{mitLegende && <Legende szene={szene} gruben={gruben} ich={r} fertig={um} />}</div>}
     <h2 class="fragetext"><T t={f.frage} /></h2>
     <div class={`auswahlen ${f.reihe ? 'reihe' : ''}`}>{folge.map((i, n) => { const x = zustand(i), platz = wahl.indexOf(i) + 1; return <button type="button" key={i} aria-disabled={um} class={`${x} ${f.reihe && platz ? 'gesetzt' : ''}`} onClick={() => nimm(i)}><i aria-hidden="true">{x === 'richtig' ? <Icon n="haken" /> : x === 'falsch' ? <Icon n="kreuz" /> : f.reihe ? platz || '' : n + 1}</i><span>{f.antworten[i].text}</span></button>; })}</div></div>
     {um && <div class={`loesung ${richtig ? 'gut' : 'schlecht'}`} role="status"><div class="loesung-innen"><b class="loesung-titel"><Icon n={richtig ? 'haken' : 'kreuz'} />{richtig ? 'Richtig!' : 'Nicht ganz.'}</b>{!richtig && !f.reihe && <p><b>Richtig ist: </b>{f.antworten[0].text}</p>}<p><T t={f.warum} /></p>

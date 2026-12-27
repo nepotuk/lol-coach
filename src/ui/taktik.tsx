@@ -1,28 +1,36 @@
 // Die Karte im Lernbereich: selbst gezeichnet, mit Figuren, die sich nach der Antwort bewegen. Türme und Gruben stehen dort, wo sie laut Riots Daten sind.
 import { useEffect, useId, useState } from 'preact/hooks';
-import type { Rolle } from '../kern/typen.ts';
 import type { FigurId, Ort } from '../kern/schulfragen.ts';
 import { gespiegelt, type Gestellt } from '../kern/schule.ts';
-import { ORTE } from '../kern/schulfragen.ts';
-import { PFADE, type IconName } from './teile.tsx';
+import { ELEMENTE, GRUBEN_INFO, type GrubenId } from '../kern/gruben.ts';
+import { ORTE, ROLLENHILFE } from '../kern/schulfragen.ts';
+import { ROLLEN, ROLLEN_NAME, type Rolle } from '../kern/typen.ts';
+import { Blatt, PFADE, T, type IconName } from './teile.tsx';
 
 export const ROLLEN_ICON: Record<Rolle, IconName> = { TOP: 'oben', JUNGLE: 'baum', MIDDLE: 'mitte', BOTTOM: 'unten', UTILITY: 'herz' };
 export const ROLLEN_KURZ: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
 /** Felsen im Dschungel: Mitte, Breite, Höhe, Drehung. Die andere Seite ist gespiegelt. */
 const FELS: [number, number, number, number, number][] = [[20, 34, 5, 9, 20], [18, 51, 4.500, 8, -8], [27, 44, 7, 4.500, 35], [30, 55, 5, 8, 48], [22, 65, 8, 4.500, 8], [38, 47, 4, 7, 50], [33, 67, 6, 4, -40], [46, 65, 5, 8, 44], [41, 76, 8, 4.500, 12], [54, 73, 4.500, 7, -20], [52, 83, 9, 4, 4], [66, 82, 8, 4.500, -10], [58, 66, 3.500, 5, 40], [76, 80, 4, 6, 30], [30, 36, 4, 5, 40]];
 const TUERME: Ort[] = [[6.6, 29.8], [10.2, 55], [7.8, 71.3], [39.3, 57], [33.9, 67.6], [24.6, 75.1], [70.6, 93.1], [46.5, 90], [28.8, 91.6], [11.8, 84.9], [14.6, 87.8]];
-const ZIEL: Record<string, { ort: Ort; bild: string; name: string }> = {
-  drache: { ort: ORTE.drache, name: 'Drache', bild: 'M12 3c2 3 6 5 6 10a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3C9.500 8.500 11 6 12 3Z' },
-  baron: { ort: ORTE.baron, name: 'Baron', bild: 'M4 18 3 7l5 4 4-6 4 6 5-4-1 11H4Z' }, herold: { ort: ORTE.baron, name: 'Herold', bild: 'M2.500 12C5 7.500 8.500 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-6 6.500-9.500 6.500S5 16.500 2.500 12ZM12 8.800a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400Z' },
-  larven: { ort: ORTE.baron, name: 'Larven', bild: 'M8 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM16.500 7.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM10.500 13.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' }, atakhan: { ort: ORTE.baron, name: 'Atakhan', bild: 'M12 4l3 6 6 2-6 2-3 6-3-6-6-2 6-2Z' },
+const DRACHENKOPF = 'M12 3.500 10 6.500l.5 3L2.500 5.500 4 10.500l-1.500 4 4.500-1 1.500 2.500 2-1.500L12 21l1.500-6.500 2 1.500 1.500-2.500 4.500 1-1.500-4 1.500-5-8 4 .5-3Z';
+/** Ein Zeichen und eine Farbe je Drachenart und je Bewohner der oberen Grube. Karte und Legende nutzen dieselben. */
+export const GRUBEN_BILD: Record<GrubenId, { bild: string; farbe: string }> = {
+  drache: { bild: DRACHENKOPF, farbe: '#f5b942' }, feuer: { bild: 'M12 3c2 3 6 5 6 10a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3C9.500 8.500 11 6 12 3Z', farbe: '#ff8a4a' },
+  berg: { bild: 'M2.500 19 9 6.500l4 7 2.500-4 6 9.500Z', farbe: '#cfa46a' }, ozean: { bild: 'M12 3c4 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6.500 6-11Z', farbe: '#45cfc0' },
+  wolke: { bild: 'M3 9.500h10.500a3 3 0 1 0-3-3M3 14h14.500a3 3 0 1 1-3 3M3 18.500h6', farbe: '#c3d3ea' }, hextech: { bild: 'M13.500 3 6 13.500h5L9.500 21 18 10h-5.500Z', farbe: '#6cc3ff' },
+  chemtech: { bild: 'M8.500 3h7M10 3v6l-5 9c-.7 1.400.2 3 2 3h10c1.800 0 2.700-1.600 2-3l-5-9V3M7.500 15h9', farbe: '#a4e04f' }, ahnen: { bild: DRACHENKOPF, farbe: '#e6b8ff' },
+  baron: { bild: 'M4 18 3 7l5 4 4-6 4 6 5-4-1 11H4Z', farbe: '#b692ff' }, herold: { bild: 'M2.500 12C5 7.500 8.500 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-6 6.500-9.500 6.500S5 16.500 2.500 12ZM12 8.800a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400Z', farbe: '#b692ff' },
+  larven: { bild: 'M8 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM16.500 7.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM10.500 13.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', farbe: '#b692ff' },
 };
+const istOben = (g: GrubenId) => g === 'baron' || g === 'herold' || g === 'larven';
 
-/** Kartenausschnitt, der alles Wichtige zeigt. Seitenverhältnis 4:3. */
-export function ausschnitt(orte: Ort[], ganz: boolean): [number, number, number, number] {
-  if (ganz || !orte.length) return [-19, -1.5, 138, 103];
+/** Kartenausschnitt, der alles Wichtige zeigt. Seitenverhältnis 4:3, neben der Legende quadratisch. */
+export function ausschnitt(orte: Ort[], ganz: boolean, quadrat = false): [number, number, number, number] {
+  const alles: [number, number, number, number] = quadrat ? [-1.5, -1.5, 103, 103] : [-19, -1.5, 138, 103], form = quadrat ? 1 : 4 / 3;
+  if (ganz || !orte.length) return alles;
   const xs = orte.map((o) => o[0]), ys = orte.map((o) => o[1]), rand = 11;
   let b = Math.max(...xs) - Math.min(...xs) + rand * 2, h = Math.max(...ys) - Math.min(...ys) + rand * 2; const mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2;
-  b = Math.max(b, 56, (h * 4) / 3); h = (b * 3) / 4; if (b >= 104) return [-19, -1.5, 138, 103];
+  b = Math.max(b, quadrat ? 50 : 56, h * form); h = b / form; if (b >= (quadrat ? 92 : 104)) return alles;
   const halte = (m: number, g: number) => Math.max(-1, Math.min(101 - g, m - g / 2)); return [halte(mx, b), halte(my, h), b, h];
 }
 
@@ -47,19 +55,19 @@ const Zeichen = ({ d, s }: { d: string; s: number }) => <path class="zeichen" d=
 
 export interface Marke { ort: Ort; text: string; zustand?: 'richtig' | 'falsch' | 'blass' | '' }
 /** `fertig` startet die Bewegung. `marken` macht aus der Karte eine Frage zum Antippen. */
-export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '', ruhig = false, ganz = ruhig }: { szene: Gestellt; ich: Rolle; fertig?: boolean; marken?: Marke[]; tippe?: (i: number) => void; k?: string; ruhig?: boolean; ganz?: boolean }) {
+export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '', ruhig = false, ganz = ruhig, gruben, quadrat = false }: { gruben?: GrubenId[]; quadrat?: boolean; szene: Gestellt; ich: Rolle; fertig?: boolean; marken?: Marke[]; tippe?: (i: number) => void; k?: string; ruhig?: boolean; ganz?: boolean }) {
   const id = useId().replace(/\W/g, ''), s = szene, [los, setze] = useState(fertig);
   // Erst nach dem Zeichnen losschicken, damit die Bewegung vom alten Platz aus beginnt.
   useEffect(() => { if (!fertig) { setze(false); return; } const t = setTimeout(() => setze(true), 60); return () => clearTimeout(t); }, [fertig, szene]);
   const { figuren, danach } = s;
   // Gegner, die erst durch die Auflösung sichtbar werden
-  const ids = [...new Set([...Object.keys(figuren), ...Object.keys(danach)])] as FigurId[], z = s.ziel && ZIEL[s.ziel];
-  const orte: Ort[] = [...Object.values(figuren), ...Object.values(danach), ...(z ? [z.ort] : []), ...(s.ping ? [s.ping] : []), ...(s.wards ?? []), ...(s.wardsDanach ?? []), ...(s.wellen ?? []).flatMap((w) => [w.ort, ...(w.nach ? [w.nach] : [])]), ...(s.tod ? [s.tod] : []), ...(marken ?? []).map((m) => m.ort)] as Ort[];
-  const box = ausschnitt(orte, ganz), dicke = box[2] / 100, nah = Math.min(1, Math.max(0.62, dicke * 0.86));
+  const ids = [...new Set([...Object.keys(figuren), ...Object.keys(danach)])] as FigurId[], inGruben = (gruben ?? (s.ziel && s.ziel !== 'atakhan' ? [s.ziel] : [])).map((g) => ({ g, ort: istOben(g) ? ORTE.baron : ORTE.drache, haupt: !s.ziel || (s.ziel !== 'drache') === istOben(g) }));
+  const orte: Ort[] = [...Object.values(figuren), ...Object.values(danach), ...inGruben.map((x) => x.ort), ...(s.ping ? [s.ping] : []), ...(s.wards ?? []), ...(s.wardsDanach ?? []), ...(s.wellen ?? []).flatMap((w) => [w.ort, ...(w.nach ? [w.nach] : [])]), ...(s.tod ? [s.tod] : []), ...(marken ?? []).map((m) => m.ort)] as Ort[];
+  const box = ausschnitt(orte, ganz, quadrat), dicke = box[2] / 100, nah = Math.min(1, Math.max(0.62, dicke * 0.86));
   return <svg class={`taktik ${los ? 'los' : ''} ${ruhig ? 'ruhig' : ''} ${k}`} viewBox={box.map((n) => n.toFixed(1)).join(' ')} role={marken ? 'group' : 'img'} aria-label={marken ? 'Karte zum Antippen' : 'Karte mit der Situation'} preserveAspectRatio={`xMidYMid ${ruhig && !ganz ? 'slice' : 'meet'}`}>
     <Gelaende id={id} />
     {s.busch && <g style={an(s.busch)}><path class="busch" d="M-5 2.500C-7-1-3-4 0-3.500 3-5 7-1.500 5 2.500 3 4.500-3 4.500-5 2.500Z" /></g>}
-    {z && <g style={an(z.ort)}><circle class="zielring" r="5.200" /><circle class="ziel" r="4.200" /><Zeichen d={z.bild} s={0.24} /></g>}
+    {inGruben.map(({ g, ort, haupt }) => <g key={g} class="grube" style={{ ...an(ort), '--farbe': GRUBEN_BILD[g].farbe } as any}>{haupt && s.ziel && <circle class="zielring" r="5.800" />}<circle class="ziel" r="4.600" /><Zeichen d={GRUBEN_BILD[g].bild} s={0.26} /></g>)}
     {(s.wellen ?? []).map((w, i) => <g key={i} class={`welle ${w.wir ? 'wir' : 'sie'}`} style={an(los && w.nach ? w.nach : w.ort)}>{[[-1.900, 1.900], [0, 0], [1.900, -1.900], [-2.300, -0.300], [0.300, 2.300]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1" />)}</g>)}
     {(s.wards ?? []).map((o, i) => <g key={i} style={an(o)}><circle class="sicht" r="8" /><path class="ward" d="M0-2.600 1.700 0 0 2.600-1.700 0Z" /></g>)}
     {los && (s.wardsDanach ?? []).map((o, i) => <g key={i} style={an(o)}><g class="kommt" style={{ animationDelay: `${0.35 + i * 0.18}s` }}><circle class="sicht" r="8" /><path class="ward" d="M0-2.600 1.700 0 0 2.600-1.700 0Z" /></g></g>)}
@@ -69,4 +77,23 @@ export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '',
     {s.tod && <g style={an(s.tod)}><circle class="ping rot" r="4" /><circle class="todpunkt" r="3.600" /><path class="todkreuz" d="M-1.400-1.400 1.400 1.400M1.400-1.400-1.400 1.400" /></g>}
     {marken?.map((m, i) => <g key={i} class={`tipp ${m.zustand ?? ''}`} style={an(m.ort)} role="button" tabIndex={tippe && !m.zustand ? 0 : -1} aria-label={m.text} aria-disabled={!!m.zustand} onClick={() => tippe?.(i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippe?.(i); } }}><circle class="flaeche" r="8" /><g transform={`scale(${nah})`}><circle class="kreis" r="5.200" />{m.zustand === 'richtig' ? <Zeichen d={PFADE.haken} s={0.28} /> : m.zustand === 'falsch' ? <Zeichen d={PFADE.kreuz} s={0.28} /> : <text y="2.100">{i + 1}</text>}</g></g>)}
   </svg>;
+}
+
+type Eintrag = { art: 'rolle'; r: Rolle } | { art: 'grube'; g: GrubenId } | { art: 'ward' };
+const Muster = ({ e, ich, k = '' }: { e: Eintrag; ich: Rolle | null; k?: string }) => <svg class={`muster ${k}`} viewBox="-6 -6 12 12" aria-hidden="true">{e.art === 'rolle' ? <><circle r="5.200" fill={e.r === ich ? '#ffe066' : '#5db4ff'} /><Zeichen d={PFADE[ROLLEN_ICON[e.r]]} s={0.27} /></> : e.art === 'grube' ? <><circle r="5.200" fill={GRUBEN_BILD[e.g].farbe} /><Zeichen d={GRUBEN_BILD[e.g].bild} s={0.29} /></> : <path d="M0-5 3.300 0 0 5-3.300 0Z" fill="#d8f06a" />}</svg>;
+/** Legende rechts neben der Karte: nur, was gerade zu sehen ist. Ein Tipp öffnet ein kleines Fenster mit dem Wichtigsten. */
+export function Legende({ szene, gruben, ich, fertig = false }: { szene: Gestellt; gruben: GrubenId[]; ich: Rolle; fertig?: boolean }) {
+  const [offen, setze] = useState<Eintrag | null>(null), da = new Set([...Object.keys(szene.figuren), ...(fertig ? Object.keys(szene.danach) : [])]), du = da.has(ich) ? ich : null;
+  const l: Eintrag[] = [...ROLLEN.filter((r) => da.has(r) || da.has(`g${r}`)).map((r) => ({ art: 'rolle' as const, r })), ...gruben.map((g) => ({ art: 'grube' as const, g })), ...(szene.wards?.length || (fertig && szene.wardsDanach?.length) ? [{ art: 'ward' as const }] : [])];
+  if (!l.length) return null;
+  const gegner = [...da].some((f) => f.startsWith('g')), wir = [...da].some((f) => !f.startsWith('g')), i = offen?.art === 'grube' ? GRUBEN_INFO[offen.g] : null, h = offen?.art === 'rolle' ? ROLLENHILFE[offen.r] : null;
+  return <><div class="legende"><ul aria-label="Legende">{l.map((e) => { const g = e.art === 'grube' ? GRUBEN_INFO[e.g] : null; return <li key={e.art === 'rolle' ? e.r : e.art === 'grube' ? e.g : 'ward'}><button type="button" onClick={() => setze(e)}><Muster e={e} ich={du} /><span>{e.art === 'rolle' ? <><b>{ROLLEN_KURZ[e.r]}</b>{e.r === du && <small>Du</small>}</> : g ? <><b>{g.art ? 'Drache' : e.art === 'grube' && e.g === 'baron' ? 'Baron' : g.name}</b>{g.art && <small>{g.art}</small>}</> : <b>Ward</b>}</span></button></li>; })}</ul>
+    {(wir || gegner) && <p class="seiten">{wir && <span class="wir">Team</span>}{gegner && <span class="sie">Gegner</span>}</p>}</div>
+    <Blatt offen={!!offen} zu={() => setze(null)} titel={h && offen?.art === 'rolle' ? ROLLEN_NAME[offen.r] : i ? i.name : 'Ward'}>
+      {offen && <div class="legendeninfo"><div class="infokopf"><Muster e={offen} ich={null} k="gross" /><p>{h ? h.satz : i ? (i.art ? 'Bonus für dein ganzes Team, wenn ihr ihn besiegt' : 'Das bringt es deinem Team') : 'Ein Ward zeigt deinem Team, was in seiner Nähe passiert.'}</p></div>
+        {h && <ol class="aufgaben">{h.aufgaben.map((a, n) => <li key={a}><i>{n + 1}</i><span><T t={a} /></span></li>)}</ol>}
+        {i && <><p class="bringt"><T t={i.bringt} /></p>
+          {offen.art === 'grube' && offen.g === 'drache' && <ul class="arten">{ELEMENTE.map((x) => <li key={x}><Muster e={{ art: 'grube', g: x }} ich={null} /><div><b>{GRUBEN_INFO[x].name}</b><p><T t={GRUBEN_INFO[x].bringt} /></p></div></li>)}</ul>}
+          {i.mehr && <div><b>{i.art ? 'Drachenseele nach vier Drachen' : 'Gut zu wissen'}</b><p><T t={i.mehr} /></p></div>}
+          <div><b>Wann?</b><p>{i.wann}</p></div></>}</div>}</Blatt></>;
 }

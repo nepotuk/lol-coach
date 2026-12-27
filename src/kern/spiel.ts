@@ -1,4 +1,5 @@
 // Macht aus den Rohdaten von Riot (match-v5 und Timeline) ein schlankes Spiel ohne fremde Spielernamen.
+import { DRACHE } from './gruben.ts';
 import type { Gebiet, Objekt, ObjektArt, Rolle, Spiel, Tod, Verlauf, Werte } from './typen.ts';
 import { ROLLEN } from './typen.ts';
 import { todesDetails, todeVon } from './tod.ts';
@@ -98,6 +99,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
         objekte.push({
           sek, art: MONSTER[e.monsterType], unser: seite === ich.teamId,
           ichDabei: e.killerId === ich.participantId || (e.assistingParticipantIds ?? []).includes(ich.participantId),
+          ...(e.monsterType === 'DRAGON' && { drache: DRACHE[e.monsterSubType] ?? null }),
         });
       }
     }

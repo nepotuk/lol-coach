@@ -4,11 +4,12 @@ import { ROLLEN, type Herkunft, type Rolle } from './typen.ts';
 import { mehrzahl, minute, zahl } from './format.ts';
 import { KARTE } from './spiel.ts';
 import type { FigurId, Frage, Ort } from './schulfragen.ts';
+import { grubenAus, type Gruben } from './gruben.ts';
 
 export type Beute = 'drache' | 'larven' | 'herold' | 'baron' | 'turm' | 'inhib';
 /** Orte in Prozent der Karte, zuerst das eigene Team, dann der Gegner, je in der Folge von ROLLEN. null: gerade besiegt */
 type Stand = (Ort | null)[];
-interface Kopf { id: string; sek: number; /** Minute, aus der die Orte stammen. Riot nennt sie nur einmal je Minute. */ uhr: number }
+interface Kopf { id: string; sek: number; /** Minute, aus der die Orte stammen. Riot nennt sie nur einmal je Minute. */ uhr: number; /** Was kurz vor dem Ereignis in den Gruben lebte. Fehlt bei älteren Szenen. */ gruben?: Gruben }
 /** `falsch`: was in derselben Zeit nachweislich nicht passiert ist */
 export type EchteSzene = Kopf & (
   | { art: 'holt'; kills: number; nach: number; beute: Beute; falsch: Beute[]; vorher: Stand; nachher: Stand }
@@ -50,17 +51,17 @@ export function ziehe(id: string, match: any, verlauf: any): EchteSzene[] {
     const k = tode.filter((t) => t.sek >= a.sek && t.sek <= a.sek + 30), kills = k.filter((t) => !t.wir).length; if (kills < 3 || k.length - kills > 1) continue;
     const ende = k.at(-1)!.sek, da = unsere(ende, ende + 90), v = stand(a.sek), n = stand(ende + 60), falsch = nicht(ende, new Set(da.map((x) => x.b)));
     // Fiel schon während des Kampfes etwas, wäre die Frage nicht eindeutig.
-    if (da.length && v && n && falsch.length === 2 && !unsere(a.sek - 5, ende).length) { aus.push({ id: ['holt', id, Math.round(a.sek)].join('-'), art: 'holt', uhr: Math.floor(a.sek / 60), sek: Math.round(ende), kills, nach: Math.round(da[0].sek - ende), beute: da[0].b, falsch, vorher: v, nachher: n }); break; }
+    if (da.length && v && n && falsch.length === 2 && !unsere(a.sek - 5, ende).length) { aus.push({ id: ['holt', id, Math.round(a.sek)].join('-'), art: 'holt', uhr: Math.floor(a.sek / 60), sek: Math.round(ende), kills, nach: Math.round(da[0].sek - ende), beute: da[0].b, falsch, vorher: v, nachher: n, gruben: grubenAus(ev, ende) }); break; }
   }
   // Tausch: Der Gegner holt ein Ziel, wir holen im selben Moment etwas anderes.
   for (const z of alle.filter((x) => !x.unser && ['drache', 'herold', 'baron'].includes(x.b))) {
     const da = unsere(z.sek - 40, z.sek + 40), v = stand(z.sek - 40), n = stand(z.sek + 40), falsch = nicht(z.sek - 40, new Set([...da.map((x) => x.b), z.b]));
-    if (new Set(da.map((x) => x.b)).size === 1 && v && n && falsch.length === 2) { aus.push({ id: ['tausch', id, Math.round(z.sek)].join('-'), art: 'tausch', uhr: Math.floor((z.sek - 40) / 60), sek: Math.round(z.sek), ziel: z.b as 'drache', beute: da[0].b, falsch, vorher: v, nachher: n }); break; }
+    if (new Set(da.map((x) => x.b)).size === 1 && v && n && falsch.length === 2) { aus.push({ id: ['tausch', id, Math.round(z.sek)].join('-'), art: 'tausch', uhr: Math.floor((z.sek - 40) / 60), sek: Math.round(z.sek), ziel: z.b as 'drache', beute: da[0].b, falsch, vorher: v, nachher: n, gruben: grubenAus(ev, Math.min(z.sek, da[0].sek) - 1) }); break; }
   }
   // Wer half dem Jungler? Genau eine weitere Rolle war beteiligt.
   for (const e of ev.filter((x) => x.type === 'ELITE_MONSTER_KILL' && ['DRAGON', 'RIFTHERALD', 'BARON_NASHOR'].includes(x.monsterType) && uns.has(x.killerId))) {
     const da = new Set<number>([e.killerId, ...(e.assistingParticipantIds ?? [])]), mit = ROLLEN.filter((_, i) => da.has(wir[i].participantId)), sek = e.timestamp / 1000, v = stand(sek - 60), n = stand(sek);
-    if (mit.length === 2 && mit.includes('JUNGLE') && v && n) { const r = mit.find((x) => x !== 'JUNGLE')!; aus.push({ id: ['hilft', id, Math.round(sek)].join('-'), art: 'hilft', uhr: Math.floor((sek - 60) / 60), sek: Math.round(sek), ziel: MONSTER[e.monsterType] as 'drache', rolle: r, falsch: ROLLEN.filter((x) => x !== 'JUNGLE' && x !== r), vorher: v, nachher: n }); break; }
+    if (mit.length === 2 && mit.includes('JUNGLE') && v && n) { const r = mit.find((x) => x !== 'JUNGLE')!; aus.push({ id: ['hilft', id, Math.round(sek)].join('-'), art: 'hilft', uhr: Math.floor((sek - 60) / 60), sek: Math.round(sek), ziel: MONSTER[e.monsterType] as 'drache', rolle: r, falsch: ROLLEN.filter((x) => x !== 'JUNGLE' && x !== r), vorher: v, nachher: n, gruben: grubenAus(ev, sek - 1) }); break; }
   }
   // Gold nach zehn Minuten: Kills gegen Vasallen. Nur, wenn der mit weniger Kills vorn liegt, sonst lernt man nichts.
   const f10 = frames[10], kills = (p: any) => ev.filter((e) => e.type === 'CHAMPION_KILL' && e.killerId === p.participantId && e.timestamp <= f10.timestamp).length;
@@ -95,7 +96,7 @@ export function ausEchten(d: SzenenDatei | null | undefined, rolle: Rolle, name:
       antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${mehrzahl(x.kills, 'Kill', 'Kills')}, ${x.farm} Vasallen und Monster` })),
       warum: `${name(s.mehr.champ)} hatte ${zahl(s.mehr.gold)} Gold, ${name(s.weniger.champ)} nur ${zahl(s.weniger.gold)}. Weniger Kills, aber mehr gefarmt, und trotzdem vorn.`, szene: { figuren: {} } }];
     // Wer gerade besiegt ist, steht nicht auf der Karte. Fehlt die eigene Figur, zeigt die Karte kein „Du“.
-    const vor = figuren(s.vorher), szene = { uhr: minute(s.uhr * 60), figuren: vor, danach: Object.fromEntries(Object.entries(figuren(s.nachher)).filter(([k]) => k in vor)), ohneDu: !vor[rolle] };
+    const vor = figuren(s.vorher), szene = { uhr: minute(s.uhr * 60), figuren: vor, danach: Object.fromEntries(Object.entries(figuren(s.nachher)).filter(([k]) => k in vor)), ohneDu: !vor[rolle], ...(s.gruben && { gruben: s.gruben }) };
     if (s.art === 'holt') return [{ ...fest, thema: 'kampf', frage: `${s.kills} Gegner sind bei ${minute(s.sek)} besiegt. Was hat dein Team danach zuerst geholt?`, antworten: [s.beute, ...s.falsch].map((b) => ({ text: WAHL[b] })), warum: `${s.nach} Sekunden nach dem Kampf holte das Team ${WAS[s.beute]}. Besiegte Gegner können nichts verteidigen, bis sie wieder da sind.`, szene }];
     if (s.art === 'tausch') return [{ ...fest, thema: 'ziele', frage: `Bei ${minute(s.sek)} holt der Gegner ${WAS[s.ziel]}. Was hat dein Team zur selben Zeit geholt?`, antworten: [s.beute, ...s.falsch].map((b) => ({ text: WAHL[b] })), warum: `Das Team holte ${WAS[s.beute]}, während der Gegner beschäftigt war. So bekam der Gegner sein Ziel nicht umsonst.`, szene: { ...szene, ziel: s.ziel } }];
     return [{ ...fest, thema: 'ziele', frage: `Dein Team holt bei ${minute(s.sek)} ${WAS[s.ziel]}. Nur eine Rolle half dem Jungler. Welche?`, antworten: [s.rolle, ...s.falsch].map((r) => ({ text: WER[r] })), warum: `${WER[s.rolle]} war dabei, die anderen drei nicht. Die Karte zeigt jetzt, wo alle kurz vorher standen.`, szene: { ...szene, ziel: s.ziel } }];

@@ -33,7 +33,9 @@ export interface Tod {
 /** `womit`: Taste mit dem meisten Schaden, A für normale Angriffe, P für das Passiv, Z für Entzünden. null: Item oder unbekannt */
 export interface Schadensquelle { champ: string; rolle: Rolle | string; n: number; womit: 'Q' | 'W' | 'E' | 'R' | 'P' | 'A' | 'Z' | null; womitN: number }
 export type ObjektArt = 'drache' | 'baron' | 'herold' | 'larven' | 'atakhan';
-export interface Objekt { sek: number; art: ObjektArt; unser: boolean; ichDabei: boolean }
+export type DrachenArt = 'feuer' | 'berg' | 'ozean' | 'wolke' | 'hextech' | 'chemtech' | 'ahnen';
+/** `drache`: Art des Drachen. null: Riot nennt sie nicht, fehlt: älteres Spiel */
+export interface Objekt { sek: number; art: ObjektArt; unser: boolean; ichDabei: boolean; drache?: DrachenArt | null }
 
 export interface Verlauf {
   /** Index = Minute. Mein Gold minus Gold des direkten Gegners, Teamgold minus Gegnerteam */
