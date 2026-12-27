@@ -17,6 +17,12 @@ export type EchteSzene = Kopf & (
   | { art: 'hilft'; ziel: 'drache' | 'herold' | 'baron'; rolle: Rolle; falsch: Rolle[]; vorher: Stand; nachher: Stand }
   | { art: 'gold'; rolle: Rolle; mehr: Vergleich; weniger: Vergleich });
 interface Vergleich { champ: string; kills: number; farm: number; gold: number }
+/** Passt die Karte zur Frage? Was ein Team gleich holt, muss dort schon leben, sonst sucht man die richtige Antwort vergebens. Ältere Szenen ohne Gruben fallen auch weg. */
+export function passt(s: EchteSzene): boolean {
+  if (s.art === 'gold') return true;
+  const g = s.gruben, lebt = (b: Beute | Rolle) => (b === 'drache' ? !!g?.[0] : b === 'larven' || b === 'herold' || b === 'baron' ? g?.[1] === b : true);
+  return !!g && (s.art === 'holt' || lebt(s.ziel)) && (s.art === 'hilft' || lebt(s.beute));
+}
 export interface SzenenDatei { schema: 1; herkunft: Herkunft; szenen: EchteSzene[] }
 
 const MONSTER: Record<string, Beute> = { DRAGON: 'drache', HORDE: 'larven', RIFTHERALD: 'herold', BARON_NASHOR: 'baron' };
@@ -42,6 +48,8 @@ export function ziehe(id: string, match: any, verlauf: any): EchteSzene[] {
     if (e.type === 'BUILDING_KILL') return { b: e.buildingType === 'INHIBITOR_BUILDING' ? 'inhib' : 'turm', unser: e.teamId === 200, sek };
     return null;
   };
+  /** Nimmt die Szene, wenn Karte und Frage zusammenpassen */
+  const nimm = (s: EchteSzene) => passt(s) && !!aus.push(s);
   const alle = ev.map(beute).filter((x) => x != null), unsere = (von: number, bis: number) => alle.filter((x) => x.unser && x.sek > von && x.sek <= bis);
   const nicht = (sek: number, da: Set<Beute>) => (['drache', 'baron', 'herold', 'turm', 'larven', 'inhib'] as Beute[]).filter((b) => !da.has(b) && sek >= GIBT_ES[b][0] && sek + 90 <= GIBT_ES[b][1]).slice(0, 2);
   const tode = ev.filter((e) => e.type === 'CHAMPION_KILL').map((e) => ({ sek: e.timestamp / 1000, wir: uns.has(e.victimId) }));
@@ -51,17 +59,17 @@ export function ziehe(id: string, match: any, verlauf: any): EchteSzene[] {
     const k = tode.filter((t) => t.sek >= a.sek && t.sek <= a.sek + 30), kills = k.filter((t) => !t.wir).length; if (kills < 3 || k.length - kills > 1) continue;
     const ende = k.at(-1)!.sek, da = unsere(ende, ende + 90), v = stand(a.sek), n = stand(ende + 60), falsch = nicht(ende, new Set(da.map((x) => x.b)));
     // Fiel schon während des Kampfes etwas, wäre die Frage nicht eindeutig.
-    if (da.length && v && n && falsch.length === 2 && !unsere(a.sek - 5, ende).length) { aus.push({ id: ['holt', id, Math.round(a.sek)].join('-'), art: 'holt', uhr: Math.floor(a.sek / 60), sek: Math.round(ende), kills, nach: Math.round(da[0].sek - ende), beute: da[0].b, falsch, vorher: v, nachher: n, gruben: grubenAus(ev, ende) }); break; }
+    if (da.length && v && n && falsch.length === 2 && !unsere(a.sek - 5, ende).length && nimm({ id: ['holt', id, Math.round(a.sek)].join('-'), art: 'holt', uhr: Math.floor(a.sek / 60), sek: Math.round(ende), kills, nach: Math.round(da[0].sek - ende), beute: da[0].b, falsch, vorher: v, nachher: n, gruben: grubenAus(ev, ende) })) break;
   }
   // Tausch: Der Gegner holt ein Ziel, wir holen im selben Moment etwas anderes.
   for (const z of alle.filter((x) => !x.unser && ['drache', 'herold', 'baron'].includes(x.b))) {
     const da = unsere(z.sek - 40, z.sek + 40), v = stand(z.sek - 40), n = stand(z.sek + 40), falsch = nicht(z.sek - 40, new Set([...da.map((x) => x.b), z.b]));
-    if (new Set(da.map((x) => x.b)).size === 1 && v && n && falsch.length === 2) { aus.push({ id: ['tausch', id, Math.round(z.sek)].join('-'), art: 'tausch', uhr: Math.floor((z.sek - 40) / 60), sek: Math.round(z.sek), ziel: z.b as 'drache', beute: da[0].b, falsch, vorher: v, nachher: n, gruben: grubenAus(ev, Math.min(z.sek, da[0].sek) - 1) }); break; }
+    if (new Set(da.map((x) => x.b)).size === 1 && v && n && falsch.length === 2 && nimm({ id: ['tausch', id, Math.round(z.sek)].join('-'), art: 'tausch', uhr: Math.floor((z.sek - 40) / 60), sek: Math.round(z.sek), ziel: z.b as 'drache', beute: da[0].b, falsch, vorher: v, nachher: n, gruben: grubenAus(ev, Math.min(z.sek, da[0].sek) - 1) })) break;
   }
   // Wer half dem Jungler? Genau eine weitere Rolle war beteiligt.
   for (const e of ev.filter((x) => x.type === 'ELITE_MONSTER_KILL' && ['DRAGON', 'RIFTHERALD', 'BARON_NASHOR'].includes(x.monsterType) && uns.has(x.killerId))) {
     const da = new Set<number>([e.killerId, ...(e.assistingParticipantIds ?? [])]), mit = ROLLEN.filter((_, i) => da.has(wir[i].participantId)), sek = e.timestamp / 1000, v = stand(sek - 60), n = stand(sek);
-    if (mit.length === 2 && mit.includes('JUNGLE') && v && n) { const r = mit.find((x) => x !== 'JUNGLE')!; aus.push({ id: ['hilft', id, Math.round(sek)].join('-'), art: 'hilft', uhr: Math.floor((sek - 60) / 60), sek: Math.round(sek), ziel: MONSTER[e.monsterType] as 'drache', rolle: r, falsch: ROLLEN.filter((x) => x !== 'JUNGLE' && x !== r), vorher: v, nachher: n, gruben: grubenAus(ev, sek - 1) }); break; }
+    if (mit.length === 2 && mit.includes('JUNGLE') && v && n) { const r = mit.find((x) => x !== 'JUNGLE')!; if (nimm({ id: ['hilft', id, Math.round(sek)].join('-'), art: 'hilft', uhr: Math.floor((sek - 60) / 60), sek: Math.round(sek), ziel: MONSTER[e.monsterType] as 'drache', rolle: r, falsch: ROLLEN.filter((x) => x !== 'JUNGLE' && x !== r), vorher: v, nachher: n, gruben: grubenAus(ev, sek - 1) })) break; }
   }
   // Gold nach zehn Minuten: Kills gegen Vasallen. Nur, wenn der mit weniger Kills vorn liegt, sonst lernt man nichts.
   const f10 = frames[10], kills = (p: any) => ev.filter((e) => e.type === 'CHAMPION_KILL' && e.killerId === p.participantId && e.timestamp <= f10.timestamp).length;
@@ -90,7 +98,7 @@ export function ausgeglichen(l: EchteSzene[]): EchteSzene[] {
 
 /** Macht aus den gesammelten Szenen Fragen für eine Rolle */
 export function ausEchten(d: SzenenDatei | null | undefined, rolle: Rolle, name: (id: string) => string): Frage[] {
-  return ausgeglichen(d?.szenen ?? []).flatMap((s): Frage[] => {
+  return ausgeglichen((d?.szenen ?? []).filter(passt)).flatMap((s): Frage[] => {
     const fest = { id: `x-${s.id}`, art: 'regel' as const, quelle: 'spiel' as const, echt: true as const, kern: `x-${s.art}` };
     if (s.art === 'gold') return s.rolle !== rolle ? [] : [{ ...fest, thema: 'lane', frage: 'Zwei Gegner mit derselben Rolle nach genau 10 Minuten. Wer hat mehr Gold bekommen?',
       antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${mehrzahl(x.kills, 'Kill', 'Kills')}, ${x.farm} Vasallen und Monster` })),

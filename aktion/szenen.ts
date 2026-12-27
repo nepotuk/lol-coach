@@ -1,7 +1,7 @@
 // Sammelt echte Szenen aus Ranked-Spielen anderer für das Quiz. Behalten werden nur Champion, Rolle, Zeit und Ort.
 import { createHash } from 'node:crypto';
 import { ROLLEN } from '../src/kern/typen.ts';
-import { loesung, ziehe, type EchteSzene, type SzenenDatei } from '../src/kern/szenen.ts';
+import { loesung, passt, ziehe, type EchteSzene, type SzenenDatei } from '../src/kern/szenen.ts';
 import type { Ablage } from './dateien.ts';
 import { RiotFehler, type Riot } from './riot.ts';
 
@@ -21,8 +21,8 @@ export async function sammleSzenen(ab: Ablage, riot: Pick<Riot, 'get'>, minuten:
   const bis = uhr() + minuten * 6e4, l = new Map<string, EchteSzene[]>(TOEPFE.map((t) => [t, []])), gesehen = new Set<string>(); let spiele = 0, daneben = 0, fehler: unknown = null;
   // Was vom selben Patch schon da ist, bleibt und wird ergänzt.
   const alt = ab.lies<SzenenDatei>('meta/szenen.json'), da = new Set<string>(); if (alt && (!patch || !neuer(patch, alt.herkunft.patch!))) { patch = alt.herkunft.patch!; spiele = alt.herkunft.spiele; for (const x of alt.szenen) { const t = l.get(topf(x)); if (t && t.length < JE_TOPF) t.push(x); da.add(inhalt(x)); } }
-  /** Szenen von früher wissen noch nicht, was in den Gruben lebte. Neue ersetzen sie nach und nach. */
-  const alte = (x: EchteSzene) => x.art !== 'gold' && !x.gruben;
+  /** Szenen von früher, bei denen die Karte nicht zur Frage passt. Neue ersetzen sie nach und nach. */
+  const alte = (x: EchteSzene) => !passt(x);
   const voll = () => TOEPFE.every((t) => l.get(t)!.filter((x) => !alte(x)).length >= JE_TOPF), weiter = () => uhr() < bis && !voll();
   const frag = async (host: string, pfad: string): Promise<any> => { try { const a = await riot.get(host, pfad); daneben = 0; return a; } catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; return null; } };
   try { while (weiter()) {

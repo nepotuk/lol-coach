@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ELEMENTE, GRUBEN_INFO, grubenAus, obenUm, uebungsDrache } from '../src/kern/gruben.ts';
+import { passt, type EchteSzene } from '../src/kern/szenen.ts';
 import { grubenIn } from '../src/kern/schule.ts';
 import { FRAGEN, ORTE } from '../src/kern/schulfragen.ts';
 
@@ -28,4 +29,15 @@ describe('Drache und Baron-Grube', () => {
     for (const x of FRAGEN) if (!x.szene.ziel) for (const a of x.antworten) if (a.ort) for (const g of grubenIn(x)) { const o = ['larven', 'herold', 'baron'].includes(g) ? ORTE.baron : ORTE.drache; expect(Math.hypot(a.ort[0] - o[0], a.ort[1] - o[1])).toBeGreaterThanOrEqual(9); }
   });
   it('hat zu allem eine kurze Erklärung', () => { for (const i of Object.values(GRUBEN_INFO)) { expect(i.bringt.length).toBeLessThan(120); expect(i.wann).toBeTruthy(); } });
+  it('nimmt nur Szenen, bei denen die Lösung auf der Karte zu sehen ist', () => {
+    const s = (x: object) => ({ id: 'x', uhr: 9, sek: 600, vorher: [], nachher: [], falsch: [], ...x }) as unknown as EchteSzene;
+    expect(passt(s({ art: 'holt', beute: 'drache', gruben: [null, 'larven'] }))).toBe(false);
+    expect(passt(s({ art: 'holt', beute: 'drache', gruben: ['berg', null] }))).toBe(true);
+    expect(passt(s({ art: 'holt', beute: 'herold', gruben: ['berg', 'larven'] }))).toBe(false);
+    expect(passt(s({ art: 'holt', beute: 'turm', gruben: [null, null] }))).toBe(true);
+    expect(passt(s({ art: 'holt', beute: 'turm' }))).toBe(false);
+    expect(passt(s({ art: 'tausch', ziel: 'baron', beute: 'turm', gruben: ['berg', null] }))).toBe(false);
+    expect(passt(s({ art: 'hilft', ziel: 'herold', rolle: 'TOP', gruben: [null, 'herold'] }))).toBe(true);
+    expect(passt(s({ art: 'gold' }))).toBe(true);
+  });
 });
