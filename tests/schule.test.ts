@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Versuch } from '../src/kern/abgleich.ts';
 import { ROLLEN, type Rolle } from '../src/kern/typen.ts';
-import { FRAGEN, LANE, ORTE, QUELLEN, ROLLENHILFE, THEMEN } from '../src/kern/schulfragen.ts';
+import { FRAGEN, LANE, ORTE, QUELLEN, ROLLENHILFE, THEMEN, regelnVeraltet } from '../src/kern/schulfragen.ts';
 import { ausEchten, ziehe } from '../src/kern/szenen.ts';
 import { sammleSzenen } from '../aktion/szenen.ts';
 import { aufLane, ausSpielen, baueRunde, dabei, dran, faecher, fragenFuer, gespiegelt, kernVon, MINDESTENS, RUNDE, sitzt, stelle, tageAmStueck, themenStand } from '../src/kern/schule.ts';
@@ -113,5 +113,11 @@ describe('Szenen aus echten Ranked-Spielen', () => {
     // Ein zweiter Lauf ergänzt, ohne etwas zu verlieren oder doppelt zu zählen. Ein neuer Patch beginnt von vorn.
     const z = await sammleSzenen(ab, riot, 0.2, '16.24', () => zeit), ids = datei[1][1].szenen.map((s: any) => s.id); expect(new Set(ids).size).toBe(ids.length); expect(z.szenen).toBeGreaterThanOrEqual(e.szenen); for (const x of datei[0][1].szenen) expect(ids).toContain(x.id);
     expect((await sammleSzenen(ab, riot, 0.01, '16.25', () => zeit)).szenen).toBe(0);
+  });
+});
+
+describe('Regelstand', () => {
+  it('meldet einen neueren Patch, auch über den Jahreswechsel', () => {
+    expect(regelnVeraltet('16.24')).toBe(false); expect(regelnVeraltet('16.23')).toBe(false); expect(regelnVeraltet('16.25')).toBe(true); expect(regelnVeraltet('17.1')).toBe(true); expect(regelnVeraltet(null)).toBe(false);
   });
 });

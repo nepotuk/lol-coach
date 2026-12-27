@@ -6,6 +6,8 @@ import type { ObjektArt, Rolle } from './typen.ts';
 
 /** Stand der Spielregeln. Nach einem Patch, der Zeiten oder Ziele ändert, hier und in den Fragen nachziehen. */
 export const REGELSTAND = '26.24';
+/** Riot zählt technisch „16.24“, für Spieler heißt derselbe Patch „26.24“. true: Seit dem Regelstand kam ein neuer Patch. */
+export const regelnVeraltet = (technisch: string | null | undefined) => { const [a, b] = (technisch ?? '').split('.').map(Number), [x, y] = REGELSTAND.split('.').map(Number); return a > 0 && b >= 0 && (a + 10 > x || (a + 10 === x && b > y)); };
 export const QUELLEN = {
   riot: { name: 'Riot, So wird gespielt', url: 'https://www.leagueoflegends.com/en-us/how-to-play/' },
   patch: { name: 'Riot, Patchnotizen 2026', url: 'https://www.leagueoflegends.com/en-us/news/tags/patch-notes/' },

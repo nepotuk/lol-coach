@@ -2,7 +2,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { STUFE } from '../../kern/rang.ts';
 import { englisch } from '../uebersetzen.ts';
-import { alleSpiele, cockpit, durchgegangen, gesehen, konto, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden } from '../zustand.ts';
+import { alleSpiele, cockpit, durchgegangen, gesehen, konto, lage, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden, zugang } from '../zustand.ts';
 import { Symbol, type SymbolName } from '../symbole.tsx';
 import { Block, Leer, Seite, Zeile } from '../teile.tsx';
 import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
@@ -59,7 +59,8 @@ function coachText(en: boolean) {
   const n = neueSpiele(), ich = meinRang.value;
   if (anmeldungOffen()) return en ? 'Connect once' : 'Einmal verbinden';
   if (testmodus.value && !spiele.value.length) return en ? 'Your games and goals' : 'Partien, Fehler, Training';
-  if (!testmodus.value && !konto.value) return en ? 'Connect once' : 'Einmal verbinden';
+  // Der Code ist schon da, nur die Daten noch nicht: Dann lädt die App gerade zum ersten Mal.
+  if (!testmodus.value && !konto.value) return zugang.value && !lage.value.fehler && lage.value.zustand !== 'offline' ? (en ? 'Loading …' : 'Wird geladen …') : en ? 'Connect once' : 'Einmal verbinden';
   if (wartetAufLaden.value) return en ? 'Loading …' : 'Wird geladen …';
   if (n) return en ? `${n} new` : `${n} neu`;
   return ich ? (en ? `Set up for ${englisch(STUFE[ich])}` : `Passend zu ${STUFE[ich]}`) : en ? 'Made for you' : 'Auf dich abgestimmt';

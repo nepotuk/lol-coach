@@ -39,11 +39,13 @@ export function gleichWieder(s: Pick<Spiel, 'tode'>): { tod: Tod; nach: number }
   const t = s.tode; if (!t || t.slice(0, -1).some((x) => x.tot == null)) return null;
   return t.slice(1).flatMap((x, i) => { const nach = Math.max(0, x.sek - t[i].sek - t[i].tot!); return nach <= GLEICH_WIEDER && (x.gebiet !== 'basis' || x.gegnerHaelfte) ? [{ tod: x, nach }] : []; });
 }
-/** Tode, nach denen der Gegner innerhalb von 60 Sekunden Drache oder Baron holte */
+/** Warst du noch tot, als der Gegner das Ziel holte? Nur dann hast du deinem Team dort wirklich gefehlt. */
+export const fehlteBei = (t: Tod, sek: number) => t.tot != null && sek >= t.sek && sek <= t.sek + t.tot;
+/** Tode, bei denen der Gegner Drache oder Baron holte, bevor du wieder am Leben warst */
 export function todeVorObjekt(s: Spiel) {
   if (!s.tode || !s.objekte) return null;
   return s.tode.flatMap((t) => {
-    const o = s.objekte!.find((x) => !x.unser && (x.art === 'drache' || x.art === 'baron') && x.sek >= t.sek && x.sek - t.sek <= 60);
+    const o = s.objekte!.find((x) => !x.unser && (x.art === 'drache' || x.art === 'baron') && fehlteBei(t, x.sek));
     return o ? [{ tod: t, objekt: o }] : [];
   });
 }
@@ -59,9 +61,14 @@ const FERNSICHT_ODER_LINSE = [3363, 3364];
 /** Längste Zeit ohne neuen Ward. null, wenn die Daten fehlen oder der gelbe Ward getauscht wurde, dann gelten andere Zeiten. */
 export function wardPause(s: Spiel): { ab: number; sek: number } | null {
   if (!s.wards?.ich.length || s.kaeufe?.some((k) => FERNSICHT_ODER_LINSE.includes(k.id))) return null;
-  const t = [0, ...s.wards.ich, s.dauer];
+  return laengstePause(s.wards.ich, s.dauer);
+}
+function laengstePause(wards: number[], dauer: number) {
+  const t = [0, ...wards, dauer];
   return t.slice(1).map((x, i) => ({ ab: t[i], sek: x - t[i] })).reduce((a, b) => (b.sek > a.sek ? b : a));
 }
+/** Hat auch dein Gegner so lange gewartet? Dann ist die Pause in diesem Spiel nichts Besonderes. Ohne Daten null. */
+export const gegnerPause = (s: Spiel) => (s.wards?.gegner ? laengstePause(s.wards.gegner, s.dauer).sek : null);
 
 const ganz = (n: number) => zahl(Math.round(n * 10) / 10, Number.isInteger(Math.round(n * 10) / 10) ? 0 : 1);
 const F: Rolle[] = ['JUNGLE', 'UTILITY'];

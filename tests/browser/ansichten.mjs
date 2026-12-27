@@ -6,7 +6,7 @@ const SEITEN = ['start', 'lernen', 'lernen/rolle/MIDDLE', 'lernen/rolle/JUNGLE',
 // Jede Größe läuft in einem eigenen Fenster, alle gleichzeitig.
 await Promise.all([[393, 852, false], [393, 852, true], [320, 640, false], [1360, 860, false]].map(async ([w, h, leer]) => {
   const k = await b.newContext({ viewport: { width: w, height: h }, colorScheme: schema === 'dunkel' ? 'dark' : 'light', reducedMotion: 'reduce', locale: en ? 'en-US' : 'de-DE', serviceWorkers: 'block' }), p = await k.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => funde.add(`Fehler ${e}`)); p.on('console', (m) => m.type() === 'error' && funde.add(`Konsole ${m.text().slice(0, 140)}`));
-  await p.goto(`${URL_}#/mehr`); await p.waitForSelector('.designs'); await p.click(`.designs button:nth-child(${['ios', 'glas', 'arena', 'karte'].indexOf(design) + 1})`); await p.waitForTimeout(500); if (leer) await p.click(`text="${en ? 'Remove sample data' : 'Testdaten entfernen'}"`);
+  await p.goto(`${URL_}#/mehr`); await p.waitForSelector('main'); /* Die Auswahl gibt es nur beim Besitzer, alle anderen haben immer Arena. */ if (design !== 'arena') await p.click(`.designs button:nth-child(${['ios', 'glas', 'arena', 'karte'].indexOf(design) + 1})`); await p.waitForTimeout(500); if (leer) await p.click(`text="${en ? 'Remove sample data' : 'Testdaten entfernen'}"`);
   for (const s of SEITEN) {
     // Quiz: „!“ beantwortet eine Frage, „!!“ spielt die Runde bis zur Auswertung
     if (s.endsWith('!')) { await p.evaluate(() => (location.hash = '#/lernen')); await p.waitForSelector('.themen'); await p.evaluate((x) => (location.hash = `#/${x}`), s.replace(/!+$/, '')); await p.waitForSelector('.auswahlen button');

@@ -1,6 +1,6 @@
 // Fehlererkennung mit festen Regeln. Verglichen wird nur mit dem eigenen Durchschnitt und dem direkten Gegner, nie mit Rang-Werten.
 import type { Spiel } from './typen.ts';
-import { KENNZAHLEN, gleichWieder, istSwift, schnitt, todeMitGold, todeVorObjekt, vielGold, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
+import { KENNZAHLEN, gleichWieder, istSwift, schnitt, todeMitGold, gegnerPause, todeVorObjekt, vielGold, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
 import { ortVon } from './spiel.ts';
 import { liste, mehrzahl, minute, prozent, zahl } from './format.ts';
 
@@ -198,8 +198,9 @@ export const REGELN: Regel[] = [
     naechstes: 'Schau jedes Mal auf deinen Ward, wenn du aus der Basis kommst. Ist er bereit, stell ihn auf dem Weg zur Lane.',
     pruefe: ({ s }) => {
       const p = wardPause(s);
-      if (!p || p.sek <= WARD_PAUSE) return null;
-      return { schwere: p.sek >= 600 ? 2 : 1, was: `Zwischen ${minute(p.ab)} und ${minute(p.ab + p.sek)} hast du keinen Ward gestellt. Nach spätestens 7 Minuten hättest du zwei gehabt.`, minuten: [{ sek: p.ab + WARD_PAUSE, text: 'Hier war dein Ward längst wieder bereit' }] };
+      // Fast jeder lässt einmal so lange aus. Ein Hinweis ist es nur, wenn dein direkter Gegner das nicht getan hat.
+      const g = gegnerPause(s); if (!p || p.sek <= WARD_PAUSE || g == null || g > WARD_PAUSE) return null;
+      return { schwere: p.sek >= 600 ? 2 : 1, was: `Zwischen ${minute(p.ab)} und ${minute(p.ab + p.sek)} hast du keinen Ward gestellt. Dein Gegner hat nie so lange gewartet.`, minuten: [{ sek: p.ab + WARD_PAUSE, text: 'Hier war dein Ward längst wieder bereit' }] };
     },
   },
   {

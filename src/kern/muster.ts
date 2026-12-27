@@ -64,7 +64,7 @@ export function zielText(z: Pick<Ziel, 'regel' | 'kennzahl' | 'schwelle'>): stri
     case 'xp15': return z.schwelle >= 0 ? 'Bei Minute 15 kein XP-Rückstand auf deinen Gegner' : `Bei Minute 15 höchstens ${n.slice(1)} XP Rückstand`;
     case 'todeFrueh': return `${hoechstens(z.schwelle)} vor Minute 10`;
     case 'todeSerie': return z.schwelle ? `${hoechstens(z.schwelle)} gleich nach dem Wiederbeleben` : 'Nach dem Wiederbeleben nicht gleich wieder sterben';
-    case 'todeObjekt': return `${hoechstens(z.schwelle)} in der Minute vor einem gegnerischen Drachen oder Baron`;
+    case 'todeObjekt': return z.schwelle <= 0 ? 'Nie tot sein, wenn der Gegner Drache oder Baron holt' : `Höchstens ${z.schwelle}-mal tot sein, wenn der Gegner Drache oder Baron holt`;
     case 'todeTief': return `${hoechstens(z.schwelle)} in der gegnerischen Hälfte`;
     case 'goldTod': return `${hoechstens(z.schwelle)} mit mehr als 1.300 ungenutztem Gold`;
     case 'wardPause': return `Nie länger als ${minute(z.schwelle)} Minuten ohne neuen Ward`;

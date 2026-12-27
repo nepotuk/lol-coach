@@ -3,6 +3,7 @@ import { obenUm, uebungsDrache, type GrubenId, type Oben } from './gruben.ts';
 import type { Versuch } from './abgleich.ts';
 import { minute, zahl } from './format.ts';
 import type { RegelId } from './regeln.ts';
+import { fehlteBei } from './kennzahlen.ts';
 import { KARTE } from './spiel.ts';
 import type { ObjektArt, Rolle, Spiel } from './typen.ts';
 import { FRAGEN, LANE, ORTE, THEMEN, type FigurId, type Frage, type Ort, type Szene, type Thema } from './schulfragen.ts';
@@ -93,7 +94,7 @@ export function ausSpielen(spiele: Spiel[], rolle: Rolle, name: (id: string) => 
   const aus: Frage[] = [];
   for (const s of [...spiele].filter((x) => x.rolle === rolle && x.tode?.length && x.quelle !== 'foto').sort((a, b) => b.start - a.start).slice(0, letzte)) {
     const kopf = `Dein Spiel mit ${name(s.ich.champ)}`, neu = (art: string, f: Omit<Frage, 'id' | 'art' | 'quelle' | 'spiel'>) => aus.push({ ...f, id: `e-${art}-${s.id}`, art: 'rat', quelle: 'spiel', spiel: s.id, kern: `e-${art}` });
-    const vor = s.tode!.flatMap((t) => { const o = s.objekte?.find((x) => !x.unser && ['drache', 'baron', 'herold'].includes(x.art) && x.sek > t.sek && x.sek - t.sek <= 60); return o ? [{ t, o }] : []; })[0];
+    const vor = s.tode!.flatMap((t) => { const o = s.objekte?.find((x) => !x.unser && ['drache', 'baron', 'herold'].includes(x.art) && x.sek > t.sek && fehlteBei(t, x.sek)); return o ? [{ t, o }] : []; })[0];
     if (vor) neu('ziel', { thema: 'ziele', hilft: ['todeObjekt'], frage: `${kopf}: Du bist bei ${minute(vor.t.sek)} hier gestorben. ${Math.round(vor.o.sek - vor.t.sek)} Sekunden später holte der Gegner ${NAME[vor.o.art]}. Was hilft beim nächsten Mal?`,
       antworten: [{ text: 'Vor dem Ziel zurückziehen und am Leben bleiben' }, { text: 'Vor dem Ziel noch schnell einen Kill suchen' }, { text: 'Das Ziel nicht beachten' }], warum: 'Lebst du, seid ihr am Ziel zu fünft. Schau gut eine Minute vorher auf die Uhr und geh dann kein Risiko mehr ein.', szene: { uhr: minute(vor.t.sek), ziel: vor.o.art, gruben: vor.o.art === 'drache' ? [vor.o.drache ?? 'drache', null] : [null, vor.o.art as Oben], figuren: {}, tod: ort(vor.t.x, vor.t.y) } });
     const gold = s.tode!.filter((t) => t.goldVorher != null && t.goldVorher >= GOLD_AB && t !== vor?.t).sort((a, b) => b.goldVorher! - a.goldVorher!)[0];

@@ -69,8 +69,8 @@ const dreimal = S({ tode: [[3, ...mitte], [3.8, ...mitte], [4.6, ...mitte], [15,
     expect(gleichWieder({ tode: dreimal.tode!.map((x) => ({ ...x, tot: null })) })).toBeNull();
     expect(gleichWieder({ tode: dreimal.tode!.map((x) => ({ ...x, gebiet: 'basis' as const, gegnerHaelfte: false })) })).toEqual([]);
   });
-  it('Tode: nur gegnerische Drachen und Barone innerhalb von 60 Sekunden zählen', () => {
-    expect(hat({ tode: [[18, ...mitte]], drachenGegner: [18.7] }, 'todeObjekt')).toBe(true); expect(hat({ tode: [[18, ...mitte]], drachenGegner: [19.5] }, 'todeObjekt')).toBe(false);
+  it('Tode: nur gegnerische Drachen und Barone zählen, und nur, solange du noch tot bist', () => {
+    expect(hat({ tode: [[18, ...mitte]], drachenGegner: [18.3] }, 'todeObjekt')).toBe(true); expect(hat({ tode: [[18, ...mitte]], drachenGegner: [18.9] }, 'todeObjekt')).toBe(false);
     expect(hat({ tode: [[18, ...mitte]], drachenGegner: [17.9] }, 'todeObjekt')).toBe(false); expect(hat({ tode: [[18, ...mitte]], drachenWir: [18.5] }, 'todeObjekt')).toBe(false);
     const s = S({ tode: [[24, ...mitte]], baronGegner: [24.5] }); expect(werteAus(s, [s]).befunde.find((b) => b.regel === 'todeObjekt')?.schwere).toBe(3);
   });
@@ -86,6 +86,7 @@ const dreimal = S({ tode: [[3, ...mitte], [3.8, ...mitte], [4.6, ...mitte], [15,
     const s = S({ wards: [1, 5, 13, 17, 21, 25] }); expect(s.wards!.ich).toEqual([60, 300, 780, 1020, 1260, 1500]); expect(regeln(s)).toContain('wardPause');
     expect(werteAus(s, [s]).befunde.find((b) => b.regel === 'wardPause')!.was).toContain('Zwischen 5:00 und 13:00');
     expect(regeln({ ...s, kaeufe: [{ sek: 900, id: 3364 }] })).not.toContain('wardPause'); expect(regeln({ ...s, wards: undefined })).not.toContain('wardPause');
+    for (const gegner of [[60, 900, 1500], [], null]) expect(regeln({ ...s, wards: { ich: s.wards!.ich, gegner } })).not.toContain('wardPause');
   });
   it('Wirkung: Kills, Schaden, Objectives', () => {
     const s = S(); s.ich.killBeteiligung = 0.2; s.gegner!.killBeteiligung = 0.6; s.ich.schadensanteil = 0.1; s.gegner!.schadensanteil = 0.3; s.teamObjekte = 4; s.meineObjekte = 1;

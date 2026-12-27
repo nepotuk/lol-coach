@@ -86,12 +86,12 @@ export function testSpiele(jetzt = Date.now()): Spiel[] {
       nr: 100 + i, start: jetzt - (i * 15 + 2) * 36e5, rolle: 'MIDDLE', champ: mids[i % 6], gegner: gegen[i % 8], sieg: [0, 1, 1, 0, 1, 0, 0, 1, 1, 0][i % 10] === 1, dauer: 26 + (i * 5) % 12,
       csProMin: neu ? 7 + (i % 3) * 0.2 : i % 2 ? 5.1 : 6.6, gegnerCs: 7, csDanach: i % 4 === 1 ? 2.6 : 5.6, goldTasche: muster ? 1650 + i * 90 : 500, goldVorteil: neu ? (i % 4 === 0 ? -900 : 250) : -300,
       tode: [...(muster ? [tod(5.4, 'mid'), tod(8.3, 'midTief')] : [tod(11.5, 'mid')]), ...(i % 3 === 0 ? [tod(19.4, 'jungleTief'), tod(21.2, 'topTief')] : [tod(20.3, 'fluss')])],
-      drachenGegner: i % 3 === 0 ? [20.1] : [24], drachenWir: i % 2 ? [8, 14, 19] : [9], controlWards: i % 4 === 0 ? 0 : 2, vision: 0.6 + (i % 3) * 0.15, itemMinute: 12.5 + (i % 4), queue: i % 5 === 4 ? 400 : 420,
+      drachenGegner: i % 3 === 0 ? [19.8] : [24], drachenWir: i % 2 ? [8, 14, 19] : [9], controlWards: i % 4 === 0 ? 0 : 2, vision: 0.6 + (i % 3) * 0.15, itemMinute: 12.5 + (i % 4), queue: i % 5 === 4 ? 400 : 420,
     });
   }
   for (let i = 0; i < 7; i++) liste.push({
     nr: 200 + i, start: jetzt - (i * 22 + 9) * 36e5, rolle: 'BOTTOM', champ: ['Jinx', 'Caitlyn', 'Jinx'][i % 3], gegner: ['Draven', 'Ezreal', 'Kaisa', 'Vayne'][i % 4], sieg: i % 2 === 0, dauer: 27 + i,
-    csProMin: 7.4, gegnerCs: 7.2, goldVorteil: 200, tode: [tod(12.4, 'bot'), ...(i % 2 ? [tod(17, 'botTief'), tod(18.6, 'botTief'), tod(25, 'jungleTief')] : [])], drachenGegner: [17.7], vision: 0.65,
+    csProMin: 7.4, gegnerCs: 7.2, goldVorteil: 200, tode: [tod(12.4, 'bot'), ...(i % 2 ? [tod(17, 'botTief'), tod(18.6, 'botTief'), tod(25, 'jungleTief')] : [])], drachenGegner: [17.3], vision: 0.65,
   });
   // Kleine Streuung, damit die Punkte auf der Karte nicht alle übereinander liegen. Gebiet und Kartenhälfte bleiben gleich.
   for (const w of liste) { const z = zufall(w.nr * 31 + 7); w.tode = w.tode!.map(([m, x, y]) => { const q = Math.round((z() - 0.5) * 1000), l = Math.round((z() - 0.5) * 220); return [m, x + q + l, y - q + l]; }); }

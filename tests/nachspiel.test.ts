@@ -10,9 +10,9 @@ const spiel = (tode: Tod[], x: Partial<Spiel> = {}): Spiel => ({ ...testSpiele()
 
 describe('Nach dem Spiel', () => {
   it('nennt die Gründe eines Todes, das Wichtigste zuerst', () => {
-    const a = tod(700), b = tod(748, { goldVorher: 1640, gegnerHaelfte: true, von: [q('Zed', 'MIDDLE', 600), q('Vi', 'JUNGLE', 200)], sonst: { turm: 150, monster: 0, vasallen: 0 } }), s = spiel([a, b], { objekte: [{ sek: 790, art: 'drache', unser: false, ichDabei: false }] });
+    const a = tod(700), b = tod(748, { goldVorher: 1640, gegnerHaelfte: true, von: [q('Zed', 'MIDDLE', 600), q('Vi', 'JUNGLE', 200)], sonst: { turm: 150, monster: 0, vasallen: 0 } }), s = spiel([a, b], { objekte: [{ sek: 770, art: 'drache', unser: false, ichDabei: false }] });
     expect(gruende(s, a)).toEqual([]);
-    expect(gruende(s, b).map((g) => g.text)).toEqual(['Nur 18 Sekunden nach dem Wiederbeleben', 'Rund 1.600 Gold nicht ausgegeben', '42 Sekunden später holte der Gegner den Drachen', '2 Gegner haben dich getroffen', 'In der gegnerischen Hälfte', 'Ein Turm hat mitgeschossen']);
+    expect(gruende(s, b).map((g) => g.text)).toEqual(['Nur 18 Sekunden nach dem Wiederbeleben', 'Rund 1.600 Gold nicht ausgegeben', '22 Sekunden später holte der Gegner den Drachen', '2 Gegner haben dich getroffen', 'In der gegnerischen Hälfte', 'Ein Turm hat mitgeschossen']);
   });
   it('ohne Schadensliste (ältere Spiele) wird nichts behauptet', () => {
     const t = tod(900, { von: undefined, sonst: undefined, tot: undefined, letzter: undefined }), s = spiel([t]);

@@ -3,6 +3,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { REGELSTAND, regelnVeraltet } from '../src/kern/schulfragen.ts';
 import { auftragsText, darfFragen, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, sperrGrund } from './werkregeln.ts';
 
 export const APP = process.env.LOL_APP ?? join(homedir(), 'lol-coach'), DATEN = process.env.LOL_DATEN ?? join(homedir(), 'lol-coach-daten');
@@ -183,6 +184,7 @@ export async function pruefstand(gh: string, repo: string): Promise<Probe[]> {
     { id: 'laden', titel: 'Deine Spiele', gut: l ? !!l.ok : null, text: l ? `${l.spiele} Spiele, zuletzt geladen ${vor(l.zeit)}.${l.fehler ? ` Fehler: ${l.fehler}.` : ''}` : 'Stand nicht lesbar.' },
     { id: 'takt', titel: 'Laden, wenn die App zu ist', gut: n == null ? null : n >= 18, text: n == null ? 'Nicht prüfbar.' : `${n} von 24 stündlichen Läufen in den letzten 24 Stunden. GitHub lässt Termine aus.` },
     { id: 'patch', titel: 'Champion-Zahlen zum Patch', gut: patch && m ? m.gezeigterPatch === patch : null, text: m ? `Gezeigt: ${m.gezeigterPatch} (${m.gezeigterRang ?? 'Rang unbekannt'}), ${m.gesammelt} Spiele gezählt. Aktuell bei Riot: ${patch ?? 'nicht abrufbar'}.` : 'Stand nicht lesbar.' },
+    { id: 'quiz', titel: 'Spielregeln im Quiz', gut: patch ? !regelnVeraltet(patch) : null, text: regelnVeraltet(patch) ? `Die Regeln sind von Patch ${REGELSTAND}, Riot hat seitdem einen neuen. Zeiten und Boni sollten nachgesehen werden.` : patch ? `Passend zum Patch ${REGELSTAND}.` : 'Aktueller Patch nicht abrufbar.' },
     { id: 'items', titel: 'Item-Daten', gut: null, text: items.aus ? `Zuletzt von Hand erneuert ${vor(Number(items.aus) * 1000)}.` : 'Nicht prüfbar.' },
   ];
 }
