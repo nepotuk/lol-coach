@@ -2153,6 +2153,8 @@ export const EN: Record<string, string> = {
   "Achte auf: {0}": "Watch: {0}",
   "Diesmal {0}, sonst im Schnitt {1}.": "This time {0}, usually {1} on average.",
   "Weiter so": "Keep it up",
+  "Noch kein Vergleich": "Nothing to compare yet",
+  "Dafür braucht es mindestens drei andere Spiele in diesem Modus.": "This needs at least three other games in this mode.",
   "Nichts war schlechter als in deinen anderen Spielen in diesem Modus.": "Nothing was worse than in your other games in this mode.",
   "In diesem Modus gibt es nur die Kurzfassung. Jeden Tod einzeln zeigt die App bei Ranked und Normal.": "In this mode there is only the short version. The app shows every single death for Ranked and Normal.",
   "Dein wichtigster Punkt": "Your most important point",

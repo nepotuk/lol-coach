@@ -83,7 +83,7 @@ function PunktSchritt({ s }: { s: Spiel }) {
     <a class="knopf text" href={`#/spiele/${s.id}`}>Alles zu diesem Spiel</a></>;
 }
 function ModusSchritt({ m }: { m: ModusSpiel }) {
-  const x = modusVergleich(m, modiSpiele.value).filter((y) => y.besser < 0).at(-1);
-  return <>{x ? <section class="merksatz"><h2>{`Achte auf: ${x.name}`}</h2><p>{`Diesmal ${x.wert}, sonst im Schnitt ${x.schnitt}.`}</p></section> : <section class="merksatz"><h2>Weiter so</h2><p>Nichts war schlechter als in deinen anderen Spielen in diesem Modus.</p></section>}
+  const alle = modusVergleich(m, modiSpiele.value), x = alle.filter((y) => y.besser < 0).at(-1);
+  return <>{x ? <section class="merksatz"><h2>{`Achte auf: ${x.name}`}</h2><p>{`Diesmal ${x.wert}, sonst im Schnitt ${x.schnitt}.`}</p></section> : !alle.length ? <section class="merksatz"><h2>Noch kein Vergleich</h2><p>Dafür braucht es mindestens drei andere Spiele in diesem Modus.</p></section> : <section class="merksatz"><h2>Weiter so</h2><p>Nichts war schlechter als in deinen anderen Spielen in diesem Modus.</p></section>}
     <p class="leise">In diesem Modus gibt es nur die Kurzfassung. Jeden Tod einzeln zeigt die App bei Ranked und Normal.</p><a class="knopf sanft" href={`#/spiele/${m.id}`}>Alles zu diesem Spiel</a></>;
 }
