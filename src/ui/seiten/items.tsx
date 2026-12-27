@@ -1,16 +1,18 @@
 // Items: was sie kosten und können, und welche man selbst baut.
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { meineChampions } from '../../kern/konter.ts';
 import { minute, mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { champName, spiele, sprache } from '../zustand.ts';
+import { neuer, type Item, type ItemDaten } from '../../kern/items.ts';
+import { champName, itemDaten, itemDatenEn, spiele, sprache } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Leer, Portrait, Seite } from '../teile.tsx';
 
-export interface Item { name: string; gold: number; werte: string[]; text: string; kurz: string; fertig: boolean }
-const daten = signal<{ version: string; items: Record<string, Item> } | null>(null); let laedt = '';
+const mitgeliefert = signal<ItemDaten | null>(null); let laedt = '';
+/** Nach einem Patch sind die Items der Automatik neuer als die mitgelieferten. */
+const daten = computed(() => { const a = (sprache.value === 'en' ? itemDatenEn : itemDaten).value, b = mitgeliefert.value; return a && neuer(a.version, b?.version) ? a : b; });
 export function useItems() {
   const datei = sprache.value === 'en' ? 'items-en' : 'items';
-  useEffect(() => { if (laedt === datei) return; laedt = datei; fetch(`./daten/${datei}.json`).then((a) => a.json()).then((d) => { if (laedt === datei) daten.value = d; }, () => { laedt = ''; }); }, [datei]);
+  useEffect(() => { if (laedt === datei) return; laedt = datei; fetch(`./daten/${datei}.json`).then((a) => a.json()).then((d) => { if (laedt === datei) mitgeliefert.value = d; }, () => { laedt = ''; }); }, [datei]);
   return daten.value;
 }
 export const ItemBild = ({ id }: { id: number | string }) => <img class="portrait" src={`https://ddragon.leagueoflegends.com/cdn/${daten.value?.version}/img/item/${id}.png`} alt="" width="48" height="48" />;

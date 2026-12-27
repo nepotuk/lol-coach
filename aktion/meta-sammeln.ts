@@ -9,7 +9,7 @@ import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
 import { bauDatei, itemKlasse, zaehleBauten } from '../src/kern/bau.ts';
 import { eintragAus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
-import { EINZELN, meinRang, zaehlung, type RangStand } from '../src/kern/rang.ts';
+import { EINZELN, letzterRang, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
@@ -74,7 +74,7 @@ export async function gegenprobe(riot: Riot, z: Zustand, name: (k: number) => st
 }
 
 export async function lauf(wurzel: string, ordner: string, env: Record<string, string | undefined>, minuten: number, riot = new Riot(env.RIOT_API_KEY, 88), dd = ddragon, genug = GENUG, modiMinuten = 0, genugRang = Math.min(GENUG_RANG, genug)) {
-  const ab = new Ablage(wurzel), alt = ab.lies<MetaStatus>('status/meta.json'), letzter = ab.liste('rang').at(-1), stufe = meinRang(letzter ? ab.lies<{ stand: RangStand[] }>(`rang/${letzter}`)?.stand : undefined), rang = stufe && EINZELN.includes(stufe) ? stufe : null, rangName = zaehlung(stufe), altRang = alt?.gezeigterRang ?? 'Smaragd und höher';
+  const ab = new Ablage(wurzel), alt = ab.lies<MetaStatus>('status/meta.json'), stufe = letzterRang(ab.liste('rang').map((f) => ab.lies<{ stand: RangStand[] }>(`rang/${f}`))), rang = stufe && EINZELN.includes(stufe) ? stufe : null, rangName = zaehlung(stufe), altRang = alt?.gezeigterRang ?? 'Smaragd und höher';
   const st: MetaStatus = { zeit: Date.now(), ok: false, fehler: null, patch: null, gesammelt: 0, gezeigterPatch: alt?.gezeigterPatch ?? null, rang: stufe, gezeigterRang: altRang, probleme: [], luecken: alt?.luecken ?? null, pruefung: alt?.pruefung ?? null };
   let z: Zustand | null = null;
   try {

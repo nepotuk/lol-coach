@@ -6,7 +6,7 @@ import { darfFragen, type Art, type Punkt, type Wahl } from '../werkregeln.ts';
 import type { Auftrag, Probe } from '../werkstatt.ts';
 
 interface Schnitt { id: string; titel: string; stand: string; text: string; beleg: string; punkt?: string }
-interface Stand { punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: { kurz: string; stand: string; schritte: { t: string; wer: string; text: string; quelle: string }[] } | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number }; vorschauDa: boolean; claudeDa: boolean }
+interface Stand { gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: { kurz: string; stand: string; schritte: { t: string; wer: string; text: string; quelle: string }[] } | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number }; vorschauDa: boolean; claudeDa: boolean }
 const TABS = { arbeiten: 'Arbeiten', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', store: 'App Store' }; type Tab = keyof typeof TABS;
 const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'arbeiten');
 const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(''), bild = signal(0), beschaeftigt = signal('');
@@ -34,7 +34,8 @@ function Eingabe({ s }: { s: Stand }) {
     <Auswahl name="Art des Auftrags" wert={a} werte={ART} setze={(x) => (art.value = x)} /><p class="leise klein">{ERKLAERT[a]}</p>
     <textarea aria-label="Auftrag" value={text.value} placeholder={PLATZ[a]} onInput={(e) => (text.value = e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter' && e.metaKey) void los(); }} />
     {a === 'bauen' && (ja.length ? <div class="teil"><p class="klein"><b>Von dir mit Ja markiert.</b> <span class="leise">Am besten nur einen oder zwei auf einmal.</span></p>{ja.map((p) => <label class="haken" key={p.id}><input type="checkbox" checked={dabei.includes(p.id)} onChange={(e) => (gewaehlt.value = e.currentTarget.checked ? [...dabei, p.id] : dabei.filter((i) => i !== p.id))} /><span>{p.titel}</span></label>)}</div> : <p class="klein leise">Unter „Vorschläge“ kannst du Punkte mit Ja markieren. Sie stehen dann hier zum Bauen.</p>)}
-    <div class="reihe"><Knopf haupt disabled={!s.claudeDa || !!beschaeftigt.value || (a !== 'vorschlaege' && !text.value.trim() && !dabei.length)} onClick={() => void los()}>Los</Knopf>{!s.claudeDa && <span class="schlecht klein">Claude Code fehlt auf diesem Mac.</span>}</div>
+    {a === 'bauen' && s.gesperrt && <p class="warn klein" role="status">{s.gesperrt}</p>}
+    <div class="reihe"><Knopf haupt disabled={!s.claudeDa || (a === 'bauen' && !!s.gesperrt) || !!beschaeftigt.value || (a !== 'vorschlaege' && !text.value.trim() && !dabei.length)} onClick={() => void los()}>Los</Knopf>{!s.claudeDa && <span class="schlecht klein">Claude Code fehlt auf diesem Mac.</span>}</div>
   </div></section>;
 }
 function Laeuft({ a }: { a: Auftrag }) {

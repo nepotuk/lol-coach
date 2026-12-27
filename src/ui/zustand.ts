@@ -3,7 +3,9 @@ import KLASSEN from '../kern/itemklassen.json';
 import { bauAus, bauDatei, bauten, denkbar, type Bau, type BauDatei, type ItemKlasse } from '../kern/bau.ts';
 import { wissen } from '../kern/wissen.ts';
 import { erneuere, haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
-import type { Teams } from '../kern/vorspiel.ts';
+import { stempel, type Teams } from '../kern/vorspiel.ts';
+import { darfMerken, type Plan } from '../kern/plan.ts';
+import type { ItemDaten } from '../kern/items.ts';
 import { computed, signal } from '@preact/signals';
 import type { PartieStand } from '../kern/partie.ts';
 import { teamsAus } from '../kern/partie.ts';
@@ -13,7 +15,7 @@ import { spricht } from './uebersetzen.ts';
 import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
 import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Ziel } from '../kern/muster.ts';
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
-import { meinRang as rangAus } from '../kern/rang.ts';
+import { letzterRang } from '../kern/rang.ts';
 import type { Lernstand, Notiz, Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { alleKurz, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
@@ -76,14 +78,16 @@ export const raenge = lies((l) => l.alle<{ tag: string; zeit: number; stand: { q
 export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => e.status !== 'erledigt').sort((a, b) => b.zeit - a.zeit));
 export const feedback = liesEcht((l) => l.alle<Feedback>('feedback'));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
-export const meinRang = computed(() => rangAus(raenge.value.at(-1)?.stand));
+export const meinRang = computed(() => letzterRang(raenge.value));
 export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
 /** Gemessene Duos, je Datei ein Rollenpaar */
 export const duos = lies((l) => Object.fromEntries(l.alle<DuoDatei>('meta').filter((m) => m.duo).map((m) => [duoDatei(...m.duo, m.gegen), m])));
 export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });
 /** Gezählte Builds (AP, AD, Tank …) je Rolle */
 export const bauZahlen = lies((l) => Object.fromEntries(l.alle<BauDatei>('meta').filter((m) => m.bauRolle).map((m) => [m.bauRolle, m])) as Partial<Record<Rolle, BauDatei>>);
-export const itemArt = (id: number) => (KLASSEN as Record<string, ItemKlasse>)[id];
+/** Item-Daten, die die Automatik nach einem Patch erneuert. Fehlen sie, gelten die mitgelieferten. */
+export const itemDaten = liesEcht((l) => l.lies<ItemDaten>('meta/items.json')), itemDatenEn = liesEcht((l) => l.lies<ItemDaten>('meta/items-en.json'));
+export const itemArt = (id: number): ItemKlasse | undefined => itemDaten.value?.klassen?.[id] ?? (KLASSEN as Record<string, ItemKlasse>)[id];
 /** Der gewählte Build je Rolle und Champion. Bleibt nur auf diesem Gerät. */
 export const bauWahl = signal<Record<string, Bau>>({});
 export async function setzeBau(id: string, r: Rolle, b: Bau) { bauWahl.value = { ...bauWahl.value, [`${r} ${id}`]: b }; await speicher.setzeKv('bauwahl', bauWahl.value); }
@@ -138,7 +142,13 @@ export async function setzeOrdnung(o: string[]) { ordnung.value = o; await speic
 export async function merkeGesehen() { const n = alleSpiele.value[0]?.start; if (n && n !== gesehen.value) { gesehen.value = n; await speicher.setzeKv('gesehen', n); } }
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
-export async function setzeTeams(t: Teams) { teams.value = t; await speicher.setzeKv('teams', t); }
+export async function setzeTeams(t: Teams) { const n = stempel(t, teams.value); teams.value = n; await speicher.setzeKv('teams', n); }
+export const plaene = lies((l) => l.alle<Plan>('plaene'));
+let planUhr: ReturnType<typeof setTimeout> | undefined;
+/** Merkt sich den Plan, sobald ein paar Sekunden lang nichts mehr geändert wurde. */
+export function merkePlan(p: Plan) {
+  clearTimeout(planUhr); planUhr = setTimeout(() => { if (darfMerken(p, plaene.value.find((x) => x.id === p.id))) void lager().aendere(`plaene/${p.id}.json`, p, 'ersetzen'); }, 4000);
+}
 
 // ---- Die Partie von selbst holen: Die Action fragt Riot alle paar Sekunden, bis das Spiel lädt. Hier wird nur auf ihre Antwort gewartet.
 export interface Wache { id: string; ab: number; stand: 'sucht' | PartieStand['zustand'] | 'zu-lang' | 'offline'; fehler?: string }

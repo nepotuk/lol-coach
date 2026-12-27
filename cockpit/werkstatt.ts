@@ -3,7 +3,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { auftragsText, darfFragen, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl } from './werkregeln.ts';
+import { auftragsText, darfFragen, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, sperrGrund } from './werkregeln.ts';
 
 export const APP = process.env.LOL_APP ?? join(homedir(), 'lol-coach'), DATEN = process.env.LOL_DATEN ?? join(homedir(), 'lol-coach-daten');
 const ORT = join(DATEN, 'werkstatt'), ZWEIG = 'umbau', PROBE = !!process.env.PROBE;
@@ -33,7 +33,7 @@ async function lageGit() {
 }
 export async function stand() {
   const g = await lageGit();
-  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<unknown>('fahrplan.json', null), auftrag: jetzt, verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
+  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<unknown>('fahrplan.json', null), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, verlauf()[0]), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
 }
 export function waehle(id: string, wahl: unknown) {
   if (!istWahl(wahl)) return { ok: false, text: 'Diese Auswahl gibt es nicht.' };
@@ -59,7 +59,7 @@ export async function starte(claude: string, x: { text?: string; art?: Art; punk
     if (art === 'bauen') {
       if (g.zweig !== ZWEIG) return { ok: false, text: `Der Ordner steht auf „${g.zweig}“ statt auf „${ZWEIG}“. Gebaut wird nur dort, damit deine Tester nichts Unfertiges bekommen.` };
       // Offene Änderungen sind nur in Ordnung, wenn sie von genau dem Auftrag stammen, der weitergeht.
-      if (g.geaendert.length && !(alt && ['rot', 'gestoppt', 'fehler'].includes(alt.stand))) return { ok: false, text: 'Es liegen noch nicht gesicherte Änderungen im Ordner. Stell sie zuerst fertig oder leg sie weg.' };
+      if (g.geaendert.length && !(alt && ['rot', 'gestoppt', 'fehler'].includes(alt.stand))) return { ok: false, text: sperrGrund(g.geaendert, verlauf()[0])! };
     }
     jetzt = { id: `${Date.now()}`, art, text: text || (frei ? `Freigegeben: ${frei.text}` : alle.filter((p) => punkte.includes(p.id)).map((p) => p.titel).join(', ')) || 'Neue Vorschläge suchen', punkte, start: Date.now(), ende: null, stand: 'laeuft', schritte: [{ zeit: Date.now(), text: 'Claude liest sich ein' }], antwort: '', sitzung: null, vorher: alt?.vorher && g.geaendert.length ? alt.vorher : g.kopf, nachher: null, dateien: [], pruefung: null, freigaben: [] };
     merke(jetzt);

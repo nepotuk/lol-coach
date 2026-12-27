@@ -40,7 +40,7 @@ export class Riot {
       catch { if (versuch >= 4) throw new RiotFehler('riot-stoerung', 'Riot antwortet nicht.'); await this.warte(2000 * 2 ** versuch); continue; }
       if (a.ok) return (await a.json()) as T;
       if (a.status === 404) return null;
-      if (a.status === 401 || a.status === 403) throw new RiotFehler('schluessel-abgelaufen', 'Riot lehnt den Schlüssel ab.');
+      if (a.status === 401 || a.status === 403) throw new RiotFehler('schluessel-abgelaufen', 'Riot lehnt den Schlüssel ab.', a.status);
       if (a.status !== 429 && a.status < 500) throw new RiotFehler('unbekannt', `Riot meldet Fehler ${a.status}.`, a.status);
       if (versuch >= 5) throw new RiotFehler('riot-stoerung', `Riot meldet Fehler ${a.status}.`);
       await this.warte(a.status === 429 ? (Number(a.headers.get('retry-after')) || 10) * 1000 + 500 : 2000 * 2 ** versuch);

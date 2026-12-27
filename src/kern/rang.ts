@@ -6,5 +6,7 @@ export const OBEN = 'Smaragd und höher';
 export interface RangStand { queue: 'solo' | 'flex'; stufe: string; division: string; lp: number; siege: number; niederlagen: number }
 /** Solo zählt vor Flex. Ohne Rang gibt es null. */
 export const meinRang = (stand: RangStand[] | undefined): string | null => (stand?.find((s) => s.queue === 'solo') ?? stand?.find((s) => s.queue === 'flex'))?.stufe ?? null;
+/** Der letzte bekannte Rang. Meldet Riot gerade keinen, etwa zum Saisonstart, gilt der davor. `staende` ist nach Datum sortiert. */
+export const letzterRang = (staende: ({ stand: RangStand[] } | null)[]): string | null => { for (const s of [...staende].reverse()) { const r = meinRang(s?.stand); if (r) return r; } return null; };
 /** Name der Zählung, die zu einem Rang gehört. So steht er auch an den Zahlen. */
 export const zaehlung = (stufe: string | null): string => (stufe && EINZELN.includes(stufe) ? STUFE[stufe] : OBEN);

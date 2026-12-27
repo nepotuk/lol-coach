@@ -37,12 +37,27 @@ async function widgetDaten() {
       r.headers = { Authorization: "Bearer " + Keychain.get(SCHLUESSEL), Accept: "application/vnd.github.raw+json" };
       r.timeoutInterval = 12;
       const text = await r.loadString();
-      if (r.response.statusCode === 200) { const d = JSON.parse(text); fm.writeString(kopie, text); return d; }
+      if (r.response.statusCode === 200) { const d = JSON.parse(text); fm.writeString(kopie, text); if (await bestelle(fm, d.stand)) d.bestellt = true; return d; }
       if (r.response.statusCode === 401) return { fehler: "Token abgelaufen. Tippe zum Erneuern." };
     } catch (e) { /* kein Internet: Kopie zeigen */ }
   }
   if (fm.fileExists(kopie)) return JSON.parse(fm.readString(kopie));
   return { fehler: Keychain.contains(SCHLUESSEL) ? "Noch keine Daten" : "Tippe zum Einrichten" };
+}
+// Ist der Stand älter als eine Stunde, bestellt das Widget neue Spiele. So kommen sie auch, wenn die App zu ist. Nachts ruht das.
+async function bestelle(fm, stand) {
+  const jetzt = Date.now(), merker = fm.joinPath(fm.documentsDirectory(), "lol-coach-bestellt.txt"), stunde = new Date(jetzt).getHours();
+  if (!stand || jetzt - stand < 60 * 60e3 || (stunde >= 3 && stunde < 9)) return false;
+  if (fm.fileExists(merker) && jetzt - Number(fm.readString(merker)) < 55 * 60e3) return false;
+  fm.writeString(merker, String(jetzt));
+  try {
+    const r = new Request(`https://api.github.com/repos/${REPO}/contents/inbox/widget-${jetzt}.json`);
+    r.method = "PUT"; r.timeoutInterval = 10;
+    r.headers = { Authorization: "Bearer " + Keychain.get(SCHLUESSEL), Accept: "application/vnd.github+json", "Content-Type": "application/json" };
+    r.body = JSON.stringify({ message: "Widget: Spiele laden", content: Data.fromString(JSON.stringify({ art: "laden", zeit: jetzt })).toBase64String() });
+    await r.loadString();
+    return r.response.statusCode === 201;
+  } catch (e) { return false; }
 }
 function alter(ms) { const h = (Date.now() - ms) / 36e5; return h < 1 ? "gerade eben" : h < 24 ? `vor ${Math.floor(h)} Std.` : h < 48 ? "gestern" : `vor ${Math.floor(h / 24)} Tagen`; }
 
@@ -52,7 +67,7 @@ function baueWidget(d, groesse) {
   const text = new Color("#eef4ef"), leise = new Color("#a3b3a9"), gut = new Color("#6fe0a0"), schlecht = new Color("#ff8a70"), akzent = new Color("#c8f04b");
   w.backgroundColor = new Color("#0d1210");
   w.url = URLScheme.forRunningScript();
-  w.refreshAfterDate = new Date(Date.now() + 30 * 60e3);
+  w.refreshAfterDate = new Date(Date.now() + (d.bestellt ? 4 : 30) * 60e3);
   const zeile = (ort, s, font, f, max = 1) => { const t = ort.addText(s); t.font = font; if (!sperre) t.textColor = f; t.lineLimit = max; t.minimumScaleFactor = 0.8; return t; };
   if (d.fehler) { zeile(w, "LoL Coach", Font.boldSystemFont(15), akzent); w.addSpacer(4); zeile(w, d.fehler, Font.systemFont(13), leise, 3); return w; }
   const z = d.ziel;

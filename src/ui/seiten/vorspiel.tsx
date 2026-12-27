@@ -1,17 +1,18 @@
 // Vor dem Spiel: beide Teams von Hand eintragen, dann passende Items, das Duell und das eigene Ziel auf einer Seite.
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROLLEN, type Champion, type Rolle } from '../../kern/typen.ts';
 import { alsGegner } from '../../kern/konter.ts';
 import { PARTNER } from '../../kern/team.ts';
 import { zielText } from '../../kern/muster.ts';
 import { liste } from '../../kern/format.ts';
 import { mitBau, naechsterPlatz, teamHinweis, vorschlaegeFuer, type Teams } from '../../kern/vorspiel.ts';
+import { planAus } from '../../kern/plan.ts';
 import { bannTipps, macheSuche, tausche, verteile, type Bann } from '../../kern/aufstellung.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
 import { BAU, bauAus } from '../../kern/bau.ts';
 import { BauItems, BauLeiste } from './bau.tsx';
-import { bauFuer, champLade, champName, champions, duos, itemArt, konter, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, ziel } from '../zustand.ts';
+import { bauFuer, champLade, champName, champions, duos, itemArt, konter, merkePlan, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, ziel } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
@@ -61,6 +62,8 @@ function Aufstellung() {
   const t = teams.value, [platz, setze] = useState<Platz | null>(null), [sicht, setzeSicht] = useState<'lane' | 'jungler' | 'team' | 'items'>('lane'), items = useItems(), ch = (id?: string) => (id ? champions.value[id] : undefined), da = (x: Teams['wir']) => ROLLEN.flatMap((r) => ch(x[r]) ?? []) as Champion[];
   const ich = ch(t.wir[t.ich]), bau = ich ? bauFuer(ich.id, t.ich).b : null, sie = da(t.sie), wir = da(t.wir).map((c) => (c === ich ? mitBau(c, bau) : c)), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, v = ich ? vorschlaegeFuer(ich, sie, lane, bau) : [], hinweis = teamHinweis(wir);
   const wert = ich && lane && konter.value[t.ich]?.paare[ich.id]?.find((x) => x.id === lane.id);
+  const plan = testmodus.value ? null : planAus(t, v, wert ? { quote: wert.siege / wert.spiele, spiele: wert.spiele } : null), planText = JSON.stringify(plan);
+  useEffect(() => { if (plan) merkePlan(plan); }, [planText]);
   const meins = ich && Object.entries(spiele.value.filter((s) => s.ich.champ === ich.id && s.ich.erstesItemId && bauAus([s.ich.erstesItemId], itemArt) === bau).reduce<Record<string, number>>((a, s) => { a[s.ich.erstesItemId!] = (a[s.ich.erstesItemId!] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1])[0];
   const gezaehlt = !!ich && !!bauFuer(ich.id, t.ich).zahl, oft = ich && bau && <BauItems c={ich} r={t.ich} titel={`Oft gebaut mit ${BAU[bau].name}`} />;
   const trage = (id: string) => { if (!platz) return; const neu: Teams = { ...t, [platz[0]]: { ...t[platz[0]], [platz[1]]: id } }, warVoll = !!t[platz[0]][platz[1]]; void setzeTeams(neu); setze(warVoll ? null : naechsterPlatz(neu)); }, wechsle = (r: Rolle) => { if (platz) void setzeTeams(tausche(t, platz[0], platz[1], r)); setze(null); };

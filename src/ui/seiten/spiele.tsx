@@ -11,6 +11,7 @@ import { alleSpiele, auswerter, cockpit, champName, entwuerfe, erklaere, kiAntwo
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
 import { ItemBild, useItems } from './items.tsx';
+import { PlanRueckblick } from './plan.tsx';
 import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
@@ -83,6 +84,7 @@ export function SpielSeite({ id }: { id: string }) {
       {a.vergleichSpiele < 3 && <p class="leise">Für den Vergleich mit deinem Schnitt fehlen noch Spiele in dieser Rolle. Bisher zählt nur dein direkter Gegner.</p>}
       {a.ohneTimeline && <p class="leise">Zu diesem Spiel gibt es keinen Minutenverlauf. Einige Prüfungen fallen deshalb weg.</p>}
     </Block>
+    <PlanRueckblick s={s} />
     {a.minuten.length > 0 && <Block titel="Im Replay ansehen"><Liste>{a.minuten.map((m) => <Zeile key={m.sek} vorn={<b class="zeit zahlen">{minute(Math.max(0, m.sek - 30))}</b>} titel={m.text} />)}</Liste><p class="leise">Die Zeiten liegen 30 Sekunden vor der Szene.</p></Block>}
     {s.verlauf && <Gold s={s} />}
     {!!s.kaeufe?.length && <Kaeufe s={s} />}

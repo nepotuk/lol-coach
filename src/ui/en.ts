@@ -1517,5 +1517,19 @@ export const EN: Record<string, string> = {
   "Mit deiner Riot-ID holt die App deine letzten Spiele. Dein Passwort brauchst du nicht.": "The app uses your Riot ID to get your recent games. You don't need your password.",
   "Hier einfügen": "Paste it here",
   "Deine Modi im Vergleich": "Your modes compared",
-  "Fassung vom {0}, {1}": "Version from {0}, {1}"
+  "Fassung vom {0}, {1}": "Version from {0}, {1}",
+  "Bei Minute 15 hattest du {0} Gold mehr.": "At minute 15 you had {0} more gold.",
+  "Bei Minute 15 hattest du {0} Gold weniger.": "At minute 15 you had {0} less gold.",
+  "Bei Minute 15 wart ihr gleich auf.": "At minute 15 you were even.",
+  "Vorher: {0} gewinnt {1} von {2} Spielen.": "Before: {0} wins {1} of {2} games.",
+  "Dein Plan und was daraus wurde": "Your plan and how it turned out",
+  "Duell gegen {0}": "Matchup against {0}",
+  "Geplant war {0}.": "The plan was for {0}.",
+  "Ziel geschafft": "Goal reached",
+  "Ziel nicht geschafft": "Goal missed",
+  "Gekauft bei {0}. Grund: {1}": "Bought at {0}. Reason: {1}",
+  "Gekauft bei {0}": "Bought at {0}",
+  "Nicht gekauft. Grund war: {0}": "Not bought. The reason was: {0}",
+  "Nicht gekauft": "Not bought",
+  "Du musst nicht alles kaufen. Die Vorschläge zeigen nur, was gegen dieses Team gepasst hätte.": "You don't have to buy everything. The suggestions only show what would have fit against this team."
 };

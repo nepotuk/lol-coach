@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, istWahl, lesbar, verboteneWerkzeuge, verraet, WERKZEUGE } from '../cockpit/werkregeln.ts';
+import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, WERKZEUGE } from '../cockpit/werkregeln.ts';
 const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
 describe('Werkstatt im Cockpit', () => {
   it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
@@ -22,5 +22,9 @@ describe('Werkstatt im Cockpit', () => {
     expect(istWahl('ja')).toBe(true); expect(istWahl(null)).toBe(true); expect(istWahl('x')).toBe(false);
     const p = { id: 'a', titel: 'T', text: 'X', beleg: 'B', status: 'offen' }; expect(auftragsText('bauen', 'mehr', [p], [p])).toContain('- T: X (Beleg: B)'); expect(auftragsText('vorschlaege', '', [], [p])).toContain('- T');
     expect(lesbar('Read', { file_path: '/a/src/x.ts' }, ['/a'])).toBe('Liest src/x.ts'); expect(lesbar('Bash', { command: 'npm test' })).toBe('Lässt die Tests laufen');
+  });
+  it('sagt, warum gerade nichts gebaut werden kann', () => {
+    expect(sperrGrund([])).toBeNull(); expect(sperrGrund([], { stand: 'rot', text: 'x' })).toBeNull(); expect(sperrGrund(['src/a.ts'])).toContain('außerhalb des Cockpits'); expect(sperrGrund(['src/a.ts'], { stand: 'fertig', text: 'x' })).toContain('außerhalb');
+    expect(sperrGrund(['src/a.ts'], { stand: 'rot', text: 'Konter-Trainer' })).toContain('„Konter-Trainer“');
   });
 });

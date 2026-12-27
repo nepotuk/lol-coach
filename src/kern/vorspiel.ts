@@ -5,7 +5,13 @@ import type { Bau } from './bau.ts';
 
 export type Team = Partial<Record<Rolle, string>>;
 /** `seite` ist die eigene Farbe. Wie im Ladebildschirm steht Blau immer oben und Rot unten. */
-export interface Teams { ich: Rolle; wir: Team; sie: Team; seite?: 'blau' | 'rot' }
+export interface Teams { ich: Rolle; wir: Team; sie: Team; seite?: 'blau' | 'rot'; /** Nummer dieser Aufstellung und wann sie zuletzt geändert wurde */ nr?: number; zeit?: number }
+/** Eine leere oder alte Aufstellung beginnt neu, sonst gehört die Änderung zum selben Spiel. */
+export function stempel(neu: Teams, alt: Teams, jetzt = Date.now()): Teams {
+  const belegt = (t: Teams) => Object.keys(t.wir).length + Object.keys(t.sie).length > 0; if (!belegt(neu)) return { ...neu, nr: undefined, zeit: undefined };
+  const gleich = JSON.stringify([neu.ich, neu.wir, neu.sie]) === JSON.stringify([alt.ich, alt.wir, alt.sie]); if (gleich) return { ...neu, nr: alt.nr, zeit: alt.zeit };
+  return { ...neu, zeit: jetzt, nr: belegt(alt) && alt.nr && alt.zeit && jetzt - alt.zeit < 45 * 6e4 ? alt.nr : jetzt };
+}
 export type Art = 'schuetze' | 'magier' | 'kaempfer' | 'assassine' | 'tank' | 'verzauberer' | 'treffer';
 export type Bedarf = 'ruestung' | 'magie' | 'heilung' | 'tanks' | 'schilde' | 'burst' | 'kontrolle';
 

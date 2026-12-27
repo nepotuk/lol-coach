@@ -7,7 +7,8 @@ import { Riot, RiotFehler } from '../aktion/riot.ts';
 import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
 import { aelter, gegenprobe, lauf as metaLauf, liesZustand, sichere } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
-import { zaehlung } from '../src/kern/rang.ts';
+import { letzterRang, zaehlung } from '../src/kern/rang.ts';
+import { neuer } from '../src/kern/items.ts';
 import { eintragAus, erneuereItems, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
@@ -40,13 +41,13 @@ describe('Riot-Zugang', () => {
 
 const DD = async (p: string): Promise<any> => p.includes('versions') ? ['16.24.1'] : p.includes('item') ? { data: {} } : { version: '16.24.1', data: { Ahri: { id: 'Ahri', key: '103', name: 'Ahri' } } };
 const konto = () => ab.schreib('einstellungen/konto.json', { konto: { name: 'Mia Müller', tag: 'EUW', region: 'EUW' } });
-function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => number; alt?: string[] } = {}) {
+function server(ids: string[], o: { kaputtAb?: number; queue?: (id: string) => number; alt?: string[]; gesperrt?: string[]; ohneVerlauf?: string[]; ohneRang?: boolean } = {}) {
   const geholt: string[] = []; let n = 0;
   const f = mitHost((p, host) => {
     if (p.startsWith('/riot/account')) { expect(p).toContain('Mia%20M%C3%BCller/EUW'); return antwort({ puuid: 'test-ich' }); }
     if (p.includes('/ids')) { expect(host).toBe('europe'); const w = new URLSearchParams(p.split('?')[1]), s = Number(w.get('start')), l = w.has('queue') ? [...ids, ...(o.alt ?? [])].filter((x) => o.queue?.(x) === Number(w.get('queue'))) : ids; return antwort(l.slice(s, s + 50)); }
-    if (p.includes('/league/')) { expect(host).toBe('euw1'); return antwort([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 40, wins: 10, losses: 9 }]); }
-    const id = p.split('/')[5]; if (o.kaputtAb != null && n++ >= o.kaputtAb) return antwort({}, 403);
+    if (p.includes('/league/')) { expect(host).toBe('euw1'); return antwort(o.ohneRang ? [] : [{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 40, wins: 10, losses: 9 }]); }
+    if (p.includes('/status/') && o.gesperrt) return antwort({}); const id = p.split('/')[5]; if (o.gesperrt?.includes(id)) return antwort({}, 403); if (p.endsWith('/timeline') && o.ohneVerlauf?.includes(id)) return antwort({}, 404); if (o.kaputtAb != null && n++ >= o.kaputtAb) return antwort({}, 403);
     const r = rohSpiel({ nr: Number(id.split('_')[1]), start: 1e12 - Number(id.split('_')[1]) * 36e5, rolle: 'MIDDLE', champ: 'Ahri', gegner: 'Zed', sieg: true, queue: o.queue?.(id) }); r.match.metadata.matchId = id;
     if (p.endsWith('/timeline')) return antwort(r.timeline); geholt.push(id); return antwort(r.match);
   });
@@ -80,6 +81,27 @@ describe('Spiele laden', () => {
     konto(); const e = await ladeLauf(ordner, {}, server(IDS(80), { kaputtAb: 21 }).riot, DD as any); expect(e.fehler).toBe('schluessel-abgelaufen'); const n = ab.liste('spiele').length; expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(50);
     expect(ab.lies<any>('status/laden.json')).toMatchObject({ ok: false, fehler: 'schluessel-abgelaufen', spiele: n });
     expect((await ladeLauf(ordner, {}, server(IDS(80)).riot, DD as any)).neu).toBe(50 - n); expect(ab.liste('spiele').length).toBe(50);
+  });
+  it('überspringt ein gesperrtes Spiel, versucht es später wieder und gibt nach ein paar Tagen auf', async () => {
+    konto(); const e = await ladeLauf(ordner, {}, server(IDS(5), { gesperrt: ['EUW1_2'] }).riot, DD as any); expect(e).toMatchObject({ fehler: null, neu: 4 }); expect(ab.lies<any>('status/nachholen.json').EUW1_2.was).toBe('spiel');
+    expect((await ladeLauf(ordner, {}, server(IDS(5)).riot, DD as any)).neu).toBe(1); expect(ab.lies('status/nachholen.json')).toEqual({}); expect(ab.liste('spiele').length).toBe(5);
+    ab.schreib('status/nachholen.json', { EUW1_9: { seit: Date.now() - 6 * 864e5, was: 'spiel' } }); await ladeLauf(ordner, {}, server(IDS(5), { gesperrt: ['EUW1_9'] }).riot, DD as any); expect(ab.lies('status/nachholen.json')).toEqual({}); expect(ab.lies<string[]>('status/uebersprungen.json')).toContain('EUW1_9');
+  });
+  it('holt einen fehlenden Minutenverlauf nach und behält Bilder', async () => {
+    konto(); expect((await ladeLauf(ordner, {}, server(IDS(3), { ohneVerlauf: ['EUW1_1'] }).riot, DD as any)).neu).toBe(3); const s = ab.lies<any>('spiele/EUW1_1.json'); expect(s.verlauf).toBeNull(); ab.schreib('spiele/EUW1_1.json', { ...s, medien: [{ art: 'x' }] });
+    await ladeLauf(ordner, {}, server(IDS(3), { ohneVerlauf: ['EUW1_1'] }).riot, DD as any); expect(ab.lies<any>('spiele/EUW1_1.json').verlauf).toBeNull(); expect(Object.keys(ab.lies<any>('status/nachholen.json'))).toEqual(['EUW1_1']);
+    expect((await ladeLauf(ordner, {}, server(IDS(3)).riot, DD as any)).neu).toBe(0); const n = ab.lies<any>('spiele/EUW1_1.json'); expect(n.verlauf.cs.length).toBeGreaterThan(5); expect(n.kaeufe.length).toBeGreaterThan(3); expect(n.medien).toEqual([{ art: 'x' }]); expect(ab.lies('status/nachholen.json')).toEqual({});
+  });
+  it('behält den letzten bekannten Rang, wenn Riot keinen meldet', async () => {
+    konto(); ab.schreib('rang/2026-01-01.json', { stand: [{ queue: 'solo', stufe: 'IRON' }] }); ab.schreib('rang/2026-01-02.json', { stand: [] }); ab.schreib('status/meta.json', { gezeigterRang: 'Eisen' });
+    expect((await ladeLauf(ordner, {}, server(IDS(1), { ohneRang: true }).riot, DD as any)).neuerRang).toBe(false); expect(letzterRang([{ stand: [] }, null])).toBeNull();
+  });
+  it('erneuert die Items nach einem Patch und behält die alten, wenn Riot nichts liefert', async () => {
+    konto(); const item = { name: 'Kurzschwert', gold: { total: 350, purchasable: true }, maps: { 11: true }, tags: [], description: '<stats>10 <b>Schaden</b></stats>Text' }, dd = (v: string, data: any) => (async (p: string) => (p.includes('versions') ? [v] : p.includes('item') ? { data } : DD(p))) as any;
+    await ladeLauf(ordner, {}, server(IDS(1)).riot, dd('16.9.1', { 1036: item })); expect(ab.lies<any>('meta/items.json')).toMatchObject({ version: '16.9.1', items: { 1036: { name: 'Kurzschwert', werte: ['10 Schaden'], text: 'Text' } } }); expect(ab.lies<any>('meta/items-en.json').version).toBe('16.9.1');
+    expect((await ladeLauf(ordner, {}, server(IDS(1)).riot, dd('16.10.1', {}))).fehler).toBeNull(); expect(ab.lies<any>('meta/items.json').version).toBe('16.9.1');
+    await ladeLauf(ordner, {}, server(IDS(1)).riot, dd('16.10.1', { 1036: item })); expect(ab.lies<any>('meta/items.json').version).toBe('16.10.1');
+    expect(neuer('16.10.1', '16.9.1')).toBe(true); expect(neuer('16.9.1', '16.10.1')).toBe(false); expect(neuer('16.9.1', '16.9.1')).toBe(false); expect(neuer('16.9.1', undefined)).toBe(true);
   });
   it('meldet fehlende Riot-ID und fehlenden Schlüssel und leert die inbox trotzdem', async () => {
     ab.schreib('inbox/1.json', { art: 'laden' }); expect((await ladeLauf(ordner, {}, server([]).riot, DD as any)).fehler).toBe('konto-fehlt'); expect(ab.liste('inbox')).toEqual([]);
