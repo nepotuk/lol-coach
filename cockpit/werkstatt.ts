@@ -79,7 +79,8 @@ async function arbeite(claude: string, frage: string, sitzung: string | null, zu
   p.stdin!.on('error', () => {}); p.stdin!.end(frage);
   const zeile = (z: string) => {
     let d: any; try { d = JSON.parse(z); } catch { return; }
-    if (d.session_id) a.sitzung = d.session_id;
+    // Sofort merken: Wird das Cockpit geschlossen, lässt sich der Auftrag nur damit fortsetzen.
+    if (d.session_id && a.sitzung !== d.session_id) { a.sitzung = d.session_id; merke(a); }
     if (d.type === 'assistant') for (const c of d.message?.content ?? []) { if (c.type === 'tool_use') schritt(lesbar(c.name, c.input ?? {}, [APP, DATEN])); else if (c.type === 'text' && c.text.trim()) a.antwort = c.text.trim(); }
     if (d.type === 'result') ergebnis = d;
   };

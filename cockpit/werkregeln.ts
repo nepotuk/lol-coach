@@ -64,6 +64,6 @@ export function lesbar(name: string, e: Record<string, unknown>, ordner: string[
 /** Warum gerade nichts Neues gebaut werden kann. null: frei. Zwei Aufträge im selben Ordner würden sich gegenseitig überschreiben. */
 export function sperrGrund(geaendert: string[], letzter?: { stand: string; text: string }): string | null {
   if (!geaendert.length) return null;
-  if (letzter && ['rot', 'gestoppt', 'fehler'].includes(letzter.stand)) return `Dein Auftrag „${letzter.text.length > 60 ? `${letzter.text.slice(0, 60).trimEnd()} …` : letzter.text}“ ist noch nicht abgeschlossen. Mach ihn unten fertig oder leg ihn weg.`;
+  if (letzter && ['rot', 'gestoppt', 'fehler'].includes(letzter.stand)) return `Dein Auftrag „${letzter.text.length > 60 ? `${letzter.text.slice(0, 60).trimEnd()} …` : letzter.text}“ ist noch nicht abgeschlossen. Mach ihn oben unter „Letzter Auftrag“ weiter oder leg ihn weg.`;
   return 'Gerade wird außerhalb des Cockpits an der App gebaut, zum Beispiel im Terminal. Sobald das gesichert ist, geht es hier weiter. Deine Auswahl bleibt erhalten.';
 }

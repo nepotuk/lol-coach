@@ -56,7 +56,8 @@ function Ergebnis({ a, s, neueste }: { a: Auftrag; s: Stand; neueste: boolean })
     {neueste && a.sitzung && !['verworfen', 'zurueck'].includes(a.stand) && <><textarea style={{ minHeight: '64px' }} aria-label="Antwort an Claude" placeholder="Antworten oder nachbessern lassen" value={mehr} onInput={(e) => setze(e.currentTarget.value)} />
       <div class="reihe"><Knopf disabled={ruht || (!mehr.trim() && !offen)} onClick={async () => { if (await sende('starte', { weiter: a.id, text: mehr.trim() || 'Mach dort weiter, wo du aufgehört hast, und behebe, was noch fehlt.' })) setze(''); }}>{offen && !mehr.trim() ? 'Weitermachen' : 'Senden'}</Knopf>
         {offen && a.art === 'bauen' && <Knopf disabled={ruht} onClick={() => void sende('weglegen')}>Änderungen weglegen</Knopf>}
-        {a.stand === 'fertig' && a.nachher && !a.veroeffentlicht && <Knopf disabled={ruht} onClick={() => void sende('zurueck', { id: a.id })}>Rückgängig</Knopf>}</div></>}</div>;
+        {a.stand === 'fertig' && a.nachher && !a.veroeffentlicht && <Knopf disabled={ruht} onClick={() => void sende('zurueck', { id: a.id })}>Rückgängig</Knopf>}</div></>}
+    {neueste && !a.sitzung && offen && a.art === 'bauen' && <><p class="klein">Dieser Auftrag lässt sich nicht fortsetzen. Leg ihn weg, dann kannst du ihn neu starten.</p><div class="reihe"><Knopf disabled={ruht} onClick={() => void sende('weglegen')}>Änderungen weglegen</Knopf></div></>}</div>;
 }
 function Arbeiten({ s }: { s: Stand }) {
   const [erst, ...rest] = s.verlauf.filter((a) => a.id !== s.auftrag?.id);
