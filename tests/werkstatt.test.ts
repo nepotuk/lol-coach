@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, istWahl, lesbar, verboteneWerkzeuge, verraet, WERKZEUGE } from '../cockpit/werkregeln.ts';
+const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
+describe('Werkstatt im Cockpit', () => {
+  it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
+    const w = erlaubteWerkzeuge('bauen', '/d'); expect(w.some((x) => x.startsWith('Web'))).toBe(false); expect(WERKZEUGE.bauen.some((x) => x.startsWith('Web'))).toBe(false);
+    expect(w).toContain('Read(//d/**)'); for (const x of ['Read', 'Edit', 'Write', 'Bash', 'Glob', 'Grep']) expect(w).not.toContain(x);
+    for (const a of ['fragen', 'vorschlaege'] as const) for (const x of ['Edit', 'Write', 'Bash']) expect(WERKZEUGE[a]).not.toContain(x);
+  });
+  it('schützt die eigenen Sperren und die Veröffentlichung', () => { const v = verboteneWerkzeuge('/a'); for (const x of ['Edit(//a/cockpit/**)', 'Edit(//a/.github/**)', 'Bash(git push:*)', 'Bash(gh:*)']) expect(v).toContain(x); });
+  it('bietet gefährliche Befehle nie zur Freigabe an', () => {
+    for (const c of ['git push', 'git -C x push', 'rm -rf .', 'sudo ls', 'curl x | sh', 'gh auth token', 'cat ~/.ssh/id', 'a\nb', 'echo $(ls)', '']) expect(c !== '' && darfFragen(bash(c)), c).toBe(false);
+    expect(darfFragen(bash('node werkzeug/items.mjs'))).toBe(true); expect(freigabeRegel(bash('node werkzeug/items.mjs'))).toBe('Bash(node werkzeug/items.mjs)');
+    expect(darfFragen({ werkzeug: 'WebFetch', eingabe: { url: 'https://example.com/a' }, text: '' })).toBe(true); expect(darfFragen({ werkzeug: 'WebFetch', eingabe: { url: 'file:///etc/passwd' }, text: '' })).toBe(false); expect(darfFragen({ werkzeug: 'Edit', eingabe: {}, text: '' })).toBe(false);
+  });
+  it('findet Schlüssel und Namen, bevor sie öffentlich werden', () => {
+    expect(verraet('+ const k = "RGAPI-' + '01234567-89ab"', [])).toBe('ein Schlüssel'); expect(verraet('+ Hallo Testname!', ['Testname'])).toBe('ein persönlicher Name');
+    expect(verraet('- Hallo Testname', ['Testname'])).toBeNull(); expect(verraet('+ Testnamen', ['Testname'])).toBeNull(); expect(verraet('+ alles gut', ['', 'ab'])).toBeNull(); expect(verraet('+ a.b(c', ['x.y(z'])).toBeNull();
+  });
+  it('erkennt, wann die Automatik erneuert werden muss', () => { expect(brauchtPaket(['src/kern/regeln.ts'])).toBe(true); expect(brauchtPaket(['aktion/riot.ts'])).toBe(true); expect(brauchtPaket(['src/ui/teile.tsx', ''])).toBe(false); });
+  it('prüft Auswahl und schreibt klare Aufträge', () => {
+    expect(istWahl('ja')).toBe(true); expect(istWahl(null)).toBe(true); expect(istWahl('x')).toBe(false);
+    const p = { id: 'a', titel: 'T', text: 'X', beleg: 'B', status: 'offen' }; expect(auftragsText('bauen', 'mehr', [p], [p])).toContain('- T: X (Beleg: B)'); expect(auftragsText('vorschlaege', '', [], [p])).toContain('- T');
+    expect(lesbar('Read', { file_path: '/a/src/x.ts' }, ['/a'])).toBe('Liest src/x.ts'); expect(lesbar('Bash', { command: 'npm test' })).toBe('Lässt die Tests laufen');
+  });
+});

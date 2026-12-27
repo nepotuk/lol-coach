@@ -277,7 +277,7 @@ export async function starte() {
   if (z && !amMac && !scriptable && await zurVorschau(z, false)) return;
   if (z) await starteAbgleich(z);
   if (z && wa && Date.now() - wa.ab < WACHE_MAX) { wache.value = wa; void schaueNachPartie(wa.id); }
-  if (amMac && z) { await abgleich.los(); beispiel.value = !echteSpiele.value; if (!location.hash) location.hash = beispiel.value ? '#/zentrale' : '#/heute'; version.subscribe(() => { if (beispiel.peek() && echteSpiele.peek()) { beispiel.value = false; zeige('Deine ersten echten Spiele sind da'); } }); }
+  if (amMac && z) { await abgleich.los(); beispiel.value = !echteSpiele.value; if (!location.hash) location.hash = beispiel.value ? '#/zentrale' : '#/start'; version.subscribe(() => { if (beispiel.peek() && echteSpiele.peek()) { beispiel.value = false; zeige('Deine ersten echten Spiele sind da'); } }); }
   champDaten.value = abgleich.lies('meta/champions.json') ?? (await fetch('./daten/champions.json').then((r) => r.json()).catch(() => null));
   // Brücke zum Scriptable-Skript auf dem iPhone. Der Token bleibt dort im Schlüsselbund und wird hier nicht gespeichert.
   (window as any).lolCoach = {

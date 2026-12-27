@@ -1,0 +1,63 @@
+// Was Claude in der Werkstatt darf, was er gesagt bekommt und wie seine Schritte auf Deutsch heißen. Ohne Zugriff auf Dateien, damit es sich testen lässt.
+export type Art = 'bauen' | 'fragen' | 'vorschlaege';
+export type Wahl = 'ja' | 'nein' | 'spaeter' | null;
+export interface Punkt { id: string; titel: string; text: string; beleg?: string; aufwand?: string; bereich?: string; geprueft?: string; status: string; tipp?: boolean; reihe?: number }
+export interface Freigabe { werkzeug: string; eingabe: Record<string, unknown>; text: string }
+export const istWahl = (x: unknown): x is Wahl => x === null || x === 'ja' || x === 'nein' || x === 'spaeter';
+
+export const WERKZEUGE: Record<Art, string[]> = { bauen: ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash'], fragen: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'], vorschlaege: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'] };
+/** Nur Seiten, auf denen Riot, Apple und GitHub selbst schreiben */
+const SEITEN = ['developer.riotgames.com', 'support-developer.riotgames.com', 'www.riotgames.com', 'www.leagueoflegends.com', 'ddragon.leagueoflegends.com', 'developer.apple.com', 'docs.github.com'];
+export function erlaubteWerkzeuge(art: Art, daten: string): string[] {
+  // Der App-Ordner ist ohnehin lesbar. Dazu kommen nur die eigenen Spieldaten, sonst nichts auf diesem Mac.
+  const lesen = [`Read(/${daten}/**)`];
+  if (art !== 'bauen') return [...lesen, 'WebSearch', ...SEITEN.map((s) => `WebFetch(domain:${s})`)];
+  // Wer Code ändert, kommt nicht ins Netz. So kann eine fremde Seite keinen Einfluss auf den Code nehmen.
+  return [...lesen, 'Bash(npm test:*)', 'Bash(npx vitest run:*)', 'Bash(npx tsc --noEmit:*)', 'Bash(npm run build)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(ls:*)'];
+}
+/** Auch im App-Ordner tabu: die eigenen Sperren, die Veröffentlichung und alles, was hochlädt. */
+export const verboteneWerkzeuge = (app: string) => [`Edit(/${app}/cockpit/**)`, `Edit(/${app}/.github/**)`, `Edit(/${app}/vorlage-daten/.github/**)`, 'Bash(git push:*)', 'Bash(git commit:*)', 'Bash(gh:*)'];
+/** Das App-Repo ist öffentlich. Findet Namen und Schlüssel in neuen Zeilen, bevor sie dort landen. */
+export function verraet(diff: string, namen: string[]): string | null {
+  const neu = diff.split('\n').filter((z) => z.startsWith('+') && !z.startsWith('+++')).join('\n');
+  if (/RGAPI-[0-9a-f]{8}-|gh[pousr]_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9]{20}|sk-ant-[A-Za-z0-9]/i.test(neu)) return 'ein Schlüssel';
+  const n = namen.find((x) => x.trim().length > 2 && new RegExp(`(?<![\\p{L}\\d])${x.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(neu));
+  return n ? 'ein persönlicher Name' : null;
+}
+/** Ändert sich hier etwas, muss auch die Automatik bei GitHub neu bestückt werden. */
+export const brauchtPaket = (dateien: string[]) => dateien.some((d) => /^(aktion|vorlage-daten|src\/kern)\//.test(d));
+/** Diese Befehle bietet das Cockpit nie zur Freigabe an, egal wie sie verpackt sind. */
+const NIE = /\bgit\b.*\b(push|commit|reset|clean|checkout|switch|rebase|remote|config)\b|\bgh\b|\bsudo\b|\brm\b|\bsecurity\b|\bosascript\b|\blaunchctl\b|\bchmod\b|\beval\b|\|\s*(ba|z)?sh\b|RGAPI|\.ssh|\.claude|Keychain/i;
+export function darfFragen(f: Freigabe): boolean {
+  if (f.werkzeug === 'WebFetch') return /^https:\/\/[a-z0-9.-]+(\/|$)/i.test(String(f.eingabe.url ?? ''));
+  return f.werkzeug === 'Bash' && typeof f.eingabe.command === 'string' && f.eingabe.command.length < 600 && !/[\n)]/.test(f.eingabe.command) && !NIE.test(f.eingabe.command);
+}
+/** Gibt genau diesen einen Befehl oder diese eine Internetseite frei, nichts Ähnliches. */
+export const freigabeRegel = (f: Freigabe) => (f.werkzeug === 'WebFetch' ? `WebFetch(domain:${new URL(String(f.eingabe.url)).hostname})` : `Bash(${f.eingabe.command})`);
+
+export const REGELN = (art: Art, daten: string) => `Du arbeitest im „LoL Coach Cockpit“ für einen Nutzer ohne Technikwissen. Antworte immer auf Deutsch, kurz und Schritt für Schritt, ohne Code und ohne Dateinamen.
+Projekt: dieser Ordner ist die App, private Daten liegen in ${daten} (nur lesen). Lies zuerst oben in ${daten}/doku/NAECHSTES.md und halte dich an ${daten}/doku/BAUSTAND.md.
+Wahrheit: Behaupte nur, was du im Code, in den Daten oder auf einer offiziellen Seite gesehen hast. Schätze nichts. Was du nicht prüfen konntest, nennst du ausdrücklich „nicht geprüft“. Fehlt dir ein Zugang oder eine Schnittstelle, sag genau welche und wofür, und erfinde keinen Ersatz. Rückfragen stellst du nur am Ende deiner Antwort, der Nutzer kann danach weiterschreiben.
+Privat: Namen, Riot-ID und Spieldaten nie in eine Suche oder Adresse im Internet schreiben.
+Riots Regeln: keine Hilfe im laufenden Spiel, keine eigene MMR, keine Siegquoten für Augments oder Arena-Items, keine fremden Spielernamen, bei Empfehlungen immer mehrere Möglichkeiten mit Grund. Das App-Repo ist öffentlich: nie Namen, Spieldaten oder Schlüssel in Code, Tests oder Texte.
+${art === 'bauen' ? 'Ändere so wenig wie nötig. Neue Texte auch in src/ui/en.ts auf Englisch. Für jede geänderte Rechenregel gehört ein Test dazu. Lass am Ende die Tests laufen. Nicht committen, nicht hochladen, das macht das Cockpit. Schließ mit höchstens fünf Sätzen: Was ist jetzt anders, wo sieht man es, was ist nicht geprüft.' : 'Du änderst nichts, du liest nur.'}`;
+
+export function auftragsText(art: Art, text: string, punkte: Punkt[], alle: Punkt[]): string {
+  const p = punkte.map((x) => `- ${x.titel}: ${x.text}${x.beleg ? ` (Beleg: ${x.beleg})` : ''}`).join('\n');
+  if (art === 'vorschlaege') return `Such in der App nach höchstens 6 neuen Verbesserungen, die dem Nutzer beim Besserwerden oder bei der Bedienung am meisten helfen. ${text ? `Schwerpunkt: ${text}. ` : ''}Jeder Vorschlag braucht einen Beleg aus Code, Daten oder einer offiziellen Seite. „sicher“ ist nur wahr, wenn du es selbst nachgesehen hast. Diese Punkte gibt es schon, wiederhole sie nicht:\n${alle.map((x) => `- ${x.titel}`).join('\n')}`;
+  return [p && `Setz diese vom Nutzer ausgewählten Punkte um. Prüf den Beleg vorher am Code. Stimmt er nicht, bau nichts und sag es:\n${p}`, text].filter(Boolean).join('\n\n');
+}
+const str = { type: 'string' };
+export const VORSCHLAG_SCHEMA = { type: 'object', additionalProperties: false, required: ['vorschlaege'], properties: { vorschlaege: { type: 'array', maxItems: 6, items: { type: 'object', additionalProperties: false, required: ['titel', 'text', 'beleg', 'aufwand', 'bereich', 'sicher'], properties: { titel: { ...str, description: 'Höchstens 7 Wörter' }, text: { ...str, description: 'Höchstens zwei kurze Sätze, was der Nutzer davon hat' }, beleg: { ...str, description: 'Wo genau gesehen' }, aufwand: { enum: ['klein', 'mittel', 'groß'] }, bereich: { enum: ['fehler', 'bedienung', 'daten', 'regeln'] }, sicher: { type: 'boolean' } } } } } };
+
+/** Übersetzt einen Arbeitsschritt in einen Satz, den man ohne Technikwissen versteht. */
+export function lesbar(name: string, e: Record<string, unknown>, ordner: string[] = []): string {
+  const kurz = (p: unknown) => { let s = String(p ?? ''); for (const o of ordner) s = s.replace(`${o}/`, ''); return s.split('/').slice(-2).join('/'); };
+  switch (name) {
+    case 'Read': return `Liest ${kurz(e.file_path)}`; case 'Edit': return `Ändert ${kurz(e.file_path)}`; case 'Write': return `Schreibt ${kurz(e.file_path)}`;
+    case 'Glob': case 'Grep': return `Sucht nach „${String(e.pattern ?? '').slice(0, 40)}“`; case 'WebSearch': return `Sucht im Netz: ${String(e.query ?? '').slice(0, 80)}`;
+    case 'WebFetch': try { return `Liest ${new URL(String(e.url)).hostname}`; } catch { return 'Liest eine Internetseite'; }
+    case 'Bash': { const c = String(e.command ?? ''); return /vitest|npm test/.test(c) ? 'Lässt die Tests laufen' : /npm run build|tsc/.test(c) ? 'Baut die App zur Probe' : /^git (status|diff|log)/.test(c) ? 'Sieht sich die Änderungen an' : String(e.description ?? 'Führt einen Befehl aus').slice(0, 90); }
+    case 'StructuredOutput': return 'Schreibt die Vorschläge auf'; default: return '';
+  }
+}

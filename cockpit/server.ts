@@ -3,13 +3,15 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, extname, join, normalize } from 'node:path';
+import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ERKLAERUNG, FOTO, erklaerFrage, fotoFrage } from '../src/kern/ki.ts';
 import { erlaubt, istSchluessel } from './regeln.ts';
+import * as werk from './werkstatt.ts';
 
 const PORT = Number(process.env.PORT ?? 47831), GEHEIM = process.env.GEHEIM ?? '', WEB = process.env.WEB ?? join(dirname(fileURLToPath(import.meta.url)), 'web');
 if (GEHEIM.length < 20) throw new Error('GEHEIM fehlt');
+const WERK = process.env.WERK ?? join(dirname(fileURLToPath(import.meta.url)), 'werk'), VORSCHAU = join(werk.APP, 'dist');
 const findeProgramm = (n: string, orte: string[]) => orte.map((o) => join(o, n)).find((f) => existsSync(f)) ?? n;
 const ORTE = [join(homedir(), 'bin'), join(homedir(), '.local/bin'), '/opt/homebrew/bin', '/usr/local/bin'], GH = findeProgramm('gh', ORTE), CLAUDE = findeProgramm('claude', [...ORTE].reverse());
 const gh = (arg: string[], ein?: string) => new Promise<string>((ok, nein) => { const p = execFile(GH, arg, { timeout: 30000, maxBuffer: 4e6 }, (f, aus) => (f ? nein(new Error('gh')) : ok(aus.trim()))); p.stdin?.on('error', () => {}); p.stdin?.end(ein ?? ''); });
@@ -79,23 +81,34 @@ const server = createServer(async (q, r) => {
     const u = new URL(q.url ?? '/', `http://127.0.0.1:${PORT}`), p = u.pathname;
     if (q.headers.host !== `127.0.0.1:${PORT}`) return json(r, {}, 403);
     if (p === '/puls') { if (u.searchParams.get('s') !== GEHEIM) return json(r, {}, 403); r.end('lol-cockpit'); return; }
-    if (p === '/start') { if (u.searchParams.get('s') !== GEHEIM) return json(r, {}, 403); r.writeHead(302, { 'set-cookie': `cockpit=${GEHEIM}; HttpOnly; SameSite=Strict; Path=/`, location: `/?cockpit=1${process.env.SEITE ? `#/${process.env.SEITE}` : ''}`, 'cache-control': 'no-store' }); r.end(); return; }
+    if (p === '/start') { if (u.searchParams.get('s') !== GEHEIM) return json(r, {}, 403); r.writeHead(302, { 'set-cookie': `cockpit=${GEHEIM}; HttpOnly; SameSite=Strict; Path=/`, location: `/werk/${process.env.SEITE ? `#${process.env.SEITE}` : ''}`, 'cache-control': 'no-store' }); r.end(); return; }
     if (!(q.headers.cookie ?? '').split(/;\s*/).includes(`cockpit=${GEHEIM}`)) return json(r, {}, 403);
     if (q.method !== 'GET' && q.headers.origin && q.headers.origin !== `http://127.0.0.1:${PORT}`) return json(r, {}, 403);
     if (p.startsWith('/gh/')) return await github(q, r, p.slice(3) + u.search);
     if (p === '/lage') return json(r, await lage());
+    if (p === '/w/stand') return json(r, { ...(await werk.stand()), claudeDa: existsSync(CLAUDE) });
+    if (p === '/w/pruefstand') return json(r, await werk.pruefstand(GH, await meinRepo()));
     if (q.method === 'POST') {
       const x = JSON.parse((await koerper(q)).toString('utf8') || '{}');
       if (p === '/schluessel') return json(r, await schluessel(x));
       if (p === '/claude') return json(r, await frageClaude(x));
       if (p === '/meta') { try { await gh(['workflow', 'run', 'meta.yml', '-R', await meinRepo(), '-f', 'minuten=120']); return json(r, { ok: true }); } catch { return json(r, { ok: false }); } }
+      if (p === '/w/waehle') return json(r, werk.waehle(String(x.id), x.wahl));
+      if (p === '/w/starte') return json(r, await werk.starte(CLAUDE, x));
+      if (p === '/w/stopp') return json(r, werk.stoppe());
+      if (p === '/w/weglegen') return json(r, await werk.verwirf());
+      if (p === '/w/zurueck') return json(r, await werk.zurueck(String(x.id)));
+      if (p === '/w/vorschau') return json(r, await werk.vorschau(GH));
       return json(r, {}, 404);
     }
-    const f = normalize(join(WEB, p === '/' ? 'index.html' : decodeURIComponent(p)));
-    if (!f.startsWith(WEB) || !existsSync(f) || !statSync(f).isFile()) return json(r, {}, 404);
+    // /werk/ ist die Werkstatt, /neu/ die zuletzt gebaute Fassung aus dem Ordner, alles andere die eingebaute App.
+    const [wurzel, rest] = p.startsWith('/werk/') ? [WERK, p.slice(5)] : p.startsWith('/neu/') ? [VORSCHAU, p.slice(4)] : [WEB, p];
+    const f = normalize(join(wurzel, rest === '/' ? 'index.html' : decodeURIComponent(rest)));
+    if (!f.startsWith(wurzel + sep) || !existsSync(f) || !statSync(f).isFile()) return json(r, {}, 404);
     r.writeHead(200, { 'content-type': TYP[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith('/assets/') ? 'max-age=31536000' : 'no-store' }); r.end(readFileSync(f));
   } catch { if (!r.headersSent) json(r, { message: 'nicht erreichbar' }, 502); else r.end(); }
 });
 server.listen(PORT, '127.0.0.1');
+for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => { werk.beende(); process.exit(0); });
 // Endet mit dem Fenster: Die App hält die Leitung offen.
-if (process.env.MIT_APP) { process.stdin.resume(); process.stdin.on('end', () => process.exit(0)); }
+if (process.env.MIT_APP) { process.stdin.resume(); process.stdin.on('end', () => { werk.beende(); process.exit(0); }); }
