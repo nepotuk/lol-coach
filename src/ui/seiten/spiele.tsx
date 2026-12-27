@@ -73,18 +73,18 @@ export function SpielSeite({ id }: { id: string }) {
   const s = spiele.value.find((x) => x.id === id), anderer = s ? null : modiSpiele.value.find((x) => x.id === id);
   if (anderer) return <ModusSpielSeite s={anderer} />;
   if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
-  const a = auswerter.value(s), drei = wichtigste(a.befunde), erster = drei[0], rest = a.befunde.filter((b) => !drei.includes(b));
+  const a = auswerter.value(s), drei = wichtigste(a.befunde), [erster, ...weitere] = drei, rest = a.befunde.filter((b) => !drei.includes(b));
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? QUEUE_NAME[s.queue] : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
-    <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : 'Spiel genau so weiter'}</b></div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
+    <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
     {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}
     <Block titel="Das lief gut"><Karte k="lob"><Icon n="haken" /><p><T t={a.gut} /></p></Karte></Block>
-    <Block titel={drei.length ? `${drei.length === 1 ? 'Eine Sache' : `${drei.length === 2 ? 'Zwei' : 'Drei'} Dinge`} zum Verbessern` : 'Verbesserungen'}>
-      {drei.length ? <div class="karte liste">{drei.map((b, i) => <Klapp key={b.regel} offen={i === 0} kopf={<span class="zeilentitel">{REGEL[b.regel].titel}</span>}><DreiFragen b={b} />{todeZu(b.regel, s).length > 0 && <Knopf art="sanft" onClick={() => { setzeRegel(b.regel); requestAnimationFrame(() => karte.current?.scrollIntoView({ block: 'start' })); }}>Auf der Karte zeigen</Knopf>}</Klapp>)}</div> : <Karte><p>Nichts Auffälliges in diesem Spiel.</p></Karte>}
+    {weitere.length > 0 && <Block titel="Das kannst du auch verbessern"><div class="karte liste">{weitere.map((b) => <Klapp key={b.regel} kopf={<span class="zeilentitel">{REGEL[b.regel].titel}</span>}><DreiFragen b={b} />{todeZu(b.regel, s).length > 0 && <Knopf art="sanft" onClick={() => { setzeRegel(b.regel); requestAnimationFrame(() => karte.current?.scrollIntoView({ block: 'start' })); }}>Auf der Karte zeigen</Knopf>}</Klapp>)}</div></Block>}
+    <>
       {a.vergleichSpiele < 3 && <p class="leise">Für den Vergleich mit deinem Schnitt fehlen noch Spiele in dieser Rolle. Bisher zählt nur dein direkter Gegner.</p>}
       {a.ohneTimeline && <p class="leise">Zu diesem Spiel gibt es keinen Minutenverlauf. Einige Prüfungen fallen deshalb weg.</p>}
-    </Block>
+    </>
     <PlanRueckblick s={s} />
     {a.minuten.length > 0 && <Block titel="Im Replay ansehen"><Liste>{a.minuten.map((m) => <Zeile key={m.sek} vorn={<b class="zeit zahlen">{minute(Math.max(0, m.sek - 30))}</b>} titel={m.text} />)}</Liste><p class="leise">Die Zeiten liegen 30 Sekunden vor der Szene.</p></Block>}
     {s.verlauf && <Gold s={s} />}

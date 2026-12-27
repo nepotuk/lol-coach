@@ -12,14 +12,18 @@ import { Auswahl, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrai
 import { Linie, SammelKarte } from '../diagramme.tsx';
 
 const wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
+/** So viele Fehler stehen offen da, der Rest ist eingeklappt. */
+const ZUERST = 3;
 /** Häufigste und abgestellte Fehler einer Rolle. */
 export function FehlerListe({ r }: { r: Rolle }) {
   const ziele = new Map(vorschlaege(bildVon(r), spiele.value).map((v) => [v.ziel.regel, v.ziel])), b = bildVon(r), muster = b.muster.filter((m) => m.istMuster), rest = b.muster.filter((m) => !m.istMuster);
+  const Fehler = ({ m }: { m: (typeof muster)[number] }) => <Klapp kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={REGEL[m.regel].warum} /></p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p>{ziele.has(m.regel) && ziel.value?.regel !== m.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(ziele.get(m.regel)!); scrollTo({ top: 0, behavior: 'smooth' }); }}>Als Ziel nehmen</Knopf>}</Klapp>;
   return <>
     <Block titel="Deine häufigsten Fehler">
       <p class="leise">Aus deinen letzten Spielen als {ROLLEN_NAME[r]} in Ranked und Normal. Tippe auf einen Fehler.</p>
       {b.zuWenig ? <Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]}. Das reicht noch nicht, um sichere Muster zu erkennen.</p></Karte> : !muster.length && <Karte><p>Kein Fehler kam in {AB_MUSTER} oder mehr der letzten 10 Spiele vor. Stark!</p></Karte>}
-      {muster.length > 0 && <div class="karte liste">{muster.map((m) => <Klapp key={m.regel} kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={REGEL[m.regel].warum} /></p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p>{ziele.has(m.regel) && ziel.value?.regel !== m.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(ziele.get(m.regel)!); scrollTo({ top: 0, behavior: 'smooth' }); }}>Als Ziel nehmen</Knopf>}</Klapp>)}</div>}
+      {muster.length > 0 && <div class="karte liste">{muster.slice(0, ZUERST).map((m) => <Fehler key={m.regel} m={m} />)}</div>}
+      {muster.length > ZUERST && <Klapp k="mehrdazu" kopf={<span class="zeilentitel">Weitere Fehler</span>}><div class="karte liste">{muster.slice(ZUERST).map((m) => <Fehler key={m.regel} m={m} />)}</div></Klapp>}
       {rest.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">Seltener aufgefallen</span>}><p class="leise">Unter {AB_MUSTER} Spielen gilt ein Fehler noch nicht als Muster.</p><ul class="schlicht">{rest.map((m) => <li key={m.regel}>{REGEL[m.regel].titel}<span class="leise">{m.anzahl} von {m.von}</span></li>)}</ul></Klapp></div>}
     </Block>
     {b.abgestellt.length > 0 && <Block titel="Abgestellt"><Liste>{b.abgestellt.map((x) => <Zeile key={x.regel} k="geschafft" titel={REGEL[x.regel].titel} unter={`Früher ${x.vorher} von ${x.vorherVon} Spielen, jetzt ${x.jetzt} von 10`} />)}</Liste></Block>}

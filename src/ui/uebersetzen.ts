@@ -27,14 +27,19 @@ function suche(roh: string): string | null {
   let e = eines(t);
   if (e == null && /^\p{Lu}/u.test(t)) { const x = eines(klein(t)); if (x != null) e = gross(x); }
   if (e == null && /^\p{Ll}/u.test(t)) { const x = eines(gross(t)); if (x != null) e = klein(x); }
+  // Ein ganzer Satz mit Punkt am Ende, bevor er am Doppelpunkt zerlegt wird
+  if (e == null && /[.!?]$/.test(t)) { const x = eines(t.slice(0, -1)); if (x != null) e = x + t.slice(-1); }
   // „12 Spiele“
-  if (e == null) { const z = /^([\d.,+−-]+) (.+)$/su.exec(t), x = z && suche(z[2]); if (x) e = `${z[1]} ${x}`; }
+  if (e == null) { const z = /^([\d.,+−-]+) (.+)$/su.exec(t), x = z && suche(z[2]); if (x) e = `${z[1]} ${/^(Second|Minute|Game|Day|Death)s?$/.test(x) ? klein(x) : x}`; }
   for (const teiler of [/( · )/u, /((?<=[.!?]) )/u, /( (?=\())/u, /(: )/u, /(, )/u, /( und | and | \/ )/u, null]) {
     if (e != null) break;
     if (!teiler) { const z = /^(.+?)([.!?:,…]+)$/su.exec(t), x = z && suche(z[1]); e = x ? x + z![2] : eines(t, false); break; }
     // „, beim Gegner“ steht mit Komma im Wörterbuch, deshalb zählt das Trennzeichen beim zweiten Teil mit.
     const l = t.split(teiler); if (l.length < 2) continue;
-    const n = l.map((x, i) => (i % 2 ? '' : (i && l[i - 1] === ', ' && eines(`, ${x}`)) || (i ? (l[i - 1] === ' und ' ? ' and ' : l[i - 1]) : '') + (suche(x) ?? x))); if (n.join('') !== t) e = n.join('');
+    const n = l.map((x, i) => (i % 2 ? '' : (i && l[i - 1] === ', ' && eines(`, ${x}`)) || (i ? (l[i - 1] === ' und ' ? ' and ' : l[i - 1]) : '') + (suche(x) ?? x))); 
+    // „14:22 Min. Dein …“: Der Punkt der Abkürzung beendet auch den Satz.
+    if (l[1] === ' ') for (let i = 0; i < l.length - 2; i += 2) if (l[i].endsWith('.') && !/[.!?]$/.test(n[i])) n[i] += '.';
+    if (n.join('') !== t) e = n.join('');
   }
   const aus = e == null ? null : (/^[.,]/.test(e) ? '' : vorn) + e + hinten;
   if (cache.size > 6000) cache.clear(); cache.set(roh, aus); return aus;

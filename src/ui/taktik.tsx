@@ -5,6 +5,7 @@ import { gespiegelt, type Gestellt } from '../kern/schule.ts';
 import { ELEMENTE, GRUBEN_INFO, type GrubenId } from '../kern/gruben.ts';
 import { ORTE, ROLLENHILFE } from '../kern/schulfragen.ts';
 import { ROLLEN, ROLLEN_NAME, type Rolle } from '../kern/typen.ts';
+import { kenntLegende, legendeBekannt } from './zustand.ts';
 import { Blatt, PFADE, T, type IconName } from './teile.tsx';
 
 export const ROLLEN_ICON: Record<Rolle, IconName> = { TOP: 'oben', JUNGLE: 'baum', MIDDLE: 'mitte', BOTTOM: 'unten', UTILITY: 'herz' };
@@ -80,15 +81,15 @@ export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '',
 }
 
 type Eintrag = { art: 'rolle'; r: Rolle } | { art: 'grube'; g: GrubenId } | { art: 'ward' };
-const Muster = ({ e, ich, k = '' }: { e: Eintrag; ich: Rolle | null; k?: string }) => <svg class={`muster ${k}`} viewBox="-6 -6 12 12" aria-hidden="true">{e.art === 'rolle' ? <><circle r="5.200" fill={e.r === ich ? '#ffe066' : '#5db4ff'} /><Zeichen d={PFADE[ROLLEN_ICON[e.r]]} s={0.27} /></> : e.art === 'grube' ? <><circle r="5.200" fill={GRUBEN_BILD[e.g].farbe} /><Zeichen d={GRUBEN_BILD[e.g].bild} s={0.29} /></> : <path d="M0-5 3.300 0 0 5-3.300 0Z" fill="#d8f06a" />}</svg>;
+const Muster = ({ e, ich, k = '' }: { e: Eintrag; ich: Rolle | null; k?: string }) => <svg class={`legendenzeichen ${k}`} viewBox="-6 -6 12 12" aria-hidden="true">{e.art === 'rolle' ? <><circle r="5.200" fill={e.r === ich ? '#ffe066' : '#5db4ff'} /><Zeichen d={PFADE[ROLLEN_ICON[e.r]]} s={0.27} /></> : e.art === 'grube' ? <><circle r="5.200" fill={GRUBEN_BILD[e.g].farbe} /><Zeichen d={GRUBEN_BILD[e.g].bild} s={0.29} /></> : <path d="M0-5 3.300 0 0 5-3.300 0Z" fill="#d8f06a" />}</svg>;
 /** Legende rechts neben der Karte: nur, was gerade zu sehen ist. Ein Tipp öffnet ein kleines Fenster mit dem Wichtigsten. */
 export function Legende({ szene, gruben, ich, fertig = false }: { szene: Gestellt; gruben: GrubenId[]; ich: Rolle; fertig?: boolean }) {
   const [offen, setze] = useState<Eintrag | null>(null), da = new Set([...Object.keys(szene.figuren), ...(fertig ? Object.keys(szene.danach) : [])]), du = da.has(ich) ? ich : null;
   const l: Eintrag[] = [...ROLLEN.filter((r) => da.has(r) || da.has(`g${r}`)).map((r) => ({ art: 'rolle' as const, r })), ...gruben.map((g) => ({ art: 'grube' as const, g })), ...(szene.wards?.length || (fertig && szene.wardsDanach?.length) ? [{ art: 'ward' as const }] : [])];
   if (!l.length) return null;
   const gegner = [...da].some((f) => f.startsWith('g')), wir = [...da].some((f) => !f.startsWith('g')), i = offen?.art === 'grube' ? GRUBEN_INFO[offen.g] : null, h = offen?.art === 'rolle' ? ROLLENHILFE[offen.r] : null;
-  return <><div class="legende"><ul aria-label="Legende">{l.map((e) => { const g = e.art === 'grube' ? GRUBEN_INFO[e.g] : null; return <li key={e.art === 'rolle' ? e.r : e.art === 'grube' ? e.g : 'ward'}><button type="button" onClick={() => setze(e)}><Muster e={e} ich={du} /><span>{e.art === 'rolle' ? <><b>{ROLLEN_KURZ[e.r]}</b>{e.r === du && <small>Du</small>}</> : g ? <><b>{g.art ? 'Drache' : e.art === 'grube' && e.g === 'baron' ? 'Baron' : g.name}</b>{g.art && <small>{g.art}</small>}</> : <b>Ward</b>}</span></button></li>; })}</ul>
-    {(wir || gegner) && <p class="seiten">{wir && <span class="wir">Team</span>}{gegner && <span class="sie">Gegner</span>}</p>}</div>
+  return <><div class="kartenlegende"><ul aria-label="Legende">{l.map((e) => { const g = e.art === 'grube' ? GRUBEN_INFO[e.g] : null; return <li key={e.art === 'rolle' ? e.r : e.art === 'grube' ? e.g : 'ward'}><button type="button" onClick={() => { setze(e); void kenntLegende(); }}><Muster e={e} ich={du} /><span>{e.art === 'rolle' ? <><b>{ROLLEN_KURZ[e.r]}</b>{e.r === du && <small>Du</small>}</> : g ? <><b>{g.art ? 'Drache' : e.art === 'grube' && e.g === 'baron' ? 'Baron' : g.name}</b>{g.art && <small>{g.art}</small>}</> : <b>Ward</b>}</span></button></li>; })}</ul>
+    {(wir || gegner) && <p class="seiten">{wir && <span class="wir">Team</span>}{gegner && <span class="sie">Gegner</span>}</p>}{!legendeBekannt.value && <p class="tippe">Tippe ein Symbol an.</p>}</div>
     <Blatt offen={!!offen} zu={() => setze(null)} titel={h && offen?.art === 'rolle' ? ROLLEN_NAME[offen.r] : i ? i.name : 'Ward'}>
       {offen && <div class="legendeninfo"><div class="infokopf"><Muster e={offen} ich={null} k="gross" /><p>{h ? h.satz : i ? (i.art ? 'Bonus für dein ganzes Team, wenn ihr ihn besiegt' : 'Das bringt es deinem Team') : 'Ein Ward zeigt deinem Team, was in seiner Nähe passiert.'}</p></div>
         {h && <ol class="aufgaben">{h.aufgaben.map((a, n) => <li key={a}><i>{n + 1}</i><span><T t={a} /></span></li>)}</ol>}

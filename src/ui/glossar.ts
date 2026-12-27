@@ -2,7 +2,7 @@ import { EN } from './en.ts';
 /** Fachbegriffe, kurz erklärt. „suche“ sind Schreibweisen, die im Text antippbar werden. */
 export interface Begriff { id: string; name: string; text: string; suche: string[] }
 export const GLOSSAR: Begriff[] = [
-  { id: 'adc', name: 'AD Carry', suche: ['AD Carry'], text: 'Die Rolle auf der Botlane, die mit normalen Angriffen viel Schaden macht. Früh schwach, spät sehr stark.' },
+  { id: 'adc', name: 'ADC', suche: ['ADC', 'AD Carry'], text: 'Die Rolle auf der Botlane, die mit normalen Angriffen viel Schaden macht. Früh schwach, spät sehr stark.' },
   { id: 'baron', name: 'Baron', suche: ['Baron', 'Barone', 'Baronen'], text: 'Das stärkste neutrale Monster. Wer es besiegt, bekommt für einige Minuten starke Vasallen und mehr Schaden.' },
   { id: 'bann', name: 'Bannrate', suche: ['Bannrate'], text: 'In wie viel Prozent der Spiele ein Champion vor dem Start gesperrt wurde.' },
   { id: 'cc', name: 'Kontrolle (CC)', suche: ['CC'], text: 'Fähigkeiten, die dich festhalten, betäuben oder verlangsamen.' },

@@ -1,7 +1,7 @@
 // Fehlererkennung mit festen Regeln. Verglichen wird nur mit dem eigenen Durchschnitt und dem direkten Gegner, nie mit Rang-Werten.
 import type { Spiel } from './typen.ts';
 import { KENNZAHLEN, gleichWieder, schnitt, todeMitGold, todeVorObjekt, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
-import { GEBIET_NAME } from './spiel.ts';
+import { ortVon } from './spiel.ts';
 import { liste, mehrzahl, minute, prozent, zahl } from './format.ts';
 
 export type RegelId = 'farm10' | 'farm15' | 'farmGesamt' | 'farmEinbruch' | 'laneGold' | 'laneXp' | 'todeFrueh' | 'todeSerie' | 'todeObjekt' | 'todeTief'
@@ -39,7 +39,7 @@ function hinten({ s, o }: Kontext, id: KennzahlId, abSchnitt: (avg: number) => n
 }
 const schwere = (stark: number): 1 | 2 | 3 => (stark >= 2.2 ? 3 : stark >= 1.5 ? 2 : 1);
 const matchupSatz = (m: Matchup | null) => (m?.schwer ? ` Das Matchup war laut Konter-Daten schwer (${prozent(m.quote, 1)} Siegquote), das ist schon eingerechnet.` : '');
-const orte = (t: { gebiet: keyof typeof GEBIET_NAME }[]) => liste([...new Set(t.map((x) => GEBIET_NAME[x.gebiet]))]);
+const orte = (t: Parameters<typeof ortVon>[0][]) => liste([...new Set(t.map(ortVon))]);
 
 /** Ab diesem Anteil des Tempos aus der Laning-Phase gilt die Farm danach als gehalten. Von Hand festgelegt, nicht gemessen. */
 export const FARM_GEHALTEN = 0.7;
@@ -113,7 +113,7 @@ export const REGELN: Regel[] = [
     naechstes: 'Hast du weniger als die Hälfte deines Lebens, geh zurück, statt noch eine Welle zu holen. Schau vor jedem Vorstoß auf die Minikarte.',
     pruefe: ({ s }) => {
       const t = s.tode?.filter((x) => x.sek < 600) ?? [];
-      return t.length < 2 ? null : { schwere: t.length >= 4 ? 3 : t.length === 3 ? 2 : 1, was: `Du bist vor Minute 10 schon ${t.length}-mal gestorben (${t.map((x) => minute(x.sek)).join(', ')}).`, minuten: t.map((x) => ({ sek: x.sek, text: `Früher Tod ${GEBIET_NAME[x.gebiet]}` })) };
+      return t.length < 2 ? null : { schwere: t.length >= 4 ? 3 : t.length === 3 ? 2 : 1, was: `Du bist vor Minute 10 schon ${t.length}-mal gestorben (${t.map((x) => minute(x.sek)).join(', ')}).`, minuten: t.map((x) => ({ sek: x.sek, text: `Früher Tod ${ortVon(x)}` })) };
     },
   },
   {
@@ -148,7 +148,7 @@ export const REGELN: Regel[] = [
     naechstes: 'Geh nur über den Fluss, wenn du mindestens drei Gegner auf der Karte siehst oder dein Team neben dir steht.',
     pruefe: ({ s }) => {
       const alle = s.tode ?? [], t = alle.filter((x) => x.gegnerHaelfte);
-      return t.length < 3 ? null : { schwere: t.length >= 6 ? 3 : t.length >= 4 ? 2 : 1, was: `${t.length} deiner ${alle.length} Tode passierten in der gegnerischen Hälfte, ${orte(t)}.`, minuten: t.slice(0, 3).map((x) => ({ sek: x.sek, text: `Tod tief beim Gegner, ${GEBIET_NAME[x.gebiet]}` })) };
+      return t.length < 3 ? null : { schwere: t.length >= 6 ? 3 : t.length >= 4 ? 2 : 1, was: `${t.length} deiner ${alle.length} Tode passierten in der gegnerischen Hälfte, ${orte(t)}.`, minuten: t.slice(0, 3).map((x) => ({ sek: x.sek, text: `Tod tief beim Gegner, ${ortVon(x)}` })) };
     },
   },
   {

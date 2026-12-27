@@ -36,6 +36,16 @@ export function rat(g: Grund[], tod: Tod, champ: (id: string) => string, name: (
   if (q.womit === 'A') return `Halt mehr Abstand zu ${champ(q.champ)}. Am meisten Schaden kam von normalen Angriffen.`;
   const f = name(q); return f ? `Achte bei ${champ(q.champ)} auf ${f}. Davon kam am meisten Schaden.` : null;
 }
+/** Ein Tod mit dem, was man daraus lernt. `weitere`: Tode, bei denen dasselbe schiefging. */
+export interface Lehre { nr: number; weitere: number[]; gruende: Grund[]; rat: string | null }
+export const lehreZu = (s: Spiel, nr: number, champ: (id: string) => string, name: (q: Schadensquelle) => string | null): Lehre => { const g = gruende(s, s.tode![nr]); return { nr, weitere: [], gruende: g, rat: rat(g, s.tode![nr], champ, name) }; };
+const RANG: GrundArt[] = ['gleich', 'gold', 'objekt', 'turm', 'tief', 'mehrere', 'frueh'];
+/** Höchstens `max` Tode, jeder mit einem anderen Rat. Zuerst der zum wichtigsten Fehler des Spiels, dann nach Gewicht des Grundes und wie oft es vorkam. */
+export function lehren(s: Spiel, wichtig: RegelId | undefined, champ: (id: string) => string, name: (q: Schadensquelle) => string | null, max = 3): Lehre[] {
+  const l = new Map<string, Lehre>(); (s.tode ?? []).forEach((_, i) => { const x = lehreZu(s, i, champ, name), da = l.get(x.rat ?? ''); if (da) da.weitere.push(i); else l.set(x.rat ?? '', x); });
+  const alle = [...l.values()], mitRat = alle.filter((x) => x.rat), rang = (x: Lehre) => (wichtig && x.gruende[0]?.regel === wichtig ? -1 : x.gruende.length ? RANG.indexOf(x.gruende[0].art) : RANG.length);
+  return (mitRat.length ? mitRat : alle).sort((a, b) => rang(a) - rang(b) || b.weitere.length - a.weitere.length || a.nr - b.nr).slice(0, max);
+}
 /** Anteil jedes Gegners am Schaden, den Champions vor diesem Tod gemacht haben */
 export function anteile(tod: Tod): (Schadensquelle & { anteil: number })[] { const v = tod.von ?? [], ges = v.reduce((n, q) => n + q.n, 0); return v.map((q) => ({ ...q, anteil: ges ? q.n / ges : 0 })); }
 

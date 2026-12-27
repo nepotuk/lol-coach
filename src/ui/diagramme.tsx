@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Tod } from '../kern/typen.ts';
-import { GEBIET_NAME, KARTE } from '../kern/spiel.ts';
+import { GEBIET_NAME, KARTE, ortVon } from '../kern/spiel.ts';
 import { haeufigstesGebiet, type TodImSpiel } from '../kern/orte.ts';
 import { datum, mehrzahl, minute, zahl as schreibe } from '../kern/format.ts';
 import { champDaten, champName } from './zustand.ts';
@@ -37,7 +37,7 @@ export function Linie({ punkte, titel, zeige, null0 = false, bezug, marken = [],
   </figure>;
 }
 /** Karte der Tode. Orte stammen aus den Todes-Ereignissen der Riot-Daten und sind genau. */
-const todText = (t: Tod) => `${GEBIET_NAME[t.gebiet]}${t.gegnerHaelfte ? ', beim Gegner' : ''}${t.goldVorher != null && t.goldVorher >= 500 ? `, rund ${schreibe(Math.round(t.goldVorher / 100) * 100)} Gold übrig` : ''}`;
+const todText = (t: Tod) => `${ortVon(t)}${t.gegnerHaelfte && t.gebiet !== 'basis' ? ', beim Gegner' : ''}${t.goldVorher != null && t.goldVorher >= 500 ? `, rund ${schreibe(Math.round(t.goldVorher / 100) * 100)} Gold übrig` : ''}`;
 function Feld({ punkte, an, setze, hervor }: { punkte: { tod: Tod; name: string; zahl?: number }[]; an: number | null; setze: (n: number | null) => void; hervor?: number[] | null }) {
   const v = champDaten.value?.version ?? '16.24.1';
   // Liegen Punkte dicht beieinander, zählt der nächste zum Finger.

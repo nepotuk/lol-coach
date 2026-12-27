@@ -8,12 +8,12 @@ import { Block, Icon, Liste, Portrait, T, Zeile } from '../teile.tsx';
 import { ItemBild, useItems } from './items.tsx';
 
 const Zeichen = ({ gut }: { gut: boolean }) => <span class={`ampel ${gut ? 'gut' : ''}`} aria-hidden="true"><Icon n={gut ? 'haken' : 'kreuz'} /></span>;
-export function PlanRueckblick({ s }: { s: Spiel }) {
+export function PlanRueckblick({ s, ohneTitel }: { s: Spiel; ohneTitel?: boolean }) {
   const d = useItems(), p = planZu(s, plaene.value); if (!p) return null;
   const e = vergleiche(p, s), z = ziele.value.filter((x) => x.rolle === s.rolle && s.start >= x.ab && (!x.beendet || s.start < x.beendet)).sort((a, b) => b.ab - a.ab)[0], ziel = z && zielStand(z, [s]).spiele[0]?.geschafft, name = (id: number) => d?.items[id]?.name;
   const gold = e.gold15 == null ? null : e.gold15 > 0 ? `Bei Minute 15 hattest du ${zahl(e.gold15)} Gold mehr.` : e.gold15 < 0 ? `Bei Minute 15 hattest du ${zahl(-e.gold15)} Gold weniger.` : 'Bei Minute 15 wart ihr gleich auf.';
   const erwartet = p.duell && !e.gegnerAnders ? `Vorher: ${champName(p.champ)} gewinnt ${prozent(p.duell.quote, 0)} von ${zahl(p.duell.spiele)} Spielen.` : null;
-  return <Block titel="Dein Plan und was daraus wurde"><Liste>
+  return <Block titel={ohneTitel ? undefined : 'Dein Plan und was daraus wurde'}><Liste>
     {s.gegner && (gold || erwartet || e.gegnerAnders) && <Zeile vorn={<Portrait id={s.gegner.champ} />} titel={`Duell gegen ${champName(s.gegner.champ)}`} unter={<>{e.gegnerAnders && p.gegner && <span>Geplant war {champName(p.gegner)}. </span>}{erwartet && <span>{erwartet} </span>}{gold && <span>{gold}</span>}</>} />}
     {z && ziel != null && <Zeile vorn={<Zeichen gut={ziel} />} titel={ziel ? 'Ziel geschafft' : 'Ziel nicht geschafft'} unter={<T t={zielText(z)} />} />}
     {e.gekauft.map((i) => name(i.id) && <Zeile key={i.id} vorn={<ItemBild id={i.id} />} titel={name(i.id)} unter={i.gruende.length ? `Gekauft bei ${minute(i.sek)}. Grund: ${liste(i.gruende)}` : `Gekauft bei ${minute(i.sek)}`} hinten={<Icon n="haken" />} />)}

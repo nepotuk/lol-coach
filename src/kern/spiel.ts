@@ -37,6 +37,8 @@ export function gebietVon(x: number, y: number): Gebiet {
   return 'jungle';
 }
 export const GEBIET_NAME: Record<Gebiet, string> = { top: 'auf der Toplane', mid: 'auf der Midlane', bot: 'auf der Botlane', fluss: 'im Fluss', jungle: 'im Dschungel', basis: 'in einer Basis' };
+/** Wie GEBIET_NAME, sagt bei der Basis aber, wessen es ist. */
+export const ortVon = (t: { gebiet: Gebiet; gegnerHaelfte: boolean }) => (t.gebiet === 'basis' ? (t.gegnerHaelfte ? 'in der gegnerischen Basis' : 'in deiner Basis') : GEBIET_NAME[t.gebiet]);
 export const gegnerHaelfte = (x: number, y: number, blau: boolean) => blau ? x + y > KARTE + 300 : x + y < KARTE - 300;
 
 const MONSTER: Record<string, ObjektArt> = { DRAGON: 'drache', BARON_NASHOR: 'baron', RIFTHERALD: 'herold', HORDE: 'larven', ATAKHAN: 'atakhan' };

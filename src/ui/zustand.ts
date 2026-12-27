@@ -121,6 +121,9 @@ export const zielAuf = (r: Rolle | null) => aktuellesZiel(ziele.value, r);
 export const ziel = computed(() => (rolle.value ? zielAuf(rolle.value) : null));
 /** Einzelheiten zu Toden gibt es nur in Ranked und Normal. Dieses Spiel wurde zuletzt Schritt für Schritt angesehen, bleibt nur auf diesem Gerät. */
 export const durchgegangen = signal<number | null>(null);
+/** Der Hinweis unter der Quiz-Legende verschwindet, sobald man einmal ein Symbol angetippt hat. */
+export const legendeBekannt = signal(false);
+export const kenntLegende = async () => { if (legendeBekannt.value) return; legendeBekannt.value = true; await speicher.setzeKv('legende', true); };
 export async function merkeDurchgegangen(start: number) { if (start > (durchgegangen.value ?? 0)) { durchgegangen.value = start; await speicher.setzeKv('durchgegangen', start); } }
 export const bildVon = (r: Rolle) => rollenBild(r, spiele.value, auswerter.value);
 /** Eingeladene Person: hat nur einen Code bekommen und braucht nichts über Token, Schlüssel oder Repos zu wissen. */
@@ -318,7 +321,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
-  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
+  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

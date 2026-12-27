@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anteile, gruende, killerBild, modusVergleich, rat } from '../src/kern/nachspiel.ts';
+import { anteile, gruende, killerBild, lehren, modusVergleich, rat } from '../src/kern/nachspiel.ts';
 import { werteAus } from '../src/kern/regeln.ts';
 import { testModi, testSpiele } from '../src/kern/testdaten.ts';
 import type { Schadensquelle, Spiel, Tod } from '../src/kern/typen.ts';
@@ -23,6 +23,13 @@ describe('Nach dem Spiel', () => {
     expect(rat([], tod(900), (c) => c, f)).toBe('Achte bei Zed auf „Klinge“ (Q). Davon kam am meisten Schaden.');
     expect(rat([], tod(900, { von: [q('Jinx', 'BOTTOM', 5, 'A')] }), (c) => c, f)).toMatch(/^Halt mehr Abstand zu Jinx/);
     expect(rat([], tod(900, { von: [q('Jinx', 'BOTTOM', 5, null)] }), (c) => c, f)).toBeNull();
+  });
+  it('bündelt Tode mit demselben Rat und zeigt höchstens drei, den zum wichtigsten Fehler zuerst', () => {
+    const f = (x: Schadensquelle) => x.womit, c = (x: string) => x, zwei = [q('Zed', 'MIDDLE', 9), q('Vi', 'JUNGLE', 5)];
+    const s = spiel([tod(700, { von: zwei }), tod(900, { von: zwei }), tod(948, { von: zwei }), tod(1200, { goldVorher: 1500 }), tod(1500, { gegnerHaelfte: true }), tod(1700, { von: zwei })]);
+    const l = lehren(s, 'todeTief', c, f); expect(l.map((x) => x.nr)).toEqual([4, 2, 3]); expect(new Set(l.map((x) => x.rat)).size).toBe(3);
+    const ohne = lehren(s, undefined, c, f, 9); expect(ohne.map((x) => [x.nr, x.weitere])).toEqual([[2, []], [3, []], [4, []], [0, [1, 5]]]);
+    expect(lehren(spiel([]), undefined, c, f)).toEqual([]); expect(lehren(spiel([tod(700, { von: undefined }), tod(900, { von: undefined })]), undefined, c, f)).toMatchObject([{ nr: 0, weitere: [1], rat: null }]);
   });
   it('zählt je Tod nur den Gegner mit dem meisten Schaden', () => {
     const b = killerBild([spiel([tod(100), tod(900, { von: [q('Vi', 'JUNGLE', 700, 'R'), q('Zed', 'MIDDLE', 100)] })]), spiel([tod(500), tod(800, { von: [] })])])!;

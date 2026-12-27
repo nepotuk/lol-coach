@@ -1,6 +1,6 @@
 export type Rolle = 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'UTILITY';
 export const ROLLEN: Rolle[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
-export const ROLLEN_NAME: Record<Rolle, string> = { TOP: 'Toplane', JUNGLE: 'Jungle', MIDDLE: 'Midlane', BOTTOM: 'AD Carry', UTILITY: 'Support' };
+export const ROLLEN_NAME: Record<Rolle, string> = { TOP: 'Toplane', JUNGLE: 'Jungle', MIDDLE: 'Midlane', BOTTOM: 'ADC', UTILITY: 'Support' };
 
 /** Werte eines Spielers. null heißt: nicht bekannt (zum Beispiel bei Fotos). Nie schätzen. */
 export interface Werte {

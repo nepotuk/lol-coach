@@ -28,6 +28,9 @@ describe('Englisch', () => {
     expect(englisch('Achte auf „Arcane Shift“ (E) von Ezreal (anfangs 26 Sekunden Abklingzeit). Direkt danach ist Ezreal verwundbar.')).toBe('Watch out for “Arcane Shift” (E) from Ezreal (26 seconds cooldown at first). Right after it, Ezreal is vulnerable.');
     expect(englisch('Viele Betäubungen und Stopps: Briar, Ashe and Camille')).toBe('Lots of stuns and lockdown: Briar, Ashe and Camille');
     expect(englisch('Tod 1 bei 5:24, auf der Midlane, beim Gegner, rund 1,700 Gold übrig')).toBe('Death 1 at 5:24, in the mid lane, on the enemy side, about 1,700 gold unspent');
+    expect(englisch('Starke Farm: 56 CS bei Minute 10. Dein Schnitt: 44.')).toBe('Strong farm: 56 CS at minute 10. Your average: 44.');
+    expect(englisch('Schnelles erstes Item: fertig bei 14:22 Min. Dein Gegner: 17:11 Min.')).toBe('Fast first item: finished at 14:22 min. Your opponent: 17:11 min');
+    expect(englisch('Nur 36 Sekunden nach dem Wiederbeleben')).toBe('Only 36 seconds after respawning');
     expect(englisch('Blau, ADC: Jinx, das bist du')).toBe("Blue, ADC: Jinx, that's you");
   });
   it('findet Fachbegriffe auch im englischen Satz', () => { expect(zerlege('Place a ward before the next dragon.', true).flatMap((x) => (typeof x === 'string' ? [] : [x.begriff.id]))).toEqual(['ward', 'drache']); });
