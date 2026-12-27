@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, WERKZEUGE } from '../cockpit/werkregeln.ts';
+import { readFileSync } from 'node:fs';
+import { FUNKTIONEN, GRUPPEN, istFrisch } from '../cockpit/funktionen.ts';
+import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
 const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
 describe('Werkstatt im Cockpit', () => {
   it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
@@ -27,4 +29,10 @@ describe('Werkstatt im Cockpit', () => {
     expect(sperrGrund([])).toBeNull(); expect(sperrGrund([], { stand: 'rot', text: 'x' })).toBeNull(); expect(sperrGrund(['src/a.ts'])).toContain('außerhalb des Cockpits'); expect(sperrGrund(['src/a.ts'], { stand: 'fertig', text: 'x' })).toContain('außerhalb');
     expect(sperrGrund(['src/a.ts'], { stand: 'rot', text: 'Konter-Trainer' })).toContain('„Konter-Trainer“');
   });
+});
+
+describe('Fenster „Neues“', () => {
+  it('führt nur auf Seiten, die es in der App gibt', () => { const main = readFileSync('src/main.tsx', 'utf8'); for (const f of FUNKTIONEN) expect(main, f.ziel).toContain(`case '${f.ziel.split('/')[0]}'`); expect(new Set(FUNKTIONEN.map((f) => f.ziel)).size).toBe(FUNKTIONEN.length); for (const [g] of GRUPPEN) expect(FUNKTIONEN.some((f) => f.gruppe === g)).toBe(true); });
+  it('zeigt Neues zwei Wochen lang oben', () => { const f = { titel: '', text: '', ziel: '', gruppe: 'lernen' as const, seit: '2026-12-27' }, t = new Date('2026-12-27T00:00').getTime(); expect(istFrisch(f, t + 864e5)).toBe(true); expect(istFrisch(f, t + 15 * 864e5)).toBe(false); expect(istFrisch({ ...f, seit: undefined }, t)).toBe(false); });
+  it('trennt Ideen von Verbesserungen und lässt Claude beide Bereiche nutzen', () => { expect(istNeues({ bereich: 'neu' })).toBe(true); expect(istNeues({ bereich: 'fehler' })).toBe(false); expect(istFreigabe({ bereich: 'freigabe' })).toBe(true); expect(istNeues({ bereich: 'freigabe' })).toBe(false); expect(VORSCHLAG_SCHEMA.properties.vorschlaege.items.properties.bereich.enum).toEqual(expect.arrayContaining(['neu', 'werkzeug', 'fehler'])); expect(auftragsText('vorschlaege', IDEEN_SUCHE, [], [])).toContain('Bereich „werkzeug“'); });
 });

@@ -9,6 +9,7 @@ import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
 import { bauDatei, itemKlasse, zaehleBauten } from '../src/kern/bau.ts';
 import { eintragAus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
+import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
 import { EINZELN, letzterRang, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -19,6 +20,8 @@ const TEILE = ['I', 'II', 'III', 'IV'], STUFEN: [string, string[], number][] = [
 export const GENUG = 3000;
 /** Und so viele der eigene Rang, bevor er die Zahlen eines anderen Rangs ablöst */
 export const GENUG_RANG = 1500;
+/** Für die Rollen-Zahlen braucht es den Spielverlauf, eine zweite Anfrage je Spiel. Deshalb nur jedes achte Spiel und nur bis hier. */
+export const ROLLEN_JEDES = 8, ROLLEN_BIS = 400;
 export interface MetaStatus { zeit: number; ok: boolean; fehler: FehlerArt | 'pruefung' | null; patch: string | null; gesammelt: number; gezeigterPatch: string | null; /** Rang, für den gezählt wird, und der, dessen Zahlen gerade gelten */ rang?: string | null; gezeigterRang?: string; probleme: string[]; luecken: ReturnType<typeof luecken> | null; pruefung: any }
 
 const zustandPfad = (ordner: string) => join(ordner, 'zustand.json.gz');
@@ -31,7 +34,7 @@ export const topf = (z: Zustand, rang: string | null): Record<string, Eintrag> =
 const wahl = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], rang: string | null, modus?: ModusId) {
   const ziel: Record<string, unknown> = modus ? ((z.modi ??= {})[modus] ??= {})  : topf(z, rang), queue = modus ? ZAEHL_MODI[modus] : 420;
-  let seit = 0, daneben = 0;
+  let seit = 0, daneben = 0, nr = 0;
   // Lehnt Riot eine einzelne Anfrage ab (400), geht es mit der nächsten weiter. Erst 20 am Stück beenden den Lauf.
   const frag = async <T,>(host: string, pfad: string): Promise<T | null> => {
     try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
@@ -51,6 +54,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
         // Älterer Patch: Alles davor ist auch älter. Merken, damit niemand mehr danach fragt.
         if (e.patch !== z.patch) { if (aelter(e.patch, z.patch)) z.grenze = Math.max(z.grenze, m.info.gameStartTimestamp); break; }
         ziel[id] = e.eintrag;
+        if (!modus) { const k = rang ?? '', r = ((z.rollen ??= {})[k] ??= leer()); if (r.spiele < ROLLEN_BIS && nr++ % ROLLEN_JEDES === 0) zaehleZiele(r, m, await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null)); }
         if (++seit % 200 === 0) { sichere(ordner, z); console.log(gruppe, modus ?? rang ?? 'ab Smaragd', Object.keys(ziel).length, 'Spiele'); }
       }
     }
@@ -93,6 +97,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const nachKey = new Map(Object.values(ch.champions).map((c) => [c.key, c.id])), name = (k: number) => nachKey.get(k), eintraege: Eintrag[] = Object.values(topf(z, rang));
     st.gesammelt = eintraege.length;
     for (const [m, s] of Object.entries(z.modi ?? {}) as [ModusId, Record<string, any>][]) { const l = Object.values(s); if (l.length >= 300) ab.schreib(`meta/modus-${m}.json`, zaehleModus(m, l, name, { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) })); }
+    const rw = z.rollen?.[rang ?? '']; if (rw && rw.ziele.drache.mal >= 100) ab.schreib('meta/rollen.json', { schema: 1, herkunft: { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]), spiele: rw.spiele }, ziele: rw.ziele });
     // Fällt eine Region aus, zählen die anderen trotzdem. Fallen alle aus, ist es ein Fehler.
     const faul = erg.filter((e): e is PromiseRejectedResult => e.status === 'rejected');
     if (faul.length === GRUPPEN.length) throw faul[0].reason;

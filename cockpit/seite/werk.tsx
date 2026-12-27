@@ -2,14 +2,15 @@
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { darfFragen, type Art, type Punkt, type Wahl } from '../werkregeln.ts';
+import { darfFragen, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl } from '../werkregeln.ts';
+import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe } from '../werkstatt.ts';
 
 interface Schnitt { id: string; titel: string; stand: string; text: string; beleg: string; punkt?: string }
 interface Stand { gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: { kurz: string; stand: string; schritte: { t: string; wer: string; text: string; quelle: string }[] } | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number }; vorschauDa: boolean; claudeDa: boolean }
-const TABS = { arbeiten: 'Arbeiten', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', store: 'App Store' }; type Tab = keyof typeof TABS;
+const TABS = { arbeiten: 'Arbeiten', freigeben: 'Freigeben', neues: 'Neues', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', store: 'App Store' }; type Tab = keyof typeof TABS;
 const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'arbeiten');
-const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(''), bild = signal(0), beschaeftigt = signal('');
+const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(''), bild = signal(0), /** Seite der App, die rechts gezeigt werden soll */ zeig = signal<{ ziel: string } | null>(null), beschaeftigt = signal('');
 addEventListener('hashchange', () => { tab.value = ausAdresse(); });
 const gehe = (t: Tab) => { location.hash = t; document.querySelector('.links')?.scrollTo(0, 0); };
 let uhr = 0; const sage = (t: string) => { meldung.value = t; clearTimeout(uhr); uhr = window.setTimeout(() => (meldung.value = ''), 6000); };
@@ -20,12 +21,13 @@ async function sende(pfad: string, x: unknown = {}): Promise<boolean> {
 }
 const zeit = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const tag = (t: number) => (new Date(t).toDateString() === new Date().toDateString() ? `Heute, ${zeit(t)}` : `${new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, ${zeit(t)}`);
-const offeneJa = (s: Stand) => s.punkte.filter((p) => p.status === 'offen' && s.wahl[p.id]?.wahl === 'ja');
+const wartend = (s: Stand) => s.punkte.filter((p) => istFreigabe(p) && p.status === 'offen' && !['ja', 'nein'].includes(s.wahl[p.id]?.wahl ?? ''));
+const offeneJa = (s: Stand) => s.punkte.filter((p) => !istFreigabe(p) && p.status === 'offen' && s.wahl[p.id]?.wahl === 'ja');
 const Knopf = ({ haupt, ...x }: { haupt?: boolean; onClick: () => void; disabled?: boolean; children: ComponentChildren }) => <button type="button" class={`knopf${haupt ? ' haupt' : ''}`} {...x} />;
 function Auswahl<T extends string>({ name, wert, werte, setze }: { name: string; wert: T | null; werte: [T, string][]; setze: (x: T) => void }) { return <div class="wahl" role="group" aria-label={name}>{werte.map(([k, t]) => <button type="button" key={k} class={k} aria-pressed={wert === k} onClick={() => setze(k)}>{t}</button>)}</div>; }
 
 const ART: [Art, string][] = [['bauen', 'Etwas bauen'], ['fragen', 'Etwas fragen'], ['vorschlaege', 'Neue Ideen suchen']];
-const ERKLAERT: Record<Art, string> = { bauen: 'Claude ändert die App. Danach laufen Tests. Nur wenn alles grün ist, wird es gesichert.', fragen: 'Claude liest nur und ändert nichts.', vorschlaege: 'Claude sucht bis zu sechs neue Verbesserungen und legt sie unter „Vorschläge“ ab.' };
+const ERKLAERT: Record<Art, string> = { bauen: 'Claude ändert die App. Danach laufen Tests. Nur wenn alles grün ist, wird es gesichert.', fragen: 'Claude liest nur und ändert nichts.', vorschlaege: 'Claude sucht bis zu sechs Ideen. Neue Funktionen landen unter „Neues“, alles andere unter „Vorschläge“.' };
 const PLATZ: Record<Art, string> = { bauen: 'Zum Beispiel: Zeig nach dem Spiel zuerst meinen wichtigsten Fehler.', fragen: 'Zum Beispiel: Woher kommt die Zahl bei „Mehrere Tode“?', vorschlaege: 'Schwerpunkt, wenn du einen hast. Sonst leer lassen.' };
 function Eingabe({ s }: { s: Stand }) {
   const ja = offeneJa(s), a = art.value, dabei = a === 'bauen' ? gewaehlt.value.filter((i) => ja.some((p) => p.id === i)) : [];
@@ -33,7 +35,7 @@ function Eingabe({ s }: { s: Stand }) {
   return <section class="teil"><h2>Was soll Claude tun?</h2><div class="karte">
     <Auswahl name="Art des Auftrags" wert={a} werte={ART} setze={(x) => (art.value = x)} /><p class="leise klein">{ERKLAERT[a]}</p>
     <textarea aria-label="Auftrag" value={text.value} placeholder={PLATZ[a]} onInput={(e) => (text.value = e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter' && e.metaKey) void los(); }} />
-    {a === 'bauen' && (ja.length ? <div class="teil"><p class="klein"><b>Von dir mit Ja markiert.</b> <span class="leise">Am besten nur einen oder zwei auf einmal.</span></p>{ja.map((p) => <label class="haken" key={p.id}><input type="checkbox" checked={dabei.includes(p.id)} onChange={(e) => (gewaehlt.value = e.currentTarget.checked ? [...dabei, p.id] : dabei.filter((i) => i !== p.id))} /><span>{p.titel}</span></label>)}</div> : <p class="klein leise">Unter „Vorschläge“ kannst du Punkte mit Ja markieren. Sie stehen dann hier zum Bauen.</p>)}
+    {a === 'bauen' && (ja.length ? <div class="teil"><p class="klein"><b>Von dir mit Ja markiert.</b> <span class="leise">Am besten nur einen oder zwei auf einmal.</span></p>{ja.map((p) => <label class="haken" key={p.id}><input type="checkbox" checked={dabei.includes(p.id)} onChange={(e) => (gewaehlt.value = e.currentTarget.checked ? [...dabei, p.id] : dabei.filter((i) => i !== p.id))} /><span>{p.titel}</span></label>)}</div> : <p class="klein leise">Unter „Neues“ und „Vorschläge“ kannst du Punkte mit Ja markieren. Sie stehen dann hier zum Bauen.</p>)}
     {a === 'bauen' && s.gesperrt && <p class="warn klein" role="status">{s.gesperrt}</p>}
     <div class="reihe"><Knopf haupt disabled={!s.claudeDa || (a === 'bauen' && !!s.gesperrt) || !!beschaeftigt.value || (a !== 'vorschlaege' && !text.value.trim() && !dabei.length)} onClick={() => void los()}>Los</Knopf>{!s.claudeDa && <span class="schlecht klein">Claude Code fehlt auf diesem Mac.</span>}</div>
   </div></section>;
@@ -70,13 +72,38 @@ function Arbeiten({ s }: { s: Stand }) {
 const BEREICH: [string, string, string][] = [['fehler', 'Fehler beheben', 'Das macht die App heute falsch oder unzuverlässig.'], ['bedienung', 'Einfacher bedienen', 'Weniger suchen, weniger lesen.'], ['daten', 'Mehr aus Riots Daten machen', 'Kommt von Riot, wird aber noch nicht genutzt.'], ['regeln', 'Riot-Regeln und Sicherheit', 'Damit dein Schlüssel und die App sicher bleiben.'], ['wunsch', 'Größere Wünsche', 'Dauert länger oder braucht etwas von dir.']];
 const GEPRUEFT: Record<string, [string, string]> = { selbst: ['Nachgesehen', 'gut'], claude: ['Nachgesehen', 'gut'], pruefer: ['Vor dem Bau noch bestätigen', 'warn'], unsicher: ['Unsicher', 'warn'] };
 const WAHL: ['ja' | 'nein' | 'spaeter', string][] = [['ja', 'Ja'], ['nein', 'Nein'], ['spaeter', 'Später']];
+function PunktKarte({ p, s }: { p: Punkt; s: Stand }) {
+  const w = s.wahl[p.id]?.wahl ?? null;
+  return <li><div class="zeile"><h3>{p.titel}</h3>{p.status === 'gebaut' ? <span class="marke gut">Gebaut</span> : p.tipp ? <span class="marke neu">Empfohlen</span> : null}</div><p>{p.text}</p>
+      <div class="reihe aus">{p.status === 'offen' ? <Auswahl name={p.titel} wert={w} werte={WAHL} setze={(x) => void sende('waehle', { id: p.id, wahl: w === x ? null : x })} /> : <span />}<span class="klein leise">{p.aufwand ? `Aufwand ${p.aufwand}` : ''}</span></div>
+      {p.beleg && <details><summary>Woher weiß ich das?</summary><p class="klein">{p.beleg}</p>{GEPRUEFT[p.geprueft ?? ''] && <p class={`klein ${GEPRUEFT[p.geprueft!][1]}`}>{GEPRUEFT[p.geprueft!][0]}</p>}</details>}</li>;
+}
+const Ansehen = ({ f }: { f: Funktion }) => <button type="button" class="knopf ansehen" aria-label={`${f.titel} ansehen`} onClick={() => (zeig.value = { ziel: f.ziel })}>Ansehen</button>;
+const IDEEN: [string, string, string][] = [['neu', 'Neue Funktionen', 'Das gibt es in deiner App noch gar nicht.'], ['werkzeug', 'Kleine Werkzeuge', 'Zum Antippen und Ausprobieren.']];
+/** Alles Neue an einem Ort: was gerade dazukam, was dazukommen könnte und was die App schon kann */
+function Neues({ s }: { s: Stand }) {
+  const frisch = FUNKTIONEN.filter((f) => istFrisch(f)), ideen = s.punkte.filter((p) => istNeues(p) && p.status === 'offen'), offen = ideen.filter((p) => !s.wahl[p.id]?.wahl).length, ja = offeneJa(s).filter(istNeues).length, sucht = s.auftrag?.art === 'vorschlaege';
+  return <>{frisch.length > 0 && <section class="teil"><div><h2>Frisch eingebaut</h2><p class="leise">Tippe auf „Ansehen“, dann öffnet es sich rechts in deiner App.</p></div><ul class="kacheln">{frisch.map((f) => <li key={f.ziel}><h3>{f.titel}</h3><p class="leise klein">{f.text}</p><Ansehen f={f} /></li>)}</ul></section>}
+    <section class="teil"><div class="reihe aus"><div><h2>{offen ? `${offen} ${offen === 1 ? 'Idee wartet' : 'Ideen warten'} auf dich` : 'Neue Ideen'}</h2><p class="leise">Ja heißt: Die Idee steht unter „Arbeiten“ zum Bauen bereit. Es startet nichts von selbst.</p></div>
+      <div class="reihe">{ja > 0 && <Knopf haupt onClick={() => { art.value = 'bauen'; gehe('arbeiten'); }}>{`Zum Bauen (${ja})`}</Knopf>}<Knopf disabled={!s.claudeDa || !!s.auftrag || !!beschaeftigt.value} onClick={() => void sende('starte', { art: 'vorschlaege', text: IDEEN_SUCHE })}>Neue Ideen suchen</Knopf></div></div>
+      {sucht && <p class="reihe leise"><span class="laeuft" />Claude sucht gerade. Neue Ideen erscheinen von selbst hier.</p>}
+      {!ideen.length && !sucht && <p class="leise">Gerade ist keine Idee offen. Mit „Neue Ideen suchen“ schaut Claude nach.</p>}</section>
+    {IDEEN.map(([b, t, u]) => { const l = ideen.filter((p) => p.bereich === b).sort((x, y) => Number(!!y.tipp) - Number(!!x.tipp) || (x.reihe ?? 0) - (y.reihe ?? 0)); return l.length ? <section class="teil" key={b}><div><h2>{t}</h2><p class="leise klein">{u}</p></div><ul class="liste">{l.map((p) => <PunktKarte key={p.id} p={p} s={s} />)}</ul></section> : null; })}
+    <section class="teil"><div><h2>Das kann deine App schon</h2><p class="leise">Vielleicht ist etwas dabei, das du noch nie geöffnet hast.</p></div>{GRUPPEN.map(([g, t]) => <div class="teil" key={g}><h3>{t}</h3><ul class="liste">{FUNKTIONEN.filter((f) => f.gruppe === g).map((f) => <li key={f.ziel}><div class="zeile"><div><b>{f.titel}</b><p class="leise klein">{f.text}</p></div><Ansehen f={f} /></div></li>)}</ul></div>)}</section></>;
+}
+/** Alles, was ohne ein Ja des Nutzers stehen bleibt */
+function Freigeben({ s }: { s: Stand }) {
+  const alle = s.punkte.filter((p) => istFreigabe(p)), offen = wartend(s), fest = alle.filter((p) => p.status === 'offen' && !offen.includes(p)), fertig = alle.filter((p) => p.status !== 'offen');
+  return <><section class="teil"><h2>{offen.length ? `${offen.length} ${offen.length === 1 ? 'Freigabe fehlt' : 'Freigaben fehlen'} noch` : 'Alles entschieden'}</h2><p class="leise">Das hier pausiert, bis du dich entscheidest. Dein Klick startet nichts sofort. Claude liest ihn, sobald du im Terminal weiterarbeitest.</p></section>
+    {offen.length > 0 && <ul class="liste">{offen.map((p) => <PunktKarte key={p.id} p={p} s={s} />)}</ul>}
+    {fest.length > 0 && <section class="teil"><div><h2>Von dir entschieden</h2><p class="leise klein">Noch nicht erledigt. Bis dahin kannst du es ändern.</p></div><ul class="liste">{fest.map((p) => <PunktKarte key={p.id} p={p} s={s} />)}</ul></section>}
+    {fertig.length > 0 && <section class="teil"><h2>Erledigt</h2><ul class="liste">{fertig.map((p) => <li key={p.id}><div class="zeile"><h3>{p.titel}</h3><span class="marke gut">Erledigt</span></div></li>)}</ul></section>}</>;
+}
 function Vorschlaege({ s }: { s: Stand }) {
-  const [f, setze] = useState<'offen' | 'ja' | 'alle'>('offen'), wahl = (p: Punkt) => s.wahl[p.id]?.wahl ?? null, frei = s.punkte.filter((p) => p.status === 'offen'), da = f === 'alle' ? s.punkte : frei.filter((p) => (f === 'ja' ? wahl(p) === 'ja' : wahl(p) === null)), n = frei.filter((p) => wahl(p) === null).length, ja = offeneJa(s).length;
+  const [f, setze] = useState<'offen' | 'ja' | 'alle'>('offen'), wahl = (p: Punkt) => s.wahl[p.id]?.wahl ?? null, hier = s.punkte.filter((p) => !istNeues(p) && !istFreigabe(p)), frei = hier.filter((p) => p.status === 'offen'), da = f === 'alle' ? hier : frei.filter((p) => (f === 'ja' ? wahl(p) === 'ja' : wahl(p) === null)), n = frei.filter((p) => wahl(p) === null).length, ja = offeneJa(s).filter((p) => !istNeues(p)).length;
   return <><section class="teil"><h2>{n ? `${n} Vorschläge warten auf dich` : 'Alles entschieden'}</h2><p class="leise">Ja heißt: Der Punkt steht unter „Arbeiten“ zum Bauen bereit. Es startet nichts von selbst.</p>
     <div class="reihe aus"><Auswahl name="Filter" wert={f} werte={[['offen', 'Offen'], ['ja', `Mit Ja (${ja})`], ['alle', 'Alle']]} setze={setze} />{ja > 0 && <Knopf onClick={() => { art.value = 'bauen'; gehe('arbeiten'); }}>Zum Bauen</Knopf>}</div></section>
-    {BEREICH.map(([b, t, u]) => { const l = da.filter((p) => (BEREICH.some((x) => x[0] === p.bereich) ? p.bereich : 'wunsch') === b).sort((x, y) => Number(!!y.tipp) - Number(!!x.tipp) || (x.reihe ?? 0) - (y.reihe ?? 0)); return l.length ? <section class="teil" key={b}><div><h2>{t}</h2><p class="leise klein">{u}</p></div><ul class="liste">{l.map((p) => <li key={p.id}><div class="zeile"><h3>{p.titel}</h3>{p.status === 'gebaut' ? <span class="marke gut">Gebaut</span> : p.tipp ? <span class="marke neu">Empfohlen</span> : null}</div><p>{p.text}</p>
-      <div class="reihe aus">{p.status === 'offen' ? <Auswahl name={p.titel} wert={wahl(p)} werte={WAHL} setze={(x) => void sende('waehle', { id: p.id, wahl: wahl(p) === x ? null : x })} /> : <span />}<span class="klein leise">{p.aufwand ? `Aufwand ${p.aufwand}` : ''}</span></div>
-      {p.beleg && <details><summary>Woher weiß ich das?</summary><p class="klein">{p.beleg}</p>{GEPRUEFT[p.geprueft ?? ''] && <p class={`klein ${GEPRUEFT[p.geprueft!][1]}`}>{GEPRUEFT[p.geprueft!][0]}</p>}</details>}</li>)}</ul></section> : null; })}
+    {BEREICH.map(([b, t, u]) => { const l = da.filter((p) => (BEREICH.some((x) => x[0] === p.bereich) ? p.bereich : 'wunsch') === b).sort((x, y) => Number(!!y.tipp) - Number(!!x.tipp) || (x.reihe ?? 0) - (y.reihe ?? 0)); return l.length ? <section class="teil" key={b}><div><h2>{t}</h2><p class="leise klein">{u}</p></div><ul class="liste">{l.map((p) => <PunktKarte key={p.id} p={p} s={s} />)}</ul></section> : null; })}
     {!da.length && <p class="leise">Hier ist gerade nichts.</p>}</>;
 }
 const proben = signal<Probe[] | null>(null), prueft = signal(false);
@@ -97,13 +124,14 @@ const Store = ({ s }: { s: Stand }) => !s.fahrplan ? <p class="leise">Noch kein 
 function Vorschau({ s }: { s: Stand }) {
   const [neu, setze] = useState(true), r = useRef<HTMLIFrameElement>(null), da = neu && s.vorschauDa, [laedt, setzeLaedt] = useState(true), k = `${da}${bild.value}`;
   useEffect(() => { setzeLaedt(true); const i = setInterval(() => { if (r.current?.contentDocument?.querySelector('main')?.textContent) { setzeLaedt(false); clearInterval(i); } }, 300); return () => clearInterval(i); }, [k]);
+  useEffect(() => { if (zeig.value && r.current?.contentWindow) r.current.contentWindow.location.hash = `#/${zeig.value.ziel}`; }, [zeig.value]);
   return <aside class="rechts"><div class="reihe aus"><Auswahl name="Fassung" wert={neu ? 'neu' : 'fest'} werte={[['neu', 'Neueste'], ['fest', 'Eingebaute']]} setze={(x) => setze(x === 'neu')} /><Knopf onClick={() => { r.current!.contentWindow!.location.hash = '#/zentrale'; }}>Anschlüsse</Knopf></div><div class="buehne"><iframe ref={r} key={k} title="Deine App" src={da ? '/neu/?cockpit=1' : '/?cockpit=1'} />{laedt && <p class="reihe leise"><span class="laeuft" />Deine App lädt</p>}</div></aside>;
 }
 function Werk() {
   const s = stand.value, laeuft = !!s?.auftrag;
   useEffect(() => { void hole(); const i = setInterval(() => void hole(), laeuft ? 1500 : 15000); return () => clearInterval(i); }, [laeuft]);
-  return <div class="rahmen"><div class="links"><header class="kopf"><nav class="tabs" role="tablist" aria-label="Bereiche">{(Object.keys(TABS) as Tab[]).map((t) => <button type="button" role="tab" key={t} aria-selected={tab.value === t} onClick={() => gehe(t)}>{TABS[t]}{t === 'arbeiten' && laeuft && <span class="punktan" title="Claude arbeitet" />}</button>)}</nav></header>
-    <main class="inhalt">{weg.value && <p class="schlecht">Das Cockpit antwortet nicht. Schließ das Fenster und öffne es neu.</p>}{!s ? !weg.value && <p class="reihe leise"><span class="laeuft" />Wird geladen</p> : tab.value === 'arbeiten' ? <Arbeiten s={s} /> : tab.value === 'vorschlaege' ? <Vorschlaege s={s} /> : tab.value === 'pruefen' ? <Pruefen s={s} /> : tab.value === 'daten' ? <Daten s={s} /> : <Store s={s} />}</main></div>
+  return <div class="rahmen"><div class="links"><header class="kopf"><nav class="tabs" role="tablist" aria-label="Bereiche">{(Object.keys(TABS) as Tab[]).map((t) => <button type="button" role="tab" key={t} aria-selected={tab.value === t} onClick={() => gehe(t)}>{TABS[t]}{t === 'arbeiten' && laeuft && <span class="punktan" title="Claude arbeitet" />}{t === 'freigeben' && s && wartend(s).length > 0 && <span class="zahl">{wartend(s).length}</span>}</button>)}</nav></header>
+    <main class="inhalt">{weg.value && <p class="schlecht">Das Cockpit antwortet nicht. Schließ das Fenster und öffne es neu.</p>}{!s ? !weg.value && <p class="reihe leise"><span class="laeuft" />Wird geladen</p> : tab.value === 'arbeiten' ? <Arbeiten s={s} /> : tab.value === 'freigeben' ? <Freigeben s={s} /> : tab.value === 'neues' ? <Neues s={s} /> : tab.value === 'vorschlaege' ? <Vorschlaege s={s} /> : tab.value === 'pruefen' ? <Pruefen s={s} /> : tab.value === 'daten' ? <Daten s={s} /> : <Store s={s} />}</main></div>
     {s && <Vorschau s={s} />}{meldung.value && <div class="meldung" role="status">{meldung.value}</div>}</div>;
 }
 render(<Werk />, document.getElementById('werk')!);

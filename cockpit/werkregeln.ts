@@ -42,13 +42,20 @@ Privat: Namen, Riot-ID und Spieldaten nie in eine Suche oder Adresse im Internet
 Riots Regeln: keine Hilfe im laufenden Spiel, keine eigene MMR, keine Siegquoten für Augments oder Arena-Items, keine fremden Spielernamen, bei Empfehlungen immer mehrere Möglichkeiten mit Grund. Das App-Repo ist öffentlich: nie Namen, Spieldaten oder Schlüssel in Code, Tests oder Texte.
 ${art === 'bauen' ? 'Ändere so wenig wie nötig. Neue Texte auch in src/ui/en.ts auf Englisch. Für jede geänderte Rechenregel gehört ein Test dazu. Lass am Ende die Tests laufen. Nicht committen, nicht hochladen, das macht das Cockpit. Schließ mit höchstens fünf Sätzen: Was ist jetzt anders, wo sieht man es, was ist nicht geprüft.' : 'Du änderst nichts, du liest nur.'}`;
 
+/** Bereiche, die im Cockpit unter „Neues“ stehen statt unter „Vorschläge“ */
+export const NEUES = ['neu', 'werkzeug'];
+export const istNeues = (p: { bereich?: string }) => NEUES.includes(p.bereich ?? '');
+/** Wartet auf die Entscheidung des Nutzers. Steht unter „Freigeben“, nie unter den Bauaufträgen. */
+export const istFreigabe = (p: { bereich?: string }) => p.bereich === 'freigabe';
+/** Auftrag für den Knopf „Neue Ideen suchen“ im Fenster „Neues“ */
+export const IDEEN_SUCHE = 'Ganz neue Funktionen (Bereich „neu“) und kleine Werkzeuge zum Ausprobieren (Bereich „werkzeug“), vor allem für jemanden, der League noch lernt';
 export function auftragsText(art: Art, text: string, punkte: Punkt[], alle: Punkt[]): string {
   const p = punkte.map((x) => `- ${x.titel}: ${x.text}${x.beleg ? ` (Beleg: ${x.beleg})` : ''}`).join('\n');
   if (art === 'vorschlaege') return `Such in der App nach höchstens 6 neuen Verbesserungen, die dem Nutzer beim Besserwerden oder bei der Bedienung am meisten helfen. ${text ? `Schwerpunkt: ${text}. ` : ''}Jeder Vorschlag braucht einen Beleg aus Code, Daten oder einer offiziellen Seite. „sicher“ ist nur wahr, wenn du es selbst nachgesehen hast. Diese Punkte gibt es schon, wiederhole sie nicht:\n${alle.map((x) => `- ${x.titel}`).join('\n')}`;
   return [p && `Setz diese vom Nutzer ausgewählten Punkte um. Prüf den Beleg vorher am Code. Stimmt er nicht, bau nichts und sag es:\n${p}`, text].filter(Boolean).join('\n\n');
 }
 const str = { type: 'string' };
-export const VORSCHLAG_SCHEMA = { type: 'object', additionalProperties: false, required: ['vorschlaege'], properties: { vorschlaege: { type: 'array', maxItems: 6, items: { type: 'object', additionalProperties: false, required: ['titel', 'text', 'beleg', 'aufwand', 'bereich', 'sicher'], properties: { titel: { ...str, description: 'Höchstens 7 Wörter' }, text: { ...str, description: 'Höchstens zwei kurze Sätze, was der Nutzer davon hat' }, beleg: { ...str, description: 'Wo genau gesehen' }, aufwand: { enum: ['klein', 'mittel', 'groß'] }, bereich: { enum: ['fehler', 'bedienung', 'daten', 'regeln'] }, sicher: { type: 'boolean' } } } } } };
+export const VORSCHLAG_SCHEMA = { type: 'object', additionalProperties: false, required: ['vorschlaege'], properties: { vorschlaege: { type: 'array', maxItems: 6, items: { type: 'object', additionalProperties: false, required: ['titel', 'text', 'beleg', 'aufwand', 'bereich', 'sicher'], properties: { titel: { ...str, description: 'Höchstens 7 Wörter' }, text: { ...str, description: 'Höchstens zwei kurze Sätze, was der Nutzer davon hat' }, beleg: { ...str, description: 'Wo genau gesehen' }, aufwand: { enum: ['klein', 'mittel', 'groß'] }, bereich: { enum: ['fehler', 'bedienung', 'daten', 'regeln', 'neu', 'werkzeug'], description: 'neu: eine Funktion, die es noch gar nicht gibt. werkzeug: ein kleiner Helfer, den man antippt und ausprobiert' }, sicher: { type: 'boolean' } } } } } };
 
 /** Übersetzt einen Arbeitsschritt in einen Satz, den man ohne Technikwissen versteht. */
 export function lesbar(name: string, e: Record<string, unknown>, ordner: string[] = []): string {

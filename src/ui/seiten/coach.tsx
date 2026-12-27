@@ -12,6 +12,7 @@ import { Letztes, ZielKarte } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 import { PasstZuDir } from './wissen.tsx';
 import { Kacheln } from './start.tsx';
+import { LernKarte } from './lernen.tsx';
 
 type Stand = 'fertig' | 'laeuft' | 'offen';
 const Punkt = ({ s, children }: { s: Stand; children: preact.ComponentChildren }) => <li class={s}><Icon n={s === 'fertig' ? 'haken' : s === 'laeuft' ? 'laden' : 'pause'} /><span>{children}</span></li>;
@@ -45,10 +46,11 @@ function Zuletzt() {
 }
 export function Coach() {
   const s = spiele.value[0], r = rolle.value;
-  if (!alleSpiele.value.length) return <Seite titel="Mein Coach"><Aufbau />{(!zugang.value || !konto.value) && <Leer titel="Dein Coach kennt dich noch nicht" icon="ziel"><p>Verbinde die App einmal mit deinem Konto. Dann richtet sich hier alles nach deinem Rang und deinen Spielen.</p><Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf></Leer>}</Seite>;
+  if (!alleSpiele.value.length) return <Seite titel="Mein Coach"><Aufbau />{(!zugang.value || !konto.value) && <Leer titel="Dein Coach kennt dich noch nicht" icon="ziel"><p>Verbinde die App einmal mit deinem Konto. Dann richtet sich hier alles nach deinem Rang und deinen Spielen.</p><Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf></Leer>}<LernKarte /></Seite>;
   return <Seite titel="Mein Coach"><Aufbau />
     <Kopf />
     <Kacheln gruppe="coach" />
+    <LernKarte />
     {brauchtPause(alleSpiele.value) && <Karte k="pause"><Icon n="pause" /><div><b>Drei Niederlagen in Folge. Zeit für eine Pause?</b><p>Steh kurz auf und trink etwas. Danach spielst du meist wieder klarer.</p></div></Karte>}
     <Zuletzt />
     {s && <ZielKarte />}

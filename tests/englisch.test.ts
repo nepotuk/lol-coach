@@ -6,7 +6,7 @@ import { englisch } from '../src/ui/uebersetzen.ts';
 import { zerlege } from '../src/ui/glossar.ts';
 
 // Steht schon auf Englisch da oder ist gar kein Text für Menschen.
-const OHNE = /^(mf:|\.\/|\.\w|\(prefers|\[data|Arrow|de-DE|en-GB|serviceWorker|Fiddle|RGAPI|github_pat|GameComplete|LoL Coach (is a|isn)|(Marksman|Mage|Assassin|Fighter|Boots|SpellDamage|Damage|CriticalStrike|Health|ArmorPenetration|AttackSpeed|OnHit|Armor|SpellBlock)$|Shaco:KAL |Aatrox [sh]:|duo-|(Yasuo|Braum|Orianna|Lucian|Nilah|Samira|Kaisa|Jhin|Jinx|Xayah|Rakan|Elise|Nidalee|Jayce|Gnar|Hwei)$)|\/\{0\}|\.jpg$|\.json$|^\{\d\}( · LoL Coach)?$|^[a-z]+[A-Z][A-Za-z]*$/;
+const OHNE = /^(mf:|\.\/|\.\w|\(prefers|\[data|Arrow|Enter$|xMidYMid|de-DE|en-GB|serviceWorker|Fiddle|RGAPI|github_pat|GameComplete|LoL Coach (is a|isn)|(Marksman|Mage|Assassin|Fighter|Boots|SpellDamage|Damage|CriticalStrike|Health|ArmorPenetration|AttackSpeed|OnHit|Armor|SpellBlock)$|Shaco:KAL |Aatrox [sh]:|duo-|(Yasuo|Braum|Orianna|Lucian|Nilah|Samira|Kaisa|Jhin|Jinx|Xayah|Rakan|Elise|Nidalee|Jayce|Gnar|Hwei)$)|\/\{0\}|\.jpg$|\.json$|^\{\d\}( · LoL Coach)?$|^[a-z]+[A-Z][A-Za-z]*$/;
 const luecken = (t: string) => [...new Set(t.match(/\{\d\}/g) ?? [])].sort().join();
 
 describe('Englisch', () => {

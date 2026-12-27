@@ -3,6 +3,7 @@ import type { Herkunft, KonterRolle, MetaRolle } from './typen.ts';
 import { ROLLEN } from './typen.ts';
 import { patchVon } from './spiel.ts';
 import type { ModusEintrag, ModusId } from './modus.ts';
+import type { ZielZaehler } from './rollenwerte.ts';
 
 /** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen, Items am Ende je Platz. Einträge von vor dem 26.12.2026 haben keine Items. */
 /** Items am Spielende. ADCs haben für ihre Schuhe einen eigenen Platz, Riot führt ihn getrennt als `roleBoundItem`. */
@@ -11,7 +12,7 @@ export const endItems = (p: any): number[] => [...new Set<number>([0, 1, 2, 3, 4
 export const ITEM_FASSUNG = 2;
 export function erneuereItems(z: Zustand) { if (z.items === ITEM_FASSUNG) return; for (const t of [z.spiele, ...Object.values(z.stufen ?? {})]) for (const e of Object.values(t)) e.length = 3; z.items = ITEM_FASSUNG; }
 export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1, items?: number[][]];
-export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>> }
+export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>>; /** Wer bei großen Zielen dabei ist, je Rang */ rollen?: Record<string, ZielZaehler> }
 
 /** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
 export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | null {

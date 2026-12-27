@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import './ui/stil/token.css';
 import './ui/stil/basis.css';
 import './ui/stil/designs.css';
+import './ui/stil/buehne.css';
+import './ui/stil/lernen.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
 import { alleSpiele, bereit, cockpit, design, meldung, rolle, schema, merkeGesehen, spiele, sprache, starte } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
@@ -22,6 +24,8 @@ import { Einrichtung, Glossar, IPhone, Mehr } from './ui/seiten/mehr.tsx';
 import { Zentrale } from './ui/seiten/zentrale.tsx';
 import { Coach } from './ui/seiten/coach.tsx';
 import { Statistik } from './ui/seiten/statistik.tsx';
+import { Lernen, Quiz, RollenSeite } from './ui/seiten/lernen.tsx';
+import { THEMEN, type Thema } from './kern/schulfragen.ts';
 import { Neu } from './ui/seiten/neu.tsx';
 import { Rueckmeldung, Testzugang } from './ui/seiten/test.tsx';
 
@@ -32,6 +36,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'statistik': case 'infos': return <Statistik />; case 'coach': return <Coach />;
     case 'zentrale': return <Zentrale />;
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
+    case 'lernen': return t[1] === 'quiz' ? <Quiz key={t[2] ?? ''} thema={(THEMEN.find((x) => x.id === t[2])?.id as Thema | undefined) ?? null} /> : t[1] === 'rolle' && ROLLEN.includes(t[2] as Rolle) ? <RollenSeite r={t[2] as Rolle} /> : <Lernen />;
     case 'fortschritt': return <Fortschritt />;
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
     case 'meta': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;
@@ -52,7 +57,7 @@ function App() {
   const w = weg.value, t = w.split('?')[0].split('/'), f = fensterVon(t[0]), d = design.value, s = schema.value;
   useLayoutEffect(() => {
     const h = document.documentElement; h.dataset.design = d; h.classList.toggle('im-cockpit', !!cockpit.value); h.dataset.schema = d === 'arena' ? 'dunkel' : s;
-    document.querySelector('meta[name="theme-color"]')!.setAttribute('content', f?.farbe || getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
+    document.querySelector('meta[name="theme-color"]')!.setAttribute('content', (d !== 'arena' && f?.farbe) || getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
   }, [d, s, w, cockpit.value]);
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);

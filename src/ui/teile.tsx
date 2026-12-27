@@ -23,7 +23,7 @@ addEventListener('hashchange', () => {
 });
 export const gehe = (p: string) => { location.hash = `#/${p}`; };
 
-const PFADE = {
+export const PFADE = {
   krone: 'M4 18 3 7l5 4 4-6 4 6 5-4-1 11H4ZM4 21h16', oben: 'M4 20V4h16', mitte: 'M4 20 20 4', unten: 'M4 20h16V4', baum: 'M12 21v-5M12 3l5 7h-3l4 6H6l4-6H7l5-7Z', herz: 'M12 20C7 16.500 4 13 4 9.500a4 4 0 0 1 8-1.500 4 4 0 0 1 8 1.500C20 13 17 16.500 12 20Z',
   helm: 'M5 20v-9a7 7 0 0 1 14 0v9h-4v-6H9v6H5ZM12 4v6',
   kalender: 'M4 7h16v13H4V7ZM4 11h16M8 4v4M16 4v4', griff: 'M8 7h.01M8 12h.01M8 17h.01M16 7h.01M16 12h.01M16 17h.01', tasche: 'M6 8h12l1 12H5L6 8ZM9 8V6a3 3 0 0 1 6 0v2', regler: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
@@ -35,6 +35,8 @@ const PFADE = {
   champions: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.500 7-10V6l-7-3ZM9 12l2 2 4-4', mehr: 'M5 12h.01M12 12h.01M19 12h.01',
   zurueck: 'M15 5l-7 7 7 7', vor: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', kamera: 'M4 8h3l2-3h6l2 3h3v11H4V8ZM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z',
   haken: 'M5 12.500 10 17 19 7', kreuz: 'M6 6l12 12M18 6 6 18', laden: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  drache: 'M12 3c2 3 6 5 6 10a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3-.5-3 1-5.500 2-8.500Z', schwert: 'M19 4l-1 5-8 8-3-3 8-8 4-2ZM5 14l5 5M7.500 16.500 4 20', auge: 'M2.500 12C5 7.500 8.500 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-6 6.500-9.500 6.500S5 16.500 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  flamme: 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2C10.500 9 10.500 6 12 3Z', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4.500l3 2', schule: 'M3 9.500 12 5l9 4.500-9 4.500-9-4.500ZM7 11.700V16c2.500 2.500 7.500 2.500 10 0v-4.300M21 9.500V15',
   warnung: 'M12 4 3 19h18L12 4ZM12 10v4M12 16.500v.01', auf: 'M6 9l6 6 6-6', suche: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15.500 15.500 20 20', pause: 'M9 6v12M15 6v12', karten: 'M7 7h11v13H7zM4 16V4h11', blitz: 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z', stift: 'M5 19l1-4L16 5l3 3L9 18l-4 1Z',
 };
 export type IconName = keyof typeof PFADE;

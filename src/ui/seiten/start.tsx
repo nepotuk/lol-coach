@@ -15,9 +15,10 @@ export const FENSTER: Fenster[] = [
   { id: 'champs', gruppe: 'statistik', de: 'Champions', en: 'Champions', icon: 'helm', farbe: '#ffb3c7', mit: [], text: 'Wie man sie spielt und baut' },
   { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Wer wen schlägt' },
   { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Was sie können und kosten' },
-  { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu'] },
-  { id: 'training', gruppe: 'coach', de: 'Training', en: 'Training', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'] },
-  { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'] },
+  { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu'], text: 'Jede Partie ausgewertet' },
+  { id: 'lernen', gruppe: 'coach', de: 'Spiel verstehen', en: 'Learn the game', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Rollen, Drache, Quiz' },
+  { id: 'training', gruppe: 'coach', de: 'Training', en: 'Training', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Fehler, Ziele, Konter' },
+  { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'], text: 'Wirst du besser?' },
   { id: 'vorspiel', de: 'Vor dem Spiel', en: 'Before the game', icon: 'blitz', farbe: '#ffe45c', mit: [], text: 'Banns, Teams, Items' },
   { id: 'mehr', de: 'Einstellungen', en: 'Settings', icon: 'regler', farbe: '#c3cec8', mit: ['einrichtung', 'iphone', 'hilfe', 'glossar', 'feedback'], text: 'Hilfe, Konto, Design' },
 ];
@@ -34,7 +35,7 @@ export const name = (f: Fenster) => f[sprache.value];
 const neueSpiele = () => (gesehen.value ? alleSpiele.value.filter((s) => s.start > gesehen.value!).length : 0);
 /** Symbole eines Bereichs. Lange drücken schaltet das Verschieben ein, wie auf dem iPhone. */
 export function Kacheln({ gruppe }: { gruppe: Gruppe }) {
-  const en = sprache.value === 'en', [ordnen, setze] = useState(false), [zieht, setzeZieht] = useState<string | null>(null), uhr = useRef<number | undefined>(undefined), sperre = useRef(false), spalten = gruppe === 'coach' ? 3 : 2;
+  const en = sprache.value === 'en', [ordnen, setze] = useState(false), [zieht, setzeZieht] = useState<string | null>(null), uhr = useRef<number | undefined>(undefined), sperre = useRef(false), spalten = 2;
   const rang = (id: string) => { const i = ordnung.value.indexOf(id); return i < 0 ? 99 : i; }, l = FENSTER.filter((f) => f.gruppe === gruppe).sort((a, b) => rang(a.id) - rang(b.id)), ids = l.map((f) => f.id);
   const neue = neueSpiele();
   const nach = (id: string, ziel: number) => { if (ziel < 0 || ziel >= ids.length || ids[ziel] === id) return; const o = ids.filter((x) => x !== id); o.splice(ziel, 0, id); void setzeOrdnung([...o, ...ordnung.value.filter((x) => !o.includes(x))]); };
@@ -43,7 +44,7 @@ export function Kacheln({ gruppe }: { gruppe: Gruppe }) {
     <nav class={`kacheln k${spalten}`} aria-label={en ? 'Areas' : 'Bereiche'} onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}
       onPointerMove={(e) => { if (!zieht) { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) clearTimeout(uhr.current); return; } const k = (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-kachel]') as HTMLElement | null)?.dataset.kachel; if (k && k !== zieht) nach(zieht, ids.indexOf(k)); }}
       onPointerUp={los} onPointerCancel={los}>
-      {l.map((f, i) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} class={zieht === f.id ? 'zieht' : ''} draggable={false} aria-label={ordnen ? `${name(f)}, ${en ? 'position' : 'Platz'} ${i + 1}` : undefined}
+      {l.map((f, i) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any} class={zieht === f.id ? 'zieht' : ''} draggable={false} aria-label={ordnen ? `${name(f)}, ${en ? 'position' : 'Platz'} ${i + 1}` : undefined}
         onPointerDown={(e) => { sperre.current = ordnen; if (ordnen) { (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId); setzeZieht(f.id); } else uhr.current = window.setTimeout(() => { sperre.current = true; setze(true); setzeZieht(f.id); }, 500); }}
         onClick={(e) => { clearTimeout(uhr.current); if (sperre.current || ordnen) e.preventDefault(); }}
         onKeyDown={(e) => { const d = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -spalten, ArrowDown: spalten } as Record<string, number>)[e.key]; if (ordnen && d) { e.preventDefault(); nach(f.id, i + d); } }}>
@@ -75,5 +76,5 @@ export function Start() {
 export function Training() {
   const r = rolle.value;
   return <Seite titel="Training">{r ? <><ZielKarte /><FehlerListe r={r} /></> : <Leer titel="Noch keine Spiele" icon="warnung"><p>Sobald Spiele da sind, stehen hier deine häufigsten Fehler.</p></Leer>}
-    <Block titel="Kopftraining"><div class="karte liste"><Zeile href="#/trainer/runde" titel="Schnelle Konter-Runde" unter="10 Fragen, gemischt" /><Zeile href="#/trainer/karten" titel="Karteikarten" unter="Erst überlegen, dann umdrehen" /></div></Block></Seite>;
+    <Block titel="Kopftraining"><div class="karte liste"><Zeile href="#/lernen" titel="Spiel verstehen" unter="Was deine Rolle wann tun muss" /><Zeile href="#/trainer/runde" titel="Schnelle Konter-Runde" unter="10 Fragen, gemischt" /><Zeile href="#/trainer/karten" titel="Karteikarten" unter="Erst überlegen, dann umdrehen" /></div></Block></Seite>;
 }

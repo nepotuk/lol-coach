@@ -1,6 +1,8 @@
 // Zusammenführen von Änderungen zweier Geräte (3-Wege-Abgleich je Feld). Nichts geht verloren.
 export interface Notiz { schema: 1; id: string; text: string; gefuehl: number | null; fehler: string | null; geaendert: Record<string, number> }
-export interface Versuch { t: number; g: string; r: boolean; art: 'stark' | 'schwach' | 'karte' | 'koennen' }
+/** So viele Versuche bleiben je Eintrag erhalten. Reicht für den Lernbereich mit bis zu 20 Fragen je Thema. */
+export const HOECHSTENS = 120;
+export interface Versuch { t: number; g: string; r: boolean; art: 'stark' | 'schwach' | 'karte' | 'koennen' | 'schule'; /** Nur im Lernbereich: welche Frage es war */ f?: string }
 export interface Lernstand { schema: 1; id: string; kann: boolean; kannSeit: number | null; konter: unknown; versuche: Versuch[]; geaendert: Record<string, number> }
 
 const gleich = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -39,5 +41,5 @@ function vereineText(m: string, x: string, tm: number, tx: number): string {
 }
 export function vereineVersuche(a: Versuch[], b: Versuch[]): Versuch[] {
   const m = new Map([...a, ...b].map((v) => [`${v.t}|${v.g}`, v]));
-  return [...m.values()].sort((x, y) => x.t - y.t).slice(-60);
+  return [...m.values()].sort((x, y) => x.t - y.t).slice(-HOECHSTENS);
 }

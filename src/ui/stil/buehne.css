@@ -1,0 +1,37 @@
+/* Design „Arena“, zweite Fassung: eine ruhige dunkle Bühne, das Licht kommt in der Farbe des Bereichs von oben.
+   Vorbild sind Tide Guide und Moonlitt (Apple Design Awards 2026): eine Stimmung, wenig Rahmen, eine klare Sache je Bildschirm. */
+:root[data-design="arena"] { --grund: #0a100e; --flaeche: #151e1b; --flaeche2: #232f2a; --linie: #2b3933; --leise: #a9b8b0; --radius: 1.375rem; --radius-klein: 1rem; --radius-knopf: 1rem; --h2: 1.5rem;
+  --kante: 1px solid rgb(255 255 255 / .055); --schatten: 0 1px 0 rgb(255 255 255 / .04) inset, 0 10px 28px -18px rgb(0 0 0 / .8); }
+[data-design="arena"] h2 { text-transform: none; letter-spacing: -.01em; }
+[data-design="arena"] h1 { text-transform: none; line-height: 1; letter-spacing: -.02em; }
+/* Licht in der Farbe des Bereichs. Liegt fest hinter dem Inhalt und bewegt sich nicht mit. */
+[data-design="arena"] main { isolation: isolate; }
+[data-design="arena"] main::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 28rem; pointer-events: none; background: radial-gradient(120% 100% at 50% -30%, color-mix(in srgb, var(--farbe, #6fe0b0) 30%, transparent), transparent 72%); } [data-design="arena"] main[data-stufe="0"]::before { background: radial-gradient(90% 80% at 10% -20%, rgb(95 217 232 / .2), transparent 70%), radial-gradient(90% 80% at 95% -10%, rgb(200 240 74 / .16), transparent 70%); }
+[data-design="arena"] .karte { border: var(--kante); }
+[data-design="arena"] .liste { border: 0; box-shadow: none; } [data-design="arena"] .liste > * { border: var(--kante) !important; }
+
+/* Kopf eines Bereichs: durchsichtig, der Inhalt läuft darunter durch */
+[data-design="arena"] .fensterkopf { background: linear-gradient(rgb(10 16 14 / .92), rgb(10 16 14 / .72)); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); color: var(--text); border-radius: 0; padding-block: calc(.5rem + env(safe-area-inset-top)) .5rem; box-shadow: 0 1px 0 rgb(255 255 255 / .06); }
+[data-design="arena"] .fensterkopf > .icon { box-sizing: border-box; width: 2.5rem; height: 2.5rem; padding: .5rem; border-radius: .8125rem; background: var(--farbe); color: #10160f; stroke-width: 2.200; } [data-design="arena"] .fensterkopf b { font-size: 1.625rem; letter-spacing: -.015em; } [data-design="arena"] .zu { background: rgb(255 255 255 / .1); }
+@media (hover: hover) and (pointer: fine) { [data-design="arena"] .zu:hover { background: rgb(255 255 255 / .18); } }
+@media (min-width: 60rem) { [data-design="arena"] .fensterkopf { border-radius: 1.375rem; padding: .5rem .625rem .5rem .75rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .07), 0 14px 34px -20px #000; } }
+
+/* Startseite */
+[data-design="arena"] .bereiche > a { position: relative; isolation: isolate; overflow: hidden; min-height: 12.5rem; background-color: var(--farbe); background-image: linear-gradient(155deg, color-mix(in srgb, var(--farbe) 88%, #fff), var(--farbe) 45%, color-mix(in srgb, var(--farbe) 74%, #0a2a30)); box-shadow: 0 1px 0 rgb(255 255 255 / .5) inset, 0 18px 40px -22px var(--farbe); }
+[data-design="arena"] .bereiche > a b { font-size: 1.75rem; } [data-design="arena"] .bereiche > a > span { font-weight: 600; } [data-design="arena"] .bereiche > a .icon { width: 3.25rem; height: 3.25rem; margin-left: -.375rem; stroke-width: 2; }
+[data-design="arena"] .bereiche > a::after { content: ""; position: absolute; z-index: -1; right: -2.75rem; top: -2.75rem; width: 10rem; aspect-ratio: 1; border-radius: 50%; border: 1.375rem solid rgb(16 22 15 / .07); }
+[data-design="arena"] .kleinere a, [data-design="arena"] .kacheln a { border: var(--kante); box-shadow: var(--schatten); background: linear-gradient(150deg, color-mix(in srgb, var(--farbe, transparent) 13%, var(--flaeche)), var(--flaeche) 60%); }
+[data-design="arena"] :is(.kleinere, .kacheln) i { border-radius: 1.0625rem; box-shadow: 0 1px 0 rgb(255 255 255 / .45) inset, 0 8px 18px -10px currentColor; }
+[data-design="arena"] .gruss { min-height: 10.5rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .07); }
+[data-design="arena"] .startkopf h1 { font-size: 2.25rem; }
+
+/* Bedienteile */
+[data-design="arena"] .knopf { min-height: 3.25rem; letter-spacing: 0; } [data-design="arena"] .knopf.voll { box-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 10px 22px -14px var(--akzent); } [data-design="arena"] .knopf.sanft { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--akzent) 26%, transparent); }
+[data-design="arena"] .wahl { background: rgb(255 255 255 / .06); border-radius: 1rem; padding: .25rem; } [data-design="arena"] .wahl button { border-radius: .8125rem; } [data-design="arena"] .lanes button { border: var(--kante); } [data-design="arena"] .auswahl select { border-radius: .9375rem; }
+[data-design="arena"] .hinweis a { min-width: 2.75rem; }
+[data-design="arena"] .hinweis { border-radius: 1rem; padding-block: .25rem; font-size: .875rem; }
+[data-design="arena"] .liste > .zeile.gut { background: linear-gradient(90deg, #17382a, var(--flaeche) 62%); } [data-design="arena"] .liste > .zeile.schlecht { background: linear-gradient(90deg, #3a1f1a, var(--flaeche) 62%); }
+[data-design="arena"] .balken { border-radius: 99px; height: .5rem; background: var(--flaeche2); } [data-design="arena"] .balken i { border-radius: 99px; -webkit-mask: none; mask: none; clip-path: inset(0 calc(100% - var(--anteil) * 100%) 0 0 round 99px); }
+[data-design="arena"] .feld { border-radius: var(--radius-klein); }
+@media (prefers-reduced-transparency: reduce) { [data-design="arena"] .fensterkopf { background: #0a100e; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) { :root[data-design="arena"] { --leise: #d5e0d9; --linie: #6f8379; --kante: 1px solid #6f8379; } }

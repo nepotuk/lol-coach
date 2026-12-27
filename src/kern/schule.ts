@@ -1,0 +1,116 @@
+// Lernbereich: welche Fragen als Nächstes kommen, was schon sitzt und Fragen aus eigenen Spielen. Der Inhalt steht in schulfragen.ts.
+import type { Versuch } from './abgleich.ts';
+import { minute, zahl } from './format.ts';
+import type { RegelId } from './regeln.ts';
+import { KARTE } from './spiel.ts';
+import type { ObjektArt, Rolle, Spiel } from './typen.ts';
+import { FRAGEN, LANE, THEMEN, type FigurId, type Frage, type Ort, type Szene, type Thema } from './schulfragen.ts';
+
+export const RUNDE = 8;
+/** So viele Fragen einer Runde dürfen aus eigenen Spielen kommen */
+export const AUS_SPIELEN = 2;
+/** Nach so vielen richtigen Antworten am Stück gilt eine Frage als gelernt */
+export const SITZT = 2;
+/** Tage, bis eine Frage wiederkommt, je nachdem, wie oft sie zuletzt am Stück richtig war */
+const PAUSE = [0, 1, 3, 7, 21], TAG = 864e5;
+
+export type Bereich = Thema | 'eigene';
+export const schulId = (b: Bereich) => `schule-${b}`;
+export const passt = (f: Frage, r: Rolle) => !f.rollen || f.rollen.includes(r);
+export const fragenFuer = (r: Rolle, t?: Thema | null) => FRAGEN.filter((f) => passt(f, r) && (!t || f.thema === t));
+
+export interface Fach { reihe: number; zuletzt: number; mal: number; falsch: boolean }
+/** Stand je Frage, aus allen Versuchen in zeitlicher Folge */
+export function faecher(versuche: Versuch[]): Map<string, Fach> {
+  const m = new Map<string, Fach>();
+  for (const v of [...versuche].sort((a, b) => a.t - b.t)) if (v.f) { const a = m.get(v.f); m.set(v.f, { reihe: v.r ? (a?.reihe ?? 0) + 1 : 0, zuletzt: v.t, mal: (a?.mal ?? 0) + 1, falsch: !v.r }); }
+  return m;
+}
+export const sitzt = (f?: Fach) => !!f && f.reihe >= SITZT;
+export const dran = (f: Fach | undefined, jetzt: number) => !f || jetzt - f.zuletzt >= PAUSE[Math.min(f.reihe, PAUSE.length - 1)] * TAG;
+
+export interface ThemenStand { thema: Thema; gelernt: number; von: number }
+export const themenStand = (r: Rolle, m: Map<string, Fach>): ThemenStand[] => THEMEN.map(({ id }) => { const l = fragenFuer(r, id); return { thema: id, gelernt: l.filter((f) => sitzt(m.get(f.id))).length, von: l.length }; });
+
+const tagVon = (t: number) => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / TAG); };
+/** Tage am Stück mit mindestens einer Antwort. Wer heute noch nicht geübt hat, behält die Serie bis Mitternacht. */
+export function tageAmStueck(versuche: Versuch[], jetzt = Date.now()): number {
+  const tage = new Set(versuche.map((v) => tagVon(v.t))), heute = tagVon(jetzt); let n = 0;
+  for (let t = tage.has(heute) ? heute : heute - 1; tage.has(t); t--) n++;
+  return n;
+}
+
+/** Je höher, desto eher kommt die Frage dran. `fehler` ist nach Häufigkeit sortiert, der häufigste zuerst. */
+export function gewicht(f: Frage, fach: Fach | undefined, fehler: RegelId[], jetzt: number): number {
+  const platz = Math.min(...(f.hilft ?? []).map((h) => fehler.indexOf(h)).filter((i) => i >= 0)), hilft = Number.isFinite(platz) ? Math.max(2, 6 - platz) : 0;
+  if (fach?.falsch) return 7 + hilft;
+  if (!fach) return 4 + hilft;
+  return dran(fach, jetzt) ? 3 + hilft : hilft / 4 - 4;
+}
+export function mische<X>(l: X[], zufall = Math.random): X[] { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/** Eine Runde. Ohne Thema mischt sie alles, dann sind bis zu zwei Fragen aus eigenen Spielen dabei. */
+export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
+  const nimm = (l: Frage[], n: number) => l.map((f) => ({ f, w: gewicht(f, stand.get(f.id), fehler, jetzt) + zufall() * 2.5 })).sort((a, b) => b.w - a.w).slice(0, n).map((x) => x.f);
+  const selbst = thema ? [] : nimm(eigene.filter((f) => dran(stand.get(f.id), jetzt)), AUS_SPIELEN), rest = nimm(fragenFuer(rolle, thema), anzahl - selbst.length);
+  // Nie zwei Fragen zum selben Thema direkt nacheinander, solange es anders geht.
+  const offen = mische([...selbst, ...rest], zufall), aus: Frage[] = [];
+  while (offen.length) { const i = offen.findIndex((f) => f.thema !== aus.at(-1)?.thema); aus.push(offen.splice(Math.max(0, i), 1)[0]); }
+  return aus;
+}
+
+const NAME: Record<ObjektArt, string> = { drache: 'den Drachen', baron: 'den Baron', herold: 'den Herold', larven: 'eine Larve', atakhan: 'Atakhan' };
+const ort = (x: number, y: number): Ort => [Math.max(3, Math.min(97, (x / KARTE) * 100)), Math.max(3, Math.min(97, 100 - (y / KARTE) * 100))];
+/** Ab hier gilt Gold in der Tasche als liegen gelassen, wie bei der Regel „goldTod“ */
+export const GOLD_AB = 1300;
+/**
+ * Fragen aus echten Situationen der letzten Spiele. Zeit, Ort und Gold stammen aus Riots Daten.
+ * `name` übersetzt die Champion-Kennung. Höchstens eine Frage je Spiel und Art, die neuesten zuerst.
+ */
+export function ausSpielen(spiele: Spiel[], rolle: Rolle, name: (id: string) => string, letzte = 15): Frage[] {
+  const aus: Frage[] = [];
+  for (const s of [...spiele].filter((x) => x.rolle === rolle && x.tode?.length && x.quelle !== 'foto').sort((a, b) => b.start - a.start).slice(0, letzte)) {
+    const kopf = `Dein Spiel mit ${name(s.ich.champ)}`, neu = (art: string, f: Omit<Frage, 'id' | 'art' | 'quelle' | 'spiel'>) => aus.push({ ...f, id: `e-${art}-${s.id}`, art: 'rat', quelle: 'spiel', spiel: s.id });
+    const vor = s.tode!.flatMap((t) => { const o = s.objekte?.find((x) => !x.unser && ['drache', 'baron', 'herold'].includes(x.art) && x.sek > t.sek && x.sek - t.sek <= 60); return o ? [{ t, o }] : []; })[0];
+    if (vor) neu('ziel', { thema: 'ziele', hilft: ['todeObjekt'], frage: `${kopf}: Du bist bei ${minute(vor.t.sek)} hier gestorben. ${Math.round(vor.o.sek - vor.t.sek)} Sekunden später holte der Gegner ${NAME[vor.o.art]}. Was hilft beim nächsten Mal?`,
+      antworten: [{ text: 'Vor dem Ziel zurückziehen und am Leben bleiben' }, { text: 'Vor dem Ziel noch schnell einen Kill suchen' }, { text: 'Das Ziel nicht beachten' }], warum: 'Lebst du, seid ihr am Ziel zu fünft. Schau gut eine Minute vorher auf die Uhr und geh dann kein Risiko mehr ein.', szene: { uhr: minute(vor.t.sek), ziel: vor.o.art, figuren: {}, tod: ort(vor.t.x, vor.t.y) } });
+    const gold = s.tode!.filter((t) => t.goldVorher != null && t.goldVorher >= GOLD_AB && t !== vor?.t).sort((a, b) => b.goldVorher! - a.goldVorher!)[0];
+    if (gold) neu('gold', { thema: 'lane', hilft: ['goldTod', 'itemSpaet'], frage: `${kopf}: Du bist bei ${minute(gold.sek)} mit rund ${zahl(Math.round(gold.goldVorher! / 100) * 100)} Gold in der Tasche gestorben. Was wäre besser gewesen?`,
+      antworten: [{ text: 'Vorher zurückgehen und einkaufen' }, { text: 'Noch mehr Gold sparen' }, { text: 'Früher angreifen' }], warum: 'Mit dem gekauften Teil wärst du stärker in den Kampf gegangen. Schieb deine Welle und geh dann zurück.', szene: { uhr: minute(gold.sek), figuren: {}, tod: ort(gold.x, gold.y) } });
+    const tief = s.tode!.find((t) => t.gegnerHaelfte && t.beteiligte >= 3 && t !== vor?.t && t !== gold);
+    if (tief) neu('tief', { thema: 'sicht', hilft: ['todeTief', 'todeFrueh'], frage: `${kopf}: Bei ${minute(tief.sek)} haben dich hier ${tief.beteiligte} Gegner erwischt, auf ihrer Seite der Karte. Was hilft beim nächsten Mal?`,
+      antworten: [{ text: 'Vorher zählen, wie viele Gegner du auf der Karte siehst' }, { text: 'Noch weiter nach vorn gehen' }, { text: 'Nur auf den eigenen Champion schauen' }], warum: 'Fehlen zwei oder mehr, kommen sie vielleicht zu dir. Dann geh zurück oder stell zuerst einen Ward.', szene: { uhr: minute(tief.sek), figuren: {}, tod: ort(tief.x, tief.y) } });
+  }
+  return aus;
+}
+
+/** Wie oft man bei den Zielen des eigenen Teams dabei war, aus den eigenen Spielen gezählt */
+export function dabei(spiele: Spiel[], rolle: Rolle): Partial<Record<ObjektArt, { ich: number; team: number }>> {
+  const m: Partial<Record<ObjektArt, { ich: number; team: number }>> = {};
+  for (const s of spiele) if (s.rolle === rolle) for (const o of s.objekte ?? []) if (o.unser) { const e = (m[o.art] ??= { ich: 0, team: 0 }); e.team++; if (o.ichDabei) e.ich++; }
+  return m;
+}
+
+/** Sicherer Platz je Rolle, wenn es zurückgeht */
+const HEIM: Record<Rolle, Ort> = { TOP: [8, 34], JUNGLE: [38, 63], MIDDLE: [41.5, 58], BOTTOM: [66, 92], UTILITY: [70.5, 88.5] };
+/** Wo der fehlende Gegner auftaucht */
+const TAUCHT: Record<Rolle, Ort> = { TOP: [39, 37], JUNGLE: [40, 60], MIDDLE: [66, 72], BOTTOM: [58, 57], UTILITY: [58, 57] };
+/** Schiebt einen Punkt der Midlane an dieselbe Stelle auf Top oder Bot. Alles abseits der Lane bleibt, wo es ist. */
+export function aufLane([x, y]: Ort, r: Rolle): Ort {
+  const laengs = (x - y) / 2, quer = (x + y) / 2 - 50; if (r === 'MIDDLE' || r === 'JUNGLE' || Math.abs(quer) > 6) return [x, y];
+  // Am Turm beider Lanes stimmt der Abstand überein, weiter hinten läuft es Richtung Basis aus.
+  const weg = Math.sign(laengs) * Math.min(76, Math.abs(laengs) * 2.4), a = Math.abs(weg), q = quer * 0.7; if (r === 'TOP') return weg < 0 ? [8.5 + q, 9 + a] : [9 + a, 8.5 + q]; return weg < 0 ? [91 - a, 91.5 + q] : [91.5 + q, 91 - a];
+}
+export interface Gestellt extends Omit<Szene, 'danach'> { danach: Partial<Record<FigurId, Ort>> }
+/** Macht aus der gezeichneten Szene die für eine Rolle: „Du“ steht immer dort, wo die eigene Figur hingehört. */
+export function stelle(s: Szene, ich: Rolle): Gestellt {
+  const lane = !!s.aufLane, platz = (o: Ort) => (lane ? aufLane(o, ich) : o), vertreter = s.ohneDu || s.figuren[ich] ? null : (Object.keys(s.figuren).find((f) => !f.startsWith('g')) as Rolle | undefined) ?? null;
+  const heisst = (f: string): FigurId => (vertreter && f === vertreter ? ich : vertreter && lane && f === `g${vertreter}` ? `g${ich}` : f) as FigurId;
+  const figuren = Object.fromEntries(Object.entries(s.figuren).map(([f, o]) => [heisst(f), platz(o)])) as Gestellt['figuren'], { ich: selbst, ...rest } = s.danach ?? {};
+  const danach = Object.fromEntries(Object.entries(rest).map(([f, o]) => [heisst(f), platz(o as Ort)])) as Gestellt['danach']; if (selbst) danach[ich] = selbst === 'heim' ? HEIM[ich] : platz(selbst);
+  const aus: Gestellt = { ...s, figuren, danach, wellen: s.wellen?.map((w) => ({ ...w, ort: platz(w.ort), ...(w.nach && { nach: platz(w.nach) }) })) };
+  if (s.gegnerWeg) { delete figuren[`g${ich}`]; danach[`g${ich}`] = TAUCHT[ich]; aus.ping = LANE[`g${ich}`]; }
+  return aus;
+}
+/** Spiegelt am Fluss, der von links oben nach rechts unten läuft. */
+export const gespiegelt = ([x, y]: Ort): Ort => [y, x];

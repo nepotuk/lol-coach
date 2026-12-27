@@ -1,0 +1,20 @@
+// Was die App heute kann, mit der Adresse zum Ansehen. Das Cockpit zeigt die Liste unter „Neues“. Kommt eine Funktion dazu, gehört sie hier hinein.
+export interface Funktion { titel: string; text: string; ziel: string; gruppe: 'lernen' | 'vorbereiten' | 'auswerten'; /** Tag, an dem sie dazukam. Zwei Wochen lang steht sie oben unter „Frisch eingebaut“. */ seit?: string }
+export const GRUPPEN: [Funktion['gruppe'], string][] = [['lernen', 'Lernen'], ['vorbereiten', 'Vor dem Spiel'], ['auswerten', 'Nach dem Spiel']];
+export const FUNKTIONEN: Funktion[] = [
+  { titel: 'Quiz mit bewegter Karte', text: 'Acht kurze Fragen, auch aus deinen eigenen Spielen. Danach siehst du, was sitzt.', ziel: 'lernen/quiz', gruppe: 'lernen', seit: '2026-12-27' },
+  { titel: 'Spiel verstehen', text: 'Alle Themen von „So gewinnst du“ bis „Teamkampf“ mit deinem Fortschritt.', ziel: 'lernen', gruppe: 'lernen', seit: '2026-12-27' },
+  { titel: 'Deine Rolle erklärt', text: 'Drei Aufgaben, drei Spielphasen und was du bei Drache, Larven, Herold und Baron machst.', ziel: 'lernen/rolle/MIDDLE', gruppe: 'lernen', seit: '2026-12-27' },
+  { titel: 'Konter-Trainer', text: 'Üben, welcher Champion gegen welchen gut ist.', ziel: 'trainer/runde', gruppe: 'lernen' },
+  { titel: 'Glossar', text: 'Alle Fachbegriffe in einfachen Worten.', ziel: 'glossar', gruppe: 'lernen' },
+  { titel: 'Banns und Teams', text: 'Wen du bannst und worauf du bei beiden Teams achtest.', ziel: 'vorspiel', gruppe: 'vorbereiten' },
+  { titel: 'Meta', text: 'Wer in deinem Rang gerade am meisten gewinnt.', ziel: 'meta', gruppe: 'vorbereiten' },
+  { titel: 'Champions', text: 'Wie man sie spielt und welche Items passen.', ziel: 'champs', gruppe: 'vorbereiten' },
+  { titel: 'Konter', text: 'Wer wen schlägt, je Rolle.', ziel: 'champions', gruppe: 'vorbereiten' },
+  { titel: 'Items', text: 'Was sie kosten und können.', ziel: 'items', gruppe: 'vorbereiten' },
+  { titel: 'Letzte Spiele', text: 'Jede Partie mit Fehlern, Toden auf der Karte und dem nächsten Schritt.', ziel: 'spiele', gruppe: 'auswerten' },
+  { titel: 'Training', text: 'Dein Ziel und deine häufigsten Fehler.', ziel: 'training', gruppe: 'auswerten' },
+  { titel: 'Fortschritt', text: 'Wo du stirbst und ob du besser wirst.', ziel: 'fortschritt', gruppe: 'auswerten' },
+  { titel: 'Wochenrückblick', text: 'Deine Woche in Kürze.', ziel: 'woche', gruppe: 'auswerten' },
+];
+export const istFrisch = (f: Funktion, jetzt = Date.now()) => { if (!f.seit) return false; const alter = jetzt - new Date(`${f.seit}T00:00`).getTime(); return alter >= 0 && alter < 14 * 864e5; };

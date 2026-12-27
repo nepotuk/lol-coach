@@ -137,7 +137,7 @@ main.main, main[data-seite] { margin-inline: auto; max-width: 46rem; padding-bot
 
 /* ---------- Feinschliff nach der Design-Prüfung ---------- */
 /* 1 Begrüßung */
-.gruss h2 b { max-width: 13rem; } .gruss p { max-width: 14rem; }
+.gruss h2 b { max-width: 13rem; } @media (min-width: 60rem) { .gruss h2 b { max-width: 19rem; } } .gruss p { max-width: 14rem; }
 .gruss::after { background: linear-gradient(90deg, #141d19 12%, rgb(20 29 25 / .88) 42%, rgb(20 29 25 / .5) 62%, transparent 88%), linear-gradient(transparent 45%, rgb(20 29 25 / .45)); }
 /* 2 Anmeldung weiter oben, Fehlerfeld sichtbar */
 .start:has(.anmeldung) { gap: 1.25rem; } .start:has(.anmeldung) .gruss { min-height: 8.25rem; }
