@@ -4,7 +4,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { ROLLEN, type MetaRolle } from '../src/kern/typen.ts';
-import { FOKUS_WENIG, FOKUS_ZIEL, fokusAus, gespieltAus, type FokusStand, type FokusZiel, type Gespielt } from '../src/kern/fokus.ts';
+import { FOKUS_WENIG, FOKUS_ZIEL, FOKUS_ZIEL_ICH, fokusAus, gespieltAus, type FokusStand, type FokusZiel, type Gespielt } from '../src/kern/fokus.ts';
 import { championsAus } from '../src/kern/merkmale.ts';
 import { luecken, pruefeDaten } from '../src/kern/konter.ts';
 import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
@@ -61,21 +61,22 @@ export const JE_BLICK = 12;
 export const DANEBEN = 3;
 /** Höchstens so viele Spiele je Spieler. Damit zählt jeder ungefähr so stark, wie er in Zufallsspielen vorkommt, und Könner treiben die Siegquote nicht hoch. */
 export const JE_SPIELER = 4;
-export interface Suche { rang: string | null; key: number; rolle: number; /** Gezählte Spiele des Champions in dieser Rolle */ n: number; /** Zufällig gefundene Spiele mit ihm, je Region. Von dort geht es zu seinen Spielern. */ anker: Map<string, string[]>; spur: Map<string, { puuid: string; platte: string }[]>; gesehen: Set<string> }
+export interface Suche { rang: string | null; key: number; rolle: number; /** Gezählte Spiele des Champions in dieser Rolle */ n: number; /** Ab so vielen ist Schluss */ ziel: number; /** Zufällig gefundene Spiele mit ihm, je Region. Von dort geht es zu seinen Spielern. */ anker: Map<string, string[]>; spur: Map<string, { puuid: string; platte: string }[]>; gesehen: Set<string> }
 const misch = <T,>(l: T[]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const inRolle = (e: Eintrag, s: Pick<Suche, 'key' | 'rolle'>) => e[0][s.rolle] === s.key || e[0][s.rolle + 5] === s.key;
-export function macheSuche(z: Zustand, rang: string | null, key: number, rolle: number): Suche {
-  const s: Suche = { rang, key, rolle, n: gezielte(z, rang).filter((e) => inRolle(e, { key, rolle })).length, anker: new Map(), spur: new Map(), gesehen: new Set() };
+export function macheSuche(z: Zustand, rang: string | null, key: number, rolle: number, ziel = FOKUS_ZIEL): Suche {
+  const s: Suche = { rang, key, rolle, ziel, n: gezielte(z, rang).filter((e) => inRolle(e, { key, rolle })).length, anker: new Map(), spur: new Map(), gesehen: new Set() };
   for (const [id, e] of misch(Object.entries(topf(z, rang)))) if (inRolle(e, s)) { s.n++; const g = gruppeVon(id); s.anker.set(g, [...(s.anker.get(g) ?? []), id]); }
   return s;
 }
-/** Eine Liste von Suchen je Person. Alle kommen reihum dran, bei jeder zuerst der Champion, der gemessen daran, wie oft sie ihn spielt, am weitesten zurückliegt. */
-export type Personen = { s: Suche; gespielt: number }[][];
+/** Eine Liste von Suchen je Person. Der Besitzer (`ich`) geht immer vor. Hat er in dieser Region nichts zu suchen, kommen die anderen reihum dran, bei jedem zuerst der Champion, der gemessen daran, wie oft sie ihn spielt, am weitesten zurückliegt. */
+export type Personen = { s: Suche; gespielt: number; ich?: boolean }[][];
 const alleSuchen = (p: Personen) => new Set(p.flat().map((x) => x.s));
 let reihe = 0;
-const sucht = (s: Suche, gruppe: string) => s.n < FOKUS_ZIEL && !!(s.spur.get(gruppe)?.length || s.anker.get(gruppe)?.length);
-function naechste(personen: Personen, gruppe: string): Suche | null {
-  for (let i = 0; i < personen.length; i++) { const l = personen[reihe++ % personen.length].filter(({ s }) => sucht(s, gruppe)).sort((a, b) => a.s.n / a.gespielt - b.s.n / b.gespielt); if (l.length) return l[0].s; }
+const sucht = (s: Suche, gruppe: string) => s.n < s.ziel && !!(s.spur.get(gruppe)?.length || s.anker.get(gruppe)?.length);
+export function naechste(personen: Personen, gruppe: string): Suche | null {
+  const vorn = (p: Personen[number]) => p.filter(({ s }) => sucht(s, gruppe)).sort((a, b) => a.s.n / a.gespielt - b.s.n / b.gespielt)[0]?.s, ich = personen.find((p) => p.some((x) => x.ich)), meine = ich && vorn(ich); if (meine) return meine;
+  for (let i = 0; i < personen.length; i++) { const s = vorn(personen[reihe++ % personen.length]); if (s) return s; }
   return null;
 }
 type Frag = <T>(host: string, pfad: string) => Promise<T | null>;
@@ -156,8 +157,8 @@ async function fokusFuer(riot: Riot, z: Zustand, wurzel: string, ordner: string 
   if (plaetze.length) z.leute = leute.filter((p) => !p.ich).map(({ platz, stufe, rang, konto, ziele }) => ({ platz, stufe, rang, konto, ziele }));
   else for (const p of z.leute ?? []) leute.push({ ...p, ich: false, rangName: zaehlung(p.stufe as any), ziele: (p.ziele as FokusZiel[]).filter((x) => key(x.champ)) });
   // Erst wenn alle Spiele zusammen sind, stimmen die Zahlen zum Start.
-  const personen = leute.map((p) => p.ziele.map((x) => { const k = `${p.rang} ${x.champ} ${x.rolle}`, s = suchen.get(k) ?? macheSuche(z, p.rang, key(x.champ)!, ROLLEN.indexOf(x.rolle)); suchen.set(k, s); return { s, gespielt: x.gespielt }; })), start = personen.map((l) => l.map((x) => x.s.n));
-  const stand = (): FokusStand => ({ schema: 1, zeit: Date.now(), patch: z.patch, ziel: FOKUS_ZIEL, personen: leute.map((p, i) => ({ platz: p.platz, ich: p.ich, rang: p.rang, rangName: p.rangName, grund: p.ziele.length ? null : !p.konto ? 'konto-fehlt' as const : p.stufe ? 'zu-wenig' as const : 'ohne-rang' as const, ziele: p.ziele.map((x, j) => ({ ...x, spiele: personen[i][j].s.n, vorher: start[i][j] })) })) });
+  const personen = leute.map((p) => p.ziele.map((x) => { const k = `${p.rang} ${x.champ} ${x.rolle}`, s = suchen.get(k) ?? macheSuche(z, p.rang, key(x.champ)!, ROLLEN.indexOf(x.rolle), p.ich ? FOKUS_ZIEL_ICH : FOKUS_ZIEL); suchen.set(k, s); return { s, gespielt: x.gespielt, ich: p.ich }; })), start = personen.map((l) => l.map((x) => x.s.n));
+  const stand = (): FokusStand => ({ schema: 1, zeit: Date.now(), patch: z.patch, ziel: FOKUS_ZIEL, personen: leute.map((p, i) => ({ platz: p.platz, ich: p.ich, rang: p.rang, rangName: p.rangName, ...(p.ich && { ziel: FOKUS_ZIEL_ICH }), grund: p.ziele.length ? null : !p.konto ? 'konto-fehlt' as const : p.stufe ? 'zu-wenig' as const : 'ohne-rang' as const, ziele: p.ziele.map((x, j) => ({ ...x, spiele: personen[i][j].s.n, vorher: start[i][j] })) })) });
   return { personen: personen.filter((l) => l.length), raenge: [...new Set(leute.filter((p) => p.ich || p.ziele.length).map((p) => p.rang))], stand };
 }
 /** Einmalig je Rang: holt die Vergleichswerte aus Spielen nach, die schon gezählt sind. Ausgelost, und jede Region holt ihre eigenen. */
@@ -170,6 +171,8 @@ export async function zaehleNach(frag: Frag, z: Zustand, gruppe: string, raenge:
     }
   }
 }
+/** Jede zweite Zufallsrunde gehört dem Rang des Besitzers, er steht immer vorn. Die anderen teilen sich den Rest. */
+export const rangDran = (raenge: (string | null)[], n: number) => (raenge.length < 2 || n % 2 === 0 ? raenge[0] : raenge[1 + ((n - 1) / 2) % (raenge.length - 1)]);
 async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], raenge: (string | null)[], modus?: ModusId, klasse?: Klasse, personen: Personen = [], merke: () => void = () => {}) {
   const queue = modus ? ZAEHL_MODI[modus] : 420;
   let seit = 0, daneben = 0, nr = 0, suche = 0, dran = 0, gezielt = 0, zufall = 0, anfragen = 0;
@@ -183,7 +186,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
   while (Date.now() < bis) {
     const vorher = anfragen;
     if (gezielt <= zufall * FOKUS_GEWICHT) { const s = naechste(personen, gruppe); if (s) { await gezielterSchritt(frag, z, s, personen, bis, gruppe, klasse); gezielt += anfragen - vorher; if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); } continue; } }
-    const eigener = raenge[dran++ % raenge.length], rang = eigener && klasse && !modus && ++suche % HOCH_JEDE === 0 ? null : eigener, ziel: Record<string, unknown> = modus ? ((z.modi ??= {})[modus] ??= {}) : topf(z, rang), schon: Record<string, unknown> = modus ? {} : fokusTopf(z, rang);
+    const eigener = rangDran(raenge, dran++), rang = eigener && klasse && !modus && !raenge.includes(null) && ++suche % HOCH_JEDE === 0 ? null : eigener, ziel: Record<string, unknown> = modus ? ((z.modi ??= {})[modus] ??= {}) : topf(z, rang), schon: Record<string, unknown> = modus ? {} : fokusTopf(z, rang);
     const [stufe, divisionen, seiten] = rang ? ([rang, TEILE, 40] as [string, string[], number]) : wahl(STUFEN), seite = 1 + Math.floor(Math.random() * seiten);
     const spieler = ((await frag<any[]>(wahl(plattformen), `/lol/league/v4/entries/RANKED_SOLO_5x5/${stufe}/${wahl(divisionen)}?page=${seite}`)) ?? []).filter((e) => e.puuid).sort(() => Math.random() - 0.5).slice(0, 25);
     for (const s of spieler) {
@@ -202,7 +205,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
         if (id in ziel) continue; if (id in schon) { ziel[id] = schon[id]; continue; } // War inzwischen schneller
         ziel[id] = e.eintrag;
         if (!modus) {
-          zaehleMit(personen, rang, e.eintrag as Eintrag); for (const s of alleSuchen(personen)) if (s.rang === rang && s.n < FOKUS_ZIEL) { const p = spielerVon(m, s); if (p) s.spur.set(gruppe, [...(s.spur.get(gruppe) ?? []), { puuid: p, platte: platteVon(id) }]); }
+          zaehleMit(personen, rang, e.eintrag as Eintrag); for (const s of alleSuchen(personen)) if (s.rang === rang && s.n < s.ziel) { const p = spielerVon(m, s); if (p) s.spur.set(gruppe, [...(s.spur.get(gruppe) ?? []), { puuid: p, platte: platteVon(id) }]); }
           const k = rang ?? '', r = ((z.rollen ??= {})[k] ??= leer()), ziele = r.spiele < ROLLEN_BIS && nr++ % ROLLEN_JEDES === 0;
           if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); if (v) zaehleWerte(((z.werte ??= {})[k] ??= leereWerte()), m, v); }
         }

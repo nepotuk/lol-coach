@@ -28,12 +28,12 @@ export const region = (id: string) => (/^(EUW|EUN|TR|RU)/.test(id) ? 'Europa' : 
 type Umfeld = { champions: ChampionDaten & { version?: string }; klasse: (id: number) => ItemKlasse | null; vergleich: Vergleich[]; meine: Record<string, number>; rang: string | null; rangName: string };
 const topf = (z: Zustand | null, rang: string | null): Record<string, Eintrag> => (rang ? z?.stufen?.[rang] : z?.spiele) ?? {};
 
-export interface FokusPerson { name: string; ich: boolean; rang: string; hinweis: string | null; ziele: { champ: string; name: string; rolle: string; spiele: number; neu: number; fertig: boolean }[] }
+export interface FokusPerson { name: string; ich: boolean; rang: string; hinweis: string | null; /** So viele Spiele braucht ein Champion hier */ ziel: number; ziele: { champ: string; name: string; rolle: string; spiele: number; neu: number; fertig: boolean }[] }
 export interface Fokus { ziel: number; offen: number; personen: FokusPerson[] }
 /** Wer mit welchen Champions zuerst dran ist. Namen kommen nur von diesem Mac. */
 export function fokusBild(f: FokusStand | null, plaetze: { repo: string; name: string }[], patch: string, champ: (id: string) => string): Fokus | null {
   if (!f || f.patch !== patch) return null;
-  const personen = f.personen.map((p): FokusPerson => ({ name: p.ich ? 'Du' : plaetze.find((x) => x.repo === p.platz)?.name ?? 'Tester', ich: p.ich, rang: p.rangName, hinweis: p.grund === 'konto-fehlt' ? 'Riot-ID fehlt noch. Ohne sie weiß der Sammler nicht, was hier gespielt wird.' : p.grund === 'ohne-rang' ? 'Noch kein Rang. Erst damit ist klar, aus welchem Rang die Spiele kommen sollen.' : p.grund ? 'Noch zu wenige Spiele auf der normalen Karte.' : null, ziele: p.ziele.map((z) => ({ champ: z.champ, name: champ(z.champ), rolle: z.rolle, spiele: z.spiele, neu: Math.max(0, z.spiele - z.vorher), fertig: z.spiele >= f.ziel })) }));
+  const personen = f.personen.map((p): FokusPerson => ({ name: p.ich ? 'Du' : plaetze.find((x) => x.repo === p.platz)?.name ?? 'Tester', ich: p.ich, rang: p.rangName, ziel: p.ziel ?? f.ziel, hinweis: p.grund === 'konto-fehlt' ? 'Riot-ID fehlt noch. Ohne sie weiß der Sammler nicht, was hier gespielt wird.' : p.grund === 'ohne-rang' ? 'Noch kein Rang. Erst damit ist klar, aus welchem Rang die Spiele kommen sollen.' : p.grund ? 'Noch zu wenige Spiele auf der normalen Karte.' : null, ziele: p.ziele.map((z) => ({ champ: z.champ, name: champ(z.champ), rolle: z.rolle, spiele: z.spiele, neu: Math.max(0, z.spiele - z.vorher), fertig: z.spiele >= (p.ziel ?? f.ziel) })) }));
   return { ziel: f.ziel, offen: personen.flatMap((p) => p.ziele).filter((z) => !z.fertig).length, personen };
 }
 const gezielt = (z: Zustand | null, rang: string | null): Eintrag[] => { const t = topf(z, rang); return Object.entries(z?.fokus?.[rang ?? ''] ?? {}).filter(([id]) => !(id in t)).map(([, e]) => e); };

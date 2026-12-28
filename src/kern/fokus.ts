@@ -3,6 +3,8 @@ import { ROLLEN, type Rolle } from './typen.ts';
 export interface FokusZiel { champ: string; rolle: Rolle; /** So oft hat die Person ihn dort gespielt */ gespielt: number }
 /** So viele Spiele braucht ein Champion in seiner Rolle, bevor wieder alle gleich drankommen. Dann haben die häufigen Gegner meist genug Spiele für ein sicheres Ergebnis. */
 export const FOKUS_ZIEL = 1000;
+/** Der Besitzer geht immer vor und bekommt mehr Spiele. Mit 1.000 hat ein Duell gegen einen seltenen Gegner oft erst um die 40. */
+export const FOKUS_ZIEL_ICH = 3000;
 export const FOKUS_HOECHSTENS = 6;
 /** Seltener als in jedem zwanzigsten Spiel ist es ein Ausreißer, etwa ein ADC im Jungle. Dafür gibt es kaum Spiele, und die Suche danach kostet viel. */
 export const FOKUS_ANTEIL = 0.05;
@@ -17,4 +19,4 @@ export function fokusAus(l: Gespielt[]): FokusZiel[] {
   return [...z.values()].filter((x) => x.gespielt >= Math.max(2, da.size * FOKUS_ANTEIL)).sort((a, b) => b.gespielt - a.gespielt || (a.champ < b.champ ? -1 : 1)).slice(0, FOKUS_HOECHSTENS);
 }
 /** Liegt neben dem Zählstand, damit das Cockpit den Fortschritt je Person zeigen kann. `platz` ist der Name des Daten-Ordners, nie der einer Person. */
-export interface FokusStand { schema: 1; zeit: number; patch: string; ziel: number; personen: { platz: string; ich: boolean; rang: string | null; rangName: string; grund: 'konto-fehlt' | 'zu-wenig' | 'ohne-rang' | null; ziele: (FokusZiel & { spiele: number; vorher: number })[] }[] }
+export interface FokusStand { schema: 1; zeit: number; patch: string; ziel: number; personen: { platz: string; ich: boolean; rang: string | null; rangName: string; /** Fehlt es, gilt das allgemeine Ziel */ ziel?: number; grund: 'konto-fehlt' | 'zu-wenig' | 'ohne-rang' | null; ziele: (FokusZiel & { spiele: number; vorher: number })[] }[] }

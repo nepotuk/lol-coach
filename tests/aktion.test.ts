@@ -5,12 +5,13 @@ import { join } from 'node:path';
 import { Ablage } from '../aktion/dateien.ts';
 import { Riot, RiotFehler } from '../aktion/riot.ts';
 import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
-import { aelter, DANEBEN, vereine, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere } from '../aktion/meta-sammeln.ts';
+import { aelter, DANEBEN, vereine, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere, naechste, rangDran, type Personen } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
 import { letzterRang, zaehlung } from '../src/kern/rang.ts';
 import { neuer } from '../src/kern/items.ts';
 import { eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
 import { fokusAus, gespieltAus } from '../src/kern/fokus.ts';
+import { leereWerte, WERTE_GENUG } from '../src/kern/werte.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
 
@@ -174,7 +175,8 @@ describe('Meta sammeln', () => {
     const zst = liesZustand(sam)!; Object.values(zst.spiele).forEach((e: any, i) => i % 2 && e.pop()); sichere(sam, zst); const alte = Object.values(zst.spiele).filter((e) => e.length < 4).length;
     // Item-Listen aus der Zeit ohne Schuhfeld werden verworfen, die Spiele selbst bleiben.
     const altZ = structuredClone(liesZustand(sam)!); delete altZ.items; altZ.stufen = { IRON: { x: [[1], [], 1, [[3115]]] as any } }; const zahl = Object.keys(altZ.spiele).length; erneuereItems(altZ); expect(altZ.stufen.IRON.x.length).toBe(3); expect(Object.keys(altZ.spiele).length).toBe(zahl); expect(Object.values(altZ.spiele).every((e) => e.length === 3)).toBe(true);
-    const vor = Object.keys(liesZustand(sam)!.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/bau-MIDDLE.json').herkunft.spiele).toBe(b.gesammelt - alte); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
+    const fertig = liesZustand(sam)!; (fertig.werte ??= {})[''] = { ...leereWerte(), spiele: WERTE_GENUG }; sichere(sam, fertig); // Das einmalige Nachzählen holt bekannte Spiele mit Absicht noch einmal
+    const vor = Object.keys(fertig.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/bau-MIDDLE.json').herkunft.spiele).toBe(b.gesammelt - alte); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
   });
   it('zählt nur Spiele aus dem eigenen Rang und löst die alten Zahlen erst ab, wenn es genug sind', async () => {
     ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'flex', stufe: 'GOLD' }, { queue: 'solo', stufe: 'IRON' }] }); ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24' });
@@ -238,6 +240,11 @@ describe('Meta sammeln', () => {
     w.riot.get = (async (h: string, p: string) => { const m = await gast<any>(h, p), n = Number(/EUW1_(\d+)$/.exec(p)?.[1] ?? -1); if (p.includes('/ids') && !/s2\//.test(p)) return []; if (p.includes('/entries/') && !p.includes('by-puuid')) return []; if (n >= 40 && n < 60) { je[n] = 1; if (n > 40) m.info.participants[0].championId = 6; } return m; }) as any;
     sichere(sam, { schema: 1, patch: '16.24', grenze: 0, items: 2, spiele: {}, stufen: { IRON: { EUW1_40: eintragAus(w.spiel('EUW1_40'))!.eintrag } } } as any); await metaLauf(ordner, sam, {  PERSONEN: join(ordner, 'keiner') }, 0.003, w.riot, ddMeta as any, 1e6);
     expect(Object.keys(liesZustand(sam)!.fokus!.IRON).length).toBe(DANEBEN); expect(Object.keys(je).length).toBe(DANEBEN + 1);
+  });
+  it('nimmt den Besitzer immer zuerst, erst ohne offene Suche bei ihm kommen die anderen reihum dran', () => {
+    const s = (key: number, n: number, ziel: number, orte = ['europe']) => ({ rang: 'IRON', key, rolle: 0, n, ziel, anker: new Map(orte.map((o) => [o, ['EUW1_1']])), spur: new Map(), gesehen: new Set<string>() }), a = s(1, 1200, 3000), b = s(2, 0, 1000, ['europe', 'asia']), c = s(3, 0, 1000), p: Personen = [[{ s: b, gespielt: 9 }], [{ s: a, gespielt: 5, ich: true }], [{ s: c, gespielt: 9 }]];
+    for (let i = 0; i < 6; i++) expect(naechste(p, 'europe')).toBe(a); expect(naechste(p, 'asia')).toBe(b); a.n = 3000; expect(new Set([1, 2, 3].map(() => naechste(p, 'europe')))).toEqual(new Set([b, c])); b.n = c.n = 1000; expect(naechste(p, 'europe')).toBeNull();
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((n) => rangDran(['IRON', null, 'BRONZE', 'GOLD'], n))).toEqual(['IRON', null, 'IRON', 'BRONZE', 'IRON', 'GOLD', 'IRON', null]); expect([0, 1].map((n) => rangDran(['IRON'], n))).toEqual(['IRON', 'IRON']);
   });
   it('fragt Riot nach den letzten Spielen, wenn die geladene Liste zu wenig sagt, und merkt sich das ohne Namen', async () => {
     const sam = join(ordner, 'sg'); ab.schreib('einstellungen/konto.json', { konto: { name: 'Testname', tag: 'T1', region: 'EUW' } }); ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe: 'EMERALD' }] });
