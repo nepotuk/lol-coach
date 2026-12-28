@@ -1,5 +1,5 @@
 // Aus Befunden werden Muster, aus Mustern Ziele.
-import type { Rolle, Spiel } from './typen.ts';
+import { ROLLEN, type Rolle, type Spiel } from './typen.ts';
 import type { WerteDatei } from './werte.ts';
 import { minute } from './format.ts';
 import { KENNZAHLEN, wertVon, type KennzahlId } from './kennzahlen.ts';
@@ -114,8 +114,7 @@ export function hauptrolle(alle: Spiel[]): Rolle | null {
 }
 /** So viele Spiele braucht es, bis sich zu einer Lane etwas sagen lässt */
 export const GENUG = 5;
-/** Lanes, zu denen der Coach etwas sagen kann, die meistgespielte zuerst. Die gerade gezeigte ist immer dabei. */
-export function coachLanes(alle: Spiel[], jetzt: Rolle | null): Rolle[] {
-  const z = new Map<Rolle, number>(); for (const s of alle) z.set(s.rolle, (z.get(s.rolle) ?? 0) + 1);
-  return [...z].filter(([r, n]) => n >= GENUG || r === jetzt).sort((a, b) => b[1] - a[1]).map(([r]) => r);
-}
+/** Alle fünf Rollen mit der Zahl der eigenen Spiele, die meistgespielte zuerst. Bei Gleichstand von oben nach unten auf der Karte. */
+export const rollenNachSpielen = (alle: Spiel[]): { rolle: Rolle; spiele: number }[] => ROLLEN.map((rolle) => ({ rolle, spiele: alle.filter((s) => s.rolle === rolle).length })).sort((a, b) => b.spiele - a.spiele);
+/** Welche Rolle der Coach zeigt: die gewählte, auch ohne Spiele darin. Sonst die des Ziels, sonst die zuletzt meistgespielte. */
+export const coachRolle = (wahl: Rolle | null, zielRolle: Rolle | null, alle: Spiel[]): Rolle | null => (alle.length && wahl) || zielRolle || hauptrolle(alle);

@@ -14,7 +14,7 @@ import { duoDatei, type DuoDatei } from '../kern/duo.ts';
 import { ort } from '../kern/format.ts';
 import { spricht } from './uebersetzen.ts';
 import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
-import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Auswerter, type Ziel } from '../kern/muster.ts';
+import { aktuellesZiel, coachRolle,macheAuswerter, nachZeit, rollenBild, type Auswerter, type Ziel } from '../kern/muster.ts';
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import { letzterRang, naechsterRang, rangDatei, rangIdAus, rangIdVon, WAHL_RAENGE, type RangDatei, type RangId, type RangListe } from '../kern/rang.ts';
 import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/abgleich.ts';
@@ -182,7 +182,7 @@ export const offeneHand = (jetzt = Date.now()) => { const p = letztePartie.value
 /** Die im Coach gewählte Lane. Bleibt nur auf diesem Gerät. */
 const laneWahl = signal<Rolle | null>(null);
 export async function setzeLane(r: Rolle) { laneWahl.value = r; await speicher.setzeKv('lane', r); }
-export const rolle = computed<Rolle | null>(() => (spiele.value.some((s) => s.rolle === laneWahl.value) ? laneWahl.value : aktuellesZiel(ziele.value)?.rolle ?? hauptrolle(spiele.value)));
+export const rolle = computed<Rolle | null>(() => coachRolle(laneWahl.value, aktuellesZiel(ziele.value)?.rolle ?? null, spiele.value));
 export const zielAuf = (r: Rolle | null) => aktuellesZiel(ziele.value, r);
 export const ziel = computed(() => (rolle.value ? zielAuf(rolle.value) : null));
 /** Einzelheiten zu Toden gibt es nur in Ranked und Normal. Dieses Spiel wurde zuletzt Schritt für Schritt angesehen, bleibt nur auf diesem Gerät. */

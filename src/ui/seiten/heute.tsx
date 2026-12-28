@@ -1,12 +1,13 @@
 import { useState } from 'preact/hooks';
-import { coachLanes, vorschlaege, zielStand, zielText, type Ziel } from '../../kern/muster.ts';
+import { rollenNachSpielen, vorschlaege, zielStand, zielText, type Ziel } from '../../kern/muster.ts';
 import { REGEL, type Befund } from '../../kern/regeln.ts';
-import { vorWieLange } from '../../kern/format.ts';
+import { mehrzahl, vorWieLange } from '../../kern/format.ts';
 import type { Notiz } from '../../kern/abgleich.ts';
 import type { Spiel } from '../../kern/typen.ts';
-import { ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
+import { ROLLEN_NAME } from '../../kern/typen.ts';
 import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeLane, setzeNotiz, spiele, ziel } from '../zustand.ts';
-import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T, Wahl } from '../teile.tsx';
+import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T } from '../teile.tsx';
+import { ROLLEN_ICON } from '../taktik.tsx';
 
 export const kda = (s: Spiel) => [s.ich.k, s.ich.d, s.ich.a].map((n) => n ?? '–').join(' / ');
 export function DreiFragen({ b }: { b: Befund }) {
@@ -29,10 +30,13 @@ export function Kurzabfrage({ s, n }: { s: Spiel; n: Notiz | undefined }) {
   </div>;
 }
 
-/** Schaltet den ganzen Coach auf eine andere Lane. Erscheint erst, wenn es zu mehr als einer etwas zu sagen gibt. */
-export function LaneSchalter() {
-  const r = rolle.value, l = coachLanes(spiele.value, r); if (!r || l.length < 2) return null;
-  return <Wahl name="Lane" wert={r} setze={(x) => void setzeLane(x)} werte={l.map((x): [Rolle, string] => [x, ROLLEN_NAME[x]])} />;
+/** Ein Balken mit der Rolle, für die der Coach gerade da ist. Antippen zeigt alle fünf, die meistgespielte oben. */
+export function RollenBalken() {
+  const [offen, setze] = useState(false), r = rolle.value; if (!r) return null;
+  return <><button type="button" class="rollenbalken" aria-haspopup="dialog" onClick={() => setze(true)}><i><Icon n={ROLLEN_ICON[r]} /></i><span><span class="leise">Dein Coach für</span><b>{ROLLEN_NAME[r]}</b></span><Icon n="auf" k="pfeil" /></button>
+    <Blatt offen={offen} zu={() => setze(false)} titel="Rolle wählen"><p class="leise">Ganz oben steht, was du in Ranked und Normal am häufigsten spielst.</p>
+      <div class="auswahlliste rollenliste" role="radiogroup" aria-label="Rolle">{rollenNachSpielen(spiele.value).map((x) => <button type="button" role="radio" aria-checked={x.rolle === r} key={x.rolle} onClick={() => { void setzeLane(x.rolle); setze(false); }}><i><Icon n={ROLLEN_ICON[x.rolle]} /></i><span><b>{ROLLEN_NAME[x.rolle]}</b><span class="leise">{x.spiele ? mehrzahl(x.spiele, 'Spiel', 'Spiele') : 'Noch nicht gespielt'}</span></span>{x.rolle === r && <Icon n="haken" />}</button>)}</div>
+    </Blatt></>;
 }
 function ZielWahl({ offen, zu }: { offen: boolean; zu: () => void }) {
   const r = rolle.value; if (!r) return null;

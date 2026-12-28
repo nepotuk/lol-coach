@@ -7,7 +7,7 @@ import { Symbol, type SymbolName } from '../symbole.tsx';
 import { NurModi, Block, Leer, Seite, Zeile } from '../teile.tsx';
 import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
 import { FehlerListe } from './fortschritt.tsx';
-import { LaneSchalter, ZielKarte } from './heute.tsx';
+import { RollenBalken, ZielKarte } from './heute.tsx';
 
 export type Gruppe = 'statistik' | 'coach' | 'mehr';
 export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet. Ohne Angabe liegt es auf der Startseite */ gruppe?: Gruppe; de: string; en: string; icon: SymbolName; farbe: string; mit: string[]; /** Kein eigenes Symbol auf der Startseite, nur das Zahnrad oben */ oben?: true; /** Ein Satz dazu, was man hier findet */ text?: string }
@@ -81,6 +81,6 @@ export function Start() {
 /** Fehler, Ziel und Übungen an einem Ort: sehen, was falsch läuft, und direkt daran arbeiten. */
 export function Training() {
   const r = rolle.value;
-  return <Seite titel="Training">{r ? <><LaneSchalter /><ZielKarte /><FehlerListe r={r} /></> : <Leer titel={nurModi.value ? 'Noch nichts zum Auswerten' : 'Noch keine Spiele'} icon="warnung">{nurModi.value ? <NurModi /> : <p>Sobald Spiele da sind, stehen hier deine häufigsten Fehler.</p>}</Leer>}
+  return <Seite titel="Training">{r ? <><RollenBalken /><ZielKarte /><FehlerListe r={r} /></> : <Leer titel={nurModi.value ? 'Noch nichts zum Auswerten' : 'Noch keine Spiele'} icon="warnung">{nurModi.value ? <NurModi /> : <p>Sobald Spiele da sind, stehen hier deine häufigsten Fehler.</p>}</Leer>}
     <Block titel="Kopftraining"><div class="karte liste"><Zeile href="#/lernen" titel="Spiel verstehen" unter="Was deine Rolle wann tun muss" /><Zeile href="#/trainer/runde" titel="Schnelle Konter-Runde" unter="10 Fragen, gemischt" /><Zeile href="#/trainer/karten" titel="Karteikarten" unter="Erst überlegen, dann umdrehen" /></div></Block></Seite>;
 }

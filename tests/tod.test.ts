@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { totFuer, todesDetails, womit } from '../src/kern/tod.ts';
-import { coachLanes, zielFuer } from '../src/kern/muster.ts';
+import { coachRolle, rollenNachSpielen, zielFuer } from '../src/kern/muster.ts';
 import { testSpiel } from '../src/kern/testdaten.ts';
 
 describe('Einzelheiten zu einem Tod', () => {
@@ -23,5 +23,14 @@ describe('Ziele aus eigenen Spielen', () => {
     const alle = [0, 1, 2, 3, 3, 1].map((n, i) => S(i, n)), z = zielFuer('todeFrueh', 'MIDDLE', alle, T0)!;
     expect(z.schwelle).toBe(1); expect(alle.filter((s) => s.tode!.length <= z.schwelle).length).toBeGreaterThanOrEqual(3);
   });
-  it('gibt ohne genug Spiele kein Ziel', () => { expect(zielFuer('todeFrueh', 'MIDDLE', [S(0, 1), S(1, 1)], T0)).toBeNull(); expect(coachLanes([], null)).toEqual([]); });
+  it('gibt ohne genug Spiele kein Ziel', () => { expect(zielFuer('todeFrueh', 'MIDDLE', [S(0, 1), S(1, 1)], T0)).toBeNull(); });
+});
+describe('Rolle für den Coach', () => {
+  const S = (nr: number, rolle: 'BOTTOM' | 'MIDDLE' | 'UTILITY') => testSpiel({ nr, start: 1e12 + nr * 36e5, rolle, champ: 'Ahri', gegner: 'Zed', sieg: true }), alle = [S(1, 'MIDDLE'), S(2, 'BOTTOM'), S(3, 'BOTTOM'), S(4, 'UTILITY'), S(5, 'BOTTOM'), S(6, 'UTILITY')];
+  it('listet immer alle fünf Rollen, die meistgespielte oben', () => {
+    expect(rollenNachSpielen(alle).map((x) => [x.rolle, x.spiele])).toEqual([['BOTTOM', 3], ['UTILITY', 2], ['MIDDLE', 1], ['TOP', 0], ['JUNGLE', 0]]);
+  });
+  it('nimmt die gewählte Rolle auch ohne Spiele darin, sonst die des Ziels, sonst die meistgespielte', () => {
+    expect(coachRolle('TOP', 'MIDDLE', alle)).toBe('TOP'); expect(coachRolle(null, 'MIDDLE', alle)).toBe('MIDDLE'); expect(coachRolle(null, null, alle)).toBe('BOTTOM'); expect(coachRolle('TOP', null, [])).toBeNull();
+  });
 });

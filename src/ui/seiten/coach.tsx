@@ -8,7 +8,7 @@ import { mehrzahl } from '../../kern/format.ts';
 import { STUFE, zaehlung } from '../../kern/rang.ts';
 import { nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
 import { Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
-import { LaneSchalter, Letztes, ZielKarte } from './heute.tsx';
+import { Letztes, RollenBalken, ZielKarte } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 import { PasstZuDir } from './wissen.tsx';
 import { Kacheln } from './start.tsx';
@@ -37,7 +37,7 @@ function Kopf() {
 function Zuletzt() {
   const r = rolle.value; if (!r) return null;
   const b = bildVon(r), m = b.muster.find((x) => x.istMuster), t = trend(spiele.value.filter((s) => s.rolle === r)), weg = b.abgestellt[0];
-  if (b.zuWenig) return <Block titel="Das fällt mir auf"><Karte><p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p></Karte></Block>;
+  if (b.zuWenig) return <Block titel="Das fällt mir auf"><Karte>{b.spiele ? <p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p> : <p>Du hast noch kein Spiel als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p>}</Karte></Block>;
   return <Block titel="Das fällt mir auf"><p class="leise">Aus Ranked und Normal als {ROLLEN_NAME[r]}</p>
     {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><p>Letzte 5 Spiele {sag(KENNZAHLEN[t.id], t.jetzt)}, davor {sag(KENNZAHLEN[t.id], t.vorher).replace(/\.$/, '')}.</p></div></Karte>
       : weg && <Karte k="lob"><Icon n="haken" /><div><b>Abgestellt: {REGEL[weg.regel].titel}</b><p>Früher in {weg.vorher} von {weg.vorherVon} Spielen, jetzt in {weg.jetzt} von 10.</p></div></Karte>}
@@ -49,7 +49,7 @@ export function Coach() {
   const s = spiele.value[0], r = rolle.value;
   if (!alleSpiele.value.length) return <Seite titel="Mein Coach"><Aufbau />{(!zugang.value || !konto.value) && <Leer titel="Dein Coach kennt dich noch nicht" icon="ziel"><p>Verbinde die App einmal mit deinem Konto. Dann richtet sich hier alles nach deinem Rang und deinen Spielen.</p><Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf></Leer>}<LernKarte /></Seite>;
   return <Seite titel="Mein Coach"><Aufbau />
-    <LaneSchalter />
+    <RollenBalken />
     <Kopf />
     <Kacheln gruppe="coach" />
     <LernKarte />
