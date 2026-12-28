@@ -13,7 +13,7 @@ import { leererWeg, macheWege, wegDatei, zaehleWeg, type WegZaehler } from '../s
 import { endItems, eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
-import { leereWerte, macheGrenzen, WERTE_GENUG, zaehleWerte } from '../src/kern/werte.ts';
+import { leereWerte, macheGrenzen, WERTE_GENUG, zaehleDauer, zaehleWerte } from '../src/kern/werte.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -97,6 +97,7 @@ async function gezielterSchritt(frag: Frag, z: Zustand, s: Suche, personen: Pers
     if (id in zufall || id in ziel) continue; // Eine andere Region oder Suche war schneller
     ziel[id] = e.eintrag; zaehleMit(personen, s.rang, e.eintrag);
     if (spielerVon(m, s) !== puuid) { daneben++; continue; } treffer++; daneben = 0;
+    zaehleDauer(((z.werte ??= {})[s.rang ?? ''] ??= leereWerte()), m);
     if (klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (v) zaehleWeg(wegTopf(z, s.rang), m, v, klasse, endItems, true); }
   }
 }
