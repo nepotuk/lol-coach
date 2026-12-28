@@ -9,6 +9,7 @@ import { ERKLAERUNG, FOTO, erklaerFrage, fotoFrage } from '../src/kern/ki.ts';
 import { erlaubt, istSchluessel } from './regeln.ts';
 import * as werk from './werkstatt.ts';
 import { champions, nutzer } from './auswertung.ts';
+import { freigabeLage, gibFrei, holZurueck } from './freigabe.ts';
 
 const PORT = Number(process.env.PORT ?? 47831), GEHEIM = process.env.GEHEIM ?? '', WEB = process.env.WEB ?? join(dirname(fileURLToPath(import.meta.url)), 'web');
 if (GEHEIM.length < 20) throw new Error('GEHEIM fehlt');
@@ -83,24 +84,31 @@ const server = createServer(async (q, r) => {
   try {
     const u = new URL(q.url ?? '/', `http://127.0.0.1:${PORT}`), p = u.pathname;
     if (q.headers.host !== `127.0.0.1:${PORT}`) return json(r, {}, 403);
-    if (p === '/puls') { if (u.searchParams.get('s') !== GEHEIM) return json(r, {}, 403); r.end('lol-cockpit'); return; }
+    if (p === '/puls') { if (u.searchParams.get('s') !== GEHEIM) return json(r, {}, 403); r.end(werk.belegt() ? 'lol-cockpit arbeitet' : 'lol-cockpit'); return; }
     if (p === '/start') { if (u.searchParams.get('s') !== GEHEIM) return json(r, {}, 403); r.writeHead(302, { 'set-cookie': `cockpit=${GEHEIM}; HttpOnly; SameSite=Strict; Path=/`, location: `/werk/${process.env.SEITE ? `#${process.env.SEITE}` : ''}`, 'cache-control': 'no-store' }); r.end(); return; }
     if (!(q.headers.cookie ?? '').split(/;\s*/).includes(`cockpit=${GEHEIM}`)) return json(r, {}, 403);
     if (q.method !== 'GET' && q.headers.origin && q.headers.origin !== `http://127.0.0.1:${PORT}`) return json(r, {}, 403);
     if (p.startsWith('/gh/')) return await github(q, r, p.slice(3) + u.search);
     if (p === '/lage') return json(r, await lage());
     if (p === '/w/stand') return json(r, { ...(await werk.stand()), claudeDa: existsSync(CLAUDE) });
+    if (p === '/w/freigabe') return json(r, await freigabeLage());
+    if (p.startsWith('/w/bild/')) { const f = werk.bildPfad(p.slice(8)); if (!f) return json(r, {}, 404); r.writeHead(200, { 'content-type': f.endsWith('.png') ? 'image/png' : 'image/jpeg', 'cache-control': 'max-age=86400' }); r.end(readFileSync(f)); return; }
     if (p === '/w/champions') return json(r, champions());
     if (p === '/w/nutzer') return json(r, await nutzer(GH, await meinRepo()));
     if (p === '/w/pruefstand') return json(r, await werk.pruefstand(GH, await meinRepo()));
     if (q.method === 'POST') {
-      const x = JSON.parse((await koerper(q)).toString('utf8') || '{}');
+      const x = JSON.parse((await koerper(q, p === '/w/starte' ? 5e7 : 12e6)).toString('utf8') || '{}');
       if (process.env.PROBE && ['/schluessel', '/meta', '/claude'].includes(p)) return json(r, { ok: false, text: 'Nur eine Probe.' });
       if (p === '/schluessel') return json(r, await schluessel(x));
       if (p === '/claude') return json(r, await frageClaude(x));
       if (p === '/meta') { try { await gh(['workflow', 'run', 'meta.yml', '-R', await meinRepo(), '-f', 'minuten=120']); return json(r, { ok: true }); } catch { return json(r, { ok: false }); } }
       if (p === '/w/waehle') return json(r, werk.waehle(String(x.id), x.wahl));
-      if (p === '/w/starte') return json(r, await werk.starte(CLAUDE, x));
+      if (p === '/w/starte') return json(r, await werk.starte(CLAUDE, { ...x, id: undefined }));
+      if (p === '/w/streiche') return json(r, werk.streiche(String(x.id)));
+      if (p === '/w/schlange') return json(r, await werk.weiterSchlange(CLAUDE));
+      if (p === '/w/wieder') return json(r, await werk.holeWieder(String(x.id)));
+      if (p === '/w/freigeben') return json(r, gibFrei());
+      if (p === '/w/zuruecknehmen') return json(r, holZurueck());
       if (p === '/w/stopp') return json(r, werk.stoppe());
       if (p === '/w/weglegen') return json(r, await werk.verwirf());
       if (p === '/w/zurueck') return json(r, await werk.zurueck(String(x.id)));
@@ -114,7 +122,9 @@ const server = createServer(async (q, r) => {
     r.writeHead(200, { 'content-type': TYP[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith('/assets/') ? 'max-age=31536000' : 'no-store' }); r.end(readFileSync(f));
   } catch { if (!r.headersSent) json(r, { message: 'nicht erreichbar' }, 502); else r.end(); }
 });
-server.listen(PORT, '127.0.0.1');
+// Belegt ein anderes Cockpit den Anschluss, bleibt dessen laufender Auftrag unangetastet.
+server.on('error', () => process.exit(3));
+server.listen(PORT, '127.0.0.1', () => { werk.setzeClaude(CLAUDE); werk.raeumeAuf(); void werk.gesperrt(() => werk.holeNeues()); });
 for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => { werk.beende(); process.exit(0); });
 // Endet mit dem Fenster: Die App hält die Leitung offen.
 if (process.env.MIT_APP) { process.stdin.resume(); process.stdin.on('end', () => { werk.beende(); process.exit(0); }); }

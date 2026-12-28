@@ -8,12 +8,12 @@ export const istWahl = (x: unknown): x is Wahl => x === null || x === 'ja' || x 
 export const WERKZEUGE: Record<Art, string[]> = { bauen: ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash'], fragen: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'], vorschlaege: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'] };
 /** Nur Seiten, auf denen Riot, Apple und GitHub selbst schreiben */
 const SEITEN = ['developer.riotgames.com', 'support-developer.riotgames.com', 'www.riotgames.com', 'www.leagueoflegends.com', 'ddragon.leagueoflegends.com', 'developer.apple.com', 'docs.github.com'];
-export function erlaubteWerkzeuge(art: Art, daten: string): string[] {
+export function erlaubteWerkzeuge(art: Art, daten: string, bilder?: string): string[] {
   // Der App-Ordner ist ohnehin lesbar. Dazu kommen nur die eigenen Spieldaten, sonst nichts auf diesem Mac.
-  const lesen = [`Read(/${daten}/**)`];
+  const lesen = [`Read(/${daten}/**)`, ...(bilder ? [`Read(/${bilder}/**)`] : [])];
   if (art !== 'bauen') return [...lesen, 'WebSearch', ...SEITEN.map((s) => `WebFetch(domain:${s})`)];
   // Wer Code ändert, kommt nicht ins Netz. So kann eine fremde Seite keinen Einfluss auf den Code nehmen.
-  return [...lesen, 'Bash(npm test:*)', 'Bash(npx vitest run:*)', 'Bash(npx tsc --noEmit:*)', 'Bash(npm run build)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(ls:*)'];
+  return [...lesen, 'Bash(npm test:*)', 'Bash(npx vitest run:*)', 'Bash(npx tsc --noEmit:*)', 'Bash(npm run build)', 'Bash(node cockpit/schau.mjs:*)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(ls:*)'];
 }
 /** Auch im App-Ordner tabu: die eigenen Sperren, die Veröffentlichung und alles, was hochlädt. */
 export const verboteneWerkzeuge = (app: string) => [`Edit(/${app}/cockpit/**)`, `Edit(/${app}/.github/**)`, `Edit(/${app}/vorlage-daten/.github/**)`, 'Bash(git push:*)', 'Bash(git commit:*)', 'Bash(gh:*)'];
@@ -27,7 +27,8 @@ export function verraet(diff: string, namen: string[]): string | null {
 /** Ändert sich hier etwas, muss auch die Automatik bei GitHub neu bestückt werden. */
 export const brauchtPaket = (dateien: string[]) => dateien.some((d) => /^(aktion|vorlage-daten|src\/kern)\//.test(d));
 /** Diese Befehle bietet das Cockpit nie zur Freigabe an, egal wie sie verpackt sind. */
-const NIE = /\bgit\b.*\b(push|commit|reset|clean|checkout|switch|rebase|remote|config)\b|\bgh\b|\bsudo\b|\brm\b|\bsecurity\b|\bosascript\b|\blaunchctl\b|\bchmod\b|\beval\b|\|\s*(ba|z)?sh\b|RGAPI|\.ssh|\.claude|Keychain/i;
+// Auch nichts, das ins Netz geht: Wer Code ändert, soll dort nichts hinschicken können.
+const NIE = /\bgit\b.*\b(push|commit|reset|clean|checkout|switch|rebase|remote|config)\b|\bgh\b|\bsudo\b|\brm\b|\bsecurity\b|\bosascript\b|\blaunchctl\b|\bchmod\b|\beval\b|\b(curl|wget|nc|ncat|ssh|scp|sftp|rsync|ftp|telnet|open)\b|https?:\/\/|\|\s*(ba|z)?sh\b|RGAPI|\.ssh|\.claude|Keychain/i;
 export function darfFragen(f: Freigabe): boolean {
   if (f.werkzeug === 'WebFetch') return /^https:\/\/[a-z0-9.-]+(\/|$)/i.test(String(f.eingabe.url ?? ''));
   return f.werkzeug === 'Bash' && typeof f.eingabe.command === 'string' && f.eingabe.command.length < 600 && !/[\n)]/.test(f.eingabe.command) && !NIE.test(f.eingabe.command);
@@ -40,7 +41,7 @@ Projekt: dieser Ordner ist die App, private Daten liegen in ${daten} (nur lesen)
 Wahrheit: Behaupte nur, was du im Code, in den Daten oder auf einer offiziellen Seite gesehen hast. Schätze nichts. Was du nicht prüfen konntest, nennst du ausdrücklich „nicht geprüft“. Fehlt dir ein Zugang oder eine Schnittstelle, sag genau welche und wofür, und erfinde keinen Ersatz. Rückfragen stellst du nur am Ende deiner Antwort, der Nutzer kann danach weiterschreiben.
 Privat: Namen, Riot-ID und Spieldaten nie in eine Suche oder Adresse im Internet schreiben.
 Riots Regeln: keine Hilfe im laufenden Spiel, keine eigene MMR, keine Siegquoten für Augments oder Arena-Items, keine fremden Spielernamen, bei Empfehlungen immer mehrere Möglichkeiten mit Grund. Das App-Repo ist öffentlich: nie Namen, Spieldaten oder Schlüssel in Code, Tests oder Texte.
-${art === 'bauen' ? 'Ändere so wenig wie nötig. Neue Texte auch in src/ui/en.ts auf Englisch. Für jede geänderte Rechenregel gehört ein Test dazu. Lass am Ende die Tests laufen. Nicht committen, nicht hochladen, das macht das Cockpit. Schließ mit höchstens fünf Sätzen: Was ist jetzt anders, wo sieht man es, was ist nicht geprüft.' : 'Du änderst nichts, du liest nur.'}`;
+${art === 'bauen' ? 'Ändere so wenig wie nötig. Neue Texte auch in src/ui/en.ts auf Englisch. Für jede geänderte Rechenregel gehört ein Test dazu. Lass am Ende die Tests laufen. Sieh dir sichtbare Änderungen an: Nach „npm run build“ macht „node cockpit/schau.mjs start vorspiel“ Bilder dieser Seiten (Testdaten) und nennt dir die Dateien, öffne sie und bessere nach, was nicht gut aussieht. Seiten heißen wie im Verteiler in src/main.tsx. Nicht committen, nicht hochladen, das macht das Cockpit. Schließ mit höchstens fünf Sätzen: Was ist jetzt anders, wo sieht man es, was ist nicht geprüft. Darunter als allerletzte Zeile die geänderten Seiten, höchstens zwei, zum Beispiel „Seiten: vorspiel, meta/BOTTOM/Twitch“. Ist nichts zu sehen, schreib „Seiten: keine“.' : 'Du änderst nichts, du liest nur.'}`;
 
 /** Bereiche, die im Cockpit unter „Neues“ stehen statt unter „Vorschläge“ */
 export const NEUES = ['neu', 'werkzeug'];
@@ -49,6 +50,8 @@ export const istNeues = (p: { bereich?: string }) => NEUES.includes(p.bereich ??
 export const istFreigabe = (p: { bereich?: string }) => p.bereich === 'freigabe';
 /** Was auf der Startseite des Cockpits steht. Kommt aus werkstatt/weiter.json, das am Ende jeder Sitzung neu geschrieben wird. */
 export interface Weiter { stand: number; zuletzt: string[]; weiter: { titel: string; text: string; knopf: string; /** Fenster, das der Knopf öffnet */ tab?: string; /** oder eine Frage, die schon ausgefüllt wird */ frage?: string }[] }
+/** Aufgaben für den Nutzer selbst, zum Beispiel etwas verschicken. Dort heißt es „Erledigt“ statt „Ja“. */
+export const istAufgabe = (p: { id: string }) => p.id.startsWith('m-');
 export const gruss = (stunde: number) => (stunde >= 4 && stunde < 11 ? 'Guten Morgen' : stunde >= 18 || stunde < 4 ? 'Guten Abend' : 'Hallo');
 /** Vorschläge, zu denen es noch keine Antwort gibt. Empfohlene zuerst. */
 export const geplant = (punkte: Punkt[], wahl: Record<string, { wahl: Wahl }>, anzahl = 3) => punkte.filter((p) => p.status === 'offen' && !istFreigabe(p) && !wahl[p.id]?.wahl).sort((a, b) => Number(!!b.tipp) - Number(!!a.tipp) || (a.reihe ?? 0) - (b.reihe ?? 0)).slice(0, anzahl);
@@ -80,9 +83,22 @@ export function lesbar(name: string, e: Record<string, unknown>, ordner: string[
     case 'StructuredOutput': return 'Schreibt die Vorschläge auf'; default: return '';
   }
 }
+/** Der Bauauftrag, zu dem ungesicherte Änderungen gehören. Eine Frage danach darf ihn nicht verdecken. */
+export const offenerBau = <T extends { art: Art; stand: string }>(l: T[]): T | undefined => { const a = l.find((x) => x.art === 'bauen'); return a && ['rot', 'gestoppt', 'fehler'].includes(a.stand) ? a : undefined; };
+/** Holt die geänderten Seiten aus der letzten Zeile der Antwort. */
+export function seitenAus(antwort: string): { antwort: string; seiten: string[] } {
+  const m = /\n?[^\S\n]*\**Seiten:\**[^\S\n]*([^\n]*)\s*$/i.exec(antwort); if (!m) return { antwort, seiten: [] };
+  return { antwort: antwort.slice(0, m.index).trimEnd(), seiten: m[1].split(',').map((x) => x.trim().replace(/^[#/`„"]+|[`“".]+$/g, '')).filter((x) => x !== 'keine' && /^[a-z]+(\/[A-Za-z0-9]+){0,2}$/.test(x)).slice(0, 2) };
+}
+/** Bilder kommen als Daten-Adresse aus der Oberfläche. Nur echte Bilder, höchstens vier. */
+export function bilderAus(x: unknown): { endung: 'png' | 'jpg'; daten: string }[] {
+  return (Array.isArray(x) ? x : []).flatMap((b) => { const m = typeof b === 'string' && b.length < 12e6 ? /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(b) : null; return m ? [{ endung: m[1] === 'png' ? 'png' as const : 'jpg' as const, daten: m[2] }] : []; }).slice(0, 4);
+}
+/** Ein Auftrag, der wartet, bis der laufende fertig ist */
+export interface Wartend { id: string; text: string; art: Art; punkte: string[]; weiter?: string; bilder: string[] }
 /** Warum gerade nichts Neues gebaut werden kann. null: frei. Zwei Aufträge im selben Ordner würden sich gegenseitig überschreiben. */
 export function sperrGrund(geaendert: string[], letzter?: { stand: string; text: string }): string | null {
   if (!geaendert.length) return null;
-  if (letzter && ['rot', 'gestoppt', 'fehler'].includes(letzter.stand)) return `Dein Auftrag „${letzter.text.length > 60 ? `${letzter.text.slice(0, 60).trimEnd()} …` : letzter.text}“ ist noch nicht abgeschlossen. Mach ihn oben unter „Letzter Auftrag“ weiter oder leg ihn weg.`;
+  if (letzter && ['rot', 'gestoppt', 'fehler'].includes(letzter.stand)) return `Dein Auftrag „${letzter.text.length > 60 ? `${letzter.text.slice(0, 60).trimEnd()} …` : letzter.text}“ ist noch nicht abgeschlossen. Mach ihn weiter oder leg ihn weg.`;
   return 'Gerade wird außerhalb des Cockpits an der App gebaut, zum Beispiel im Terminal. Sobald das gesichert ist, geht es hier weiter. Deine Auswahl bleibt erhalten.';
 }
