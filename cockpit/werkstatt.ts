@@ -13,7 +13,7 @@ export interface Auftrag { id: string; art: Art; text: string; punkte: string[];
 
 const lies = <T,>(n: string, sonst: T): T => { try { return JSON.parse(readFileSync(join(ORT, n), 'utf8')) as T; } catch { return sonst; } };
 function schreib(n: string, x: unknown) { mkdirSync(ORT, { recursive: true }); const p = join(ORT, n); writeFileSync(p + '.neu', JSON.stringify(x, null, 1) + '\n'); renameSync(p + '.neu', p); }
-const ruf = (prog: string, arg: string[], ordner: string, ms = 60000) => new Promise<{ ok: boolean; aus: string }>((f) => execFile(prog, arg, { cwd: ordner, timeout: ms, maxBuffer: 2e7, env: sauber() }, (e, o, s) => f({ ok: !e, aus: `${o}${e ? s : ''}`.trimEnd() })));
+export const ruf = (prog: string, arg: string[], ordner: string, ms = 60000) => new Promise<{ ok: boolean; aus: string }>((f) => execFile(prog, arg, { cwd: ordner, timeout: ms, maxBuffer: 2e7, env: sauber() }, (e, o, s) => f({ ok: !e, aus: `${o}${e ? s : ''}`.trimEnd() })));
 const git = (...a: string[]) => ruf('git', a, APP);
 /** Claude Code soll die eigene Anmeldung des Macs nehmen und nichts vom Cockpit wissen. */
 export function sauber() { const e = { ...process.env }; for (const k of Object.keys(e)) if (/^(CLAUDE|ANTHROPIC|GEHEIM|MIT_APP|GIT_DIR|GIT_WORK_TREE)/.test(k)) delete e[k]; return e; }

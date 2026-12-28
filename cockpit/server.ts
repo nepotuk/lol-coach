@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { ERKLAERUNG, FOTO, erklaerFrage, fotoFrage } from '../src/kern/ki.ts';
 import { erlaubt, istSchluessel } from './regeln.ts';
 import * as werk from './werkstatt.ts';
+import { champions, nutzer } from './auswertung.ts';
 
 const PORT = Number(process.env.PORT ?? 47831), GEHEIM = process.env.GEHEIM ?? '', WEB = process.env.WEB ?? join(dirname(fileURLToPath(import.meta.url)), 'web');
 if (GEHEIM.length < 20) throw new Error('GEHEIM fehlt');
@@ -25,6 +26,8 @@ const koerper = (q: IncomingMessage, max = 12e6) => new Promise<Buffer>((ok, nei
 
 async function github(q: IncomingMessage, r: ServerResponse, pfad: string) {
   const b = q.method === 'GET' ? undefined : await koerper(q), rp = await meinRepo();
+  // Eine Probe zum Testen darf nur lesen.
+  if (process.env.PROBE && q.method !== 'GET' && pfad !== '/graphql') return json(r, { message: 'nur Probe' }, 403);
   if (!erlaubt(q.method ?? '', pfad, b?.toString('utf8') ?? '', rp)) return json(r, { message: 'nicht erlaubt' }, 403);
   const frage = async (t: string) => fetch(`https://api.github.com${pfad}`, { method: q.method, body: b as any, signal: AbortSignal.timeout(25000), headers: { Authorization: `Bearer ${t}`, 'User-Agent': 'lol-cockpit', Accept: String(q.headers.accept ?? 'application/vnd.github+json'), 'X-GitHub-Api-Version': '2022-11-28', ...(q.headers['if-none-match'] && { 'If-None-Match': String(q.headers['if-none-match']) }) } });
   let a = await frage(await token()); if (a.status === 401) a = await frage(await token(true));
@@ -87,9 +90,12 @@ const server = createServer(async (q, r) => {
     if (p.startsWith('/gh/')) return await github(q, r, p.slice(3) + u.search);
     if (p === '/lage') return json(r, await lage());
     if (p === '/w/stand') return json(r, { ...(await werk.stand()), claudeDa: existsSync(CLAUDE) });
+    if (p === '/w/champions') return json(r, champions());
+    if (p === '/w/nutzer') return json(r, await nutzer(GH, await meinRepo()));
     if (p === '/w/pruefstand') return json(r, await werk.pruefstand(GH, await meinRepo()));
     if (q.method === 'POST') {
       const x = JSON.parse((await koerper(q)).toString('utf8') || '{}');
+      if (process.env.PROBE && ['/schluessel', '/meta', '/claude'].includes(p)) return json(r, { ok: false, text: 'Nur eine Probe.' });
       if (p === '/schluessel') return json(r, await schluessel(x));
       if (p === '/claude') return json(r, await frageClaude(x));
       if (p === '/meta') { try { await gh(['workflow', 'run', 'meta.yml', '-R', await meinRepo(), '-f', 'minuten=120']); return json(r, { ok: true }); } catch { return json(r, { ok: false }); } }
