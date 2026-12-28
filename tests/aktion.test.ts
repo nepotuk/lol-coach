@@ -192,6 +192,10 @@ describe('Meta sammeln', () => {
       expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => new RegExp(`/(EMERALD|DIAMOND|MASTER|${stufe})/`).test(p))).toBe(true); expect(gefragt.some((p) => p.includes(`/${stufe}/`))).toBe(true); for (const d of ['meta/MIDDLE.json', 'konter/MIDDLE.json', 'meta/bau-MIDDLE.json']) expect(ab.lies<any>(d).herkunft.rang).toBe(name);
     }
   });
+  it('ohne Rang bei Riot bleibt es beim gezeigten Rang', async () => {
+    ab.schreib('rang/2026-12-26.json', { stand: [] }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24', gezeigterRang: 'Bronze' });
+    expect(await metaLauf(ordner, join(ordner, 'so'), {}, 0.004, metaServer().riot, ddMeta as any, 3000, 0, 20)).toMatchObject({ gezeigterRang: 'Bronze' }); expect(Object.keys(liesZustand(join(ordner, 'so'))!.stufen!)).toEqual(['BRONZE']);
+  });
   it('ein neuer Rang bestellt genau eine neue Zählung', async () => {
     const konten = async () => ladeLauf(ordner, {}, server(IDS(1)).riot, DD as any); konto(); await konten(); const r = ab.liste('rang').at(-1)!, stufe = ab.lies<any>(`rang/${r}`).stand[0]?.stufe; expect(stufe).toBeTruthy();
     ab.schreib('status/meta.json', { gezeigterRang: 'Eisen' }); expect((await konten()).neuerRang).toBe(true); expect((await konten()).neuerRang).toBe(false); ab.schreib('status/meta.json', { gezeigterRang: zaehlung(stufe) }); expect((await konten()).neuerRang).toBe(false); expect(ab.lies<any>('status/laden.json').bestellt).toBeUndefined();
@@ -213,7 +217,7 @@ describe('Meta sammeln', () => {
     // Der Zählstand des Platzes liegt dabei, sonst gäbe es für Bronze keinen Anfang.
     const w = welt(), platz: any = { schema: 1, patch: '16.24', grenze: 0, items: 2, spiele: {}, stufen: { BRONZE: Object.fromEntries([4, 10, 16, 22].map((g) => [`EUW1_${g * 20}`, eintragAus(w.spiel(`EUW1_${g * 20}`))!.eintrag])) } }; sichere(join(leute, 'platz-a'), platz);
     await metaLauf(ordner, sam, { PERSONEN: leute }, 0.01, w.riot, ddMeta as any, 20); const z = liesZustand(sam)!, f = JSON.parse(readFileSync(join(sam, 'fokus.json'), 'utf8'));
-    expect(f.personen.map((p: any) => [p.platz, p.ich, p.rangName, p.grund])).toEqual([['', true, 'Eisen', null], ['platz-a', false, 'Bronze', null], ['platz-b', false, 'Smaragd und höher', 'konto-fehlt'], ['platz-c', false, 'Eisen', null]]); expect(liefere(join(leute, 'platz-c'), sam)).toBe(0);
+    expect(f.personen.map((p: any) => [p.platz, p.ich, p.rangName, p.grund])).toEqual([['', true, 'Eisen', null], ['platz-a', false, 'Bronze', null], ['platz-b', false, 'Smaragd und höher', 'konto-fehlt'], ['platz-c', false, 'Eisen', null]]); expect(liefere(join(leute, 'platz-c'), sam)).toBeGreaterThan(0); expect(Object.keys(liesZustand(join(leute, 'platz-c'))!.stufen!)).toEqual(['IRON']);
     const [ich, a] = f.personen.map((p: any) => p.ziele[0]); expect(ich).toMatchObject({ champ: 'C3', rolle: 'TOP', gespielt: 25 }); expect(a).toMatchObject({ champ: 'C5', vorher: 4 }); expect(a.spiele).toBeGreaterThan(4);
     // Die Anzeige stimmt mit dem Zählstand überein, und kein Spiel zählt doppelt.
     for (const [x, r, k] of [[ich, 'IRON', 3], [a, 'BRONZE', 5]] as const) expect(x.spiele).toBe([...Object.values(z.stufen![r]), ...gezielte(z, r)].filter((e) => e[0][0] === k || e[0][5] === k).length);

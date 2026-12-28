@@ -100,7 +100,8 @@ export function mische(z: Zustand, von: Zustand | null, rang: string | null): nu
   if ((von.rollen?.[k]?.spiele ?? 0) > (z.rollen?.[k]?.spiele ?? 0)) (z.rollen ??= {})[k] = von.rollen![k];
   return neu;
 }
-const eigenerRang = (ab: Ablage) => { const stufe = letzterRang(ab.liste('rang').map((f) => ab.lies<{ stand: RangStand[] }>(`rang/${f}`))); return { stufe, rang: stufe && EINZELN.includes(stufe) ? stufe : null }; };
+/** Wer bei Riot noch keinen Rang hat, bleibt bei dem, dessen Zahlen die App gerade zeigt. Sonst spränge die Zählung auf Smaragd. */
+const eigenerRang = (ab: Ablage) => { const gezeigt = ab.lies<MetaStatus>('status/meta.json')?.gezeigterRang, stufe = letzterRang(ab.liste('rang').map((f) => ab.lies<{ stand: RangStand[] }>(`rang/${f}`))) ?? EINZELN.find((r) => STUFE[r] === gezeigt) ?? null; return { stufe, rang: stufe && EINZELN.includes(stufe) ? stufe : null }; };
 /** Bringt, was der Mac für den Rang einer Person gesammelt hat, in deren eigenen Zählstand. */
 export function liefere(platz: string, von: string): number {
   const { stufe, rang } = eigenerRang(new Ablage(platz)), quelle = liesZustand(von), alt = liesZustand(platz); if (!quelle || !stufe || (alt && aelter(quelle.patch, alt.patch))) return 0;
@@ -129,9 +130,7 @@ async function fokusFuer(riot: Riot, z: Zustand, wurzel: string, ordner: string 
   const plaetze = ordner && existsSync(ordner) ? readdirSync(ordner, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(ordner, d.name)).sort() : [], leute: { platz: string; ich: boolean; stufe: string | null; rang: string | null; rangName: string; konto: boolean; ziele: FokusZiel[] }[] = [];
   const suchen = new Map<string, Suche>();
   for (const p of [wurzel, ...plaetze]) {
-    const ab = new Ablage(p), ich = p === wurzel, eigen = eigenerRang(ab), gezeigt = ab.lies<MetaStatus>('status/meta.json')?.gezeigterRang;
-    // Wer noch keinen Rang hat, sieht in der App die Zahlen eines anderen. Genau dafür wird dann gesammelt.
-    const stufe = eigen.stufe ?? EINZELN.find((r) => STUFE[r] === gezeigt) ?? null, rang = eigen.stufe ? eigen.rang : stufe, g = await gespielt(riot, z, ab, name); if (!ich && eigen.stufe) mische(z, liesZustand(p), rang);
+    const ab = new Ablage(p), ich = p === wurzel, { stufe, rang } = eigenerRang(ab), g = await gespielt(riot, z, ab, name); if (!ich && stufe) mische(z, liesZustand(p), rang);
     leute.push({ platz: ich ? '' : basename(p), ich, stufe, rang, rangName: zaehlung(stufe), konto: g.konto, ziele: stufe || ich ? fokusAus(g.l).filter((x) => key(x.champ)) : [] });
   }
   // Erst wenn alle Spiele zusammen sind, stimmen die Zahlen zum Start.
