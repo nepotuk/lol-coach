@@ -1,6 +1,7 @@
 // Rechnet für das Cockpit aus, wie vollständig die Champion-Zahlen sind und was eingeladene Personen in der App getan haben. Ohne Zugriff auf Dateien, damit es sich testen lässt.
 import type { Zaehltage } from '../src/kern/nutzung.ts';
 import { BAU_ZEIGEN, type BauDatei } from '../src/kern/bau.ts';
+import { FOKUS_ZIEL } from '../src/kern/fokus.ts';
 import { konterBild, luecken, MIN_SICHER, MIN_ZEIGEN, mitVergleich } from '../src/kern/konter.ts';
 import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Vergleich } from '../src/kern/typen.ts';
 
@@ -8,15 +9,15 @@ export type Stufe = 'voll' | 'brauchbar' | 'duenn' | 'fehlt';
 export interface ChampStand { id: string; name: string; rolle: Rolle | null; spiele: number; items: boolean; /** Duelle mit eindeutigem Ergebnis */ sicher: number; /** Duelle, die die App als Tendenz zeigt */ tendenz: number; /** Spiele im häufigsten Duell */ groesstes: number; stufe: Stufe; fehlt: string[]; meine: number }
 export interface Bestand { patch: string | null; rang: string | null; gezaehlt: number; stand: string | null; version: string; champions: ChampStand[]; zahl: Record<Stufe, number> }
 
-/** Je Champion nur die Rolle, in der er am häufigsten gezählt wurde. Die Schwellen sind dieselben, nach denen die App selbst entscheidet, was sie zeigt. */
-export function bestand(ch: ChampionDaten & { version?: string }, meta: MetaRolle[], konter: KonterRolle[], bau: BauDatei[], vergleich: Vergleich[], meine: Record<string, number>): Bestand {
+/** Je Champion nur die Rolle, in der er am häufigsten gezählt wurde. „Voll“ heißt: so viele Spiele, wie der Sammler je Champion holen will. Ein eindeutiger Konter zählt dafür nicht, den gibt es auch mal zufällig früh oder nie. Die anderen Schwellen sind dieselben, nach denen die App entscheidet, was sie zeigt. `gezielt` sind Spiele, die nur für Konter und Items zählen. */
+export function bestand(ch: ChampionDaten & { version?: string }, meta: MetaRolle[], konter: KonterRolle[], bau: BauDatei[], vergleich: Vergleich[], meine: Record<string, number>, gezielt: (id: string, rolle: Rolle) => number = () => 0): Bestand {
   const zusammen = new Map(konter.map((k) => [k.rolle, mitVergleich(k, vergleich.find((v) => v.rolle === k.rolle))!]));
   const ohne = new Set(luecken(ch.champions, meta, konter).ohneDaten);
   const champions = Object.values(ch.champions).map((c): ChampStand => {
     const best = meta.flatMap((m) => m.champions.filter((x) => x.id === c.id).map((x) => ({ rolle: m.rolle, spiele: x.spiele }))).sort((a, b) => b.spiele - a.spiele)[0], rolle = best?.rolle ?? null, k = rolle ? zusammen.get(rolle) : undefined, b = konterBild(k, c.id);
-    const items = !!rolle && !!bau.find((x) => x.bauRolle === rolle)?.champions[c.id]?.some((x) => x.spiele >= BAU_ZEIGEN), sicher = b.sicherStark.length + b.sicherSchwach.length, tendenz = b.stark.length + b.schwach.length, groesstes = Math.max(0, ...(k?.paare[c.id] ?? []).map((x) => x.spiele)), zahlen = !!best && !ohne.has(c.id);
-    const fehlt = !zahlen ? ['Zu selten gespielt, noch keine Zahlen'] : [...(items ? [] : ['Items']), ...(sicher ? [] : tendenz ? ['Eindeutiger Konter'] : [groesstes < MIN_ZEIGEN ? `Konter: häufigstes Duell hat ${groesstes} von ${MIN_ZEIGEN} Spielen` : 'Konter: alle Duelle fast ausgeglichen'])];
-    return { id: c.id, name: c.name, rolle, spiele: best?.spiele ?? 0, items, sicher, tendenz, groesstes, stufe: !zahlen ? 'fehlt' : items && sicher ? 'voll' : items && tendenz ? 'brauchbar' : 'duenn', fehlt, meine: meine[c.id] ?? 0 };
+    const items = !!rolle && !!bau.find((x) => x.bauRolle === rolle)?.champions[c.id]?.some((x) => x.spiele >= BAU_ZEIGEN), sicher = b.sicherStark.length + b.sicherSchwach.length, tendenz = b.stark.length + b.schwach.length, groesstes = Math.max(0, ...(k?.paare[c.id] ?? []).map((x) => x.spiele)), zahlen = !!best && !ohne.has(c.id), spiele = best ? best.spiele + gezielt(c.id, best.rolle) : 0;
+    const fehlt = !zahlen ? ['Zu selten gespielt, noch keine Zahlen'] : [...(items ? [] : ['Items']), ...(sicher || tendenz ? [] : [groesstes < MIN_ZEIGEN ? `Konter: häufigstes Duell hat ${groesstes} von ${MIN_ZEIGEN} Spielen` : 'Konter: alle Duelle fast ausgeglichen']), ...(spiele < FOKUS_ZIEL ? [`${(FOKUS_ZIEL - spiele).toLocaleString('de-DE')} Spiele bis ${FOKUS_ZIEL.toLocaleString('de-DE')}`] : [])];
+    return { id: c.id, name: c.name, rolle, spiele, items, sicher, tendenz, groesstes, stufe: !zahlen ? 'fehlt' : !items || !(sicher || tendenz) ? 'duenn' : spiele >= FOKUS_ZIEL ? 'voll' : 'brauchbar', fehlt, meine: meine[c.id] ?? 0 };
   }).sort((a, b) => b.spiele - a.spiele);
   const h = meta[0]?.herkunft, zahl = { voll: 0, brauchbar: 0, duenn: 0, fehlt: 0 }; champions.forEach((c) => zahl[c.stufe]++);
   return { patch: h?.patch ?? null, rang: h?.rang ?? null, gezaehlt: h?.spiele ?? 0, stand: h?.abgerufen ?? null, version: ch.version ?? '16.24.1', champions, zahl };
