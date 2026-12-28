@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { Stufe } from '../bestand.ts';
-import { DAUER, type Ernte, type Lage, type Partie, type Phase, type SammlerChamp } from '../sammlerregeln.ts';
+import { DAUER, type Ernte, type Fokus, type Lage, type Partie, type Phase, type SammlerChamp } from '../sammlerregeln.ts';
 import { vor } from './uebersicht.tsx';
 
-const zahl = (n: number) => n.toLocaleString('de-DE'), lage = signal<Lage | null>(null), ernte = signal<(Ernte & { stempel: number }) | null>(null), weg = signal(false), tut = signal(false), jetzt = signal(Date.now());
+const zahl = (n: number) => n.toLocaleString('de-DE'), lage = signal<Lage | null>(null), ernte = signal<(Ernte & { stempel: number; fokus?: Fokus | null }) | null>(null), weg = signal(false), tut = signal(false), jetzt = signal(Date.now());
 const STUFE: [Stufe, string, string][] = [['voll', 'Komplett', 'Siegquote, Items und Konter'], ['brauchbar', 'Fast komplett', 'Konter nur als Tendenz'], ['duenn', 'Lücke', 'Items oder Konter fehlen'], ['fehlt', 'Fehlt', 'Zu selten gespielt']];
 const ROLLE: Record<string, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
 const TITEL: Record<Phase, string> = { fehlt: 'Der Sammler ist noch nicht eingerichtet', bereit: 'Bereit zum Sammeln', startet: 'Startet gerade', wartet: 'Wartet auf GitHub', sammelt: 'Sammelt gerade', wertet: 'Wertet aus', sichert: 'Sichert die Daten', stoppt: 'Hört auf und sichert' };
@@ -49,6 +49,9 @@ function Champions({ e }: { e: Ernte }) {
     {l.length ? <ul class="raster">{l.map((c) => <li key={c.id}><button type="button" class={`fach ${c.stufe}`} aria-pressed={auf === c.id} aria-label={`${c.name}, ${STUFE[rang(c)][1]}, ${zahl(c.spiele)} Spiele${c.neu ? `, ${c.neu} neu` : ''}`} onClick={() => oeffne(auf === c.id ? null : c.id)}><span class="portraet"><Ring c={c} /><img src={bild(c.id, e.version)} alt="" width="56" height="56" loading="lazy" />{c.neu > 0 && <em>+{zahl(c.neu)}</em>}</span><b>{c.name}</b><small>{c.spiele ? zahl(c.spiele) : '–'}</small></button></li>)}</ul> : <p class="leise">Hier ist gerade kein Champion.</p>}
     <p class="klein leise">Der Ring hat drei Teile: Siegquote, Items und Konter. Ist er rundum grün, ist der Champion komplett. Neue Patches fangen wieder bei null an.</p></section>;
 }
+/** Eure Champions kommen zuerst dran. Ist ein Balken voll, sucht der Sammler dafür nicht mehr gezielt. */
+const Zuerst = ({ f, v }: { f: Fokus; v: string }) => <section class="teil"><div><h2>{f.offen ? 'Eure Champions zuerst' : 'Eure Champions sind durch'}</h2><p class="leise">{f.offen ? `Danach sind wieder alle gleich dran. Voll heißt ${zahl(f.ziel)} Spiele im passenden Rang.` : 'Jetzt sind wieder alle Champions gleich dran.'}</p></div>
+  <div class="zuerst">{f.personen.map((p) => <article class="karte" key={p.name}><div class="reihe aus"><b>{p.name}</b><small class="leise">{p.ziele.length ? p.rang : ''}</small></div>{p.hinweis ? <p class="leise klein">{p.hinweis}</p> : <ul>{p.ziele.map((z) => <li key={z.champ + z.rolle}><img src={bild(z.champ, v)} alt="" width="36" height="36" /><div><span>{z.name} <small class="leise">{ROLLE[z.rolle]}</small></span><div class={`balken${z.fertig ? ' voll' : ''}`} role="progressbar" aria-label={`${z.name} ${ROLLE[z.rolle]}`} aria-valuemin={0} aria-valuemax={f.ziel} aria-valuenow={Math.min(z.spiele, f.ziel)}><i style={{ transform: `scaleX(${Math.min(1, z.spiele / f.ziel)})` }} /></div></div><small>{z.fertig ? '✓ ' : ''}{zahl(z.spiele)}{z.neu > 0 && <i class="gut"> +{zahl(z.neu)}</i>}</small></li>)}</ul>}</article>)}</div></section>;
 const Zahl = ({ w, was, neu }: { w: number; was: string; neu: number }) => <div class="kennzahl"><b>{zahl(w)}{neu > 0 && <i class="gut"> +{zahl(neu)}</i>}</b><span>{was}</span></div>;
 /** Dieselbe Übersicht für das Fenster „Riot-Daten“ */
 export function ChampionStand() { useEffect(() => { void hole(); }, []); const e = ernte.value; return e ? <Champions e={e} /> : weg.value ? <p class="schlecht">Der Datenstand ist gerade nicht lesbar.</p> : <p class="reihe leise"><span class="laeuft" />Daten werden ausgezählt</p>; }
@@ -59,5 +62,6 @@ export function SammlerSeite({ sage, netz, imNetz }: { sage: (t: string) => void
   return <><Steuer l={l} e={e} sage={sage} netz={netz} imNetz={imNetz} />
     {!e ? <p class="reihe leise"><span class="laeuft" />Daten werden ausgezählt</p> : <><section class="teil"><h2>{e.neu ? (an ? 'Dieser Lauf' : `Letzter Lauf${l.ende ? `, ${vor(l.ende)}` : ''}`) : 'Schon gesammelt'}</h2><div class="kennzahlen"><Zahl w={e.gezaehlt} neu={e.neu} was={`Ranked-Spiele, ${e.rang ?? 'dein Rang'}`} />{e.hoch > 0 && <Zahl w={e.hoch} neu={e.hochNeu} was="Ranked ab Smaragd" />}{e.aram > 0 && <Zahl w={e.aram} neu={e.aramNeu} was="ARAM-Spiele" />}</div>
       {e.regionen.length > 0 && <p class="klein leise">Neue Spiele aus: {e.regionen.map(([r, n]) => `${r} ${zahl(n)}`).join(', ')}.</p>}</section>
+      {e.fokus && <Zuerst f={e.fokus} v={e.version} />}
       {e.zuletzt.length > 0 && <Zuletzt l={e.zuletzt} v={e.version} />}<Champions e={e} /></>}</>;
 }

@@ -42,17 +42,18 @@ export function stufen(frames: any[], nr: number): { voll: string | null; erste:
   return { voll: q.length < 9 ? null : ['Q', 'W', 'E'].sort((a, b) => n(b) - n(a) || q.indexOf(a) - q.indexOf(b)).join(''), erste: l.length >= 3 ? l.slice(0, 3).join('') : null };
 }
 /** Rechnet ein Spiel mit Verlauf dazu, alle zehn Spieler. false, wenn Verlauf oder Rollen fehlen. */
-export function zaehleWeg(w: WegZaehler, match: any, verlauf: any, klasse: Klasse, endItems: (p: any) => number[]): boolean {
+export function zaehleWeg(w: WegZaehler, match: any, verlauf: any, klasse: Klasse, endItems: (p: any) => number[], /** Gezielt gesuchte Spiele zählen nur für Kaufwege, sonst verschieben sie die Tode je Rolle */ nurWege = false): boolean {
   const l: any[] = match?.info?.participants ?? [], frames: any[] = verlauf?.info?.frames ?? [];
   if (l.length !== 10 || !frames.length || l.some((p) => !ROLLEN.includes(p.teamPosition))) return false;
   const nach = new Map<number, any>(l.map((p) => [p.participantId, p])), PAAR: Partial<Record<Rolle, Rolle>> = { BOTTOM: 'UTILITY', UTILITY: 'BOTTOM' };
   for (const p of l) {
-    const r = ROLLEN.indexOf(p.teamPosition), ende = endItems(p); w.tode[r].spiele++;
+    const r = ROLLEN.indexOf(p.teamPosition), ende = endItems(p); if (!nurWege) w.tode[r].spiele++;
     // Mit nur einem fertigen Item steht der Build noch nicht fest.
     const b = ende.filter((i) => { const k = klasse(i); return k && k !== 'B'; }).length >= 2 ? bauAus(ende, klasse) : null; if (!b) continue;
     const z = ((w.wege[r][p.championId] ??= {})[b] ??= leereWegZahl()), s = stufen(frames, p.participantId);
     zaehleEinkauf(z, einkauf(kaeufeVon(frames, p.participantId), klasse), !!p.win); if (s.voll) plus(z.k, s.voll); if (s.erste) plus(z.e, s.erste);
   }
+  if (nurWege) return true;
   for (const f of frames) for (const e of f.events ?? []) {
     const o = e.type === 'CHAMPION_KILL' && nach.get(e.victimId); if (!o) continue;
     const wer = [...new Set<number>([e.killerId, ...(e.assistingParticipantIds ?? [])])].flatMap((i) => nach.get(i) ?? []).filter((x) => x.teamId !== o.teamId).map((x) => x.teamPosition as Rolle); if (!wer.length) continue;

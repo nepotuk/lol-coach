@@ -8,7 +8,7 @@ import { EINZELN, letzterRang, zaehlung } from '../src/kern/rang.ts';
 import type { Zustand } from '../src/kern/sammeln.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
 import { champions } from './auswertung.ts';
-import { deute, ernte, istDauer, type Ernte, type Lage } from './sammlerregeln.ts';
+import { deute, ernte, fokusBild, istDauer, type Ernte, type Fokus, type Lage } from './sammlerregeln.ts';
 import { DATEN, PROBE, ruf } from './werkstatt.ts';
 
 const NAME = 'de.lolcoach.sammler', DIENST = `gui/${process.getuid?.() ?? 501}/${NAME}`, HEIM = homedir();
@@ -57,7 +57,11 @@ async function klasse(version: string) {
 }
 let fertig: { stempel: number; e: Ernte } | null = null;
 /** Alles, was gezählt ist. Vor dem ersten Lauf auf diesem Mac gelten die Zahlen der App. */
-export async function daten(): Promise<(Ernte & { stempel: number }) | null> {
+export async function daten(): Promise<(Ernte & { stempel: number; fokus: Fokus | null }) | null> {
+  const e = await gezaehlt(); if (!e) return null; let f = null; try { f = JSON.parse(roh(join(STAND, 'fokus.json'))); } catch { /* noch kein Lauf mit Vorrang */ }
+  return { ...e, fokus: fokusBild(f, J<{ repo: string; name: string }[]>('werkstatt/plaetze.json') ?? [], e.patch ?? '', (id) => e.champions.find((c) => c.id === id)?.name ?? id) };
+}
+async function gezaehlt(): Promise<(Ernte & { stempel: number }) | null> {
   const stempel = wann(Z) || wann(join(DATEN, 'status/meta.json')); if (fertig?.stempel === stempel) return { ...fertig.e, stempel };
   const b = champions(), ch = J<any>('meta/champions.json'); if (!b || !ch) return null; const z = lies(Z);
   if (!z) return { ...b, champions: b.champions.map((c) => ({ ...c, neu: 0, frisch: false })), neu: 0, hoch: 0, hochNeu: 0, aram: J<any>('meta/modus-aram.json')?.herkunft?.spiele ?? 0, aramNeu: 0, regionen: [], zuletzt: [], stempel };

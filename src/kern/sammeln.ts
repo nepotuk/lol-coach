@@ -5,15 +5,16 @@ import { patchVon } from './spiel.ts';
 import type { ModusEintrag, ModusId } from './modus.ts';
 import type { ZielZaehler } from './rollenwerte.ts';
 import type { WegZaehler } from './weg.ts';
+import type { Gespielt } from './fokus.ts';
 
 /** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen, Items am Ende je Platz. Einträge von vor dem 26.12.2026 haben keine Items. */
 /** Items am Spielende. ADCs haben für ihre Schuhe einen eigenen Platz, Riot führt ihn getrennt als `roleBoundItem`. */
 export const endItems = (p: any): number[] => [...new Set<number>([0, 1, 2, 3, 4, 5].map((n) => p[`item${n}`]).concat(p.roleBoundItem).filter((n) => n > 0))];
 /** Steigt, wenn sich ändert, was in der Item-Liste steht. Ältere Listen werden verworfen und neu gezählt, die Spiele bleiben. */
 export const ITEM_FASSUNG = 2;
-export function erneuereItems(z: Zustand) { if (z.items === ITEM_FASSUNG) return; for (const t of [z.spiele, ...Object.values(z.stufen ?? {})]) for (const e of Object.values(t)) e.length = 3; z.items = ITEM_FASSUNG; }
+export function erneuereItems(z: Zustand) { if (z.items === ITEM_FASSUNG) return; for (const t of [z.spiele, ...Object.values(z.stufen ?? {}), ...Object.values(z.fokus ?? {})]) for (const e of Object.values(t)) e.length = 3; z.items = ITEM_FASSUNG; }
 export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1, items?: number[][]];
-export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>>; /** Wer bei großen Zielen dabei ist, je Rang */ rollen?: Record<string, ZielZaehler>; /** Kaufreihenfolge und Tode je Patch und Rang ('' = ab Smaragd). Bleibt über drei Patches, damit seltene Builds genug Spiele haben */ wege?: Record<string, Record<string, WegZaehler>> }
+export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; /** Gezielt gesuchte Spiele je Rang ('' = ab Smaragd). Zählen für Konter und Builds, nie für Beliebtheit und Rangliste, sonst sähen die gesuchten Champions häufiger aus, als sie sind */ fokus?: Record<string, Record<string, Eintrag>>; /** Letzte Ranked-Spiele der Personen, deren geladene Liste zu wenig sagt. Schlüssel ist eine Prüfsumme, kein Name */ gespielt?: Record<string, { zeit: number; l: Gespielt[] }>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>>; /** Wer bei großen Zielen dabei ist, je Rang */ rollen?: Record<string, ZielZaehler>; /** Kaufreihenfolge und Tode je Patch und Rang ('' = ab Smaragd). Bleibt über drei Patches, damit seltene Builds genug Spiele haben */ wege?: Record<string, Record<string, WegZaehler>> }
 
 /** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
 export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | null {
@@ -28,14 +29,18 @@ export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | nu
   return { patch, eintrag: [champs, bans, i.teams.find((t: any) => t.teamId === 100).win ? 1 : 0, items] };
 }
 
-export function zaehle(eintraege: Eintrag[], id: (key: number) => string | undefined, herkunft: Omit<Herkunft, 'spiele'>, minMatchup = 10): { meta: MetaRolle[]; konter: KonterRolle[] } {
+/** Ab so vielen gezielt gesuchten Spielen hat ein Champion Konter, auch wenn er in dieser Rolle sonst selten ist */
+export const FOKUS_DABEI = 100;
+/** `gezielt` sind Spiele, die wegen eines bestimmten Champions gesucht wurden. Sie zählen nur für Duelle. */
+export function zaehle(eintraege: Eintrag[], id: (key: number) => string | undefined, herkunft: Omit<Herkunft, 'spiele'>, minMatchup = 10, gezielt: Eintrag[] = []): { meta: MetaRolle[]; konter: KonterRolle[] } {
   const gesamt = eintraege.length, h: Herkunft = { ...herkunft, spiele: gesamt }, bans = new Map<number, number>();
   const einzeln = ROLLEN.map(() => new Map<number, [number, number]>()), paare = ROLLEN.map(() => new Map<number, Map<number, [number, number]>>());
   const plus = <K,>(m: Map<K, [number, number]>, k: K, sieg: number) => { const e = m.get(k); if (e) { e[0]++; e[1] += sieg; } else m.set(k, [1, sieg]); };
-  for (const [c, b, blau] of eintraege) {
-    b.forEach((k) => bans.set(k, (bans.get(k) ?? 0) + 1));
+  const extra = ROLLEN.map(() => new Map<number, number>());
+  for (const [l, zufall] of [[eintraege, true], [gezielt, false]] as const) for (const [c, b, blau] of l) {
+    if (zufall) b.forEach((k) => bans.set(k, (bans.get(k) ?? 0) + 1));
     for (let r = 0; r < 5; r++) for (const [ich, geg, sieg] of [[c[r], c[r + 5], blau], [c[r + 5], c[r], 1 - blau]]) {
-      plus(einzeln[r], ich, sieg);
+      if (zufall) plus(einzeln[r], ich, sieg); else extra[r].set(ich, (extra[r].get(ich) ?? 0) + 1);
       if (ich === geg) continue; // gleicher Champion auf beiden Seiten sagt nichts aus
       let p = paare[r].get(ich); if (!p) paare[r].set(ich, (p = new Map())); plus(p, geg, sieg);
     }
@@ -44,8 +49,8 @@ export function zaehle(eintraege: Eintrag[], id: (key: number) => string | undef
   const regel = Math.max(20, gesamt * 0.005);
   const meta = ROLLEN.map((rolle, r): MetaRolle => ({ schema: 1, rolle, herkunft: h, champions: [...einzeln[r]].filter(([k, [n]]) => n >= regel && id(k)).map(([k, [spiele, siege]]) => ({ id: id(k)!, spiele, siege, bans: bans.get(k) ?? 0 })).sort((a, b) => b.spiele - a.spiele) }));
   const konter = ROLLEN.map((rolle, r): KonterRolle => {
-    const dabei = new Set(meta[r].champions.map((c) => c.id));
-    return { schema: 1, rolle, herkunft: h, paare: Object.fromEntries([...paare[r]].filter(([k]) => dabei.has(id(k)!)).map(([k, p]) => [id(k)!, [...p].filter(([g, [n]]) => n >= minMatchup && id(g) && dabei.has(id(g)!)).map(([g, [spiele, siege]]) => ({ id: id(g)!, spiele, siege })).sort((a, b) => b.spiele - a.spiele)])) };
+    const dabei = new Set([...meta[r].champions.map((c) => c.id), ...[...extra[r]].filter(([k, n]) => n >= FOKUS_DABEI && id(k)).map(([k]) => id(k)!)]);
+    return { schema: 1, rolle, herkunft: { ...h, spiele: gesamt + gezielt.length }, paare: Object.fromEntries([...paare[r]].filter(([k]) => dabei.has(id(k)!)).map(([k, p]) => [id(k)!, [...p].filter(([g, [n]]) => n >= minMatchup && id(g) && dabei.has(id(g)!)).map(([g, [spiele, siege]]) => ({ id: id(g)!, spiele, siege })).sort((a, b) => b.spiele - a.spiele)])) };
   });
   return { meta, konter };
 }

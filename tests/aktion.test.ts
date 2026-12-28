@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Ablage } from '../aktion/dateien.ts';
 import { Riot, RiotFehler } from '../aktion/riot.ts';
 import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
-import { aelter, gegenprobe, lauf as metaLauf, liesZustand, sichere } from '../aktion/meta-sammeln.ts';
+import { aelter, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
 import { letzterRang, zaehlung } from '../src/kern/rang.ts';
 import { neuer } from '../src/kern/items.ts';
 import { eintragAus, erneuereItems, zaehle, type Eintrag } from '../src/kern/sammeln.ts';
+import { fokusAus, gespieltAus } from '../src/kern/fokus.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
 
@@ -200,6 +201,45 @@ describe('Meta sammeln', () => {
     expect(await metaLauf(ordner, join(ordner, 's2'), {}, 0.004, metaServer({ status: 400 }).riot, ddMeta as any, 20)).toMatchObject({ ok: false, fehler: 'unbekannt', gesammelt: 0 });
   });
   it('Gegenprobe findet Abweichungen', async () => { const z = { schema: 1 as const, patch: '16.24', grenze: 0, spiele: { EUW1_1: [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9], [], 1] as Eintrag } }; expect((await gegenprobe(metaServer().riot, z, String)).ok).toBe(false); });
+  // Eine Welt mit festen Spielern: Spieler n spielt in seinen Spielen immer mit, auf Platz n % 10.
+  const welt = () => { const wege: string[] = []; const spiel = (id: string) => { const n = Number(id.split('_')[1]), m = ranked(id), g = Math.floor(n / 20) % 40; m.info.participants.forEach((p: any, i) => (p.puuid = i === 0 ? `s${g}` : `x${n}_${i}`)); m.info.participants[0].championId = 1 + (g % 6); if (m.info.participants[5].championId === m.info.participants[0].championId) m.info.participants[5].championId = 1 + ((g + 1) % 6); return m; };
+    let n = 0; return { wege, spiel, riot: new Riot('k', 1e7, mitHost((p) => { wege.push(p); if (p.includes('/league/')) return antwort([{ puuid: `s${n++ % 40}` }]); if (p.includes('/account/')) return antwort({ puuid: 's2' });
+      if (p.includes('/ids')) { const w = /by-puuid\/([a-z])(\d+)/.exec(p)!; return antwort(w[1] === 's' ? [...Array(20)].map((_, i) => `EUW1_${Number(w[2]) * 20 + i}`) : []); } if (p.endsWith('/timeline')) return antwort({}, 404); return antwort(spiel(p.split('/').pop()!)); }), async (ms) => { zeit += ms; await new Promise((r) => setTimeout(r)); }, uhr) }; };
+  const gespieltes = (o: string, champ: string, rolle: string, n: number, stufe: string) => { const a = new Ablage(o); for (let i = 0; i < n; i++) a.schreib(`spiele/EUW1_9${champ}${i}.json`, { id: `EUW1_9${champ}${i}`, rolle, ich: { champ } }); a.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe }] }); };
+  it('sucht zuerst die Champions der Leute, jeweils in deren Rang', async () => {
+    const leute = join(ordner, 'leute'), sam = join(ordner, 'sf'); gespieltes(ordner, 'C3', 'TOP', 25, 'IRON'); gespieltes(join(leute, 'platz-a'), 'C5', 'TOP', 25, 'BRONZE'); mkdirSync(join(leute, 'platz-b'), { recursive: true });
+    // Der Zählstand des Platzes liegt dabei, sonst gäbe es für Bronze keinen Anfang.
+    const w = welt(), platz: any = { schema: 1, patch: '16.24', grenze: 0, items: 2, spiele: {}, stufen: { BRONZE: Object.fromEntries([4, 10, 16, 22].map((g) => [`EUW1_${g * 20}`, eintragAus(w.spiel(`EUW1_${g * 20}`))!.eintrag])) } }; sichere(join(leute, 'platz-a'), platz);
+    await metaLauf(ordner, sam, { PERSONEN: leute }, 0.01, w.riot, ddMeta as any, 20); const z = liesZustand(sam)!, f = JSON.parse(readFileSync(join(sam, 'fokus.json'), 'utf8'));
+    expect(f.personen.map((p: any) => [p.platz, p.ich, p.rangName, p.grund])).toEqual([['', true, 'Eisen', null], ['platz-a', false, 'Bronze', null], ['platz-b', false, 'Smaragd und höher', 'konto-fehlt']]);
+    const [ich, a] = f.personen.map((p: any) => p.ziele[0]); expect(ich).toMatchObject({ champ: 'C3', rolle: 'TOP', gespielt: 25 }); expect(a).toMatchObject({ champ: 'C5', vorher: 4 }); expect(a.spiele).toBeGreaterThan(4);
+    // Die Anzeige stimmt mit dem Zählstand überein, und kein Spiel zählt doppelt.
+    for (const [x, r, k] of [[ich, 'IRON', 3], [a, 'BRONZE', 5]] as const) expect(x.spiele).toBe([...Object.values(z.stufen![r]), ...gezielte(z, r)].filter((e) => e[0][0] === k || e[0][5] === k).length);
+    const bronze = Object.keys(z.fokus!.BRONZE); expect(bronze.length).toBeGreaterThan(0);
+    // Je Spieler nur wenige Spiele, damit keiner die Quote allein bestimmt
+    const je: Record<string, number> = {}; for (const id of bronze) { const s = Math.floor(Number(id.split('_')[1]) / 20) % 40; je[s] = (je[s] ?? 0) + 1; } expect(Math.max(...Object.values(je))).toBeLessThanOrEqual(JE_SPIELER);
+    expect(w.wege.some((p) => p.includes('/BRONZE/')) || w.wege.some((p) => p.includes('/IRON/'))).toBe(true);
+  });
+  it('fragt Riot nach den letzten Spielen, wenn die geladene Liste zu wenig sagt, und merkt sich das ohne Namen', async () => {
+    const sam = join(ordner, 'sg'); ab.schreib('einstellungen/konto.json', { konto: { name: 'Testname', tag: 'T1', region: 'EUW' } }); ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe: 'EMERALD' }] });
+    const w = welt(); await metaLauf(ordner, sam, { PERSONEN: join(ordner, 'gibtsnicht') }, 0.002, w.riot, ddMeta as any, 20); const f = JSON.parse(readFileSync(join(sam, 'fokus.json'), 'utf8')); expect(f.personen[0].ziele[0]).toMatchObject({ champ: 'C3', rolle: 'TOP', gespielt: 20 });
+    expect(JSON.stringify(liesZustand(sam))).not.toContain('Testname'); const v = welt(); await metaLauf(ordner, sam, { PERSONEN: join(ordner, 'gibtsnicht') }, 0.002, v.riot, ddMeta as any, 20); expect(v.wege.some((p) => p.includes('/account/'))).toBe(false);
+  });
+  it('gezielt gesuchte Spiele zählen für Konter und Builds, nie für Beliebtheit', () => {
+    const e = (n: number, c = 1): Eintrag[] => [...Array(n)].map((_, i) => [[c, 2, 3, 4, 5, 6, 7, 8, 9, 10], [30], i % 2 ? 1 : 0]), h = { quelle: 'q', abgerufen: 'x', patch: '1', rang: null, regionen: [] }, ohne = zaehle(e(100), (k) => `C${k}`, h), mit = zaehle(e(100), (k) => `C${k}`, h, 10, [...e(50), ...e(120, 11)]);
+    expect(mit.meta).toEqual(ohne.meta); expect(mit.konter[0].paare.C1.find((x) => x.id === 'C6')!.spiele).toBe(150); expect(mit.konter[0].paare.C11[0]).toMatchObject({ id: 'C6', spiele: 120 }); expect(mit.konter[0].herkunft.spiele).toBe(270);
+  });
+  it('nimmt, was jemand wirklich spielt, und lässt Arena, ARAM und Ausreißer weg', () => {
+    const s = (n: number, champ: string, rolle: string | null, x: any = {}) => [...Array(n)].map((_, i) => ({ id: `${champ}${rolle}${x.modus ?? ''}${i}`, ich: { champ }, rolle, ...x })), l = gespieltAus([...s(40, 'A', 'BOTTOM'), ...s(5, 'B', 'MIDDLE', { modus: 'swift' }), ...s(2, 'A', 'JUNGLE'), ...s(90, 'C', null, { modus: 'arena' }), ...s(9, 'D', 'TOP', { modus: 'aram' }), null]);
+    expect(fokusAus([...l, ...l])).toEqual([{ champ: 'A', rolle: 'BOTTOM', gespielt: 40 }, { champ: 'B', rolle: 'MIDDLE', gespielt: 5 }]); expect(fokusAus([])).toEqual([]);
+  });
+  it('bringt Gesammeltes in den Platz einer Person, ohne Spiele doppelt zu zählen oder ihre zu verlieren', () => {
+    const e = (n: number): Eintrag => [[n], [], 1, []], z = (o: any): any => ({ schema: 1, patch: '16.24', grenze: 5, items: 2, spiele: {}, ...o }), platz = join(ordner, 'pl'), mac = join(ordner, 'mac'); gespieltes(platz, 'C1', 'TOP', 1, 'BRONZE');
+    sichere(platz, z({ stufen: { BRONZE: { a: e(1) } } })); sichere(mac, z({ spiele: { h: e(9) }, stufen: { IRON: { i: e(8) }, BRONZE: { a: e(1), b: e(2) } }, fokus: { BRONZE: { c: e(3) } } }));
+    expect(liefere(platz, mac)).toBe(2); expect(liefere(platz, mac)).toBe(0); const p = liesZustand(platz)!; expect(Object.keys(p.stufen!.BRONZE)).toEqual(['a', 'b']); expect(Object.keys(p.fokus!.BRONZE)).toEqual(['c']); expect(p.spiele).toEqual({}); expect(p.stufen!.IRON).toBeUndefined();
+    sichere(platz, { ...z({ stufen: { BRONZE: { x: e(1) } } }), patch: '16.25' }); expect(liefere(platz, mac)).toBe(0); expect(mische(z({}), null, null)).toBe(0);
+    sichere(platz, { ...z({ stufen: { BRONZE: { x: e(1) } } }), patch: '16.23' }); expect(liefere(platz, mac)).toBe(3); expect(liesZustand(platz)!.patch).toBe('16.24');
+  });
   it('bei Fehlern bleiben alte Daten erhalten', async () => { ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.23' }); const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer({ status: 403 }).riot, ddMeta as any, 5); expect(a).toMatchObject({ ok: false, fehler: 'schluessel-abgelaufen', gezeigterPatch: '16.23' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); });
   it('neuer Patch mit zu wenigen Spielen löst alte Daten nicht ab', async () => { ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.23' }); const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer().riot, ddMeta as any, 1e6); expect(a.gezeigterPatch).toBe('16.23'); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); });
   it('Spiele aus altem Patch werden nicht gezählt', async () => { const a = await metaLauf(ordner, join(ordner, 's'), {}, 0.002, metaServer({ patch: '16.23' }).riot, ddMeta as any, 1); expect(a.gesammelt).toBe(0); expect(liesZustand(join(ordner, 's'))!.grenze).toBeGreaterThan(1e12); });

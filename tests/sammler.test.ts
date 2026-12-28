@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deute, ernte, istDauer, region } from '../cockpit/sammlerregeln.ts';
+import { deute, ernte, fokusBild, istDauer, region } from '../cockpit/sammlerregeln.ts';
 import type { Zustand } from '../src/kern/sammeln.ts';
 const an = { da: true, laeuft: true, zaehlt: false, stoppt: false }, aus = { ...an, laeuft: false }, start = '== 28.12.2026 09:04 Start\n';
 describe('Sammler im Cockpit: was er gerade tut', () => {
@@ -31,4 +31,8 @@ describe('Sammler im Cockpit: was dazukam', () => {
   });
   it('erfindet ohne Vergleichsstand nichts Neues, und ein neuer Patch zählt ganz', () => { expect(ernte(z(30), null, u)).toMatchObject({ neu: 0, hochNeu: 0, aramNeu: 0, zuletzt: [] }); expect(ernte(z(4, '16.25'), z(30), u).neu).toBe(4); });
   it('ordnet Server den Regionen zu', () => expect(['EUW1_1', 'NA1_1', 'KR_1', 'VN2_1'].map(region)).toEqual(['Europa', 'Amerika', 'Korea', 'Ozeanien und Südostasien']));
+  it('zeigt je Person, wie weit ihre Champions sind', () => {
+    const f: any = { schema: 1, zeit: 0, patch: '16.24', ziel: 1000, personen: [{ platz: '', ich: true, rangName: 'Eisen', grund: null, ziele: [{ champ: 'C1', rolle: 'TOP', gespielt: 9, spiele: 1000, vorher: 900 }, { champ: 'C2', rolle: 'TOP', gespielt: 3, spiele: 10, vorher: 10 }] }, { platz: 'p2', ich: false, rangName: '', grund: 'konto-fehlt', ziele: [] }] };
+    const b = fokusBild(f, [{ repo: 'p2', name: 'Anna' }], '16.24', (id) => `N${id}`)!; expect(b.offen).toBe(1); expect(b.personen[0].ziele[0]).toEqual({ champ: 'C1', name: 'NC1', rolle: 'TOP', spiele: 1000, neu: 100, fertig: true }); expect(b.personen[1]).toMatchObject({ name: 'Anna', ziele: [] }); expect(b.personen[1].hinweis).toContain('Riot-ID'); expect(fokusBild(f, [], '16.25', String)).toBeNull(); expect(fokusBild(null, [], '16.24', String)).toBeNull();
+  });
 });
