@@ -7,8 +7,8 @@ import { KENNZAHLEN, sag, schnitt, wertVon, type KennzahlId } from '../../kern/k
 import { meineChampions } from '../../kern/konter.ts';
 import { datum, mehrzahl, prozent } from '../../kern/format.ts';
 import { STUFE } from '../../kern/rang.ts';
-import { bildVon, champName, nimmZiel, raenge, rolle, setzeLane, spiele, ziel, zugang } from '../zustand.ts';
-import { Bilanz, Auswahl, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
+import { nurModi, bildVon, champName, nimmZiel, raenge, rolle, setzeLane, spiele, ziel, zugang } from '../zustand.ts';
+import { NurModi, Bilanz, Auswahl, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
 import { Linie, SammelKarte } from '../diagramme.tsx';
 
 const wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
@@ -34,7 +34,7 @@ const CS = 'CS ist die Zahl der Vasallen, die du mit dem letzten Treffer geholt 
 const HILFE: Partial<Record<KennzahlId, string>> = { cs10: CS, cs15: CS, csMin: CS, gold10: GOLD, gold15: GOLD, xp10: XP, xp15: XP };
 export function Fortschritt() {
   const da = ROLLEN.filter((r) => spiele.value.some((s) => s.rolle === r)), r = rolle.value;
-  if (!r) return <Seite titel="Fortschritt"><Leer titel="Hier siehst du bald, wie du besser wirst" icon="fortschritt"><p>Sobald Spiele da sind, erscheinen hier deine häufigsten Fehler und deine Entwicklung.</p></Leer></Seite>;
+  if (!r) return <Seite titel="Fortschritt"><Leer titel="Hier siehst du bald, wie du besser wirst" icon="fortschritt">{nurModi.value ? <NurModi /> : <p>Sobald Spiele da sind, erscheinen hier deine häufigsten Fehler und deine Entwicklung.</p>}</Leer></Seite>;
   const b = bildVon(r), meine = spiele.value.filter((s) => s.rolle === r), mitKarte = meine.filter((s) => s.tode).slice(0, 10);
   const kz = Object.values(KENNZAHLEN).filter((k) => !k.ohne?.includes(r)), id = kz.some((k) => k.id === wert.value) ? wert.value : 'killBeteiligung', k = KENNZAHLEN[id];
   const reihe = [...meine].reverse().slice(-30).flatMap((s) => { const y = wertVon(id, s); return y == null ? [] : [{ s, y }]; }), avg = schnitt(id, reihe.map((x) => x.s));

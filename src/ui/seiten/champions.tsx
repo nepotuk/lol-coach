@@ -9,14 +9,14 @@ import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegn
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
+import { bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, modiRolle, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
 import { Bilanz, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
 
 export const rollenWahl = signal<Rolle | null>(null);
 /** Ohne eigene Wahl: die Lane, auf der man mit einem Champion am häufigsten spielt. */
-export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? ([...spiele.value.reduce((m, s) => m.set(`${s.rolle} ${s.ich.champ}`, (m.get(`${s.rolle} ${s.ich.champ}`) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0].split(' ')[0] as Rolle | undefined) ?? 'MIDDLE'); const ansicht = signal<'konter' | 'trainer'>('konter');
+export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? ([...spiele.value.reduce((m, s) => m.set(`${s.rolle} ${s.ich.champ}`, (m.get(`${s.rolle} ${s.ich.champ}`) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0].split(' ')[0] as Rolle | undefined) ?? modiRolle.value ?? 'MIDDLE'); const ansicht = signal<'konter' | 'trainer'>('konter');
 export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => (rollenWahl.value = r)} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
 export function Quelle({ h }: { h: Herkunft }) {
   const tage = Math.floor((Date.now() - +new Date(h.abgerufen)) / 864e5);
@@ -56,7 +56,7 @@ export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Roll
   return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r, bauFuer(id, r).b, c)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
     <div class="szene"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
     {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(konterPlatz.value[r], id) })}>Gesehen</Knopf></div></Karte>}
-    <Wahl name="Ansicht" wert={sicht} setze={setze} werte={[['spielen', 'Spielen'], ['zusammen', 'Zu zweit'], ['konter', 'Konter']]} />
+    <Wahl name="Ansicht" wert={sicht} setze={setze} werte={[['spielen', 'Spielweise'], ['zusammen', 'Zu zweit'], ['konter', 'Konter']]} />
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/${von}/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}
     {sicht !== 'zusammen' && <BauLeiste c={c} r={r} />}
     {sicht === 'spielen' ? <Spielen c={c} r={r} /> : sicht === 'zusammen' ? <Zusammen c={c} r={r} /> : <><RangZeile r={r} />

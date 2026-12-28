@@ -12,7 +12,7 @@ export async function alsJpeg(d: Blob): Promise<string> {
   const b = await createImageBitmap(d), f = Math.min(1, 2000 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * f); c.height = Math.round(b.height * f);
   c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.86).split(',')[1];
 }
-const FELDER: [string, string][] = [['k', 'Kills'], ['d', 'Tode'], ['a', 'Hilfen'], ['cs', 'CS'], ['gold', 'Gold'], ['schaden', 'Schaden'], ['vision', 'Vision Score'], ['controlWards', 'Control Wards']];
+const FELDER: [string, string][] = [['k', 'Kills'], ['d', 'Tode'], ['a', 'Assists'], ['cs', 'CS'], ['gold', 'Gold'], ['schaden', 'Schaden'], ['vision', 'Vision Score'], ['controlWards', 'Control Wards']];
 /** „normal“ steht hier für die Kluft mit voller Auswertung. */
 const EINTRAGBAR: ModusId[] = ['normal', 'swift', 'aram', 'chaos', 'arena'];
 const leer = (champ: string): Werte => ({ champ, k: null, d: null, a: null, cs: null, gold: null, schaden: null, vision: null, controlWards: null, killBeteiligung: null, schadensanteil: null, cs10: null, cs15: null, gold10: null, gold15: null, xp10: null, xp15: null, erstesItem: null, erstesItemId: null });
@@ -56,7 +56,7 @@ function Formular({ e }: { e?: (typeof entwuerfe.value)[number] }) {
   // In Mayhem reichen Ergebnis, Dauer und K/D/A. Der Rest ist freiwillig und eingeklappt.
   const mehr = <><div class="felder">{FELDER.slice(3, MIT_ROLLE.has(m) ? undefined : 6).map(([k, n]) => feld(k, n, { inputMode: 'numeric' }))}</div>{feld('start', 'Wann?', { type: 'datetime-local' })}</>;
   return <Block titel={e ? 'Stimmen die Werte?' : 'Von Hand'}>{e && <><p class="leise">{(istGast.value && e.meldung?.includes('Claude') ? 'Trag die Werte vom Foto hier selbst ein.' : e.meldung) ?? w.hinweis ?? 'Markierte Felder waren nicht lesbar. Du kannst sie leer lassen.'}</p>{bild && <a href={bild} target="_blank" rel="noopener"><img class="beleg" src={bild} alt="Dein Foto vom Endbildschirm" /></a>}</>}
-    <form class="karte formular" onSubmit={(x) => { x.preventDefault(); void sichere(); }}><datalist id="champs">{namen.map((n) => <option value={n} key={n} />)}</datalist>
+    <form class="karte formular" onSubmit={(x) => { x.preventDefault(); void sichere(); }}><datalist id="champs">{namen.map((n) => <option value={n} key={n} />)}</datalist>{!e && <p class="leise">Pflicht sind nur Ergebnis, Champion und Minuten.</p>}
       <Auswahl name="Spielmodus" wert={m} setze={setzeM} werte={EINTRAGBAR.map((x): [ModusId, string] => [x, x === 'normal' ? 'Normal oder Ranked' : MODUS_NAME[x]])} />
       <Wahl name="Ergebnis" wert={sieg as 'ja'} setze={setzeS as any} werte={[['ja', 'Sieg'], ['nein' as 'ja', 'Niederlage']]} />
       <div class="felder">{feld('champ', 'Dein Champion', { list: 'champs' })}{MIT_ROLLE.has(m) && feld('gegner', 'Direkter Gegner', { list: 'champs', placeholder: 'freiwillig' })}</div>

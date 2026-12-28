@@ -3,7 +3,7 @@ import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
 import { datum, uhrzeit, vorWieLange, zahl } from '../../kern/format.ts';
-import { beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { zeigtHerkunft, beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { liesRiotId } from '../../kern/riotid.ts';
@@ -37,11 +37,11 @@ export function Mehr() {
     {kannZaehlen.value && <Block titel="Mitzählen"><p class="leise">Die App zählt, welchen Bereich du wie oft öffnest. Sonst nichts. So wird sichtbar, was wirklich hilft. Die Zahlen liegen in deinem privaten Datenspeicher. Sehen kann sie, wer dir die App eingerichtet hat.</p>
       <Wahl name="Mitzählen" wert={zaehltMit.value ? 'an' : 'aus'} setze={(x) => { void stelleZaehlen(x === 'an'); zeige(x === 'an' ? 'Es wird mitgezählt' : 'Ausgeschaltet, die Zahlen sind gelöscht'); }} werte={[['an', 'An'], ['aus', 'Aus']]} /></Block>}
     <Blatt offen={daten} zu={() => setze(false)} titel="Datenstand"><dl class="stand-liste">
-      <dt>App</dt><dd>{`Fassung vom ${datum(__STAND__)}, ${uhrzeit(__STAND__)}`}</dd>
+      <dt>App</dt><dd>{`${datum(__STAND__)}, ${uhrzeit(__STAND__)}`}</dd>
       <dt>Spiele</dt><dd>{s ? <>{s.letzterErfolg ? `Zuletzt ${vorWieLange(s.letzterErfolg)}` : 'Noch nie geladen'}{s.fehler && <span class="fehlertext">{ladeFehler(s.fehler)[0]}</span>}</> : 'Noch keine Meldung'}</dd>
       <dt>Meta und Konter</dt><dd>{m ? <>{m.gezeigterPatch ? `Patch ${m.gezeigterPatch}` : 'Noch nichts zu sehen'}, {zahl(m.gesammelt)} Spiele gezählt, {vorWieLange(m.zeit)}{m.fehler && <span class="fehlertext">Letzter Versuch: {m.fehler === 'pruefung' ? 'Die Zahlen haben die Prüfung nicht bestanden. Die alten Daten bleiben.' : ladeFehler(m.fehler)[0]}</span>}</> : testmodus.value ? 'Testdaten' : 'Noch nicht gesammelt'}</dd>
       {m?.pruefung && <><dt>Gegenprobe</dt><dd>{m.pruefung.ergebnis.length} zufällige Champions frisch bei Riot nachgesehen: {m.pruefung.ok ? 'alles gleich' : 'Abweichungen gefunden'}</dd></>}
-      {m?.luecken && <><dt>Lücken</dt><dd>{m.luecken.ohneDaten.length ? `Ohne Zahlen: ${m.luecken.ohneDaten.map(champName).join(', ')}` : 'Jeder Champion hat Zahlen'}. {m.luecken.ohneSichereKonter.length} Champions noch ohne sichere Konter.</dd></>}
+      {zeigtHerkunft.value && m?.luecken && <><dt>Lücken</dt><dd>{m.luecken.ohneDaten.length ? `Ohne Zahlen: ${m.luecken.ohneDaten.map(champName).join(', ')}` : 'Jeder Champion hat Zahlen'}. Bei {m.luecken.ohneSichereKonter.length} Paaren aus Champion und Rolle fehlen noch sichere Konter.</dd></>}
       <dt>Dieses Gerät</dt><dd>{lage.value.offen ? `${lage.value.offen} Änderungen warten auf Übertragung` : 'Alles übertragen'}</dd></dl>{zugang.value && <LadeKnopf gross />}</Blatt>
     <footer class="rechtliches leise">{istVorschau && <p><b>Neue Fassung:</b> Änderungen landen zuerst hier bei dir. Deine Tester bekommen sie nach deiner Freigabe.</p>}<p>Champion-Zahlen: Riot-API, von dieser App selbst gezählt. Einzelne Duelle: <a href="https://metabot.gg/en/league" target="_blank" rel="noopener">MetaBot.GG</a>, dort jeweils verlinkt. Tipps im Quiz: Ratgeber von MetaBot.GG und Dignitas. Namen, Bilder und Fähigkeiten: Data Dragon.</p><p lang="en">LoL Coach isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
   </Seite>;

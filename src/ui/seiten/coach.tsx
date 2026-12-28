@@ -6,7 +6,7 @@ import { KENNZAHLEN, sag } from '../../kern/kennzahlen.ts';
 import { trend } from '../../kern/woche.ts';
 import { mehrzahl } from '../../kern/format.ts';
 import { STUFE, zaehlung } from '../../kern/rang.ts';
-import { alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
 import { Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { LaneSchalter, Letztes, ZielKarte } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
@@ -20,6 +20,7 @@ const Punkt = ({ s, children }: { s: Stand; children: preact.ComponentChildren }
 function Aufbau() {
   const laedt = !!wartetAufLaden.value, n = echteSpiele.value, ich = meinRang.value, geladen = !!ladeStatus.value?.letzterErfolg, soll = zaehlung(ich), r = rolle.value, da = Object.values(meta.value)[0]?.herkunft.rang, zahlen = r ? meta.value[r]?.herkunft.rang ?? da : da;
   if (testmodus.value || !zugang.value || !konto.value || (n > 0 && (!ich || zahlen === soll))) return null;
+  if (geladen && !laedt && nurModi.value) return <Karte k="aufbau"><h2>Dein Coach wartet auf ein Spiel</h2><p>Fehler, Ziele und Fortschritt wertet er aus Ranked und Normal aus. Eine Runde reicht für den Anfang.</p></Karte>;
   return <Karte k="aufbau"><h2>{n ? 'Fast fertig' : 'Dein Coach baut sich auf'}</h2><ul>
     <Punkt s={geladen ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{!geladen ? 'Dein Rang' : ich ? `Dein Rang: ${STUFE[ich]}` : 'Du hast noch keinen Rang'}</Punkt>
     <Punkt s={n ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{n ? `${mehrzahl(n, 'Spiel', 'Spiele')} ausgewertet` : 'Deine letzten 50 Spiele'}</Punkt>

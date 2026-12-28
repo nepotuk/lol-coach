@@ -8,14 +8,14 @@ import { LANE, QUELLEN, ROLLENHILFE, THEMEN, themaFuer, type Frage, type Thema }
 import { anteil, ZIELE, type ZielName } from '../../kern/rollenwerte.ts';
 import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bildVon, champName, echteSzenen, lernen, rolle, rollenWerte, setzeLernen, spiele, zeigtHerkunft } from '../zustand.ts';
+import { bildVon, champName, echteSzenen, lernen, modiRolle, rolle, rollenWerte, setzeLernen, spiele, zeigtHerkunft } from '../zustand.ts';
 import { Legende, ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
 import { Block, Icon, Karte, Knopf, Seite, T, gehe, type IconName } from '../teile.tsx';
 
 const THEMA_ICON: Record<Thema, IconName> = { basis: 'krone', rolle: 'helm', ziele: 'drache', lane: 'schwert', sicht: 'auge', kampf: 'champions' };
 /** Welche Rolle gerade geübt wird. Beginnt mit der, die man am meisten spielt. */
 const gewaehlt = signal<Rolle | null>(null);
-export const lernRolle = computed<Rolle>(() => gewaehlt.value ?? rolle.value ?? 'MIDDLE');
+export const lernRolle = computed<Rolle>(() => gewaehlt.value ?? rolle.value ?? modiRolle.value ?? 'MIDDLE');
 const versuche = computed(() => [...lernen.value.values()].filter((l) => l.id.startsWith('schule-')).flatMap((l) => l.versuche));
 const stand = computed(() => faecher(versuche.value));
 /** Die eigenen Fehler, der häufigste zuerst */

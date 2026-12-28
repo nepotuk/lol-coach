@@ -80,6 +80,10 @@ export const spiele = lies((l) => nachZeit(l.alle<Spiel>('spiele')));
 export const modiSpiele = lies((l) => nachZeit(l.alle<ModusSpiel>('modi')));
 /** Swiftplay mit vollem Verlauf. Eigene Liste, damit die Schnitte von Ranked und Normal sauber bleiben. */
 export const swiftSpiele = computed(() => modiSpiele.value.flatMap((s) => s.voll ?? []));
+/** Swiftplay kennt die Rolle auch. Sie hilft, solange es noch kein Spiel in Ranked oder Normal gibt. */
+export const modiRolle = computed(() => { const n = new Map<Rolle, number>(); for (const s of modiSpiele.value) if (s.rolle) n.set(s.rolle, (n.get(s.rolle) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; });
+/** Es gibt Spiele, aber keins in Ranked oder Normal. „Noch keine Spiele“ wäre dann falsch. */
+export const nurModi = computed(() => !spiele.value.length && modiSpiele.value.length > 0);
 export const alleSpiele = computed(() => alleKurz(spiele.value, modiSpiele.value));
 export const modiMeta = lies((l) => Object.fromEntries(l.alle<ModusMeta>('meta').filter((m) => m.modus).map((m) => [m.modus, m])) as Partial<Record<ModusId, ModusMeta>>);
 export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));

@@ -13,7 +13,7 @@ export function BauLeiste({ c, r, kurz = false }: { c: Champion; r: Rolle; kurz?
 }
 export function BauSatz({ c, r }: { c: Champion; r: Rolle }) {
   const { b, eigener, anteil, selten } = bauFuer(c.id, r);
-  return <p class="leise">{BAU[b].was}{anteil != null && (anteil > 0.95 ? ' Fast alle spielen ihn so.' : ` ${prozent(anteil, 0)} spielen ihn so.`)}{selten && ' Das wird gerade kaum gespielt.'}{eigener === b && ' So hast du ihn zuletzt gebaut.'}</p>;
+  return <p class="leise">{BAU[b].was}{anteil != null && (anteil > 0.95 ? ' Fast alle spielen ihn so.' : ` ${prozent(anteil, 0)} spielen ihn so.`)}{selten && ' Das wird gerade kaum gespielt.'}{eigener === b && ' So hast du ihn zuletzt gebaut.'}{anteil != null && anteil < 0.5 && ' Siegquote und Konter sind über alle Bauweisen gezählt.'}</p>;
 }
 /** Die häufigsten Items dieses Builds aus gezählten Spielen. Bewusst nur Häufigkeit, keine Siegquote je Item. */
 export function BauItems({ c, r, titel }: { c: Champion; r: Rolle; titel: string }) {

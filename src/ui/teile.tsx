@@ -62,6 +62,8 @@ export function Zeile({ href, onClick, vorn, titel, unter, hinten, k = '' }: { h
   return href ? <a class={`zeile ${k}`} href={href}>{innen}</a> : onClick ? <button class={`zeile ${k}`} onClick={onClick}>{innen}</button> : <div class={`zeile ${k}`}>{innen}</div>;
 }
 export const Knopf = ({ children, art = 'voll', ...r }: K & { art?: 'voll' | 'sanft' | 'text' | 'gefahr' } & Omit<JSX.IntrinsicElements['button'], 'children'>) => <button type="button" {...(r as any)} class={`knopf ${art} ${(r as any).class ?? ''}`}>{children}</button>;
+/** Steht auf leeren Seiten, die nur Ranked und Normal auswerten */
+export const NurModi = () => <p>Hier zählen nur Ranked und Normal. Deine anderen Spiele findest du unter <a href="#/spiele">Letzte Spiele</a>.</p>;
 export const Leer = ({ titel, children, icon = 'spiele' }: K & { titel: string; icon?: IconName }) => (ersterAbgleich.value ? <div class="leer" role="status"><Icon n="laden" /><h2>Wird geladen</h2><p>Deine Daten kommen zum ersten Mal auf dieses Gerät. Gleich steht hier alles.</p></div> : <div class="leer"><Icon n={icon} /><h2>{titel}</h2>{children}</div>);
 export function Wahl<T extends string>({ werte, wert, setze, name }: { werte: [T, string][]; wert: T; setze: (t: T) => void; name: string }) {
   return <div class="wahl" role="radiogroup" aria-label={name}>{werte.map(([id, t]) => <button type="button" role="radio" aria-checked={id === wert} key={id} onClick={() => setze(id)}>{t}</button>)}</div>;
