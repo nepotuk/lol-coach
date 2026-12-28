@@ -91,7 +91,7 @@ export function macheWege(eigen: WegZaehler[], hoch: WegZaehler[], id: (key: num
 }
 
 export interface Schritt { art: 'start' | 'rueck' | 'schuhe' | 'item'; /** Bei Items der Platz, ab 1 */ nr?: number; ids: number[]; /** Sekunden im Schnitt */ sek: number | null }
-export interface Weg { woher: Woher; spiele: number; schritte: Schritt[]; /** Was danach am häufigsten kommt */ danach: number[]; voll: string | null; erste: string | null }
+export interface Weg { woher: Woher; spiele: number; schritte: Schritt[]; /** Was danach am häufigsten kommt. Aus fremden Spielen erst ab drei Käufen und jedem siebten Spiel, sonst steht dort ein Ausrutscher (Krit-Item bei AP-Twitch, 2 von 17). */ danach: number[]; voll: string | null; erste: string | null }
 const top = (m: Zahl, n = 1, ohne: Set<string> = new Set()) => Object.entries(m).filter(([k]) => !ohne.has(k)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
 /** Die Kaufliste: je Platz das häufigste Item, das noch nicht vorkam. Drei feste Items, danach Auswahl. */
 export function macheWeg(z: WegZahl, woher: Woher): Weg {
@@ -102,7 +102,7 @@ export function macheWeg(z: WegZahl, woher: Woher): Weg {
   }
   const rest = zusammen(z.f.slice(1)), rueck = top(z.r, 2).filter((k) => z.r[k] >= Math.max(2, z.n * 0.15));
   return { woher, spiele: z.n, schritte: [...(start ? [{ art: 'start' as const, ids: start.split('+').map(Number), sek: null }] : []), ...(rueck.length ? [{ art: 'rueck' as const, ids: rueck.map(Number), sek: null }] : []), ...[...schuhe, ...items].sort((a, b) => (a.sek ?? 0) - (b.sek ?? 0) || (a.nr ?? 0) - (b.nr ?? 0))],
-    danach: top(rest, 4, da).filter((k) => rest[k] >= Math.max(2, z.n * 0.1)).map(Number), voll: top(z.k)[0] ?? null, erste: top(z.e)[0] ?? null };
+    danach: top(rest, 4, da).filter((k) => rest[k] >= (woher === 'eigen' ? Math.max(2, z.n * 0.1) : Math.max(3, z.n * 0.15))).map(Number), voll: top(z.k)[0] ?? null, erste: top(z.e)[0] ?? null };
 }
 /** Aus den eigenen Spielen, wenn es für diesen Build noch keine gezählten gibt */
 export function wegAusEigenen(spiele: { kaeufe?: { sek: number; id: number }[]; sieg: boolean }[], klasse: Klasse): Weg | null {

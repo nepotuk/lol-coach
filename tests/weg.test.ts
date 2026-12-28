@@ -3,7 +3,7 @@ import KLASSEN from '../src/kern/itemklassen.json';
 import type { ItemKlasse } from '../src/kern/bau.ts';
 import { endItems } from '../src/kern/sammeln.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
-import { einkauf, leererWeg, macheWeg, macheWege, stufen, WEG_AB, wegAusEigenen, zaehleWeg } from '../src/kern/weg.ts';
+import { einkauf, leereWegZahl, leererWeg, macheWeg, macheWege, stufen, WEG_AB, wegAusEigenen, zaehleWeg } from '../src/kern/weg.ts';
 
 const klasse = (i: number) => (KLASSEN as Record<string, ItemKlasse>)[i];
 // AP-Twitch: Dorans Ring und Tränke, Rekursivbogen, Schuhe, Nashors Zahn, Rabadons Todeshaube, Schattenflamme
@@ -36,4 +36,8 @@ describe('Der Weg durch den Laden', () => {
   });
   it('kennt auch die eigenen Spiele, aber erst ab drei', () => { const s = { kaeufe: KAEUFE, sieg: true }; expect(wegAusEigenen([s, s], klasse)).toBeNull(); expect(wegAusEigenen([s, { sieg: true }, s, s], klasse)).toMatchObject({ woher: 'eigen', spiele: 3 }); });
   it('schreibt kein Item zweimal in die Liste', () => { const s = { sieg: true, kaeufe: [{ sek: 800, id: 3115 }, { sek: 1200, id: 3089 }] }, t = { sieg: true, kaeufe: [{ sek: 800, id: 3089 }, { sek: 1200, id: 3115 }] }, w = wegAusEigenen([s, s, t, t], klasse)!, ids = [...w.schritte.flatMap((x) => x.ids), ...w.danach]; expect(new Set(ids).size).toBe(ids.length); });
+  it('schlägt nichts vor, was nur Einzelne gebaut haben', () => {
+    const f: Record<string, number>[] = [{ 3115: 17 }, { 3089: 14, 3032: 2 }, { 3157: 6, 3102: 4 }, {}, {}, {}], z = { ...leereWegZahl(), n: 17, f };
+    expect(macheWeg(z, 'hoch').danach).toEqual([3102]); expect(macheWeg(z, 'eigen').danach).toEqual([3102, 3032]);
+  });
 });
