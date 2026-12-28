@@ -2,7 +2,7 @@
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter, wegStand, type Fahrplan, type Quelle, type Schritt } from '../werkregeln.ts';
+import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter, wegStand, type Fahrplan, type Notiz, type OhneKi, type Quelle, type Schritt } from '../werkregeln.ts';
 import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe, Vergleich } from '../werkstatt.ts';
 import { ChampionStand, SammlerSeite } from './sammler.tsx';
@@ -10,7 +10,7 @@ import { NutzerSeite, ladeStart, startZahlen } from './uebersicht.tsx';
 import type { Ablauf, Freigabestand, Neuerung } from '../freigabe.ts';
 
 interface Schnitt { id: string; titel: string; stand: string; text: string; beleg: string; punkt?: string }
-interface Stand { weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: Fahrplan | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number; kopf: string }; offen: string | null; schlange: Wartend[]; halt: string; champ: string | null; vorschauDa: boolean; claudeDa: boolean }
+interface Stand { weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: Fahrplan | null; ohneki: OhneKi | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number; kopf: string }; offen: string | null; schlange: Wartend[]; halt: string; champ: string | null; vorschauDa: boolean; claudeDa: boolean }
 const TABS = { start: 'Start', sammler: 'Sammler', freigeben: 'Freigeben', neues: 'Neues', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', publishing: 'Publishing', nutzer: 'Nutzer' }; type Tab = keyof typeof TABS;
 const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'start');
 const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(localStorage.getItem('entwurf') ?? ''), bilder = signal<string[]>([]), gross = signal<string | null>(null), entwuerfe = signal<Record<string, string>>({}), bild = signal(0), /** Seite der App, die rechts gezeigt werden soll */ zeig = signal<{ ziel: string } | null>(null), beschaeftigt = signal('');
@@ -184,17 +184,51 @@ const Daten = ({ s }: { s: Stand }) => { return <><ChampionStand /><section clas
   {GRUPPE.map(([k, t, f, w]) => <section class="teil" key={t}><h2>{t}</h2><ul class="liste">{s.schnittstellen.filter((x) => k.includes(x.stand)).map((x) => <li key={x.id}><div class="zeile"><h3>{x.titel}</h3><span class={`marke ${f}`}>{EXTRA[x.stand] ?? w}</span></div><p>{x.text}</p><p class="klein leise">{x.beleg}{x.punkt && s.punkte.some((p) => p.id === x.punkt) ? '. Steht auch bei den Vorschlägen.' : ''}</p></li>)}</ul></section>)}</>; };
 const WER = { du: 'Du', claude: 'Claude', beide: 'Zusammen' }, LAGE = { steht: ['Steht', 'gut'], teilweise: ['Zum Teil', 'warn'], fehlt: ['Fehlt noch', 'schlecht'] } as const;
 const Woher = ({ q }: { q: Quelle }) => <p class="klein leise">Quelle: {q.url ? <a href={q.url}>{q.t}</a> : q.t}</p>;
+type Anfangen = (t: string) => void;
+const hake = (x: Schritt, an: boolean) => void sende('waehle', { id: x.id, wahl: an ? 'ja' : null });
+/** Schreibt den Auftrag nur ins Eingabefeld. Los geht es erst mit dem Knopf dort. */
+const fange = (a: Art): Anfangen => (t) => { art.value = a; text.value = t; gehe('start'); };
+type Plan = Pick<Fahrplan, 'urteil' | 'rat' | 'phasen'>;
+/** Kopf mit Fortschritt und dem nächsten Schritt */
+function PlanKopf({ f, s, ziel, knopf, fang }: { f: Plan; s: Stand; ziel: string; knopf: string; fang: Anfangen }) {
+  const w = wegStand(f, s.wahl), d = w.dran;
+  return <><section class="karte urteil"><h2>{f.urteil.titel}</h2><p>{f.urteil.text}</p><div class="fortschritt" role="progressbar" aria-label={ziel} aria-valuemin={0} aria-valuemax={w.von} aria-valuenow={w.fertig}><i style={{ transform: `scaleX(${w.fertig / w.von})` }} /></div><p class="klein leise">{w.fertig} von {w.von} Schritten erledigt</p></section>
+    {d ? <section class="teil"><h2>Dein nächster Schritt</h2><div class="karte dran"><div class="zeile"><h3>{d.t}</h3><span class="marke">{WER[d.wer]}</span></div><p>{d.text}</p><div class="reihe">{d.frage && <Knopf haupt onClick={() => fang(d.frage!)}>{knopf}</Knopf>}<Knopf haupt={!d.frage} onClick={() => hake(d, true)}>Erledigt</Knopf></div></div><p class="leise">{f.rat}</p></section> : <p class="gut">Alle Schritte sind erledigt.</p>}</>;
+}
+/** Alle Phasen zum Aufklappen und Abhaken */
+function PlanWeg({ f, s, knopf, fang }: { f: Plan; s: Stand; knopf: string; fang: Anfangen }) {
+  const w = wegStand(f, s.wahl);
+  return <section class="teil"><h2>Der ganze Weg</h2>{f.phasen.map((p, i) => { const n = p.schritte.filter((x) => s.wahl[x.id]?.wahl === 'ja').length; return <details class="karte phase" key={p.t} open={i === w.phase}><summary><b>{i + 1}. {p.t}{p.aufwand && <small>{p.aufwand}</small>}</b><span class={`marke${n === p.schritte.length ? ' gut' : ''}`}>{n} von {p.schritte.length}</span></summary><p class="leise">{p.text}</p><ul>{p.schritte.map((x) => { const an = s.wahl[x.id]?.wahl === 'ja'; return <li key={x.id} class={an ? 'zu' : ''}><label class="haken"><input type="checkbox" checked={an} onChange={() => hake(x, !an)} /><h3>{x.t}</h3></label><span class="marke">{WER[x.wer]}</span>{!an && <div><p>{x.text}</p><Woher q={x.quelle} />{x.frage && x.id !== w.dran?.id && <button type="button" class="textknopf" onClick={() => fang(x.frage!)}>{knopf}</button>}</div>}</li>; })}</ul></details>; })}</section>;
+}
+const Lage = ({ titel, l }: { titel: string; l: Fahrplan['lage'] }) => <section class="teil"><h2>{titel}</h2><ul class="liste">{l.map((x) => <li key={x.t}><div class="zeile"><div><h3>{x.t}</h3><p class="leise">{x.text}</p></div><span class={`marke ${LAGE[x.stufe][1]}`}>{LAGE[x.stufe][0]}</span></div></li>)}</ul></section>;
+const NotizZeile = ({ x }: { x: Notiz }) => <li><div class="zeile"><div><h3>{x.t}</h3><p class="leise">{x.text}</p>{x.quelle && <Woher q={x.quelle} />}</div>{x.marke && <span class={`marke ${x.farbe ?? ''}`}>{x.marke}</span>}</div></li>;
+const nachgesehen = (t: string) => new Date(t).toLocaleDateString('de-DE');
+
+type Reiter = 'store' | 'ki';
+const reiter = signal<Reiter>('store');
+/** Zwei Wege: in den App Store und zur App ohne KI */
+const Publishing = ({ s }: { s: Stand }) => <><Auswahl<Reiter> name="Welcher Weg" wert={reiter.value} setze={(x) => (reiter.value = x)} werte={[['store', 'App Store'], ['ki', 'KI abbauen']]} />{reiter.value === 'ki' ? <OhneKiSeite s={s} /> : <AppStore s={s} />}</>;
+/** Der Plan für die App ohne KI: wo noch KI steckt, die fünf Bausteine und der Weg zum Abhaken */
+function OhneKiSeite({ s }: { s: Stand }) {
+  const f = s.ohneki; if (!f) return <p class="leise">Noch kein Plan da.</p>;
+  const knopf = 'Damit anfangen', fang = fange('bauen');
+  return <><PlanKopf f={f} s={s} ziel="Schritte bis zur App ohne KI" knopf={knopf} fang={fang} />
+    <section class="teil"><h2>Wo heute noch KI steckt</h2><ul class="liste">{f.stellen.map((x) => <NotizZeile key={x.t} x={x} />)}</ul></section>
+    <Lage titel="Deine fünf Bausteine" l={f.bausteine} />
+    <PlanWeg f={f} s={s} knopf={knopf} fang={fang} />
+    <section class="teil"><h2>Gut zu wissen</h2>{f.mehr.map((m) => <details class="karte phase" key={m.t}><summary><b>{m.t}</b></summary><ul class="notizen">{m.punkte.map((x) => <NotizZeile key={x.t} x={x} />)}</ul></details>)}</section>
+    <p class="leise klein">Nachgesehen am {nachgesehen(f.stand)}, Regeln können sich ändern.</p></>;
+}
 /** Alles, was bis zum App Store fehlt: Stand, nächster Schritt, Weg zum Abhaken, Prognose und Erfahrungen anderer */
-function Publishing({ s }: { s: Stand }) {
+function AppStore({ s }: { s: Stand }) {
   const f = s.fahrplan; if (!f) return <p class="leise">Noch kein Fahrplan da.</p>;
-  const w = wegStand(f, s.wahl), hake = (x: Schritt, an: boolean) => void sende('waehle', { id: x.id, wahl: an ? 'ja' : null }), fang = (t: string) => { art.value = 'fragen'; text.value = t; gehe('start'); };
-  return <><section class="karte urteil"><h2>{f.urteil.titel}</h2><p>{f.urteil.text}</p><div class="fortschritt" role="progressbar" aria-label="Schritte bis zum App Store" aria-valuemin={0} aria-valuemax={w.von} aria-valuenow={w.fertig}><i style={{ transform: `scaleX(${w.fertig / w.von})` }} /></div><p class="klein leise">{w.fertig} von {w.von} Schritten erledigt</p></section>
-    {w.dran ? <section class="teil"><h2>Dein nächster Schritt</h2><div class="karte dran"><div class="zeile"><h3>{w.dran.t}</h3><span class="marke">{WER[w.dran.wer]}</span></div><p>{w.dran.text}</p><div class="reihe">{w.dran.frage && <Knopf haupt onClick={() => fang(w.dran!.frage!)}>Mit Claude anfangen</Knopf>}<Knopf haupt={!w.dran.frage} onClick={() => hake(w.dran!, true)}>Erledigt</Knopf></div></div><p class="leise">{f.rat}</p></section> : <p class="gut">Alle Schritte sind erledigt.</p>}
-    <section class="teil"><h2>Der ganze Weg</h2>{f.phasen.map((p, i) => { const n = p.schritte.filter((x) => s.wahl[x.id]?.wahl === 'ja').length; return <details class="karte phase" key={p.t} open={i === w.phase}><summary><b>{i + 1}. {p.t}</b><span class={`marke${n === p.schritte.length ? ' gut' : ''}`}>{n} von {p.schritte.length}</span></summary><p class="leise">{p.text}</p><ul>{p.schritte.map((x) => { const an = s.wahl[x.id]?.wahl === 'ja'; return <li key={x.id} class={an ? 'zu' : ''}><label class="haken"><input type="checkbox" checked={an} onChange={() => hake(x, !an)} /><h3>{x.t}</h3></label><span class="marke">{WER[x.wer]}</span>{!an && <div><p>{x.text}</p><Woher q={x.quelle} />{x.frage && x.id !== w.dran?.id && <button type="button" class="textknopf" onClick={() => fang(x.frage!)}>Mit Claude anfangen</button>}</div>}</li>; })}</ul></details>; })}</section>
-    <section class="teil"><h2>Wo die App heute steht</h2><ul class="liste">{f.lage.map((x) => <li key={x.t}><div class="zeile"><div><h3>{x.t}</h3><p class="leise">{x.text}</p></div><span class={`marke ${LAGE[x.stufe][1]}`}>{LAGE[x.stufe][0]}</span></div></li>)}</ul></section>
+  const knopf = 'Mit Claude anfangen', fang = fange('fragen');
+  return <><PlanKopf f={f} s={s} ziel="Schritte bis zum App Store" knopf={knopf} fang={fang} />
+    <PlanWeg f={f} s={s} knopf={knopf} fang={fang} />
+    <Lage titel="Wo die App heute steht" l={f.lage} />
     <section class="teil"><div><h2>Womit du rechnen kannst</h2><p class="leise">Claudes Einschätzung, gestützt auf offizielle Angaben und Berichte anderer.</p></div><ul class="prognose">{f.prognose.map((x) => <li class="karte" key={x.t}><small class="leise">{x.t}</small><b>{x.wert}</b><p class="klein">{x.text}</p><Woher q={x.quelle} /></li>)}</ul></section>
     <section class="teil"><h2>So ging es anderen</h2><ul class="liste">{f.erfahrungen.map((x) => <li key={x.t}><h3>{x.t}</h3><p class="leise">{x.text}</p><p class="klein"><a href={x.url}>Bericht öffnen</a></p></li>)}</ul></section>
-    <p class="leise klein">{f.hinweis} Nachgesehen am {new Date(f.stand).toLocaleDateString('de-DE')}, Regeln können sich ändern.</p></>;
+    <p class="leise klein">{f.hinweis} Nachgesehen am {nachgesehen(f.stand)}, Regeln können sich ändern.</p></>;
 }
 
 /** Das erste Fenster: Begrüßung, die Frage nach dem nächsten Schritt und was noch geplant ist */

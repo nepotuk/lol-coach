@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { REGELSTAND, regelnVeraltet } from '../src/kern/schulfragen.ts';
-import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, type Weiter, sperrGrund, type Fahrplan } from './werkregeln.ts';
+import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, type Weiter, sperrGrund, type Fahrplan, type OhneKi } from './werkregeln.ts';
 
 export const APP = process.env.LOL_APP ?? join(homedir(), 'lol-coach'), DATEN = process.env.LOL_DATEN ?? join(homedir(), 'lol-coach-daten');
 export const ZWEIG = 'umbau', PROBE = !!process.env.PROBE;
@@ -43,7 +43,7 @@ export async function lageGit() {
 }
 export async function stand() {
   const g = await lageGit();
-  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
+  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
 }
 let champ = { stand: 0, id: null as string | null };
 /** Der zuletzt gespielte Champion, für das Bild auf der Startseite */
@@ -74,7 +74,7 @@ export async function holeNeues(): Promise<{ ok: boolean; neu: boolean; text?: s
 
 export function waehle(id: string, wahl: unknown) {
   if (!istWahl(wahl)) return { ok: false, text: 'Diese Auswahl gibt es nicht.' };
-  const bekannt = [...lies<{ id: string }[]>('punkte.json', []), ...lies<{ id: string }[]>('schnittstellen.json', []), ...(lies<Fahrplan | null>('fahrplan.json', null)?.phasen ?? []).flatMap((p) => p.schritte)];
+  const bekannt = [...lies<{ id: string }[]>('punkte.json', []), ...lies<{ id: string }[]>('schnittstellen.json', []), ...['fahrplan.json', 'ohneki.json'].flatMap((d) => lies<Pick<Fahrplan, 'phasen'> | null>(d, null)?.phasen ?? []).flatMap((p) => p.schritte)];
   if (!bekannt.some((p) => p.id === id)) return { ok: false, text: 'Diesen Punkt gibt es nicht mehr.' };
   const e = lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {});
   if (wahl === null) delete e[id]; else e[id] = { wahl, zeit: Date.now() };
