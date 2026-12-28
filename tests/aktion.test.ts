@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Ablage } from '../aktion/dateien.ts';
 import { Riot, RiotFehler } from '../aktion/riot.ts';
 import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
-import { aelter, DANEBEN, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere } from '../aktion/meta-sammeln.ts';
+import { aelter, DANEBEN, vereine, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
 import { letzterRang, zaehlung } from '../src/kern/rang.ts';
 import { neuer } from '../src/kern/items.ts';
@@ -243,6 +243,12 @@ describe('Meta sammeln', () => {
     const sam = join(ordner, 'sg'); ab.schreib('einstellungen/konto.json', { konto: { name: 'Testname', tag: 'T1', region: 'EUW' } }); ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe: 'EMERALD' }] });
     const w = welt(); await metaLauf(ordner, sam, { PERSONEN: join(ordner, 'gibtsnicht') }, 0.002, w.riot, ddMeta as any, 20); const f = JSON.parse(readFileSync(join(sam, 'fokus.json'), 'utf8')); expect(f.personen[0].ziele[0]).toMatchObject({ champ: 'C3', rolle: 'TOP', gespielt: 20 });
     expect(JSON.stringify(liesZustand(sam))).not.toContain('Testname'); const v = welt(); await metaLauf(ordner, sam, { PERSONEN: join(ordner, 'gibtsnicht') }, 0.002, v.riot, ddMeta as any, 20); expect(v.wege.some((p) => p.includes('/account/'))).toBe(false);
+  });
+  it('legt die Zählstände von Mac und GitHub zusammen, ohne ein Spiel zu verlieren oder doppelt zu zählen', () => {
+    const e = (n: number) => [[n], [], 1] as any, a = join(ordner, 'va'), b = join(ordner, 'vb'), kopf = { schema: 1 as const, patch: '16.24', items: 2, fokusFassung: 1 };
+    sichere(a, { ...kopf, grenze: 5, spiele: { x: e(1) }, stufen: { IRON: { i: e(1) } }, modi: { aram: { m: e(1) } } } as any); sichere(b, { ...kopf, grenze: 9, spiele: { x: e(1), y: e(2) }, stufen: { IRON: { j: e(2) }, BRONZE: { k: e(3) } }, fokus: { '': { f: e(4) }, GOLD: { g: e(5) } }, modi: { aram: { m: e(1), n: e(2) } }, leute: [{ platz: 'p', stufe: null, rang: null, konto: false, ziele: [] }] } as any);
+    expect(vereine(a, b)).toBe(6); const z = liesZustand(a)! as any; expect([Object.keys(z.spiele), Object.keys(z.stufen.IRON), Object.keys(z.stufen.BRONZE), Object.keys(z.fokus['']), Object.keys(z.fokus.GOLD), Object.keys(z.modi.aram), z.grenze, z.leute.length]).toEqual([['x', 'y'], ['i', 'j'], ['k'], ['f'], ['g'], ['m', 'n'], 9, 1]); expect(vereine(a, b)).toBe(0);
+    sichere(b, { ...kopf, patch: '16.25', grenze: 9, spiele: { neu: e(1) } } as any); expect(vereine(a, b)).toBeNull(); expect(liesZustand(a)!.patch).toBe('16.25'); sichere(b, { ...kopf, grenze: 9, spiele: { alt: e(1) } } as any); expect(vereine(a, b)).toBeNull(); expect(liesZustand(a)!.patch).toBe('16.25');
   });
   it('verwirft gezielte Spiele aus der Zeit ohne Rangprüfung, sonst nichts', () => { const z: any = { spiele: { a: 1 }, stufen: { IRON: { b: 1 } }, fokus: { IRON: { c: 1 } } }; erneuereFokus(z); expect(z.fokus).toBeUndefined(); expect(z.stufen.IRON).toEqual({ b: 1 }); z.fokus = { IRON: { d: 1 } }; erneuereFokus(z); expect(z.fokus.IRON).toEqual({ d: 1 }); });
   it('gezielt gesuchte Spiele zählen für Konter und Builds, nie für Beliebtheit', () => {

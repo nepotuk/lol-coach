@@ -117,6 +117,14 @@ export function liefere(platz: string, von: string): number {
   erneuereItems(z); erneuereFokus(z); const neu = mische(z, quelle, rang); if (neu) sichere(platz, z); return neu;
 }
 
+/** Legt zwei ganze Zählstände zusammen, wenn Mac und GitHub beide weitergezählt haben. Gibt zurück, wie viele Spiele dadurch dazukamen, oder null, wenn es nichts zusammenzulegen gibt. */
+export function vereine(ordner: string, von: string): number | null {
+  const z = liesZustand(ordner), q = liesZustand(von); if (!z || !q) return null; if (z.patch !== q.patch) { if (aelter(z.patch, q.patch)) sichere(ordner, q); return null; } // Der neuere Patch gilt
+  erneuereItems(z); erneuereFokus(z); let neu = 0; for (const r of new Set([null, ...Object.keys(q.stufen ?? {}), ...Object.keys(q.fokus ?? {}).filter(Boolean)])) neu += mische(z, q, r);
+  for (const [m, l] of Object.entries(q.modi ?? {}) as [ModusId, Record<string, any>][]) { const ziel: Record<string, any> = ((z.modi ??= {})[m] ??= {}); for (const [id, e] of Object.entries(l)) if (!(id in ziel)) { ziel[id] = e; neu++; } }
+  z.grenze = Math.max(z.grenze, q.grenze); if (q.leute?.length && !z.leute?.length) z.leute = q.leute; z.gespielt = { ...q.gespielt, ...z.gespielt }; sichere(ordner, z); return neu;
+}
+
 type Konto = { name: string; tag: string; region: string };
 const MERKEN = 7 * 864e5, RUECKBLICK = 60;
 /** Reicht die geladene Liste nicht, zählen die letzten Ranked-Spiele der Person. Das Ergebnis gilt eine Woche. */
