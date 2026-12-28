@@ -72,7 +72,7 @@ export interface MatchupWert { id: string; spiele: number; siege: number; url?: 
 export interface Vergleich { schema: 1; rolle: Rolle; quelle: string; abgerufen: string; patch: string | null; paare: Record<string, { id: string; spiele: number; quote: number; url: string }[]> }
 export interface Herkunft { quelle: string; abgerufen: string; patch: string | null; rang: string | null; regionen: string[]; spiele: number; test?: boolean }
 export interface MetaChampion { id: string; spiele: number; siege: number; bans: number | null }
-export interface MetaRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; champions: MetaChampion[] }
+export interface MetaRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; champions: MetaChampion[]; /** Siehe `gewichtAus` */ gewicht?: number }
 export interface KonterRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; /** champ -> Gegner mit Spielen und Siegen aus Sicht von champ */ paare: Record<string, MatchupWert[]> }
 
 export interface Faehigkeit { taste: 'P' | 'Q' | 'W' | 'E' | 'R'; name: string; abklingzeit: number[]; text: string }

@@ -59,7 +59,7 @@ export const BAU: Record<Bau, { name: string; was: string }> = {
   T: { name: 'Tank', was: 'Du hältst viel aus und machst wenig Schaden.' },
   S: { name: 'Schutz', was: 'Du heilst und schützt dein Team.' },
 };
-// Welche Builds ein Champion haben kann, der übliche zuerst. Eigene Einschätzung, am 26.12.2026 mit 1.473 Eisen-Spielen verglichen. Gezählte Spiele gehen immer vor. Wer fehlt, hat nur den Build seiner Art.
+// Welche Builds ein Champion haben kann, der übliche zuerst. Eigene Einschätzung, gilt nur, solange zu wenig gezählt ist (BAU_GENUG). Wer fehlt, hat nur den Build seiner Art.
 const MOEGLICH: Record<string, string> = Object.fromEntries(`Shaco:KAL Irelia:HF Jax:FAH Yorick:FL Tryndamere:KF Yasuo:KF Yone:KF Gwen:A Nasus:TFAK Belveth:HF Mordekaiser:AT Rumble:A Qiyana:L Katarina:AHF Pyke:L Rakan:TS Bard:SAT Taric:TS Braum:T Blitzcrank:TA Seraphine:SA Karma:SA Lulu:SA Morgana:AS Zilean:AS Sona:SA Nami:SA Ivern:SA Diana:A Ekko:A Elise:A Fizz:A Nidalee:A Darius:FT Gangplank:KF Garen:KFT Hecarim:FT Illaoi:FT LeeSin:FL MasterYi:HK MonkeyKing:FL Pantheon:FL RekSai:FL Riven:FL Sett:FT Udyr:FAT Urgot:FT Vi:FKLT Viego:KF Volibear:ATF Warwick:FHT XinZhao:FLA Kayn:LF Rengar:LK Nocturne:LF TwistedFate:AH Neeko:AH Kennen:AH Teemo:AH Kayle:AH Akshan:KH Ezreal:FKA Senna:KF Ashe:KHL Caitlyn:KL Draven:KL Graves:KL Jhin:KL Jinx:KH Kaisa:HAK Kalista:H Kindred:KH KogMaw:HKA MissFortune:KLA Quinn:LK Smolder:KFA Tristana:KA Twitch:KHA Varus:HKLA Vayne:HK Yunara:KH Zeri:KH Gnar:FT Gragas:AT Malphite:TA Sion:TFL Amumu:TA Chogath:TA Galio:AT Maokai:TA Nunu:AT Singed:AT TahmKench:TA Zac:TA JarvanIV:FTL Poppy:TF Swain:AT Jayce:LF Naafiri:LF Briar:KF Shyvana:FA Locke:A Zed:LF Yuumi:SA`.split(' ').map((x) => x.split(':') as [string, string]));
 const JE_ART: Record<string, string> = { KA: 'F', DU: 'F', AS: 'L', MB: 'A', MK: 'A', MN: 'A', SC: 'K', TA: 'T', FA: 'T', HF: 'S' };
 /** Alle denkbaren Builds ohne gezählte Spiele, der übliche zuerst. Ein Schutz-Champion auf einer Solo-Lane baut eher AP. */
@@ -70,10 +70,12 @@ export function denkbar(id: string, typ: string | undefined, schaden: string, r:
 /** So viele Spiele braucht ein Build, damit die App Items und Anteil zeigt */
 export const BAU_ZEIGEN = 8;
 export interface BauWahl { b: Bau; /** Anteil an allen erkannten Builds dieses Champions */ anteil: number | null; zahl: BauZahl | null }
-/** Was zur Auswahl steht: erst die gezählten Builds, dann die denkbaren. Seltene Ausreißer unter 6 % fallen weg, außer man spielt sie selbst. */
+/** Ab so vielen gezählten Builds eines Champions zählt nur noch, was wirklich gespielt wird */
+export const BAU_GENUG = 30;
+/** Was zur Auswahl steht: die gezählten Builds. Die denkbaren kommen nur dazu, solange zu wenig gezählt ist. Seltene Ausreißer unter 6 % fallen weg, außer man spielt sie selbst. */
 export function bauten(d: BauDatei | undefined, id: string, moeglich: Bau[], eigener?: Bau | null): BauWahl[] {
   const l = d?.champions[id] ?? [], n = l.reduce((a, x) => a + x.spiele, 0), zu = (b: Bau): BauWahl => { const z = l.find((x) => x.b === b && x.spiele >= BAU_ZEIGEN) ?? null; return { b, anteil: z ? z.spiele / n : null, zahl: z }; };
-  const oft = l.filter((x) => x.spiele >= BAU_ZEIGEN && x.spiele / n >= 0.06).map((x) => x.b), aus = [...new Set([...oft, ...moeglich, ...(eigener ? [eigener] : [])])];
+  const oft = l.filter((x) => x.spiele >= BAU_ZEIGEN && x.spiele / n >= 0.06).map((x) => x.b), aus = [...new Set([...oft, ...(n >= BAU_GENUG && oft.length ? [] : moeglich), ...(eigener ? [eigener] : [])])];
   // Mehr als vier passen nicht nebeneinander. Der eigene Build bleibt immer dabei.
   const vier = aus.slice(0, 4); if (eigener && !vier.includes(eigener)) vier[3] = eigener; return vier.map(zu);
 }

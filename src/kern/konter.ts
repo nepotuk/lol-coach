@@ -52,15 +52,25 @@ export type Stufe = 'S' | 'A' | 'B' | 'C' | 'D';
 export interface MetaZeile { id: string; stufe: Stufe | null; quote: number; pick: number; bann: number | null; spiele: number }
 /** Unter 1 % der Spiele auf der Lane gilt ein Champion dort als selten. Seine Quote sagt mehr über ein paar Könner als über den Champion. */
 export const UEBLICH = 0.01;
-/** Siegquote, bei wenigen Spielen zur Mitte gezogen, wie 500 zusätzliche Spiele mit 50 %. Der Wert ist aus den eigenen Daten geschätzt (26.12.2026: Eisen 549, Smaragd 1061), damit Zufall niemanden nach oben bringt. */
-export const vorsichtig = (siege: number, spiele: number) => (siege + 250) / (spiele + 500);
+/** So viele gedachte Spiele mit 50 % zählen mit, solange die Zahlen noch kein eigenes Gewicht tragen */
+const GEWICHT = 500;
+/** Wie stark wenige Spiele zur Mitte gezogen werden, berechnet aus den gezählten Spielen aller Rollen eines Rangs (DerSimonian und Laird): Je weiter die Champions wirklich auseinanderliegen, desto weniger. null, wenn es zu wenige sind. */
+export function gewichtAus(meta: MetaRolle[]): number | null {
+  let zuviel = 0, teiler = 0, n = 0;
+  for (const m of meta) { const l = m.champions.filter((c) => c.spiele >= 50 && c.spiele >= m.herkunft.spiele * UEBLICH); if (l.length < 2) continue; n += l.length;
+    const p = l.reduce((s, c) => s + c.siege, 0) / l.reduce((s, c) => s + c.spiele, 0), g = l.map((c) => c.spiele / (p * (1 - p))), summe = g.reduce((a, b) => a + b, 0);
+    zuviel += l.reduce((s, c, i) => s + g[i] * (c.siege / c.spiele - p) ** 2, 0) - (l.length - 1); teiler += summe - g.reduce((a, b) => a + b * b, 0) / summe; }
+  return n < 50 ? null : Math.round(Math.min(5000, Math.max(100, zuviel > 0 ? 0.25 / (zuviel / teiler) : 5000)));
+}
+/** Siegquote, bei wenigen Spielen zur Mitte gezogen, damit Zufall niemanden nach oben bringt. */
+export const vorsichtig = (siege: number, spiele: number, gewicht = GEWICHT) => (siege + gewicht / 2) / (spiele + gewicht);
 /** Einstufung nach fester Regel aus der vorsichtigen Siegquote. */
 export function metaZeilen(m: MetaRolle | undefined, mindestens = 50): MetaZeile[] {
   if (!m) return [];
   return m.champions.map((c): MetaZeile => {
-    const w = vorsichtig(c.siege, c.spiele), stufe: Stufe | null = c.spiele < mindestens || c.spiele < m.herkunft.spiele * UEBLICH ? null : w >= 0.515 ? 'S' : w >= 0.505 ? 'A' : w >= 0.495 ? 'B' : w >= 0.485 ? 'C' : 'D';
+    const w = vorsichtig(c.siege, c.spiele, m.gewicht), stufe: Stufe | null = c.spiele < mindestens || c.spiele < m.herkunft.spiele * UEBLICH ? null : w >= 0.515 ? 'S' : w >= 0.505 ? 'A' : w >= 0.495 ? 'B' : w >= 0.485 ? 'C' : 'D';
     return { id: c.id, stufe, quote: c.siege / c.spiele, pick: c.spiele / m.herkunft.spiele, bann: c.bans == null ? null : c.bans / m.herkunft.spiele, spiele: c.spiele };
-  }).filter((z) => z.spiele >= MIN_ZEIGEN).sort((a, b) => 'SABCD'.indexOf(a.stufe ?? 'D') - 'SABCD'.indexOf(b.stufe ?? 'D') || +(a.stufe == null) - +(b.stufe == null) || vorsichtig(b.quote * b.spiele, b.spiele) - vorsichtig(a.quote * a.spiele, a.spiele));
+  }).filter((z) => z.spiele >= MIN_ZEIGEN).sort((a, b) => 'SABCD'.indexOf(a.stufe ?? 'D') - 'SABCD'.indexOf(b.stufe ?? 'D') || +(a.stufe == null) - +(b.stufe == null) || vorsichtig(b.quote * b.spiele, b.spiele, m.gewicht) - vorsichtig(a.quote * a.spiele, a.spiele, m.gewicht));
 }
 
 export interface Bilanz { spiele: number; siege: number }
@@ -84,7 +94,7 @@ export function einstiegMid(zeilen: MetaZeile[], ch: ChampionDaten['champions'],
 export function passend(m: MetaRolle | undefined, ch: ChampionDaten['champions'], schwer: (id: string) => number, stufe: string | null, schon: string[], max = 3): { id: string; quote: number; leicht: boolean }[] {
   if (!m) return []; const last = stufe && ['IRON', 'BRONZE', 'SILVER'].includes(stufe) ? 0.01 : 0.004;
   return m.champions.filter((c) => ch[c.id] && !schon.includes(c.id) && c.spiele >= Math.max(MIN_SICHER, m.herkunft.spiele * 0.01) && c.siege / c.spiele > 0.5 && schwer(c.id) < 3)
-    .map((c) => ({ id: c.id, quote: c.siege / c.spiele, leicht: schwer(c.id) === 1, punkte: vorsichtig(c.siege, c.spiele) - schwer(c.id) * last })).sort((a, b) => b.punkte - a.punkte).slice(0, max).map(({ punkte: _, ...c }) => c);
+    .map((c) => ({ id: c.id, quote: c.siege / c.spiele, leicht: schwer(c.id) === 1, punkte: vorsichtig(c.siege, c.spiele, m.gewicht) - schwer(c.id) * last })).sort((a, b) => b.punkte - a.punkte).slice(0, max).map(({ punkte: _, ...c }) => c);
 }
 /** Prüft Meta- und Konter-Daten. Liefert Klartext-Probleme, leer heißt in Ordnung. */
 export function pruefeDaten(ch: ChampionDaten['champions'], meta: MetaRolle[], konter: KonterRolle[]): string[] {

@@ -49,7 +49,7 @@ export function zielFuer(regel: RegelId, rolle: Rolle, alle: Spiel[], ab = Date.
   if (schwelle === 0 && r.kennzahl === 'controlWards') schwelle = 1;
   else if (r.kennzahl === 'objekte' && schwelle === 0) { const kleinster = w.filter((n) => n > 0).at(-1); if (kleinster == null) return null; schwelle = Math.floor(kleinster * 100 + 1e-6) / 100; }
   // Math.round kann -0 liefern
-  return { schema: 1, id: `${ab}-${regel}`, regel, rolle, kennzahl: r.kennzahl, schwelle: schwelle + 0, anzahl: 5, noetig: 4, ab };
+  return { schema: 1, id: `${ab}-${regel}`, regel, rolle, kennzahl: r.kennzahl, schwelle: schwelle + 0, anzahl: 5, noetig: 3, ab };
 }
 
 const hoechstens = (n: number) => (n <= 0 ? 'Kein Tod' : n === 1 ? 'Höchstens ein Tod' : `Höchstens ${n} Tode`);

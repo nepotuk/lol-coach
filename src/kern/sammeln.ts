@@ -5,6 +5,8 @@ import { patchVon } from './spiel.ts';
 import type { ModusEintrag, ModusId } from './modus.ts';
 import type { ZielZaehler } from './rollenwerte.ts';
 import type { WegZaehler } from './weg.ts';
+import type { WerteZaehler } from './werte.ts';
+import { gewichtAus } from './konter.ts';
 import type { Gespielt } from './fokus.ts';
 
 /** Kompakter Eintrag: Champion-Keys blau (Top bis Support), rot (Top bis Support), Bans, blau gewonnen, Items am Ende je Platz. Einträge von vor dem 26.12.2026 haben keine Items. */
@@ -18,7 +20,7 @@ export const FOKUS_FASSUNG = 1;
 export function erneuereFokus(z: Zustand) { if (z.fokusFassung !== FOKUS_FASSUNG) { delete z.fokus; z.fokusFassung = FOKUS_FASSUNG; } }
 export type Eintrag = [champs: number[], bans: number[], blauSiegt: 0 | 1, items?: number[][]];
 export interface Merkposten { platz: string; stufe: string | null; rang: string | null; konto: boolean; ziele: { champ: string; rolle: string; gespielt: number }[] }
-export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; /** Gezielt gesuchte Spiele je Rang ('' = ab Smaragd). Zählen für Konter und Builds, nie für Beliebtheit und Rangliste, sonst sähen die gesuchten Champions häufiger aus, als sie sind */ fokus?: Record<string, Record<string, Eintrag>>; /** Was die Tester spielen, vom Mac gemerkt. GitHub kommt nicht an ihre Plätze und sucht nach dieser Liste. */ leute?: Merkposten[]; /** Fassung der gezielten Suche, siehe FOKUS_FASSUNG */ fokusFassung?: number; /** Letzte Ranked-Spiele der Personen, deren geladene Liste zu wenig sagt. Schlüssel ist eine Prüfsumme, kein Name */ gespielt?: Record<string, { zeit: number; l: Gespielt[] }>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>>; /** Wer bei großen Zielen dabei ist, je Rang */ rollen?: Record<string, ZielZaehler>; /** Kaufreihenfolge und Tode je Patch und Rang ('' = ab Smaragd). Bleibt über drei Patches, damit seltene Builds genug Spiele haben */ wege?: Record<string, Record<string, WegZaehler>> }
+export interface Zustand { schema: 1; patch: string; spiele: Record<string, Eintrag>; grenze: number; /** Fassung der Item-Listen, siehe ITEM_FASSUNG */ items?: number; /** Spiele aus Rängen unter Smaragd, je Rang für sich gezählt */ stufen?: Record<string, Record<string, Eintrag>>; /** Gezielt gesuchte Spiele je Rang ('' = ab Smaragd). Zählen für Konter und Builds, nie für Beliebtheit und Rangliste, sonst sähen die gesuchten Champions häufiger aus, als sie sind */ fokus?: Record<string, Record<string, Eintrag>>; /** Was die Tester spielen, vom Mac gemerkt. GitHub kommt nicht an ihre Plätze und sucht nach dieser Liste. */ leute?: Merkposten[]; /** Fassung der gezielten Suche, siehe FOKUS_FASSUNG */ fokusFassung?: number; /** Letzte Ranked-Spiele der Personen, deren geladene Liste zu wenig sagt. Schlüssel ist eine Prüfsumme, kein Name */ gespielt?: Record<string, { zeit: number; l: Gespielt[] }>; modi?: Partial<Record<ModusId, Record<string, ModusEintrag>>>; /** Wer bei großen Zielen dabei ist, je Rang */ rollen?: Record<string, ZielZaehler>; /** Kaufreihenfolge und Tode je Patch und Rang ('' = ab Smaragd). Bleibt über drei Patches, damit seltene Builds genug Spiele haben */ wege?: Record<string, Record<string, WegZaehler>>; /** Abstände, Spieldauer und Gold beim Tod je Rang ('' = ab Smaragd). Bleibt über Patches */ werte?: Record<string, WerteZaehler> }
 
 /** null, wenn das Spiel nicht zählt (Remake, andere Warteschlange, unklare Rollen) */
 export function eintragAus(match: any): { patch: string; eintrag: Eintrag } | null {
@@ -52,6 +54,7 @@ export function zaehle(eintraege: Eintrag[], id: (key: number) => string | undef
   // Regelmäßig gespielt: mindestens 0,5 % der Spiele in dieser Rolle, aber nie weniger als 20 Spiele
   const regel = Math.max(20, gesamt * 0.005);
   const meta = ROLLEN.map((rolle, r): MetaRolle => ({ schema: 1, rolle, herkunft: h, champions: [...einzeln[r]].filter(([k, [n]]) => n >= regel && id(k)).map(([k, [spiele, siege]]) => ({ id: id(k)!, spiele, siege, bans: bans.get(k) ?? 0 })).sort((a, b) => b.spiele - a.spiele) }));
+  const gewicht = gewichtAus(meta); for (const m of meta) if (gewicht) m.gewicht = gewicht;
   const konter = ROLLEN.map((rolle, r): KonterRolle => {
     const dabei = new Set([...meta[r].champions.map((c) => c.id), ...[...extra[r]].filter(([k, n]) => n >= FOKUS_DABEI && id(k)).map(([k]) => id(k)!)]);
     return { schema: 1, rolle, herkunft: { ...h, spiele: gesamt + gezielt.length }, paare: Object.fromEntries([...paare[r]].filter(([k]) => dabei.has(id(k)!)).map(([k, p]) => [id(k)!, [...p].filter(([g, [n]]) => n >= minMatchup && id(g) && dabei.has(id(g)!)).map(([g, [spiele, siege]]) => ({ id: id(g)!, spiele, siege })).sort((a, b) => b.spiele - a.spiele)])) };

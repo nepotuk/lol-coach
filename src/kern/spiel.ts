@@ -138,7 +138,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
 }
 
 /** Gold im letzten Minuten-Stand. Wer danach noch eingekauft hat, bekommt null: dann ist der Stand veraltet. */
-function goldNachKaeufen(vor: any, jetzt: any, bis: number, id: number): number | null {
+export function goldNachKaeufen(vor: any, jetzt: any, bis: number, id: number): number | null {
   const gekauft = (jetzt.events ?? []).some((e: any) => e.participantId === id && e.timestamp <= bis && /^ITEM_(PURCHASED|SOLD|UNDO)$/.test(e.type));
   return gekauft ? null : vor.participantFrames[id]?.currentGold ?? null;
 }

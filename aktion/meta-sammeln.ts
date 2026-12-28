@@ -13,6 +13,7 @@ import { leererWeg, macheWege, wegDatei, zaehleWeg, type WegZaehler } from '../s
 import { endItems, eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
+import { leereWerte, zaehleWerte } from '../src/kern/werte.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -106,6 +107,7 @@ export function mische(z: Zustand, von: Zustand | null, rang: string | null): nu
   for (const [ziel, quelle] of [[topf(z, rang), topf(von, rang)], [fokusTopf(z, rang), fokusTopf(von, rang)]]) for (const [id, e] of Object.entries(quelle)) if (!(id in ziel)) { ziel[id] = e; neu++; }
   for (const [p, r] of Object.entries(von.wege ?? {})) if (r[k] && r[k].spiele > (z.wege?.[p]?.[k]?.spiele ?? 0)) ((z.wege ??= {})[p] ??= {})[k] = r[k];
   if ((von.rollen?.[k]?.spiele ?? 0) > (z.rollen?.[k]?.spiele ?? 0)) (z.rollen ??= {})[k] = von.rollen![k];
+  if ((von.werte?.[k]?.spiele ?? 0) > (z.werte?.[k]?.spiele ?? 0)) (z.werte ??= {})[k] = von.werte![k];
   return neu;
 }
 /** Wer bei Riot noch keinen Rang hat, bleibt bei dem, dessen Zahlen die App gerade zeigt. Sonst spränge die Zählung auf Smaragd. */
@@ -190,7 +192,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
         if (!modus) {
           zaehleMit(personen, rang, e.eintrag as Eintrag); for (const s of alleSuchen(personen)) if (s.rang === rang && s.n < FOKUS_ZIEL) { const p = spielerVon(m, s); if (p) s.spur.set(gruppe, [...(s.spur.get(gruppe) ?? []), { puuid: p, platte: platteVon(id) }]); }
           const k = rang ?? '', r = ((z.rollen ??= {})[k] ??= leer()), ziele = r.spiele < ROLLEN_BIS && nr++ % ROLLEN_JEDES === 0;
-          if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); }
+          if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); if (v) zaehleWerte(((z.werte ??= {})[k] ??= leereWerte()), m, v); }
         }
         if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); }
         if (++seit % 200 === 0) { sichern(); console.log(gruppe, modus ?? rang ?? 'ab Smaragd', Object.keys(ziel).length, 'Spiele'); }
@@ -224,7 +226,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const [version] = await dd<string[]>('/api/versions.json'), patch = version.split('.').slice(0, 2).join('.'), ch = championsAus(await dd(`/cdn/${version}/data/de_DE/championFull.json`));
     ab.schreib('meta/champions.json', { ...ch, version }); st.patch = patch;
     z = liesZustand(ordner);
-    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.gespielt && { gespielt: z.gespielt }), ...(z?.leute && { leute: z.leute }) };
+    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.werte && { werte: z.werte }), ...(z?.gespielt && { gespielt: z.gespielt }), ...(z?.leute && { leute: z.leute }) };
     if (z.wege) z.wege = Object.fromEntries(Object.entries(z.wege).sort(([a], [b]) => (aelter(a, b) ? 1 : -1)).slice(0, WEGE_PATCHES));
     erneuereItems(z); erneuereFokus(z);
     const stopp = () => { sichere(ordner, z!); process.exit(1); };
