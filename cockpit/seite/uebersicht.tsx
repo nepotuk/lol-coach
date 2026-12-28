@@ -1,8 +1,8 @@
-// Fenster „Nutzer“ und der Datenstand unter „Riot-Daten“
+// Fenster „Nutzer“ und die Zahlen auf der Startseite
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { computed, signal } from '@preact/signals';
-import type { Bestand, ChampStand, Nutzer, Stufe } from '../bestand.ts';
+import type { Bestand, Nutzer } from '../bestand.ts';
 
 const zahl = (n: number) => n.toLocaleString('de-DE');
 /** Kalendertage, nicht 24-Stunden-Blöcke: Vorgestern Abend ist heute früh „vor 2 Tagen“. */
@@ -38,23 +38,6 @@ export function NutzerSeite() {
 }
 
 const daten = signal<Bestand | null>(null), datenWeg = signal(false);
-const STUFE: Record<Stufe, [string, string, string]> = { voll: ['Vollständig', 'gut', 'Siegquote, Items und ein eindeutiger Konter'], brauchbar: ['Brauchbar', 'neu', 'Konter nur als Tendenz'], duenn: ['Lücke', 'warn', 'Items oder Konter fehlen'], fehlt: ['Fehlt', 'schlecht', 'Zu selten gespielt'] };
-const ROLLE: Record<string, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
-const Haken = ({ da, t }: { da: boolean | 'halb'; t: string }) => <span class={`haekchen ${da === true ? 'ja' : da ? 'halb' : 'nein'}`} title={t}>{da === true ? '✓' : da ? '~' : '✕'}</span>;
-export function Datenstand({ zaehle, zaehlt }: { zaehle: () => void; zaehlt: boolean }) {
-  useEffect(() => { void lade('/w/champions', daten, datenWeg); }, []);
-  const [f, setze] = useState<Stufe | 'meine' | 'alle'>('meine'), [suche, sucht] = useState(''), [lang, setzeLang] = useState(false), d = daten.value;
-  if (datenWeg.value) return <p class="schlecht">Der Datenstand ist gerade nicht lesbar.</p>; if (!d) return <Laden t="Datenstand wird ausgezählt" />;
-  const n = d.champions.length, alt = d.stand ? (Date.now() - +new Date(d.stand)) / 864e5 : null, passt = (c: ChampStand) => (suche ? c.name.toLowerCase().includes(suche.toLowerCase()) : f === 'alle' || (f === 'meine' ? c.meine > 0 : c.stufe === f)), l = d.champions.filter(passt).sort((a, b) => (f === 'meine' && !suche ? b.meine - a.meine : 0)), zeig = lang || suche ? l : l.slice(0, 8), meine = d.champions.filter((c) => c.meine).length;
-  return <section class="teil"><div class="reihe aus"><div><h2>Für {d.zahl.voll + d.zahl.brauchbar} von {n} Champions reichen die Daten</h2><p class="leise">{zahl(d.gezaehlt)} Spiele aus {d.rang ?? 'deinem Rang'} gezählt, Patch {d.patch}, {d.stand ? vor(+new Date(d.stand)) : 'Stand unbekannt'}.</p></div><button type="button" class={`knopf${alt != null && alt > 8 ? ' haupt' : ''}`} disabled={zaehlt} onClick={zaehle}>{zaehlt ? <><span class="laeuft" /> Zählt gerade im Netz</> : 'Jetzt weiterzählen'}</button></div>
-    <div class="karte"><div class="stapel" role="img" aria-label={(Object.keys(STUFE) as Stufe[]).map((s) => `${STUFE[s][0]}: ${d.zahl[s]}`).join(', ')}>{(Object.keys(STUFE) as Stufe[]).filter((s) => d.zahl[s]).map((s) => <i key={s} class={s} style={{ flexGrow: d.zahl[s] }} title={`${STUFE[s][0]}: ${d.zahl[s]}`} />)}</div>
-      <div class="legende">{(Object.keys(STUFE) as Stufe[]).map((s) => <button type="button" key={s} aria-pressed={f === s && !suche} onClick={() => { setze(s); sucht(''); setzeLang(false); }}><i class={s} /><b>{d.zahl[s]}</b><span>{STUFE[s][0]}<small>{STUFE[s][2]}</small></span></button>)}</div></div>
-    <div class="reihe aus"><div class="wahl" role="group" aria-label="Welche Champions">{([['meine', `Von mir gespielt (${meine})`], ['alle', `Alle (${n})`]] as const).map(([k, t]) => <button type="button" key={k} aria-pressed={f === k && !suche} onClick={() => { setze(k); sucht(''); setzeLang(false); }}>{t}</button>)}</div><input class="suche" type="search" aria-label="Champion suchen" placeholder="Champion suchen" value={suche} onInput={(e) => sucht(e.currentTarget.value)} /></div>
-    {zeig.length ? <div class="liste"><table class="champs"><thead><tr><th>Champion</th><th class="r">Spiele</th><th>Quote</th><th>Items</th><th>Konter</th><th>Was noch fehlt</th></tr></thead><tbody>{zeig.map((c) => <tr key={c.id}><td><span class="champ"><img src={`https://ddragon.leagueoflegends.com/cdn/${d.version}/img/champion/${c.id}.png`} alt="" width="32" height="32" loading="lazy" /><span><b>{c.name}</b><small>{c.rolle ? ROLLE[c.rolle] : 'Keine Rolle'}</small></span></span></td><td class="r">{c.spiele ? zahl(c.spiele) : '–'}</td><td><Haken da={c.stufe !== 'fehlt'} t="Siegquote" /></td><td><Haken da={c.items} t="Items" /></td><td><Haken da={c.sicher > 0 || (c.tendenz > 0 && 'halb')} t={`${c.sicher} eindeutig, ${c.tendenz} als Tendenz`} /></td><td class={c.fehlt.length ? 'leise' : 'gut'}>{c.fehlt.join(', ') || 'Nichts'}</td></tr>)}</tbody></table></div> : <p class="leise">Hier ist gerade kein Champion.</p>}
-    {l.length > zeig.length && <div class="reihe"><button type="button" class="knopf" onClick={() => setzeLang(true)}>Alle {l.length} zeigen</button></div>}
-    <p class="klein leise">✓ ist da, ~ ist eine Tendenz, ✕ fehlt. Gezählt wird jeden Donnerstag früh von selbst. Neue Patches fangen wieder bei null an.</p></section>;
-}
-
 /** Die drei Zahlen auf der Startseite: brauchbare Champions, aktive Tester */
 export const startZahlen = computed(() => { const d = daten.value, l = leute.value?.filter((n) => !n.ich); return { champs: d ? [d.zahl.voll + d.zahl.brauchbar, d.champions.length] as const : null, tester: l ? [l.filter((n) => n.nutzung.zuletzt).length, l.length] as const : null, weg: leuteWeg.value }; });
 export const ladeStart = () => { if (!daten.value) void lade('/w/champions', daten, datenWeg); if (!leute.value) void lade('/w/nutzer', leute, leuteWeg); };

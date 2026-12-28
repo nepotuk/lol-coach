@@ -39,6 +39,8 @@ export const aelter = (a: string, b: string) => { const [x, y] = [a, b].map((p) 
 export const topf = (z: Zustand, rang: string | null): Record<string, Eintrag> => (rang ? ((z.stufen ??= {})[rang] ??= {}) : z.spiele);
 const wegTopf = (z: Zustand, rang: string | null): WegZaehler => ((((z.wege ??= {})[z.patch] ??= {})[rang ?? ''] ??= leererWeg()));
 const wahl = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+/** Jede Minute wird gesichert, damit das Cockpit den Fortschritt live zeigen kann. */
+const SICHERN_ALLE = 6e4; let gesichert = Date.now();
 async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], eigener: string | null, modus?: ModusId, klasse?: Klasse) {
   const queue = modus ? ZAEHL_MODI[modus] : 420;
   let seit = 0, daneben = 0, nr = 0, suche = 0;
@@ -66,6 +68,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
           const k = rang ?? '', r = ((z.rollen ??= {})[k] ??= leer()), ziele = r.spiele < ROLLEN_BIS && nr++ % ROLLEN_JEDES === 0;
           if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); }
         }
+        if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichere(ordner, z); }
         if (++seit % 200 === 0) { sichere(ordner, z); console.log(gruppe, modus ?? rang ?? 'ab Smaragd', Object.keys(ziel).length, 'Spiele'); }
       }
     }

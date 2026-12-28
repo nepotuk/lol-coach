@@ -1,0 +1,63 @@
+// Fenster „Sammler“: starten, stoppen und live sehen, was dazukommt und welche Champions komplett sind.
+import { useEffect, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import type { Stufe } from '../bestand.ts';
+import { DAUER, type Ernte, type Lage, type Partie, type Phase, type SammlerChamp } from '../sammlerregeln.ts';
+import { vor } from './uebersicht.tsx';
+
+const zahl = (n: number) => n.toLocaleString('de-DE'), lage = signal<Lage | null>(null), ernte = signal<(Ernte & { stempel: number }) | null>(null), weg = signal(false), tut = signal(false), jetzt = signal(Date.now());
+const STUFE: [Stufe, string, string][] = [['voll', 'Komplett', 'Siegquote, Items und Konter'], ['brauchbar', 'Fast komplett', 'Konter nur als Tendenz'], ['duenn', 'Lücke', 'Items oder Konter fehlen'], ['fehlt', 'Fehlt', 'Zu selten gespielt']];
+const ROLLE: Record<string, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
+const TITEL: Record<Phase, string> = { fehlt: 'Der Sammler ist noch nicht eingerichtet', bereit: 'Bereit zum Sammeln', startet: 'Startet gerade', wartet: 'Wartet auf GitHub', sammelt: 'Sammelt gerade', wertet: 'Wertet aus', sichert: 'Sichert die Daten', stoppt: 'Hört auf und sichert' };
+const dauer = (m: number) => (m < 60 ? `${m} Min` : `${m / 60} Std`), rest = (m: number) => (m < 1 ? 'unter einer Minute' : m < 60 ? `${Math.ceil(m)} Minuten` : `${Math.floor(m / 60)} Std ${Math.round(m % 60)} Min`);
+const bild = (id: string, v: string) => `https://ddragon.leagueoflegends.com/cdn/${v}/img/champion/${id}.png`;
+
+let holt = false;
+async function hole() {
+  if (holt) return; holt = true;
+  try { const a = await fetch('/w/sammler'); if (!a.ok) throw 0; const l = (await a.json()) as Lage; lage.value = l; jetzt.value = Date.now(); if (ernte.value?.stempel !== l.stempel) { const d = await fetch('/w/sammler/daten'); if (!d.ok) throw 0; ernte.value = await d.json(); } weg.value = false; } catch { weg.value = true; } holt = false;
+}
+async function sende(pfad: string, x: unknown, sage: (t: string) => void) { tut.value = true; try { const a = await (await fetch(`/w/sammler/${pfad}`, { method: 'POST', body: JSON.stringify(x) })).json(); if (a.text) sage(a.text); await hole(); } catch { sage('Das Cockpit antwortet nicht.'); } tut.value = false; }
+
+function Steuer({ l, e, sage, netz, imNetz }: { l: Lage; e: Ernte | null; sage: (t: string) => void; netz: () => void; imNetz: boolean }) {
+  const [min, setze] = useState(60), an = !['bereit', 'fehlt'].includes(l.phase), her = l.seit ? (jetzt.value - l.seit) / 6e4 : 0, ganz = l.minuten ?? 60, nach = l.phase === 'sammelt' && !!l.seit && her >= ganz, anteil = l.seit ? Math.min(1, her / ganz) : 0;
+  const text = l.phase === 'wartet' ? 'GitHub sammelt noch mit demselben Schlüssel. Sobald es fertig ist, legt dein Mac von selbst los.' : nach ? 'Die Ranked-Spiele sind durch. Jetzt zählt er noch ARAM und prüft die Zahlen.' : l.phase === 'sammelt' ? (l.seit ? `Seit ${rest(Math.floor(her))}, noch ${rest(ganz - Math.floor(her))}. Du kannst das Cockpit schließen, er läuft weiter.` : 'Du kannst das Cockpit schließen, er läuft weiter.') : an ? 'Gleich fertig.' : l.phase === 'fehlt' ? 'Schreib Claude Code: „Richte den Sammler auf diesem Mac ein“.' : 'Wie lange soll er Spiele aus deinem Rang holen?';
+  return <section class={`steuer${an ? ' an' : ''}`}><div class="steuer-kopf"><div><h2>{an && <span class="puls" aria-hidden="true" />}{nach ? 'Zählt noch ARAM' : TITEL[l.phase]}</h2><p class="leise">{text}</p></div>{an && e && l.phase !== 'wartet' && <div class="zaehler" aria-live="polite"><b key={e.neu}>+{zahl(e.neu)}</b><span>neue Spiele</span></div>}</div>
+    {l.seit && an && <div class="lauf" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(anteil * 100)}><i style={{ transform: `scaleX(${anteil})` }} /></div>}
+    {l.phase === 'bereit' && <div class="reihe"><div class="wahl" role="group" aria-label="Dauer">{DAUER.map((d) => <button type="button" key={d} aria-pressed={min === d} onClick={() => setze(d)}>{dauer(d)}</button>)}</div><button type="button" class="knopf haupt start" disabled={tut.value} onClick={() => void sende('start', { minuten: min }, sage)}>Jetzt starten</button></div>}
+    {['wartet', 'startet', 'sammelt'].includes(l.phase) && <div class="reihe"><button type="button" class="knopf" disabled={tut.value} onClick={() => void sende('stopp', {}, sage)}>{l.phase === 'sammelt' ? 'Aufhören und sichern' : 'Abbrechen'}</button></div>}
+    {l.phase === 'bereit' && l.fehler && <p class="warn klein">Letzter Lauf: {l.fehler}</p>}
+    {l.phase !== 'fehlt' && <div class="steuer-fuss klein leise"><label class="haken"><input type="checkbox" checked={l.automatik} disabled={tut.value} onChange={(x) => void sende('automatik', { an: x.currentTarget.checked }, sage)} /><span>Auch jeden Morgen um 5:10 Uhr von selbst</span></label>{!an && <button type="button" class="leicht" disabled={imNetz} onClick={netz}>{imNetz ? 'GitHub sammelt gerade' : 'Mac geht gleich aus? Bei GitHub sammeln'}</button>}</div>}</section>;
+}
+const Seite = ({ l, v, sieg }: { l: string[]; v: string; sieg: boolean }) => <span class={`seite${sieg ? ' sieg' : ''}`}>{l.map((c, i) => (c ? <img key={i} src={bild(c, v)} alt={c} title={c} width="34" height="34" loading="lazy" /> : <i key={i} />))}</span>;
+const Zuletzt = ({ l, v }: { l: Partie[]; v: string }) => <section class="teil"><h2>Zuletzt gesammelt</h2><ul class="liste partien">{l.map((p) => <li key={p.blau.join() + p.rot.join()}><Seite l={p.blau} v={v} sieg={p.blauSiegt} /><small class="leise">{p.region}</small><Seite l={p.rot} v={v} sieg={!p.blauSiegt} /></li>)}</ul><p class="klein leise">Der grüne Rahmen zeigt das Team, das gewonnen hat.</p></section>;
+
+/** Drei Teile: Siegquote, Items, Konter. Ist alles da, schließt sich der Ring. */
+const Ring = ({ c }: { c: SammlerChamp }) => { const t = [c.stufe !== 'fehlt' ? 'ja' : '', c.items ? 'ja' : '', c.sicher ? 'ja' : c.tendenz ? 'halb' : '']; return <svg class="ring" viewBox="0 0 72 72" aria-hidden="true">{t.map((k, i) => <circle key={i} class={k} cx="36" cy="36" r="33.5" pathLength={300} stroke-dasharray={c.stufe === 'voll' ? '100.5 199.5' : '90 210'} transform={`rotate(${-90 + i * 120} 36 36)`} />)}</svg>; };
+const Teil = ({ da, t, w }: { da: boolean | 'halb'; t: string; w: string }) => <div class="kennzahl"><b class={da === true ? 'gut' : da ? '' : 'warn'}>{da === true ? '✓ Da' : da ? '~ Tendenz' : '✕ Fehlt'}</b><span>{t}: {w}</span></div>;
+function Champions({ e }: { e: Ernte }) {
+  const [f, setze] = useState<Stufe | 'alle' | 'meine' | 'neu'>('alle'), [suche, sucht] = useState(''), [auf, oeffne] = useState<string | null>(null), n = e.champions.length;
+  const passt = (c: SammlerChamp) => (suche ? c.name.toLowerCase().includes(suche.toLowerCase()) : f === 'alle' || (f === 'meine' ? c.meine > 0 : f === 'neu' ? c.neu > 0 : c.stufe === f)), rang = (c: SammlerChamp) => STUFE.findIndex(([s]) => s === c.stufe);
+  const l = e.champions.filter(passt).sort((a, b) => (f === 'meine' ? b.meine - a.meine : f === 'neu' ? b.neu - a.neu : rang(a) - rang(b) || b.spiele - a.spiele)), frisch = e.champions.filter((c) => c.frisch), offen = l.find((c) => c.id === auf), waehle = (x: typeof f) => { setze(x); sucht(''); oeffne(null); };
+  return <section class="teil"><div><h2>{e.zahl.voll} von {n} Champions sind komplett geladen</h2><p class="leise">Aus {zahl(e.gezaehlt)} Spielen in {e.rang ?? 'deinem Rang'}, Patch {e.patch}.</p></div>
+    {frisch.length > 0 && <div class="frisch"><span class="stapelbild">{frisch.slice(0, 8).map((c) => <img key={c.id} src={bild(c.id, e.version)} alt="" width="36" height="36" />)}</span><p><b>In diesem Lauf komplett geworden:</b> {frisch.slice(0, 8).map((c) => c.name).join(', ')}{frisch.length > 8 ? ` und ${frisch.length - 8} weitere` : ''}</p></div>}
+    <div class="karte"><div class="stapel" role="img" aria-label={STUFE.map(([s, t]) => `${t}: ${e.zahl[s]}`).join(', ')}>{STUFE.filter(([s]) => e.zahl[s]).map(([s, t]) => <i key={s} class={s} style={{ flexGrow: e.zahl[s] }} title={`${t}: ${e.zahl[s]}`} />)}</div>
+      <div class="legende">{STUFE.map(([s, t, was]) => <button type="button" key={s} aria-pressed={f === s && !suche} onClick={() => waehle(f === s ? 'alle' : s)}><i class={s} /><b>{e.zahl[s]}</b><span>{t}<small>{was}</small></span></button>)}</div></div>
+    <div class="reihe aus"><div class="wahl" role="group" aria-label="Welche Champions">{([['alle', 'Alle'], ['meine', 'Von mir gespielt'], ...(e.neu ? [['neu', 'Neue Spiele']] : [])] as [typeof f, string][]).map(([k, t]) => <button type="button" key={k} aria-pressed={f === k && !suche} onClick={() => waehle(k)}>{t}</button>)}</div><input class="suche" type="search" aria-label="Champion suchen" placeholder="Champion suchen" value={suche} onInput={(x) => { sucht(x.currentTarget.value); oeffne(null); }} /></div>
+    {offen && <div class="karte einzeln"><div class="reihe aus"><span class="champ"><img src={bild(offen.id, e.version)} alt="" width="44" height="44" /><span><b>{offen.name}</b><small>{offen.rolle ? `${ROLLE[offen.rolle]}, ${zahl(offen.spiele)} Spiele` : 'Noch zu selten gespielt'}{offen.neu ? `, ${zahl(offen.neu)} neu` : ''}</small></span></span><button type="button" class="leicht" onClick={() => oeffne(null)}>Schließen</button></div>
+      <div class="kennzahlen"><Teil da={offen.stufe !== 'fehlt'} t="Siegquote" w={offen.spiele ? `${zahl(offen.spiele)} Spiele` : 'zu wenige Spiele'} /><Teil da={offen.items} t="Items" w={offen.items ? 'Build ist sicher' : 'zu wenige Builds'} /><Teil da={offen.sicher > 0 || (offen.tendenz > 0 && 'halb')} t="Konter" w={offen.sicher ? `${offen.sicher} eindeutig` : offen.tendenz ? `${offen.tendenz} noch unsicher` : 'noch keiner'} /></div>{offen.fehlt.length > 0 && <p class="leise klein">Es fehlt noch: {offen.fehlt.join(', ')}.</p>}</div>}
+    {l.length ? <ul class="raster">{l.map((c) => <li key={c.id}><button type="button" class={`fach ${c.stufe}`} aria-pressed={auf === c.id} aria-label={`${c.name}, ${STUFE[rang(c)][1]}, ${zahl(c.spiele)} Spiele${c.neu ? `, ${c.neu} neu` : ''}`} onClick={() => oeffne(auf === c.id ? null : c.id)}><span class="portraet"><Ring c={c} /><img src={bild(c.id, e.version)} alt="" width="56" height="56" loading="lazy" />{c.neu > 0 && <em>+{zahl(c.neu)}</em>}</span><b>{c.name}</b><small>{c.spiele ? zahl(c.spiele) : '–'}</small></button></li>)}</ul> : <p class="leise">Hier ist gerade kein Champion.</p>}
+    <p class="klein leise">Der Ring hat drei Teile: Siegquote, Items und Konter. Ist er rundum grün, ist der Champion komplett. Neue Patches fangen wieder bei null an.</p></section>;
+}
+const Zahl = ({ w, was, neu }: { w: number; was: string; neu: number }) => <div class="kennzahl"><b>{zahl(w)}{neu > 0 && <i class="gut"> +{zahl(neu)}</i>}</b><span>{was}</span></div>;
+/** Dieselbe Übersicht für das Fenster „Riot-Daten“ */
+export function ChampionStand() { useEffect(() => { void hole(); }, []); const e = ernte.value; return e ? <Champions e={e} /> : weg.value ? <p class="schlecht">Der Datenstand ist gerade nicht lesbar.</p> : <p class="reihe leise"><span class="laeuft" />Daten werden ausgezählt</p>; }
+export function SammlerSeite({ sage, netz, imNetz }: { sage: (t: string) => void; netz: () => void; imNetz: boolean }) {
+  const an = !!lage.value && !['bereit', 'fehlt'].includes(lage.value.phase);
+  useEffect(() => { void hole(); const t = setInterval(() => { if (!document.hidden) void hole(); }, an ? 3000 : 12000); return () => clearInterval(t); }, [an]);
+  const l = lage.value, e = ernte.value; if (weg.value && !l) return <p class="schlecht">Der Sammler ist gerade nicht lesbar.</p>; if (!l) return <p class="reihe leise"><span class="laeuft" />Sammler wird gelesen</p>;
+  return <><Steuer l={l} e={e} sage={sage} netz={netz} imNetz={imNetz} />
+    {!e ? <p class="reihe leise"><span class="laeuft" />Daten werden ausgezählt</p> : <><section class="teil"><h2>{e.neu ? (an ? 'Dieser Lauf' : `Letzter Lauf${l.ende ? `, ${vor(l.ende)}` : ''}`) : 'Schon gesammelt'}</h2><div class="kennzahlen"><Zahl w={e.gezaehlt} neu={e.neu} was={`Ranked-Spiele, ${e.rang ?? 'dein Rang'}`} />{e.hoch > 0 && <Zahl w={e.hoch} neu={e.hochNeu} was="Ranked ab Smaragd" />}{e.aram > 0 && <Zahl w={e.aram} neu={e.aramNeu} was="ARAM-Spiele" />}</div>
+      {e.regionen.length > 0 && <p class="klein leise">Neue Spiele aus: {e.regionen.map(([r, n]) => `${r} ${zahl(n)}`).join(', ')}.</p>}</section>
+      {e.zuletzt.length > 0 && <Zuletzt l={e.zuletzt} v={e.version} />}<Champions e={e} /></>}</>;
+}

@@ -9,6 +9,7 @@ import { ERKLAERUNG, FOTO, erklaerFrage, fotoFrage } from '../src/kern/ki.ts';
 import { erlaubt, istSchluessel } from './regeln.ts';
 import * as werk from './werkstatt.ts';
 import { champions, nutzer } from './auswertung.ts';
+import * as sammler from './sammler.ts';
 import { freigabeLage, gibFrei, holZurueck } from './freigabe.ts';
 
 const PORT = Number(process.env.PORT ?? 47831), GEHEIM = process.env.GEHEIM ?? '', WEB = process.env.WEB ?? join(dirname(fileURLToPath(import.meta.url)), 'web');
@@ -94,6 +95,8 @@ const server = createServer(async (q, r) => {
     if (p === '/w/freigabe') return json(r, await freigabeLage());
     if (p.startsWith('/w/bild/')) { const f = werk.bildPfad(p.slice(8)); if (!f) return json(r, {}, 404); r.writeHead(200, { 'content-type': f.endsWith('.png') ? 'image/png' : 'image/jpeg', 'cache-control': 'max-age=86400' }); r.end(readFileSync(f)); return; }
     if (p === '/w/champions') return json(r, champions());
+    if (p === '/w/sammler') return json(r, await sammler.lage());
+    if (p === '/w/sammler/daten') return json(r, await sammler.daten());
     if (p === '/w/nutzer') return json(r, await nutzer(GH, await meinRepo()));
     if (p === '/w/pruefstand') return json(r, await werk.pruefstand(GH, await meinRepo()));
     if (q.method === 'POST') {
@@ -109,6 +112,9 @@ const server = createServer(async (q, r) => {
       if (p === '/w/wieder') return json(r, await werk.holeWieder(String(x.id)));
       if (p === '/w/freigeben') return json(r, gibFrei());
       if (p === '/w/zuruecknehmen') return json(r, holZurueck());
+      if (p === '/w/sammler/start') return json(r, await sammler.starte(x.minuten));
+      if (p === '/w/sammler/stopp') return json(r, await sammler.stoppe());
+      if (p === '/w/sammler/automatik') return json(r, sammler.automatik(x.an));
       if (p === '/w/stopp') return json(r, werk.stoppe());
       if (p === '/w/weglegen') return json(r, await werk.verwirf());
       if (p === '/w/zurueck') return json(r, await werk.zurueck(String(x.id)));
