@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FUNKTIONEN, GRUPPEN, istFrisch } from '../cockpit/funktionen.ts';
-import { auftragsText, deineListe, bilderAus, offenerBau, seitenAus, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
+import { auftragsText, deineListe, wegStand, bilderAus, offenerBau, seitenAus, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
 const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
 describe('Werkstatt im Cockpit', () => {
   it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
@@ -70,5 +70,12 @@ describe('Deine Liste', () => {
   it('zeigt nur eigene Aufgaben, die noch nicht erledigt sind, in der richtigen Reihenfolge', () => {
     const p = (id: string, x = {}) => ({ id, titel: id, text: '', status: 'offen', bereich: 'freigabe', ...x });
     expect(deineListe([p('m-b', { reihe: 2 }), p('m-a', { reihe: 1 }), p('f-x'), p('m-c', { status: 'gebaut' }), p('m-d'), p('m-e', { bereich: 'wunsch' }), p('m-f', { reihe: 3 })], { 'm-d': { wahl: 'ja' }, 'm-f': { wahl: 'nein' }, 'm-b': { wahl: 'spaeter' } }).map((x) => x.id)).toEqual(['m-a', 'm-b', 'm-f']);
+  });
+});
+
+describe('Publishing', () => {
+  it('zeigt den ersten Schritt ohne Haken und zählt richtig, auch wenn später schon etwas erledigt ist', () => {
+    const x = (id: string) => ({ id, t: id, wer: 'du' as const, text: '', quelle: { t: '' } }), f = { phasen: [{ t: 'A', text: '', schritte: [x('v-a'), x('v-b')] }, { t: 'B', text: '', schritte: [x('v-c')] }] }, ja = (...l: string[]) => Object.fromEntries(l.map((i) => [i, { wahl: 'ja' as const }]));
+    expect(wegStand(f, {})).toMatchObject({ von: 3, fertig: 0, phase: 0, dran: { id: 'v-a' } }); expect(wegStand(f, ja('v-a', 'v-c'))).toMatchObject({ fertig: 2, phase: 0, dran: { id: 'v-b' } }); expect(wegStand(f, ja('v-a', 'v-b'))).toMatchObject({ phase: 1, dran: { id: 'v-c' } }); expect(wegStand(f, ja('v-a', 'v-b', 'v-c'))).toEqual({ von: 3, fertig: 3, phase: -1, dran: null });
   });
 });

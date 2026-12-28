@@ -50,6 +50,15 @@ export const istNeues = (p: { bereich?: string }) => NEUES.includes(p.bereich ??
 export const istFreigabe = (p: { bereich?: string }) => p.bereich === 'freigabe';
 /** Was auf der Startseite des Cockpits steht. Kommt aus werkstatt/weiter.json, das am Ende jeder Sitzung neu geschrieben wird. */
 export interface Weiter { stand: number; zuletzt: string[]; weiter: { titel: string; text: string; knopf: string; /** Fenster, das der Knopf öffnet */ tab?: string; /** oder eine Frage, die schon ausgefüllt wird */ frage?: string }[] }
+/** Der Weg in den App Store, Fenster „Publishing“. Kommt aus werkstatt/fahrplan.json. Abgehakt wird wie bei den Punkten in entscheidungen.json. */
+export interface Quelle { t: string; url?: string }
+export interface Schritt { id: string; t: string; wer: 'du' | 'claude' | 'beide'; text: string; quelle: Quelle; /** Damit kann Claude sofort anfangen */ frage?: string }
+export interface Fahrplan { stand: string; urteil: { titel: string; text: string }; rat: string; lage: { t: string; stufe: 'steht' | 'teilweise' | 'fehlt'; text: string }[]; prognose: { t: string; wert: string; text: string; quelle: Quelle }[]; phasen: { t: string; text: string; schritte: Schritt[] }[]; erfahrungen: { t: string; text: string; url: string }[]; hinweis: string }
+/** Wie weit der Fahrplan ist. `dran` ist der erste Schritt ohne Haken, `phase` die Phase dazu. */
+export function wegStand(f: Pick<Fahrplan, 'phasen'>, wahl: Record<string, { wahl: Wahl }>) {
+  const fertig = (s: Schritt) => wahl[s.id]?.wahl === 'ja', alle = f.phasen.flatMap((p) => p.schritte), phase = f.phasen.findIndex((p) => !p.schritte.every(fertig));
+  return { von: alle.length, fertig: alle.filter(fertig).length, phase, dran: phase < 0 ? null : f.phasen[phase].schritte.find((s) => !fertig(s))! };
+}
 /** Aufgaben für den Nutzer selbst, zum Beispiel etwas verschicken. Dort heißt es „Erledigt“ statt „Ja“. */
 export const istAufgabe = (p: { id: string }) => p.id.startsWith('m-');
 /** Die Liste des Nutzers auf der Startseite: alles, was nur er erledigen kann. Was hakt, bleibt stehen, bis es geklärt ist. */
