@@ -9,6 +9,7 @@ import type { ItemDaten } from '../kern/items.ts';
 import { computed, signal } from '@preact/signals';
 import type { PartieStand } from '../kern/partie.ts';
 import { teamsAus } from '../kern/partie.ts';
+import { macheWeg, wegAusEigenen, type Weg, type WegDatei } from '../kern/weg.ts';
 import { duoDatei, type DuoDatei } from '../kern/duo.ts';
 import { ort } from '../kern/format.ts';
 import { spricht } from './uebersetzen.ts';
@@ -98,6 +99,13 @@ export const echteSzenen = lies((l) => (l.lies as (p: string) => SzenenDatei | n
 /** Gemessene Duos, je Datei ein Rollenpaar */
 export const duos = lies((l) => Object.fromEntries(l.alle<DuoDatei>('meta').filter((m) => m.duo).map((m) => [duoDatei(...m.duo, m.gegen), m])));
 export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });
+/** Kaufreihenfolge je Rolle, Champion und Build, gezählt aus Ranked-Spielen */
+export const wegZahlen = lies((l) => Object.fromEntries(l.alle<WegDatei>('meta').filter((m) => m.wegRolle).map((m) => [m.wegRolle, m])) as Partial<Record<Rolle, WegDatei>>);
+/** Gezählte Spiele gehen vor. Gibt es für diesen Build noch keine, zählen die eigenen. */
+export function wegFuer(id: string, r: Rolle, b: Bau): Weg | null {
+  const e = wegZahlen.value[r]?.champions[id]?.find((x) => x.b === b); if (e) return macheWeg(e.zahl, e.woher);
+  return wegAusEigenen(spiele.value.filter((s) => s.ich.champ === id && s.rolle === r && bauIn(s) === b), itemArt);
+}
 /** Gezählte Builds (AP, AD, Tank …) je Rolle */
 export const bauZahlen = lies((l) => Object.fromEntries(l.alle<BauDatei>('meta').filter((m) => m.bauRolle).map((m) => [m.bauRolle, m])) as Partial<Record<Rolle, BauDatei>>);
 /** Item-Daten, die die Automatik nach einem Patch erneuert. Fehlen sie, gelten die mitgelieferten. */

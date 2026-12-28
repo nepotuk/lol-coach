@@ -14,7 +14,7 @@ import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
 import { bauFuer, bildVon, champName, champions, duos, meinRang, meta, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Wahl, Zeile } from '../teile.tsx';
 import { metaRolle, RollenWahl } from './champions.tsx';
-import { ComboKarte, Gemessen, Keine } from './zusammenspiel.tsx';
+import { ComboKarte, Gemessen, Keine, Folge, FolgeHinweis } from './zusammenspiel.tsx';
 import { Picker } from './konter.tsx';
 import { BauItems } from './bau.tsx';
 
@@ -45,8 +45,6 @@ export function Wissensliste() {
 }
 
 /** Eine Folge von Tasten. A ist der normale Angriff, eine 2 heißt: noch einmal drücken. */
-const Folge = ({ f }: { f: string }) => <span class="folge">{f.split(' ').map((k, i) => <>{i > 0 && <Icon n="vor" />}<span class={`taste${k === 'A' ? ' angriff' : ''}`} translate={false}>{k}</span></>)}</span>;
-const WANDLER = ['Elise', 'Nidalee', 'Jayce', 'Gnar'];
 
 export function Spielen({ c, r }: { c: Champion; r: Rolle }) {
   const b = bauFuer(c.id, r).b, w = wissen(c.id), a = anleitung(c.id, r, b, c), satz = merksatz(c.id, r, b), en = sprache.value === 'en', haupt = bildVon(r).muster.find((m) => m.istMuster), beide = w ? `${w.kurz} ${w.voll}` : '', z = metaZeilen(meta.value[r]).find((x) => x.id === c.id);
@@ -59,7 +57,7 @@ export function Spielen({ c, r }: { c: Champion; r: Rolle }) {
     <Block titel="Was deine Fähigkeiten können"><Karte><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><p translate={false}>{en || !w ? sauber(f.text) : w.kann[f.taste as 'Q']}</p></li>)}</ul></Karte>
       <div class="karte liste"><Klapp kopf={<span class="zeilentext"><span class="zeilentitel">Genauer nachlesen</span><span class="leise">Riots Beschreibung und Abklingzeiten</span></span>}><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><div><b>{f.name}</b><p>{sauber(f.text)}</p>{f.abklingzeit[0] > 0 && <p class="leise">Abklingzeit: {[...new Set(f.abklingzeit)].map((n) => zahl(n, Number.isInteger(n) ? 0 : 1)).join(' / ')} Sekunden</p>}</div></li>)}</ul></Klapp></div></Block>
     {w && <Block titel="Combos"><Karte><div class="folgen"><div><b>Kurz rein und wieder raus</b><Folge f={w.kurz} /></div><div><b>Wenn du alles bereit hast</b><Folge f={w.voll} /></div></div>
-      <p class="leise">A ist dein normaler Angriff.{/2/.test(beide) && ' Steht eine 2 dabei, drückst du die Taste noch einmal.'}{WANDLER.includes(c.id) && ' Nach R gelten die Fähigkeiten der anderen Gestalt.'}{c.id === 'Hwei' && ' Zwei Buchstaben heißen: beide Tasten nacheinander drücken.'}</p></Karte></Block>}
+      <FolgeHinweis id={c.id} f={beide} /></Karte></Block>}
     <Block titel={`Als ${ROLLEN_NAME[r]} achtest du auf`}><Karte><ul class="punkte">{LANE_TIPPS[r].map((t) => <li key={t}><T t={t} /></li>)}</ul>{haupt && <p class="naechstes"><b>Dein häufigster Fehler hier: {REGEL[haupt.regel].titel}.</b> <T t={REGEL[haupt.regel].naechstes} /></p>}</Karte></Block>
     <p class="leise">Einstufung, Siegquote und Items sind gezählt. Alles andere hat die App zusammengestellt. Probier Combos zuerst im Trainingsmodus.</p></>;
 }

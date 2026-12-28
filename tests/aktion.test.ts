@@ -178,15 +178,17 @@ describe('Meta sammeln', () => {
   it('zählt nur Spiele aus dem eigenen Rang und löst die alten Zahlen erst ab, wenn es genug sind', async () => {
     ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'flex', stufe: 'GOLD' }, { queue: 'solo', stufe: 'IRON' }] }); ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24' });
     const sam = join(ordner, 'sr'), gefragt: string[] = [], s = metaServer(), echt = s.riot.get.bind(s.riot); s.riot.get = ((h: string, p: string) => { if (p.includes('/league/')) gefragt.push(p); return echt(h, p); }) as any;
-    const a = await metaLauf(ordner, sam, {}, 0.002, s.riot, ddMeta as any, 3000, 0, 1e6); expect(a).toMatchObject({ ok: true, rang: 'IRON', gezeigterRang: 'Smaragd und höher' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => p.includes('/IRON/'))).toBe(true);
-    expect(Object.keys(liesZustand(sam)!.spiele)).toEqual([]); const b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 3000, 0, 20); expect(b).toMatchObject({ gezeigterRang: 'Eisen' }); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/MIDDLE.json').herkunft.rang).toBe('Eisen');
+    const a = await metaLauf(ordner, sam, {}, 0.002, s.riot, ddMeta as any, 3000, 0, 1e6); expect(a).toMatchObject({ ok: true, rang: 'IRON', gezeigterRang: 'Smaragd und höher' }); expect(ab.lies('meta/MIDDLE.json')).toEqual({ alt: true }); expect(gefragt.length).toBeGreaterThan(0); const inEisen = (p: string) => p.includes('/IRON/');
+    // Jede vierte Suche holt Ersatz für seltene Builds aus höheren Rängen. Diese Spiele zählen nie zu den Zahlen des eigenen Rangs.
+    expect(gefragt.filter(inEisen).length).toBeGreaterThan(gefragt.length / 2); expect(gefragt.filter((p) => !inEisen(p)).every((p) => /EMERALD|DIAMOND|MASTER/.test(p))).toBe(true);
+    const zs = liesZustand(sam)!; expect(a.gesammelt).toBe(Object.keys(zs.stufen!.IRON).length); expect(Object.keys(zs.spiele).filter((id) => id in zs.stufen!.IRON)).toEqual([]); const b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 3000, 0, 20); expect(b).toMatchObject({ gezeigterRang: 'Eisen' }); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/MIDDLE.json').herkunft.rang).toBe('Eisen');
   });
   it('jeder Rang bekommt seine eigene Zählung', async () => {
     for (const [stufe, name] of [['BRONZE', 'Bronze'], ['SILVER', 'Silber'], ['GOLD', 'Gold'], ['PLATINUM', 'Platin'], ['DIAMOND', 'Smaragd und höher']]) {
       ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe }] }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24', gezeigterRang: 'Eisen' });
       const gefragt: string[] = [], s = metaServer(), echt = s.riot.get.bind(s.riot); s.riot.get = ((h: string, p: string) => { if (p.includes('/league/')) gefragt.push(p); return echt(h, p); }) as any;
       const a = await metaLauf(ordner, join(ordner, `sam-${stufe}`), {}, 0.004, s.riot, ddMeta as any, 3000, 0, 20); expect(a).toMatchObject({ rang: stufe, gezeigterRang: name });
-      expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => (stufe === 'DIAMOND' ? /EMERALD|DIAMOND|MASTER/ : new RegExp(`/${stufe}/`)).test(p))).toBe(true); for (const d of ['meta/MIDDLE.json', 'konter/MIDDLE.json', 'meta/bau-MIDDLE.json']) expect(ab.lies<any>(d).herkunft.rang).toBe(name);
+      expect(gefragt.length).toBeGreaterThan(0); expect(gefragt.every((p) => new RegExp(`/(EMERALD|DIAMOND|MASTER|${stufe})/`).test(p))).toBe(true); expect(gefragt.some((p) => p.includes(`/${stufe}/`))).toBe(true); for (const d of ['meta/MIDDLE.json', 'konter/MIDDLE.json', 'meta/bau-MIDDLE.json']) expect(ab.lies<any>(d).herkunft.rang).toBe(name);
     }
   });
   it('ein neuer Rang bestellt genau eine neue Zählung', async () => {

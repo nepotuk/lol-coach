@@ -34,7 +34,7 @@ export const bauDatei = (r: Rolle) => `bau-${r}`;
 /** Ab so vielen Spielen stehen Items dabei. Seltenere Builds bleiben als Zahl drin, damit die Anteile stimmen. */
 export const BAU_AB = 5;
 // Verbesserte Schuhe kosten nichts und kommen von selbst. Gezählt wird das Paar, das man kauft.
-const SCHUH: Record<number, number> = { 3168: 3008, 3170: 3009, 3171: 3158, 3172: 3006, 3173: 3111, 3174: 3047, 3175: 3020, 3176: 3013 };
+export const SCHUH: Record<number, number> = { 3168: 3008, 3170: 3009, 3171: 3158, 3172: 3006, 3173: 3111, 3174: 3047, 3175: 3020, 3176: 3013 };
 
 /** Zählt je Rolle und Champion, welche Builds gespielt werden, wie oft sie gewinnen und welche Items dazugehören. */
 export function zaehleBauten(eintraege: [champs: number[], bans: number[], blauSiegt: 0 | 1, items?: number[][]][], id: (key: number) => string | undefined, klasse: (id: number) => ItemKlasse | null | undefined, herkunft: Omit<Herkunft, 'spiele'>): BauDatei[] {

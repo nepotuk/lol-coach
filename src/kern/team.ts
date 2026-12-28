@@ -16,10 +16,10 @@ Varus f:R n:Q|Vayne w:E|Veigar f:E n:W|Velkoz h:E n:R|Vex n:Q|Vi f:Q h:R|Viego f
 export const RUFE: Record<string, Rufe> = Object.fromEntries(TABELLE.split(/[|\n]/).map((z) => { const [id, ...m] = z.trim().split(' '); return [id, Object.fromEntries(m.map((x) => x.split(':')))]; }));
 
 export interface Combo { art: 'spezial' | 'folge' | 'schutz' | 'kette' | 'team'; /** Wer anfängt und wer nachlegt */ wer: [string, string]; titel: string; text: string; /** Was man selbst dabei beachtet. Bei Combos der Gegner entfällt das. */ rat?: string }
-const ruf = (c: Champion, r: keyof Rufe) => RUFE[c.id]?.[r];
+export const ruf = (c: Champion, r: keyof Rufe) => RUFE[c.id]?.[r];
 const faehigkeit = (c: Champion, taste: string) => c.faehigkeiten.find((x) => x.taste === taste);
-const nenne = (c: Champion, taste: string) => `„${faehigkeit(c, taste)?.name ?? taste}“ (${taste === 'P' ? 'Passiv' : taste})`;
-const wann = (c: Champion, taste: string) => { const z = faehigkeit(c, taste)?.abklingzeit[0]; return z && z > 1 ? ` (anfangs ${Math.round(z)} Sekunden Abklingzeit)` : ''; };
+export const nenne = (c: Champion, taste: string) => `„${faehigkeit(c, taste)?.name ?? taste}“ (${taste === 'P' ? 'Passiv' : taste})`;
+export const wann = (c: Champion, taste: string) => { const z = faehigkeit(c, taste)?.abklingzeit[0]; return z && z > 1 ? ` (anfangs ${Math.round(z)} Sekunden Abklingzeit)` : ''; };
 const schuetze = (c: Champion) => c.klassen.includes('Marksman');
 /** Womit ein Champion einen Gegner festhält: am liebsten die Fähigkeit zum Fangen */
 const halt = (c: Champion) => ruf(c, 'f') ?? ruf(c, 'h') ?? (c.merkmale.kontrolle !== 'P' ? c.merkmale.kontrolle : undefined);
