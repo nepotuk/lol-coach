@@ -10,7 +10,7 @@ import { luecken, pruefeDaten } from '../src/kern/konter.ts';
 import { duoDatei, zaehleDuos } from '../src/kern/duo.ts';
 import { bauDatei, itemKlasse, zaehleBauten, type ItemKlasse } from '../src/kern/bau.ts';
 import { leererWeg, macheWege, wegDatei, zaehleWeg, type WegZaehler } from '../src/kern/weg.ts';
-import { endItems, eintragAus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
+import { endItems, eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
@@ -44,18 +44,19 @@ const fokusTopf = (z: Zustand, rang: string | null): Record<string, Eintrag> => 
 /** Ohne die Spiele, die inzwischen auch zufällig gefunden wurden. Sonst zählten sie doppelt. */
 export const gezielte = (z: Zustand, rang: string | null): Eintrag[] => { const t = topf(z, rang); return Object.entries(z.fokus?.[rang ?? ''] ?? {}).filter(([id]) => !(id in t)).map(([, e]) => e); };
 const gruppeVon = (id: string) => (/^(EUW|EUN|TR|RU)/.test(id) ? 'europe' : /^(NA|BR|LA)/.test(id) ? 'americas' : /^(OC|SG|TW|VN|PH|TH)/.test(id) ? 'sea' : 'asia');
+const platteVon = (id: string) => id.split('_')[0].toLowerCase();
 const wahl = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 /** Jede Minute wird gesichert, damit das Cockpit den Fortschritt live zeigen kann. */
 const SICHERN_ALLE = 6e4; let gesichert = Date.now();
 
 // ---- Gezielt suchen: zuerst die Champions, die der Besitzer und seine Tester spielen.
-/** Jede vierte Runde bleibt eine Zufallssuche. Sie füllt alle Champions weiter auf und liefert neue Ausgangsspiele. */
-export const ZUFALL_JEDE = 4;
+/** Auf eine Anfrage für Zufallsspiele kommen drei für die gezielte Suche. Gezählt werden Anfragen, nicht Runden: Eine Zufallsrunde holt sonst zwanzigmal so viel. Der Zufall füllt alle Champions weiter auf und liefert neue Ausgangsspiele. */
+export const FOKUS_GEWICHT = 3;
 /** So viele Spiele eines Spielers werden dafür höchstens angesehen. Wer den Champion kaum spielt, kostet sonst zu viele Anfragen. */
 export const JE_BLICK = 12;
 /** Höchstens so viele Spiele je Spieler. Damit zählt jeder ungefähr so stark, wie er in Zufallsspielen vorkommt, und Könner treiben die Siegquote nicht hoch. */
 export const JE_SPIELER = 4;
-export interface Suche { rang: string | null; key: number; rolle: number; /** Gezählte Spiele des Champions in dieser Rolle */ n: number; /** Zufällig gefundene Spiele mit ihm, je Region. Von dort geht es zu seinen Spielern. */ anker: Map<string, string[]>; spur: Map<string, string[]>; gesehen: Set<string> }
+export interface Suche { rang: string | null; key: number; rolle: number; /** Gezählte Spiele des Champions in dieser Rolle */ n: number; /** Zufällig gefundene Spiele mit ihm, je Region. Von dort geht es zu seinen Spielern. */ anker: Map<string, string[]>; spur: Map<string, { puuid: string; platte: string }[]>; gesehen: Set<string> }
 const misch = <T,>(l: T[]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const inRolle = (e: Eintrag, s: Pick<Suche, 'key' | 'rolle'>) => e[0][s.rolle] === s.key || e[0][s.rolle + 5] === s.key;
 export function macheSuche(z: Zustand, rang: string | null, key: number, rolle: number): Suche {
@@ -67,8 +68,9 @@ export function macheSuche(z: Zustand, rang: string | null, key: number, rolle: 
 export type Personen = { s: Suche; gespielt: number }[][];
 const alleSuchen = (p: Personen) => new Set(p.flat().map((x) => x.s));
 let reihe = 0;
+const sucht = (s: Suche, gruppe: string) => s.n < FOKUS_ZIEL && !!(s.spur.get(gruppe)?.length || s.anker.get(gruppe)?.length);
 function naechste(personen: Personen, gruppe: string): Suche | null {
-  for (let i = 0; i < personen.length; i++) { const l = personen[reihe++ % personen.length].filter(({ s }) => s.n < FOKUS_ZIEL && (s.spur.get(gruppe)?.length || s.anker.get(gruppe)?.length)).sort((a, b) => a.s.n / a.gespielt - b.s.n / b.gespielt); if (l.length) return l[0].s; }
+  for (let i = 0; i < personen.length; i++) { const l = personen[reihe++ % personen.length].filter(({ s }) => sucht(s, gruppe)).sort((a, b) => a.s.n / a.gespielt - b.s.n / b.gespielt); if (l.length) return l[0].s; }
   return null;
 }
 type Frag = <T>(host: string, pfad: string) => Promise<T | null>;
@@ -76,9 +78,11 @@ const spielerVon = (m: any, s: Pick<Suche, 'key' | 'rolle'>) => m?.info?.partici
 /** Zählt ein neues Spiel bei allen Suchen mit, die es betrifft */
 const zaehleMit = (personen: Personen, rang: string | null, e: Eintrag) => { for (const s of alleSuchen(personen)) if (s.rang === rang && inRolle(e, s)) s.n++; };
 async function gezielterSchritt(frag: Frag, z: Zustand, s: Suche, personen: Personen, bis: number, gruppe: string, klasse?: Klasse) {
-  let puuid = s.spur.get(gruppe)?.pop();
-  if (!puuid) { const id = s.anker.get(gruppe)!.pop()!; puuid = spielerVon(await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), s); }
+  const spur = s.spur.get(gruppe)?.pop(); let puuid = spur?.puuid, platte = spur?.platte;
+  if (!puuid) { const id = s.anker.get(gruppe)!.pop()!; platte = platteVon(id); puuid = spielerVon(await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), s); }
   if (!puuid || s.gesehen.has(puuid)) return; s.gesehen.add(puuid);
+  // In einem Spiel aus Eisen sitzen auch Leute aus Bronze, und deren übrige Spiele gehören nicht hierher. Die Abfrage läuft über einen eigenen Host und kostet die Suche keine Zeit.
+  const stufe = (await frag<any[]>(platte!, `/lol/league/v4/entries/by-puuid/${puuid}`))?.find((e) => e.queueType === 'RANKED_SOLO_5x5')?.tier; if (!stufe || (s.rang ? stufe !== s.rang : EINZELN.includes(stufe))) return;
   const zufall = topf(z, s.rang), ziel = fokusTopf(z, s.rang), ids = ((await frag<string[]>(gruppe, `/lol/match/v5/matches/by-puuid/${puuid}/ids?queue=420&count=20${z.grenze ? `&startTime=${Math.floor(z.grenze / 1000)}` : ''}`)) ?? []).filter((id) => !(id in zufall) && !(id in ziel)).slice(0, JE_BLICK);
   let treffer = 0;
   for (const id of ids) {
@@ -94,7 +98,7 @@ async function gezielterSchritt(frag: Frag, z: Zustand, s: Suche, personen: Pers
 
 /** Übernimmt Spiele eines Rangs aus einem anderen Zählstand. Gibt zurück, wie viele neu waren. Zähler lassen sich nicht zusammenlegen, ohne Spiele doppelt zu zählen. Dort gilt der größere. */
 export function mische(z: Zustand, von: Zustand | null, rang: string | null): number {
-  if (!von || von.patch !== z.patch) return 0; erneuereItems(von); let neu = 0; const k = rang ?? '';
+  if (!von || von.patch !== z.patch) return 0; erneuereItems(von); erneuereFokus(von); let neu = 0; const k = rang ?? '';
   for (const [ziel, quelle] of [[topf(z, rang), topf(von, rang)], [fokusTopf(z, rang), fokusTopf(von, rang)]]) for (const [id, e] of Object.entries(quelle)) if (!(id in ziel)) { ziel[id] = e; neu++; }
   for (const [p, r] of Object.entries(von.wege ?? {})) if (r[k] && r[k].spiele > (z.wege?.[p]?.[k]?.spiele ?? 0)) ((z.wege ??= {})[p] ??= {})[k] = r[k];
   if ((von.rollen?.[k]?.spiele ?? 0) > (z.rollen?.[k]?.spiele ?? 0)) (z.rollen ??= {})[k] = von.rollen![k];
@@ -106,7 +110,7 @@ const eigenerRang = (ab: Ablage) => { const gezeigt = ab.lies<MetaStatus>('statu
 export function liefere(platz: string, von: string): number {
   const { stufe, rang } = eigenerRang(new Ablage(platz)), quelle = liesZustand(von), alt = liesZustand(platz); if (!quelle || !stufe || (alt && aelter(quelle.patch, alt.patch))) return 0;
   const z: Zustand = alt?.patch === quelle.patch ? alt : { schema: 1, patch: quelle.patch, spiele: {}, grenze: quelle.grenze, ...(alt?.wege && { wege: alt.wege }) };
-  erneuereItems(z); const neu = mische(z, quelle, rang); if (neu) sichere(platz, z); return neu;
+  erneuereItems(z); erneuereFokus(z); const neu = mische(z, quelle, rang); if (neu) sichere(platz, z); return neu;
 }
 
 type Konto = { name: string; tag: string; region: string };
@@ -140,20 +144,22 @@ async function fokusFuer(riot: Riot, z: Zustand, wurzel: string, ordner: string 
 }
 async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], raenge: (string | null)[], modus?: ModusId, klasse?: Klasse, personen: Personen = [], merke: () => void = () => {}) {
   const queue = modus ? ZAEHL_MODI[modus] : 420;
-  let seit = 0, daneben = 0, nr = 0, suche = 0, runde = 0, dran = 0;
+  let seit = 0, daneben = 0, nr = 0, suche = 0, dran = 0, gezielt = 0, zufall = 0, anfragen = 0;
   const sichern = () => { sichere(ordner, z); merke(); };
   // Lehnt Riot eine einzelne Anfrage ab (400), geht es mit der nächsten weiter. Erst 20 am Stück beenden den Lauf.
   const frag = async <T,>(host: string, pfad: string): Promise<T | null> => {
-    try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
+    anfragen++; try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
     catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; console.log(gruppe, 'abgelehnt:', pfad.startsWith('/lol/league') ? pfad : pfad.split('/').slice(0, 5).join('/')); return null; }
   };
   while (Date.now() < bis) {
-    if (personen.length && ++runde % ZUFALL_JEDE) { const s = naechste(personen, gruppe); if (s) { await gezielterSchritt(frag, z, s, personen, bis, gruppe, klasse); if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); } continue; } }
+    const vorher = anfragen;
+    if (gezielt <= zufall * FOKUS_GEWICHT) { const s = naechste(personen, gruppe); if (s) { await gezielterSchritt(frag, z, s, personen, bis, gruppe, klasse); gezielt += anfragen - vorher; if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); } continue; } }
     const eigener = raenge[dran++ % raenge.length], rang = eigener && klasse && !modus && ++suche % HOCH_JEDE === 0 ? null : eigener, ziel: Record<string, unknown> = modus ? ((z.modi ??= {})[modus] ??= {}) : topf(z, rang), schon: Record<string, unknown> = modus ? {} : fokusTopf(z, rang);
     const [stufe, divisionen, seiten] = rang ? ([rang, TEILE, 40] as [string, string[], number]) : wahl(STUFEN), seite = 1 + Math.floor(Math.random() * seiten);
     const spieler = ((await frag<any[]>(wahl(plattformen), `/lol/league/v4/entries/RANKED_SOLO_5x5/${stufe}/${wahl(divisionen)}?page=${seite}`)) ?? []).filter((e) => e.puuid).sort(() => Math.random() - 0.5).slice(0, 25);
     for (const s of spieler) {
-      if (Date.now() >= bis) return;
+      // Solange noch jemand gezielt sucht, ist nach einem Spieler wieder das dran.
+      if (Date.now() >= bis) return; if (s !== spieler[0] && personen.some((l) => l.some((x) => sucht(x.s, gruppe)))) break;
       const seitWann = z.grenze ? `&startTime=${Math.floor(z.grenze / 1000)}` : '';
       const ids = ((await frag<string[]>(gruppe, `/lol/match/v5/matches/by-puuid/${s.puuid}/ids?queue=${queue}&count=20${seitWann}`)) ?? []).filter((id) => !(id in ziel));
       for (const id of ids) {
@@ -167,7 +173,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
         if (id in ziel) continue; if (id in schon) { ziel[id] = schon[id]; continue; } // War inzwischen schneller
         ziel[id] = e.eintrag;
         if (!modus) {
-          zaehleMit(personen, rang, e.eintrag as Eintrag); for (const s of alleSuchen(personen)) if (s.rang === rang && s.n < FOKUS_ZIEL) { const p = spielerVon(m, s); if (p) s.spur.set(gruppe, [...(s.spur.get(gruppe) ?? []), p]); }
+          zaehleMit(personen, rang, e.eintrag as Eintrag); for (const s of alleSuchen(personen)) if (s.rang === rang && s.n < FOKUS_ZIEL) { const p = spielerVon(m, s); if (p) s.spur.set(gruppe, [...(s.spur.get(gruppe) ?? []), { puuid: p, platte: platteVon(id) }]); }
           const k = rang ?? '', r = ((z.rollen ??= {})[k] ??= leer()), ziele = r.spiele < ROLLEN_BIS && nr++ % ROLLEN_JEDES === 0;
           if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); }
         }
@@ -175,6 +181,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
         if (++seit % 200 === 0) { sichern(); console.log(gruppe, modus ?? rang ?? 'ab Smaragd', Object.keys(ziel).length, 'Spiele'); }
       }
     }
+    zufall += anfragen - vorher;
   }
 }
 
@@ -204,7 +211,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     z = liesZustand(ordner);
     if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.gespielt && { gespielt: z.gespielt }) };
     if (z.wege) z.wege = Object.fromEntries(Object.entries(z.wege).sort(([a], [b]) => (aelter(a, b) ? 1 : -1)).slice(0, WEGE_PATCHES));
-    erneuereItems(z);
+    erneuereItems(z); erneuereFokus(z);
     const stopp = () => { sichere(ordner, z!); process.exit(1); };
     process.once('SIGTERM', stopp); process.once('SIGINT', stopp);
     // Ohne Item-Liste lässt sich kein Build erkennen. Dann zählt alles andere trotzdem.
