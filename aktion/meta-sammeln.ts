@@ -56,6 +56,8 @@ const SICHERN_ALLE = 6e4; let gesichert = Date.now();
 export const FOKUS_GEWICHT = 3;
 /** So viele Spiele eines Spielers werden dafür höchstens angesehen. Wer den Champion kaum spielt, kostet sonst zu viele Anfragen. */
 export const JE_BLICK = 12;
+/** Nach so vielen Spielen am Stück ohne den Champion geht es mit dem nächsten Spieler weiter. Ob jemand gewonnen hat, spielt dabei keine Rolle. */
+export const DANEBEN = 3;
 /** Höchstens so viele Spiele je Spieler. Damit zählt jeder ungefähr so stark, wie er in Zufallsspielen vorkommt, und Könner treiben die Siegquote nicht hoch. */
 export const JE_SPIELER = 4;
 export interface Suche { rang: string | null; key: number; rolle: number; /** Gezählte Spiele des Champions in dieser Rolle */ n: number; /** Zufällig gefundene Spiele mit ihm, je Region. Von dort geht es zu seinen Spielern. */ anker: Map<string, string[]>; spur: Map<string, { puuid: string; platte: string }[]>; gesehen: Set<string> }
@@ -86,14 +88,14 @@ async function gezielterSchritt(frag: Frag, z: Zustand, s: Suche, personen: Pers
   // In einem Spiel aus Eisen sitzen auch Leute aus Bronze, und deren übrige Spiele gehören nicht hierher. Die Abfrage läuft über einen eigenen Host und kostet die Suche keine Zeit.
   const stufe = (await frag<any[]>(platte!, `/lol/league/v4/entries/by-puuid/${puuid}`))?.find((e) => e.queueType === 'RANKED_SOLO_5x5')?.tier; if (!stufe || (s.rang ? stufe !== s.rang : EINZELN.includes(stufe))) return;
   const zufall = topf(z, s.rang), ziel = fokusTopf(z, s.rang), ids = ((await frag<string[]>(gruppe, `/lol/match/v5/matches/by-puuid/${puuid}/ids?queue=420&count=20${z.grenze ? `&startTime=${Math.floor(z.grenze / 1000)}` : ''}`)) ?? []).filter((id) => !(id in zufall) && !(id in ziel)).slice(0, JE_BLICK);
-  let treffer = 0;
+  let treffer = 0, daneben = 0;
   for (const id of ids) {
-    if (Date.now() >= bis || treffer >= JE_SPIELER) return;
+    if (Date.now() >= bis || treffer >= JE_SPIELER || daneben >= DANEBEN) return;
     const m = await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), e = m && eintragAus(m); if (!e) continue;
     if (e.patch !== z.patch) { if (aelter(e.patch, z.patch)) z.grenze = Math.max(z.grenze, m.info.gameStartTimestamp); return; }
     if (id in zufall || id in ziel) continue; // Eine andere Region oder Suche war schneller
     ziel[id] = e.eintrag; zaehleMit(personen, s.rang, e.eintrag);
-    if (spielerVon(m, s) !== puuid) continue; treffer++;
+    if (spielerVon(m, s) !== puuid) { daneben++; continue; } treffer++; daneben = 0;
     if (klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (v) zaehleWeg(wegTopf(z, s.rang), m, v, klasse, endItems, true); }
   }
 }

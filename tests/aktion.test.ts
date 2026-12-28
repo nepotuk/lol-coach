@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Ablage } from '../aktion/dateien.ts';
 import { Riot, RiotFehler } from '../aktion/riot.ts';
 import { lauf as ladeLauf } from '../aktion/spiele-laden.ts';
-import { aelter, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere } from '../aktion/meta-sammeln.ts';
+import { aelter, DANEBEN, gegenprobe, gezielte, JE_SPIELER, lauf as metaLauf, liefere, liesZustand, mische, sichere } from '../aktion/meta-sammeln.ts';
 import { bearbeite } from '../aktion/claude.ts';
 import { letzterRang, zaehlung } from '../src/kern/rang.ts';
 import { neuer } from '../src/kern/items.ts';
@@ -227,6 +227,13 @@ describe('Meta sammeln', () => {
     // Spieler 28 spielt den Champion auch, steht aber in Silber. Seine Spiele werden nicht gezielt geholt.
     expect(bronze.some((id) => Math.floor(Number(id.split('_')[1]) / 20) % 40 === 28)).toBe(false);
     expect(w.wege.some((p) => p.includes('/BRONZE/')) || w.wege.some((p) => p.includes('/IRON/'))).toBe(true);
+  });
+  it('gibt bei Spielern früh auf, die den Champion kaum spielen', async () => {
+    gespieltes(ordner, 'C3', 'TOP', 25, 'IRON'); const w = welt(), sam = join(ordner, 'sd'), gast = w.riot.get.bind(w.riot), je: Record<string, number> = {};
+    // Spieler 2 hat den Champion nur in seinem ersten Spiel, danach nie wieder.
+    w.riot.get = (async (h: string, p: string) => { const m = await gast<any>(h, p), n = Number(/EUW1_(\d+)$/.exec(p)?.[1] ?? -1); if (p.includes('/ids') && !/s2\//.test(p)) return []; if (p.includes('/entries/') && !p.includes('by-puuid')) return []; if (n >= 40 && n < 60) { je[n] = 1; if (n > 40) m.info.participants[0].championId = 6; } return m; }) as any;
+    sichere(sam, { schema: 1, patch: '16.24', grenze: 0, items: 2, spiele: {}, stufen: { IRON: { EUW1_40: eintragAus(w.spiel('EUW1_40'))!.eintrag } } } as any); await metaLauf(ordner, sam, {  PERSONEN: join(ordner, 'keiner') }, 0.003, w.riot, ddMeta as any, 1e6);
+    expect(Object.keys(liesZustand(sam)!.fokus!.IRON).length).toBe(DANEBEN); expect(Object.keys(je).length).toBe(DANEBEN + 1);
   });
   it('fragt Riot nach den letzten Spielen, wenn die geladene Liste zu wenig sagt, und merkt sich das ohne Namen', async () => {
     const sam = join(ordner, 'sg'); ab.schreib('einstellungen/konto.json', { konto: { name: 'Testname', tag: 'T1', region: 'EUW' } }); ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'solo', stufe: 'EMERALD' }] });
