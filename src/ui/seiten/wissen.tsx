@@ -7,12 +7,12 @@ import { ROLLEN_NAME, type Champion, type Rolle } from '../../kern/typen.ts';
 import { meineChampions, metaZeilen, passend } from '../../kern/konter.ts';
 import { besteDuos, duoWert } from '../../kern/duo.ts';
 import { combosVon, fuerDenJungler, LANE_TIPPS, PARTNER_WAHL } from '../../kern/team.ts';
-import { OBEN, STUFE, zaehlung } from '../../kern/rang.ts';
+import { OBEN, rangNameVon, STUFE, WAHL_RAENGE } from '../../kern/rang.ts';
 import { REGEL } from '../../kern/regeln.ts';
 import { sauber } from '../../kern/merkmale.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bauFuer, bildVon, champName, champions, duos, meinRang, meta, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
-import { Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Wahl, Zeile } from '../teile.tsx';
+import { bauFuer, bildVon, champName, champions, duos, eigenerRang, gewaehlterRang, inStatistik, meinRang, meta, rangDa, rangLaedt, setzeRang, sollRang, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
+import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Wahl, Zeile } from '../teile.tsx';
 import { metaRolle, RollenWahl } from './champions.tsx';
 import { ComboKarte, Gemessen, Keine, Folge, FolgeHinweis } from './zusammenspiel.tsx';
 import { Picker } from './konter.tsx';
@@ -20,27 +20,39 @@ import { BauItems } from './bau.tsx';
 
 const LANE: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
 
+/** Welcher Rang gerade gilt, und warum es vielleicht nicht der gesuchte ist. `knapp` sagt nur etwas, wenn es nicht passt. */
+function rangSatz(gilt: string, knapp: boolean) {
+  const soll = sollRang.value, ich = eigenerRang.value, stufe = meinRang.value;
+  if (!soll) return inStatistik.value ? <span>Wähle deinen Rang. Bis dahin gelten Zahlen aus: <b>{gilt}</b></span> : ladeStatus.value?.letzterErfolg ? <span>Du hast noch keinen Rang. Bis dahin gelten Zahlen aus: <b>{gilt}</b></span> : <span>Dein Rang ist noch nicht geladen. Bis dahin gelten Zahlen aus: <b>{gilt}</b></span>;
+  if (rangNameVon(soll) === gilt) return knapp ? null : soll === ich ? <span>Passend zu deinem Rang: <b>{gilt}</b></span> : <span>Zahlen aus: <b>{gilt}</b></span>;
+  if (rangLaedt.value) return <span>Die Zahlen werden geladen. Bis dahin gelten Zahlen aus: <b>{gilt}</b></span>;
+  return soll === ich && stufe ? <span>Dein Rang ist {STUFE[stufe]}. Dafür wird noch gezählt, bis dahin gelten Zahlen aus: <b>{gilt}</b></span> : <span>Für {rangNameVon(soll)} wird noch gezählt. Bis dahin gelten Zahlen aus: <b>{gilt}</b></span>;
+}
 /** Steht überall dort, wo Zahlen zu Champions stehen: aus welchem Rang sie kommen und ob das der eigene ist. */
-export function RangZeile({ r }: { r: Rolle }) {
-  const h = meta.value[r]?.herkunft, ich = meinRang.value; if (!h || h.test || testmodus.value) return null;
-  if (!ich) return <p class="rangzeile"><Icon n="fortschritt" />{ladeStatus.value?.letzterErfolg ? <span>Du hast noch keinen Rang. Bis dahin gelten Zahlen aus: <b>{h.rang}</b></span> : <span>Dein Rang ist noch nicht geladen. Bis dahin gelten Zahlen aus: <b>{h.rang}</b></span>}</p>;
-  const soll = zaehlung(ich); return <p class="rangzeile"><Icon n="fortschritt" />{h.rang === soll ? <span>Passend zu deinem Rang: <b>{soll}</b></span> : <span>Dein Rang ist {STUFE[ich]}. Dafür wird noch gezählt, bis dahin gelten Zahlen aus: <b>{h.rang ?? OBEN}</b></span>}</p>;
+export function RangZeile({ r, knapp = false }: { r: Rolle; knapp?: boolean }) {
+  const h = meta.value[r]?.herkunft; if (!h || h.test || testmodus.value) return null;
+  const satz = rangSatz(h.rang ?? OBEN, knapp); return satz && <p class="rangzeile" role="status"><Icon n="fortschritt" />{satz}</p>;
+}
+/** Oben unter „Statistiken“: Welcher Rang soll es sein? Geht auch ohne Riot-Konto. Die Wahl gilt für alle Seiten dort. */
+export function RangWahl({ r }: { r: Rolle }) {
+  if (testmodus.value || !rangDa.value.length) return null;
+  const ich = eigenerRang.value, da = rangDa.value, werte = WAHL_RAENGE.map((id): [string, string] => [id, `${rangNameVon(id)}${id === ich ? ' (dein Rang)' : da.includes(id) ? '' : ' (wird noch gezählt)'}`]);
+  return <div class="rangwahl"><div><b>Rang</b><Auswahl name="Rang" wert={gewaehlterRang.value ?? ''} setze={(x) => x && void setzeRang(x)} werte={gewaehlterRang.value ? werte : [['', 'Bitte wählen'], ...werte]} /></div><RangZeile r={r} knapp /></div>;
 }
 /** Vorschläge aus dem eigenen Rang: gewinnen dort oft und sind nicht zu schwer. */
 export function PasstZuDir({ r, ziel }: { r: Rolle; ziel: string }) {
-  const l = passend(meta.value[r], champions.value, schwer, meinRang.value, meineChampions(spiele.value.filter((s) => s.rolle === r)).filter((c) => c.spiele >= 5).map((c) => c.id)); if (!l.length) return null;
+  const l = passend(meta.value[r], champions.value, schwer, sollRang.value, meineChampions(spiele.value.filter((s) => s.rolle === r)).filter((c) => c.spiele >= 5).map((c) => c.id)); if (!l.length) return null;
   return <Block titel="Neu und passend für dich"><Liste>{l.map((x) => <Zeile key={x.id} href={`#/${ziel}/${r}/${x.id}`} vorn={<Portrait id={x.id} />} titel={champName(x.id)} unter={x.leicht ? 'Leicht zu lernen' : 'Mit etwas Übung gut spielbar'} hinten={<b class="zahlen gut">{prozent(x.quote, 1)}</b>} />)}</Liste><p class="leise">Sie gewinnen gerade öfter als andere auf dieser Lane, und du spielst sie noch kaum.</p></Block>;
 }
 
 export function Wissensliste() {
   const r = metaRolle.value, [offen, setze] = useState(false), meine = meineChampions(spiele.value.filter((s) => s.rolle === r)).slice(0, 8).map((c) => c.id), haeufig = [...(meta.value[r]?.champions ?? [])].sort((a, b) => b.spiele - a.spiele).map((c) => c.id).filter((id) => !meine.includes(id)).slice(0, 12);
   const G = ({ ids }: { ids: string[] }) => <div class="gitter">{ids.map((id) => <a key={id} href={`#/champs/${r}/${id}`}><Portrait id={id} /><span>{champName(id)}</span></a>)}</div>;
-  return <Seite titel="Champions"><RollenWahl />
+  return <Seite titel="Champions"><RangWahl r={r} /><RollenWahl />
     <Knopf art="sanft" onClick={() => setze(true)}><Icon n="suche" />Champion suchen</Knopf>
     {meine.length > 0 && <Block titel="Deine Champions"><G ids={meine} /></Block>}
     <PasstZuDir r={r} ziel="champs" />
     {haeufig.length > 0 && <Block titel="Oft gespielt"><G ids={haeufig} /></Block>}
-    <RangZeile r={r} />
     <Blatt offen={offen} zu={() => setze(false)} titel="Champion suchen"><Picker key={r} r={r} waehle={(id) => { setze(false); location.hash = `#/champs/${r}/${id}`; }} /></Blatt></Seite>;
 }
 

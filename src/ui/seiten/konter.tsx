@@ -5,7 +5,7 @@ import { ROLLEN_NAME, type Champion, type Rolle } from '../../kern/typen.ts';
 import { alsGegner, konterBild, meineChampions, metaZeilen, MIN_ZEIGEN, type Gegner } from '../../kern/konter.ts';
 import { champName, champions, cockpit, konter, meta, metaStatus, spiele } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Knopf, Portrait, Zeile } from '../teile.tsx';
-import { RangZeile } from './wissen.tsx';
+import { RangWahl } from './wissen.tsx';
 import { BauLeiste } from './bau.tsx';
 import { Matchup, metaRolle, Quelle, RollenWahl } from './champions.tsx';
 
@@ -29,7 +29,7 @@ export function Konter() {
   const id = konterWahl.value[r] ?? meineChampions(spiele.value.filter((s) => s.rolle === r))[0]?.id ?? metaZeilen(meta.value[r])[0]?.id, c = id ? champions.value[id] : undefined, b = id ? konterBild(k, id) : null;
   const geg = gegnerWahl.value && gegnerWahl.value !== id ? champions.value[gegnerWahl.value] : undefined, wert = geg && k?.paare[id!]?.find((x) => x.id === geg.id), zaehlt = !!cockpit.value?.sammelt && !metaStatus.value?.gezeigterPatch;
   const leer = zaehlt ? 'Die App zählt gerade noch. Schau in ein, zwei Stunden wieder rein.' : (k?.paare[id ?? ''] ?? []).some((x) => x.spiele >= MIN_ZEIGEN) ? 'Kein Duell ist hier deutlich genug.' : 'Dazu gibt es noch nicht genug Spiele.';
-  return <><RollenWahl /><RangZeile r={r} />
+  return <><RangWahl r={r} /><RollenWahl />
     <button type="button" class="karte konterkopf" onClick={() => setze('ich')}>{c ? <Portrait id={c.id} /> : <span class="symbol"><Icon n="champions" /></span>}<span class="zeilentext"><b class="kontername">{c?.name ?? 'Champion wählen'}</b><span class="leise">{ROLLEN_NAME[r]}</span></span><span class="wechseln">{c ? 'Ändern' : 'Wählen'}</span></button>
     {c && b && <><BauLeiste c={c} r={r} /><div class="konterpaar">
       <Paar titel={`Wer kontert ${c.name}?`} ich={c} r={r} liste={b.schwach} stark={false} leer={leer} />

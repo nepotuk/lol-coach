@@ -16,6 +16,7 @@ import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
+import { mitFehlenden, schreibeRaenge } from './raenge.ts';
 
 export const GRUPPEN: [string, string[], string][] = [['europe', ['euw1'], 'EUW'], ['americas', ['na1'], 'NA'], ['asia', ['kr'], 'KR'], ['sea', ['oc1', 'sg2', 'tw2', 'vn2'], 'SEA']];
 /** Diese Liste gibt es bei Riot nur bis Diamant, für Meister kommt immer 400. Spiele mit Meistern kommen trotzdem dazu, über ihre Mitspieler. */
@@ -221,7 +222,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const nachKey = new Map(Object.values(ch.champions).map((c) => [c.key, c.id])), name = (k: number) => nachKey.get(k), f = minuten >= 1 || env.PERSONEN ? await fokusFuer(riot, z, wurzel, env.PERSONEN, name, (id) => ch.champions[id]?.key) : null;
     const merke = () => { if (f) { const p = join(ordner, 'fokus.json'); writeFileSync(p + '.neu', JSON.stringify(f.stand())); renameSync(p + '.neu', p); } }; sichere(ordner, z); merke();
     const bis = Date.now() + minuten * 6e4;
-    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p, f?.raenge ?? [rang], undefined, klasse, f?.personen, merke)));
+    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p, env.PERSONEN ? mitFehlenden(f?.raenge ?? [rang], z!) : f?.raenge ?? [rang], undefined, klasse, f?.personen, merke)));
     // Danach die anderen Modi. Geht dabei etwas schief, bleiben die Ranked-Zahlen davon unberührt.
     for (const m of Object.keys(ZAEHL_MODI) as ModusId[]) { const bisM = Date.now() + modiMinuten * 6e4; if (modiMinuten > 0) (await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bisM, ordner, g, p, [null], m)))).forEach((e) => e.status === 'rejected' && console.log(m, 'Fehler:', e.reason instanceof RiotFehler ? e.reason.art : 'unbekannt')); }
     sichere(ordner, z); merke();
@@ -229,6 +230,8 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     st.gesammelt = eintraege.length;
     for (const [m, s] of Object.entries(z.modi ?? {}) as [ModusId, Record<string, any>][]) { const l = Object.values(s); if (l.length >= 300) ab.schreib(`meta/modus-${m}.json`, zaehleModus(m, l, name, { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) })); }
     const rw = z.rollen?.[rang ?? '']; if (rw && rw.ziele.drache.mal >= 100) ab.schreib('meta/rollen.json', { schema: 1, herkunft: { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]), spiele: rw.spiele }, ziele: rw.ziele });
+    // Alle Ränge zum Auswählen. Nur im Haupt-Repo, denn ein Testerplatz zählt nur seinen eigenen Rang.
+    if (ab.gibt('werkstatt/plaetze.json')) console.log('Ränge geschrieben:', schreibeRaenge(ab, z, ch.champions, name, klasse, GRUPPEN.map((g) => g[2])).join(', ') || 'keiner');
     // Kaufreihenfolge und Tode hängen nicht davon ab, ob ein neuer Patch schon genug Spiele hat.
     const topfe = Object.values(z.wege ?? {}), eigen = topfe.flatMap((t) => t[rang ?? ''] ?? []), hoch = rang ? topfe.flatMap((t) => t[''] ?? []) : [], hw = { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) };
     if (eigen.length) { macheWege(eigen, hoch, name, hw).forEach((d) => Object.keys(d.champions).length && ab.schreib(`meta/${wegDatei(d.wegRolle)}.json`, d)); ab.schreib('meta/tode.json', { schema: 1, herkunft: { ...hw, spiele: eigen.reduce((n, w) => n + w.spiele, 0) }, patches: eigen.map((w) => w.tode), hoch: hoch.map((w) => w.tode) }); }

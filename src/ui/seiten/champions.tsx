@@ -9,7 +9,7 @@ import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegn
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { bauFuer, champName, champSzene, champions, istGast, konter, lernen, meta, metaStatus, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
+import { bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
 import { Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
@@ -48,11 +48,11 @@ const VON = { champs: 'Champions', meta: 'Meta', champions: 'Konter' };
 export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Rolle; id: string; von?: keyof typeof VON }) {
   const c = champions.value[id], zurueck: [string, string] = [von, VON[von]], [sicht, setze] = useState<'spielen' | 'zusammen' | 'konter'>(von === 'champions' ? 'konter' : 'spielen');
   if (!c) return <Seite titel="Champion" zurueck={zurueck}><Leer titel="Diesen Champion gibt es nicht" /></Seite>;
-  const k = konter.value[r], b = konterBild(k, id), z = metaZeilen(meta.value[r]).find((x) => x.id === id), lid = lernId(r, id), l = lernen.value.get(lid), neu = l?.kann ? konterGeaendert(l.konter as KonterStand | null, konterStand(k, id)) : null;
+  const k = konter.value[r], b = konterBild(k, id), z = metaZeilen(meta.value[r]).find((x) => x.id === id), lid = lernId(r, id), l = lernen.value.get(lid), neu = l?.kann ? konterGeaendert(l.konter as KonterStand | null, konterStand(konterPlatz.value[r], id)) : null;
   const mit = bilanz(spiele.value, (s) => s.ich.champ === id), gegen = bilanz(spiele.value, (s) => s.gegner?.champ === id), andere = ROLLEN.filter((x) => x !== r && meta.value[x]?.champions.some((y) => y.id === id));
   return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r, bauFuer(id, r).b, c)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
     <div class="szene"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
-    {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(k, id) })}>Gesehen</Knopf></div></Karte>}
+    {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(konterPlatz.value[r], id) })}>Gesehen</Knopf></div></Karte>}
     <Wahl name="Ansicht" wert={sicht} setze={setze} werte={[['spielen', 'Spielen'], ['zusammen', 'Zu zweit'], ['konter', 'Konter']]} />
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/${von}/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}
     {sicht !== 'zusammen' && <BauLeiste c={c} r={r} />}
@@ -67,5 +67,5 @@ export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Roll
 }
 export function KannIch({ id, r }: { id: string; r: Rolle }) {
   const lid = lernId(r, id), kann = !!lernen.value.get(lid)?.kann;
-  return <Knopf art={kann ? 'sanft' : 'voll'} aria-pressed={kann} onClick={() => setzeLernen(lid, kann ? { kann: false, kannSeit: null, konter: null } : { kann: true, kannSeit: Date.now(), konter: konterStand(konter.value[r], id) })}><Icon n="haken" />{kann ? 'Gekonnt. Rückgängig machen' : 'Kann ich'}</Knopf>;
+  return <Knopf art={kann ? 'sanft' : 'voll'} aria-pressed={kann} onClick={() => setzeLernen(lid, kann ? { kann: false, kannSeit: null, konter: null } : { kann: true, kannSeit: Date.now(), konter: konterStand(konterPlatz.value[r], id) })}><Icon n="haken" />{kann ? 'Gekonnt. Rückgängig machen' : 'Kann ich'}</Knopf>;
 }

@@ -7,7 +7,7 @@ import { wissen } from '../../kern/wissen.ts';
 import { konterBild, konterGeaendert, konterStand, meineChampions, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent } from '../../kern/format.ts';
-import { champName, champions, konter, lernen, meta, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
+import { champName, champions, konterCoach as konter, konterPlatz, lernen, metaCoach as meta, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
 import { Auswahl, Balken, Blatt, Block, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
 import { KannIch, KeineMeta, metaRolle, RollenWahl } from './champions.tsx';
 
@@ -23,10 +23,10 @@ const ids = (r: Rolle) => gruppe(r, wahl.value).filter((id) => mitDuell(r, id)),
 const duelle = (r: Rolle) => gruppe(r, { art: 'alle' }).filter((id) => mitDuell(r, id)).length;
 
 export function TrainerStart() {
-  const r = metaRolle.value, k = konter.value[r], [offen, setze] = useState(false), genug = duelle(r) >= GENUG;
+  const r = metaRolle.value, [offen, setze] = useState(false), genug = duelle(r) >= GENUG;
   if (!Object.keys(champions.value).length) return <><RollenWahl /><KeineMeta /></>;
   const l = genug ? ids(r) : alleIds(r), kann = l.filter((id) => lernen.value.get(lernId(r, id))?.kann).length, moeglich = gruppe(r, { art: 'alle' }).filter((id) => mitDuell(r, id) || (!genug && mitKoennen(id)));
-  const neu = moeglich.flatMap((id) => { const x = lernen.value.get(lernId(r, id)); return x?.kann && konterGeaendert(x.konter as KonterStand | null, konterStand(k, id)) ? [id] : []; });
+  const neu = moeglich.flatMap((id) => { const x = lernen.value.get(lernId(r, id)); return x?.kann && konterGeaendert(x.konter as KonterStand | null, konterStand(konterPlatz.value[r], id)) ? [id] : []; });
   const verloren = zuletztVerloren(spiele.value).filter((v) => v.rolle === r && moeglich.includes(v.id));
   return <><RollenWahl />
     <Block titel="Was willst du üben?"><Karte><Auswahl name="Champions" wert={wahl.value.art} setze={(art) => { if (art === 'einzeln') { wahl.value = { art, ids: wahl.value.art === 'einzeln' ? wahl.value.ids : [] }; setze(true); } else wahl.value = { art }; reihe.value = 0; }} werte={[['meta', 'Die aktuelle Meta'], ['meine', 'Nur meine Champions'], ['rolle', `Ganze Rolle: ${ROLLEN_NAME[r]}`], ['alle', 'Alle der Reihe nach'], ['einzeln', 'Einzelne Champions']]} />

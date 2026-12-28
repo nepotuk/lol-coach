@@ -9,6 +9,8 @@ export interface Lage { zustand: 'bereit' | 'laedt' | 'offline' | 'fehler'; fehl
 export class Abgleich {
   server = new Map<string, Datei>();
   offen = new Map<string, Offen>();
+  /** Dateien, die nur auf Wunsch geladen werden, etwa die Zahlen eines gewählten Rangs */
+  private bedarf = new Set<string>();
   lage: Lage = { zustand: 'bereit', fehler: null, offen: 0, zuletzt: null };
   private laeuft: Promise<void> | null = null; private nochmal = false; private nr = 0; private etag: string | undefined;
   constructor(private sp: Speicher, private fern: Fernlager | null, private melde: () => void = () => {}, private warte = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))) {}
@@ -26,6 +28,8 @@ export class Abgleich {
     const p = new Set([...this.server.keys(), ...this.offen.keys()].filter((x) => x.startsWith(ordner + '/')));
     return [...p].flatMap((x) => { const d = this.lies<T>(x); return d ? [d] : []; });
   }
+  /** Lädt eine Datei dazu und hält sie ab jetzt aktuell. */
+  brauche(pfad: string) { if (this.bedarf.has(pfad)) return; this.bedarf.add(pfad); if (!this.server.has(pfad)) void this.los(); }
   async aendere(pfad: string, meins: any, art: Offen['art'] = 'vereinen') {
     const alt = this.offen.get(pfad), o: Offen = { pfad, basis: alt ? alt.basis : this.server.get(pfad)?.inhalt ?? null, meins, art, nr: ++this.nr };
     this.offen.set(pfad, o); this.setze({});
@@ -78,8 +82,8 @@ export class Abgleich {
   }
 
   private async lade() {
-    const b = await this.fern!.baum(this.etag); if (!b) return;
-    const da = b.dateien.filter((d) => LADEN.test(d.pfad)), pfade = new Set(da.map((d) => d.pfad)), neu = da.filter((d) => this.server.get(d.pfad)?.sha !== d.sha);
+    const fehlt = [...this.bedarf].some((p) => !this.server.has(p)), b = await this.fern!.baum(fehlt ? undefined : this.etag); if (!b) return;
+    const da = b.dateien.filter((d) => LADEN.test(d.pfad) || this.bedarf.has(d.pfad)), pfade = new Set(da.map((d) => d.pfad)), neu = da.filter((d) => this.server.get(d.pfad)?.sha !== d.sha);
     const texte = await this.fern!.texte(neu), dateien: Datei[] = [];
     for (const d of neu) { const t = texte.get(d.sha); if (t == null) continue; try { dateien.push({ pfad: d.pfad, sha: d.sha, inhalt: JSON.parse(t) }); } catch { console.warn('Unlesbar:', d.pfad); } }
     const fort = [...this.server.keys()].filter((p) => !pfade.has(p) && p !== 'widget.json');

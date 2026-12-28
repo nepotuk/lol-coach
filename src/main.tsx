@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { effect } from '@preact/signals';
 import './ui/stil/token.css';
 import './ui/stil/basis.css';
 import './ui/stil/designs.css';
@@ -7,7 +8,7 @@ import './ui/stil/buehne.css';
 import './ui/stil/lernen.css';
 import './ui/stil/nachspiel.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
-import { alleSpiele, bereit, cockpit, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zaehleBereich, zurueck } from './ui/zustand.ts';
+import { alleSpiele, bereit, cockpit, inStatistik, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zaehleBereich, zurueck } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
@@ -34,6 +35,8 @@ import { Rueckmeldung, Testzugang } from './ui/seiten/test.tsx';
 
 fenster.von = (w) => fensterVon(w.split('?')[0].split('/')[0])?.id;
 fenster.tiefe = (w) => { const f = fensterVon(w.split('?')[0].split('/')[0]); return !f ? 0 : f.gruppe ? 2 : 1; };
+/** Nur hier gilt der gewählte Rang, sonst der eigene. */
+effect(() => { inStatistik.value = ['statistik', 'infos', 'meta', 'champs', 'champions'].includes(weg.value.split('?')[0].split('/')[0]); });
 function Inhalt({ t }: { t: string[] }) {
   switch (t[0]) {
     case 'statistik': case 'infos': return <Statistik />; case 'coach': return <Coach />;

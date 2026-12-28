@@ -6,7 +6,7 @@ import { erneuere, haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
 import { stempel, type Teams } from '../kern/vorspiel.ts';
 import { darfMerken, type Plan } from '../kern/plan.ts';
 import type { ItemDaten } from '../kern/items.ts';
-import { computed, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import type { PartieStand } from '../kern/partie.ts';
 import { teamsAus } from '../kern/partie.ts';
 import { macheWeg, wegAusEigenen, type Weg, type WegDatei } from '../kern/weg.ts';
@@ -16,7 +16,7 @@ import { spricht } from './uebersetzen.ts';
 import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
 import { aktuellesZiel, hauptrolle, macheAuswerter, nachZeit, rollenBild, type Auswerter, type Ziel } from '../kern/muster.ts';
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
-import { letzterRang } from '../kern/rang.ts';
+import { letzterRang, naechsterRang, rangDatei, rangIdAus, rangIdVon, WAHL_RAENGE, type RangDatei, type RangId, type RangListe } from '../kern/rang.ts';
 import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/abgleich.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { istSwift } from '../kern/kennzahlen.ts';
@@ -92,23 +92,54 @@ export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => 
 export const feedback = liesEcht((l) => l.alle<Feedback>('feedback'));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
 export const meinRang = computed(() => letzterRang(raenge.value));
-export const meta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as Partial<Record<Rolle, MetaRolle>>);
+type JeRolle<T> = Partial<Record<Rolle, T>>;
+const platzMeta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as JeRolle<MetaRolle>);
+
+// ---- Rang wählen: Unter „Statistiken“ gilt der gewählte Rang, im Coach immer der eigene. Wer noch keinen hat, für den gilt der gewählte überall.
+export const rangWahl = signal<RangId | null>(null), inStatistik = signal(false);
+export async function setzeRang(r: RangId) { rangWahl.value = r; await speicher.setzeKv('rangwahl', r); }
+const rangListe = lies((l) => (l.lies as (p: string) => RangListe | null | undefined)('meta/raenge.json')?.raenge ?? {});
+/** Der Rang, aus dem die mitgelieferten Zahlen dieses Platzes stammen */
+const platzRang = computed(() => rangIdAus(Object.values(platzMeta.value)[0]?.herkunft.rang));
+export const eigenerRang = computed(() => rangIdVon(meinRang.value));
+export const gewaehlterRang = computed(() => rangWahl.value ?? eigenerRang.value);
+/** Für diese Ränge gibt es Zahlen. */
+export const rangDa = computed(() => WAHL_RAENGE.filter((id) => id === platzRang.value || id in rangListe.value));
+const zuZeigen = (soll: RangId | null) => (soll ? naechsterRang(soll, rangDa.value) : null) ?? platzRang.value;
+const coachRang = computed(() => zuZeigen(eigenerRang.value ?? rangWahl.value));
+/** Der Rang, um den es auf dieser Seite geht. Null, solange die App keinen kennt. */
+export const sollRang = computed(() => (inStatistik.value ? gewaehlterRang.value : eigenerRang.value ?? rangWahl.value));
+export const zeigtRang = computed(() => zuZeigen(sollRang.value));
+const rangZahlen = (id: RangId | null) => (id && id !== platzRang.value ? (lager() as Abgleich).lies<RangDatei>(rangDatei(id)) ?? null : null);
+const zahlenHier = computed(() => { version.value; testmodus.value; return rangZahlen(zeigtRang.value); }), zahlenCoach = computed(() => { version.value; testmodus.value; return rangZahlen(coachRang.value); });
+/** Der gewählte Rang ist noch unterwegs. So lange gelten die mitgelieferten Zahlen. */
+export const rangLaedt = computed(() => !!zeigtRang.value && zeigtRang.value !== platzRang.value && !zahlenHier.value);
+effect(() => { if (!zugang.value || testmodus.value) return; for (const id of [zeigtRang.value, coachRang.value]) if (id && id !== platzRang.value) abgleich.brauche(rangDatei(id)); });
+const jeRolle = <T extends { rolle: Rolle }>(l: T[]) => Object.fromEntries(l.map((m) => [m.rolle, m])) as JeRolle<T>;
+export const meta = computed(() => (zahlenHier.value ? jeRolle(zahlenHier.value.meta) : platzMeta.value)), metaCoach = computed(() => (zahlenCoach.value ? jeRolle(zahlenCoach.value.meta) : platzMeta.value));
 /** Wer in echten Ranked-Spielen bei Drache, Larven, Herold und Baron dabei ist. Fehlt, bis die Automatik genug gezählt hat. */
 export const rollenWerte = lies((l) => (l.lies as (p: string) => RollenDatei | null | undefined)('meta/rollen.json') ?? null);
 /** Szenen aus echten Ranked-Spielen für das Quiz */
 export const echteSzenen = lies((l) => (l.lies as (p: string) => SzenenDatei | null | undefined)('meta/szenen.json') ?? null);
 /** Gemessene Duos, je Datei ein Rollenpaar */
-export const duos = lies((l) => Object.fromEntries(l.alle<DuoDatei>('meta').filter((m) => m.duo).map((m) => [duoDatei(...m.duo, m.gegen), m])));
-export const konter = lies((l) => { const k = new Map(l.alle<KonterRolle>('konter').map((m) => [m.rolle, m])), v = new Map(l.alle<Vergleich>('vergleich').map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as Partial<Record<Rolle, KonterRolle>>; });
+const platzDuos = lies((l) => l.alle<DuoDatei>('meta').filter((m) => m.duo));
+export const duos = computed(() => Object.fromEntries((zahlenHier.value?.duos ?? platzDuos.value).map((m) => [duoDatei(...m.duo, m.gegen), m])));
+const platzPaare = lies((l) => l.alle<KonterRolle>('konter')), vergleich = lies((l) => l.alle<Vergleich>('vergleich'));
+const konterAus = (l: KonterRolle[]) => { const k = new Map(l.map((m) => [m.rolle, m])), v = new Map(vergleich.value.map((m) => [m.rolle, m])); return Object.fromEntries([...new Set([...k.keys(), ...v.keys()])].map((r) => [r, mitVergleich(k.get(r), v.get(r))])) as JeRolle<KonterRolle>; };
+/** Die mitgelieferten Konter. „Kann ich“ merkt sich immer diese, sonst hieße jeder Wechsel des Rangs „Die Konter haben sich geändert“. */
+export const konterPlatz = computed(() => konterAus(platzPaare.value));
+export const konter = computed(() => (zahlenHier.value ? konterAus(zahlenHier.value.konter) : konterPlatz.value)), konterCoach = computed(() => (zahlenCoach.value ? konterAus(zahlenCoach.value.konter) : konterPlatz.value));
 /** Kaufreihenfolge je Rolle, Champion und Build, gezählt aus Ranked-Spielen */
-export const wegZahlen = lies((l) => Object.fromEntries(l.alle<WegDatei>('meta').filter((m) => m.wegRolle).map((m) => [m.wegRolle, m])) as Partial<Record<Rolle, WegDatei>>);
+const platzWege = lies((l) => l.alle<WegDatei>('meta').filter((m) => m.wegRolle));
+export const wegZahlen = computed(() => Object.fromEntries((zahlenHier.value?.wege ?? platzWege.value).map((m) => [m.wegRolle, m])) as JeRolle<WegDatei>);
 /** Gezählte Spiele gehen vor. Gibt es für diesen Build noch keine, zählen die eigenen. */
 export function wegFuer(id: string, r: Rolle, b: Bau): Weg | null {
   const e = wegZahlen.value[r]?.champions[id]?.find((x) => x.b === b); if (e) return macheWeg(e.zahl, e.woher);
   return wegAusEigenen(spiele.value.filter((s) => s.ich.champ === id && s.rolle === r && bauIn(s) === b), itemArt);
 }
 /** Gezählte Builds (AP, AD, Tank …) je Rolle */
-export const bauZahlen = lies((l) => Object.fromEntries(l.alle<BauDatei>('meta').filter((m) => m.bauRolle).map((m) => [m.bauRolle, m])) as Partial<Record<Rolle, BauDatei>>);
+const platzBauten = lies((l) => l.alle<BauDatei>('meta').filter((m) => m.bauRolle));
+export const bauZahlen = computed(() => Object.fromEntries((zahlenHier.value?.bauten ?? platzBauten.value).map((m) => [m.bauRolle, m])) as JeRolle<BauDatei>);
 /** Item-Daten, die die Automatik nach einem Patch erneuert. Fehlen sie, gelten die mitgelieferten. */
 export const itemDaten = liesEcht((l) => l.lies<ItemDaten>('meta/items.json')), itemDatenEn = liesEcht((l) => l.lies<ItemDaten>('meta/items-en.json'));
 export const itemArt = (id: number): ItemKlasse | undefined => itemDaten.value?.klassen?.[id] ?? (KLASSEN as Record<string, ItemKlasse>)[id];
@@ -124,8 +155,8 @@ export function bauFuer(id: string, r: Rolle) {
   return { liste, b, eigene: eigene.length, gebaut, eigener, ueblich: liste[0].b, gemessen: !!liste[0].zahl, anteil: x.anteil, zahl: x.zahl, gezaehlt: !!d, selten: !x.zahl && (d?.champions[id]?.reduce((n, y) => n + y.spiele, 0) ?? 0) >= 30, rang: d?.herkunft.rang ?? null };
 }
 export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
-export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konter.value))));
-const swiftAuswerter = computed(() => (sprache.value, macheAuswerter(swiftSpiele.value, matchupFinder(konter.value))));
+export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konterCoach.value))));
+const swiftAuswerter = computed(() => (sprache.value, macheAuswerter(swiftSpiele.value, matchupFinder(konterCoach.value))));
 /** Wertet jedes Spiel gegen die passenden eigenen Spiele aus: Swiftplay nur gegen Swiftplay. */
 export const werteSpiel: Auswerter = (s) => (istSwift(s) ? swiftAuswerter : auswerter).value(s);
 /** Die Partie, die zuletzt von selbst geholt wurde, wenn sie nicht auf der Kluft war. Bei Mayhem spart das nach dem Spiel das Eintippen. Bleibt nur auf diesem Gerät. */
@@ -359,6 +390,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
+  rangWahl.value = (await speicher.kv<RangId>('rangwahl')) ?? null;
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
   laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
