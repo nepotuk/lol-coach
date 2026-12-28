@@ -130,18 +130,21 @@ interface Frei { ablauf: Ablauf | null; neu: Neuerung[]; letzte: Freigabestand |
 const freiStand = signal<Frei | null>(null);
 async function holeFrei() { try { const a = await fetch('/w/freigabe'); if (a.ok) freiStand.value = await a.json(); } catch { /* der alte Stand bleibt */ } }
 const und = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l.at(-1)}`);
-/** Der Weg einer Neuerung: gebaut, bei dir, bei allen */
+type Ort = 'gebaut' | 'dir' | 'allen';
+/** Der Weg einer Neuerung: gebaut, bei dir, bei allen. Jeder Schritt ist ein Reiter. */
 function FuerAlle({ s }: { s: Stand }) {
-  const f = freiStand.value, lauf = f?.ablauf, geht = !!lauf?.laeuft;
+  const [gewaehlt, setzeOrt] = useState<Ort | null>(null), f = freiStand.value, lauf = f?.ablauf, geht = !!lauf?.laeuft;
   useEffect(() => { void holeFrei(); const i = setInterval(() => void holeFrei(), geht ? 1200 : 20000); return () => clearInterval(i); }, [geht, s.git.kopf]);
   if (!f) return <p class="reihe leise"><span class="laeuft" />Wird nachgesehen</p>;
-  const n = f.neu.length, wer = und(f.namen), bilder = s.verlauf.filter((a) => a.vergleich?.length && f.neu.some((x) => x.auftrag === a.id)).flatMap((a) => a.vergleich!).slice(0, 2);
+  const n = f.neu.length, wer = und(f.namen), bilder = s.verlauf.filter((a) => a.vergleich?.length && f.neu.some((x) => x.auftrag === a.id)).flatMap((a) => a.vergleich!).slice(0, 2), ort = gewaehlt ?? (n ? 'gebaut' : 'allen');
   const los = async () => { if (confirm(`Bekommen jetzt ${wer} deine neue Fassung?`)) { await sende('freigeben'); void holeFrei(); } }, zurueck = async () => { if (confirm(`Sollen ${wer} wieder die Fassung davor bekommen? Bei dir bleibt die neue.`)) { await sende('zuruecknehmen'); void holeFrei(); } };
   return <section class="teil"><h2>{n ? `${n === 1 ? 'Eine Neuerung hast' : `${n} Neuerungen hast`} bisher nur du` : 'Alle haben deine neueste Fassung'}</h2>
-    <ol class="weg">{([['Gebaut', 'Tests laufen vorher', false], ['Bei dir', n ? 'Probier es in Ruhe aus' : 'Nichts Neues', n > 0], ['Bei allen', wer, !n]] as const).map(([t, u, an], i) => <li key={t} class={an ? 'an' : ''}><small>{i + 1}</small><b>{t}</b><span>{u}</span></li>)}</ol>
-    {n > 0 && <div class="karte"><ul class="haken-liste">{f.neu.slice(0, 8).map((x) => <li key={x.id} title={x.titel}>{x.titel.length > 90 ? `${x.titel.slice(0, 90).replace(/\s+\S*$/, '')} …` : x.titel}</li>)}</ul>{n > 8 && <p class="leise klein">und {n - 8} weitere</p>}
-      {bilder.map((v) => <Vergleichsbild v={v} key={v.nachher} />)}
-      <div class="fuss"><p class="leise klein">Vorher laufen alle Tests. Danach kannst du es zurücknehmen.</p><Knopf haupt disabled={geht || !!s.auftrag || !!s.gesperrt || !!beschaeftigt.value} onClick={() => void los()}>{geht && lauf!.art === 'frei' ? 'Läuft …' : 'Für alle freigeben'}</Knopf></div></div>}
+    <div class="weg" role="tablist" aria-label="Weg einer Neuerung">{([['gebaut', 'Gebaut', n ? 'Was neu ist' : 'Nichts Neues'], ['dir', 'Bei dir', 'Rechts ausprobieren'], ['allen', 'Bei allen', wer]] as [Ort, string, string][]).map(([k, t, u], i) => <button type="button" role="tab" id={`weg-${k}`} aria-controls="weg-inhalt" aria-selected={ort === k} key={k} onClick={() => setzeOrt(k)}><small>{i + 1}</small><b>{t}</b><span>{u}</span></button>)}</div>
+    <div class="karte" role="tabpanel" id="weg-inhalt" aria-labelledby={`weg-${ort}`}>
+      {ort === 'gebaut' ? n ? <><ul class="haken-liste">{f.neu.slice(0, 8).map((x) => <li key={x.id} title={x.titel}>{x.titel.length > 90 ? `${x.titel.slice(0, 90).replace(/\s+\S*$/, '')} …` : x.titel}</li>)}</ul>{n > 8 && <p class="leise klein">und {n - 8} weitere</p>}</> : <p>Seit der letzten Freigabe ist nichts dazugekommen.</p>
+        : ort === 'dir' ? <><p>{n ? 'Rechts läuft deine neue Fassung. Probier sie in Ruhe aus, bevor du sie freigibst.' : 'Du hast dieselbe Fassung wie deine Tester.'}</p>{bilder.map((v) => <Vergleichsbild v={v} key={v.nachher} />)}<div class="reihe"><Knopf onClick={() => (zeig.value = { ziel: 'start' })}>Startseite rechts zeigen</Knopf><Knopf onClick={() => gehe('neues')}>Neue Funktionen ansehen</Knopf></div></>
+        : <><ul class="wer-hat">{f.namen.map((x) => <li key={x}><b>{x}</b><span class={`marke ${n ? '' : 'gut'}`}>{n ? 'Fassung davor' : 'Neueste Fassung'}</span></li>)}</ul><div class="reihe"><Knopf onClick={() => gehe('nutzer')}>Wer nutzt die App?</Knopf></div></>}
+      {n > 0 && <div class="fuss frei"><p class="leise klein">Vorher laufen alle Tests. Danach kannst du es zurücknehmen.</p><Knopf haupt disabled={geht || !!s.auftrag || !!s.gesperrt || !!beschaeftigt.value} onClick={() => void los()}>{geht && lauf!.art === 'frei' ? 'Läuft …' : 'Für alle freigeben'}</Knopf></div>}</div>
     {geht ? <p class="reihe" role="status"><span class="laeuft" />{lauf!.schritt}</p> : lauf && <p class={lauf.ok ? 'gut' : 'schlecht'} role="status">{lauf.text}</p>}
     {f.letzte && !geht && <div class="reihe aus"><p class="leise klein">{f.letzte.zurueck ? `Zurückgenommen: ${tag(f.letzte.zurueck)}` : `Zuletzt freigegeben: ${tag(f.letzte.zeit)}`}</p>{f.zurueckGeht && <Knopf disabled={!!s.auftrag || !!beschaeftigt.value} onClick={() => void zurueck()}>Zurück zur Fassung davor</Knopf>}</div>}</section>;
 }
