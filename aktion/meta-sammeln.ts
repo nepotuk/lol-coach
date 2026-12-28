@@ -18,7 +18,8 @@ import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
 export const GRUPPEN: [string, string[], string][] = [['europe', ['euw1'], 'EUW'], ['americas', ['na1'], 'NA'], ['asia', ['kr'], 'KR'], ['sea', ['oc1', 'sg2', 'tw2', 'vn2'], 'SEA']];
-const TEILE = ['I', 'II', 'III', 'IV'], STUFEN: [string, string[], number][] = [['EMERALD', ['I', 'II', 'III', 'IV'], 40], ['DIAMOND', ['I', 'II', 'III', 'IV'], 12], ['MASTER', ['I'], 3]];
+/** Diese Liste gibt es bei Riot nur bis Diamant, für Meister kommt immer 400. Spiele mit Meistern kommen trotzdem dazu, über ihre Mitspieler. */
+const TEILE = ['I', 'II', 'III', 'IV'], STUFEN: [string, string[], number][] = [['EMERALD', ['I', 'II', 'III', 'IV'], 40], ['DIAMOND', ['I', 'II', 'III', 'IV'], 12]];
 /** So viele Spiele braucht ein neuer Patch, bevor er die alten Daten ablöst */
 export const GENUG = 3000;
 /** Und so viele der eigene Rang, bevor er die Zahlen eines anderen Rangs ablöst */
