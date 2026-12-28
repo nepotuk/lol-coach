@@ -45,7 +45,7 @@ jobs:
           [ -f "$RUNNER_TEMP/sammler/zustand.json.gz" ] || exit 0
           cd "$RUNNER_TEMP/sammler" && rm -rf .git && git init -q -b sammler && git add zustand.json.gz
           git -c user.name="LoL Coach" -c user.email=noreply@github.com commit -qm "Zählstand"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" sammler
+          git -c http.postBuffer=104857600 push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" sammler
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Speichern
