@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Baut die Mac-App neu und legt sie nach ~/Applications
 set -e
-H=${0:A:h}; P=${H:h:h}; Z="$HOME/Applications/LoL Coach Cockpit.app"; T=$(mktemp -d); A="$T/LoL Coach Cockpit.app"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" "$T/i.iconset" "$HOME/Applications"
+H=${0:A:h}; P=${H:h:h}; Z="${ZIEL:-$HOME/Applications/LoL Coach Cockpit.app}"; T=$(mktemp -d); A="$T/LoL Coach Cockpit.app"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" "$T/i.iconset" "$HOME/Applications"
 cd "$P"; npm run build >/dev/null; cp -R dist "$A/Contents/Resources/web"
 npx esbuild cockpit/server.ts --bundle --platform=node --format=esm --target=node20 --outfile="$A/Contents/Resources/server.mjs" --log-level=warning
 mkdir "$A/Contents/Resources/werk"; cp cockpit/seite/index.html cockpit/seite/werk.css "$A/Contents/Resources/werk/"; npx esbuild cockpit/seite/werk.tsx --bundle --minify --format=esm --target=safari16 --jsx=automatic --jsx-import-source=preact --outfile="$A/Contents/Resources/werk/werk.js" --log-level=warning

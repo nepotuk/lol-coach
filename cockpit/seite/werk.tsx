@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter } from '../werkregeln.ts';
 import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
-import type { Auftrag, Probe } from '../werkstatt.ts';
+import type { Auftrag, Probe, Vergleich } from '../werkstatt.ts';
 import { Datenstand, NutzerSeite, ladeStart, startZahlen } from './uebersicht.tsx';
 import type { Ablauf, Freigabestand, Neuerung } from '../freigabe.ts';
 
@@ -67,6 +67,21 @@ const STAND: Record<Auftrag['stand'], [string, string]> = { laeuft: ['Läuft', '
 /** Claude schreibt mit Sternchen und Strichen. Hier werden daraus fette Wörter und Listen. */
 const fett = (t: string) => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((x, i) => (x.startsWith('**') ? <b key={i}>{x.slice(2, -2)}</b> : x.startsWith('`') && x.length > 2 ? <span key={i}>{x.slice(1, -1)}</span> : x));
 const Zeilen = ({ t }: { t: string }) => <div class="antwort">{t.split('\n').filter((z) => z.trim() && !/^\s*(-{3,}|\*{3,})\s*$/.test(z)).map((z, i) => { const p = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(z), h = /^#+\s+(.*)$/.exec(z); return h ? <h3 key={i}>{fett(h[1])}</h3> : p ? <p key={i} class="punkt"><i>{p[1] ? `${p[1]}.` : '•'}</i><span>{fett(p[2])}</span></p> : <p key={i}>{fett(z)}</p>; })}</div>;
+const ladeBild = (b: string) => new Promise<HTMLImageElement>((ja, nein) => { const i = new Image(); i.onload = () => ja(i); i.onerror = nein; i.src = `/w/bild/${b}`; });
+/** Sucht die erste Zeile, in der sich zwei Bilder unterscheiden, als Anteil der Breite. Verglichen wird verkleinert. */
+async function ersterUnterschied(a: string, b: string): Promise<number> {
+  const [x, y] = await Promise.all([ladeBild(a), ladeBild(b)]), w = 196, h = Math.floor((Math.min(x.height / x.width, y.height / y.width)) * w);
+  const [p, q] = [x, y].map((i) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d')!; k.drawImage(i, 0, 0, w, (i.height / i.width) * w); return k.getImageData(0, 0, w, h).data; });
+  // Weiche Verläufe weichen von Bild zu Bild leicht ab. Erst deutliche Unterschiede suchen, nur sonst feine.
+  for (const ab of [180, 60]) for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > ab) return Math.floor(i / 4 / w) / w;
+  return 0;
+}
+/** Vorher und Nachher nebeneinander. Beide Bilder springen zur Stelle, an der sich etwas geändert hat. */
+function Vergleichsbild({ v }: { v: Vergleich }) {
+  const kasten = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (v.vorher) void ersterUnterschied(v.vorher, v.nachher).then((t) => kasten.current?.querySelectorAll('i').forEach((i) => (i.scrollTop = t * i.clientWidth - 120)), () => {}); }, [v.nachher]);
+  return <div class={`vergleich${v.vorher ? '' : ' eins'}`} ref={kasten}>{([['Vorher', v.vorher], ['Nachher', v.nachher]] as const).map(([t, b]) => b && <button type="button" key={t} onClick={() => (gross.value = `/w/bild/${b}`)}><span>{v.vorher ? t : 'So sieht es jetzt aus'}</span><i><img src={`/w/bild/${b}`} alt={`${t}: ${v.seite}`} /></i></button>)}</div>;
+}
 /** Lange Antworten zeigen erst den Anfang. */
 function Antwort({ t }: { t: string }) {
   const [auf, setze] = useState(false), lang = t.length > 900;
@@ -75,7 +90,7 @@ function Antwort({ t }: { t: string }) {
 function Ergebnis({ a, s, neueste }: { a: Auftrag; s: Stand; neueste: boolean }) {
   const mehr = entwuerfe.value[a.id] ?? '', setze = (t: string) => { entwuerfe.value = { ...entwuerfe.value, [a.id]: t }; }, offen = ['rot', 'gestoppt', 'fehler'].includes(a.stand), ruht = !!beschaeftigt.value || !!s.auftrag;
   return <div class="teil">{a.bilder?.length ? <div class="reihe">{a.bilder.map((b) => <button type="button" class="mini" key={b} aria-label="Dein Bild groß ansehen" onClick={() => (gross.value = `/w/bild/${b}`)}><img src={`/w/bild/${b}`} alt="" /></button>)}</div> : null}
-    {a.vergleich?.map((v) => <div class={`vergleich${v.vorher ? '' : ' eins'}`} key={v.seite}>{([['Vorher', v.vorher], ['Nachher', v.nachher]] as const).map(([t, b]) => b && <button type="button" key={t} onClick={() => (gross.value = `/w/bild/${b}`)}><span>{v.vorher ? t : 'So sieht es jetzt aus'}</span><img src={`/w/bild/${b}`} alt={`${t}: ${v.seite}`} /></button>)}</div>)}{a.vergleich?.length ? <p class="klein leise">Mit Testdaten fotografiert. Antippen zeigt es groß, rechts läuft es mit deinen Daten.</p> : null}
+    {a.vergleich?.map((v) => <Vergleichsbild v={v} key={v.nachher} />)}{a.vergleich?.length ? <p class="klein leise">Mit Testdaten fotografiert. Antippen zeigt es groß, rechts läuft es mit deinen Daten.</p> : null}
     <Antwort t={a.antwort} />
     {a.pruefung && <p class={`klein ${a.pruefung.tests && a.pruefung.bau ? 'gut' : 'schlecht'}`}>{a.pruefung.text}</p>}
     {a.stand === 'fertig' && a.art === 'bauen' && !a.dateien.length && <p class="klein warn">An der App wurde nichts geändert.</p>}
@@ -123,8 +138,8 @@ function FuerAlle({ s }: { s: Stand }) {
   const los = async () => { if (confirm(`Bekommen jetzt ${wer} deine neue Fassung?`)) { await sende('freigeben'); void holeFrei(); } }, zurueck = async () => { if (confirm(`Sollen ${wer} wieder die Fassung davor bekommen? Bei dir bleibt die neue.`)) { await sende('zuruecknehmen'); void holeFrei(); } };
   return <section class="teil"><h2>{n ? `${n === 1 ? 'Eine Neuerung hast' : `${n} Neuerungen hast`} bisher nur du` : 'Alle haben deine neueste Fassung'}</h2>
     <ol class="weg">{([['Gebaut', 'Tests laufen vorher', false], ['Bei dir', n ? 'Probier es in Ruhe aus' : 'Nichts Neues', n > 0], ['Bei allen', wer, !n]] as const).map(([t, u, an], i) => <li key={t} class={an ? 'an' : ''}><small>{i + 1}</small><b>{t}</b><span>{u}</span></li>)}</ol>
-    {n > 0 && <div class="karte"><ul class="haken-liste">{f.neu.slice(0, 8).map((x) => <li key={x.id}>{x.titel}</li>)}</ul>{n > 8 && <p class="leise klein">und {n - 8} weitere</p>}
-      {bilder.map((v) => <div class="vergleich" key={v.nachher}>{([['Bei allen', v.vorher], ['Neu bei dir', v.nachher]] as const).map(([t, b]) => b && <button type="button" key={t} onClick={() => (gross.value = `/w/bild/${b}`)}><span>{t}</span><img src={`/w/bild/${b}`} alt={t} /></button>)}</div>)}
+    {n > 0 && <div class="karte"><ul class="haken-liste">{f.neu.slice(0, 8).map((x) => <li key={x.id} title={x.titel}>{x.titel.length > 90 ? `${x.titel.slice(0, 90).replace(/\s+\S*$/, '')} …` : x.titel}</li>)}</ul>{n > 8 && <p class="leise klein">und {n - 8} weitere</p>}
+      {bilder.map((v) => <Vergleichsbild v={v} key={v.nachher} />)}
       <div class="fuss"><p class="leise klein">Vorher laufen alle Tests. Danach kannst du es zurücknehmen.</p><Knopf haupt disabled={geht || !!s.auftrag || !!s.gesperrt || !!beschaeftigt.value} onClick={() => void los()}>{geht && lauf!.art === 'frei' ? 'Läuft …' : 'Für alle freigeben'}</Knopf></div></div>}
     {geht ? <p class="reihe" role="status"><span class="laeuft" />{lauf!.schritt}</p> : lauf && <p class={lauf.ok ? 'gut' : 'schlecht'} role="status">{lauf.text}</p>}
     {f.letzte && !geht && <div class="reihe aus"><p class="leise klein">{f.letzte.zurueck ? `Zurückgenommen: ${tag(f.letzte.zurueck)}` : `Zuletzt freigegeben: ${tag(f.letzte.zeit)}`}</p>{f.zurueckGeht && <Knopf disabled={!!s.auftrag || !!beschaeftigt.value} onClick={() => void zurueck()}>Zurück zur Fassung davor</Knopf>}</div>}</section>;
@@ -194,7 +209,7 @@ function Vorschau({ s }: { s: Stand }) {
   useEffect(() => { if (zeig.value && r.current?.contentWindow) r.current.contentWindow.location.hash = `#/${zeig.value.ziel}`; }, [zeig.value]);
   const kasten = useRef<HTMLDivElement>(null), kamera = (window as any).webkit?.messageHandlers?.foto as { postMessage: (x: unknown) => Promise<string> } | undefined;
   const foto = async () => { if (bilder.value.length >= 4) return sage('Höchstens vier Bilder auf einmal.'); const b = kasten.current!.getBoundingClientRect(); try { bilder.value = [...bilder.value, await kamera!.postMessage({ x: b.x, y: b.y, b: b.width, h: b.height })]; gehe('start'); setTimeout(() => (document.querySelector('.eingabe textarea') as HTMLElement | null)?.focus(), 60); } catch { sage('Das Foto hat nicht geklappt.'); } };
-  return <aside class="rechts"><div class="reihe aus"><Auswahl name="Fassung" wert={neu ? 'neu' : 'fest'} werte={[['neu', 'Neueste'], ['fest', 'Eingebaute']]} setze={(x) => setze(x === 'neu')} /><div class="reihe">{kamera && <Knopf onClick={() => void foto()}>Foto davon</Knopf>}<Knopf onClick={() => { r.current!.contentWindow!.location.hash = '#/zentrale'; }}>Anschlüsse</Knopf></div></div><div class="buehne" ref={kasten}><iframe ref={r} key={k} title="Deine App" src={da ? '/neu/?cockpit=1' : '/?cockpit=1'} />{laedt && <p class="reihe leise"><span class="laeuft" />Deine App lädt</p>}</div></aside>;
+  return <aside class="rechts"><div class="reihe aus"><Auswahl name="Fassung" wert={neu ? 'neu' : 'fest'} werte={[['neu', 'Neueste'], ['fest', 'Eingebaute']]} setze={(x) => setze(x === 'neu')} /><div class="reihe">{kamera && <Knopf disabled={laedt} onClick={() => void foto()}>Foto davon</Knopf>}<button type="button" class="knopf rund" aria-label="Anschlüsse" title="Anschlüsse" onClick={() => { r.current!.contentWindow!.location.hash = '#/zentrale'; }}>⚙</button></div></div><div class="buehne" ref={kasten}><iframe ref={r} key={k} title="Deine App" src={da ? '/neu/?cockpit=1' : '/?cockpit=1'} />{laedt && <p class="reihe leise"><span class="laeuft" />Deine App lädt</p>}</div></aside>;
 }
 /** Ein Bild groß über allem. Klick oder Esc schließt es. */
 function Gross({ b }: { b: string }) {
