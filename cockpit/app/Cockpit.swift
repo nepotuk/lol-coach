@@ -4,20 +4,27 @@ import WebKit
 let basis = Bundle.main.resourcePath!
 // Bei jedem Start neu: Nur dieses Fenster kommt an den lokalen Server heran.
 let geheim = UUID().uuidString + UUID().uuidString
-let adresse = "http://127.0.0.1:47831"
-final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
+let anschluss = ProcessInfo.processInfo.environment["PORT"] ?? "47831"
+let adresse = "http://127.0.0.1:" + anschluss
+final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, NSWindowDelegate, WKScriptMessageHandlerWithReply {
   var fenster: NSWindow!, web: WKWebView!, server: Process?, leitung = Pipe()
   func applicationDidFinishLaunching(_ n: Notification) {
+    // Ein zweites Cockpit würde dem ersten in die Arbeit pfuschen. Dann nach vorn holen, was schon offen ist.
+    if ProcessInfo.processInfo.environment["PORT"] == nil, let b = Bundle.main.bundleIdentifier, let schon = NSRunningApplication.runningApplications(withBundleIdentifier: b).first(where: { $0 != NSRunningApplication.current }) {
+      let a = NSAlert(); a.messageText = "Das Cockpit ist schon offen."; a.informativeText = "Ich hole das offene Fenster nach vorn. Für eine neue Fassung beende es erst mit Cmd + Q."; a.runModal()
+      schon.activate(options: [.activateAllWindows]); return NSApp.terminate(nil)
+    }
     menue()
     let c = WKWebViewConfiguration()
     c.websiteDataStore = .default()
+    c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "foto")
     web = WKWebView(frame: .zero, configuration: c)
     web.uiDelegate = self; web.navigationDelegate = self
     web.underPageBackgroundColor = NSColor(red: 0.051, green: 0.071, blue: 0.063, alpha: 1)
     fenster = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1360, height: 880), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
     fenster.title = "LoL Coach Cockpit"; fenster.titlebarAppearsTransparent = true; fenster.titleVisibility = .hidden
     fenster.appearance = NSAppearance(named: .darkAqua); fenster.minSize = NSSize(width: 900, height: 620)
-    fenster.contentView = web; fenster.center(); fenster.setFrameAutosaveName("LoLCockpit"); fenster.isReleasedWhenClosed = false
+    fenster.contentView = web; fenster.center(); fenster.setFrameAutosaveName("LoLCockpit"); fenster.isReleasedWhenClosed = false; fenster.delegate = self
     fenster.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
     starte(); warte(40)
   }
@@ -42,6 +49,24 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
   func extern(_ u: URL?) { if let u = u, u.scheme == "https" { NSWorkspace.shared.open(u) } }
   @objc func neuLaden() { puls { ok in if !ok { self.starte() }; self.warte(40) } }
   func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+  // „Foto davon“: fotografiert nur den Ausschnitt mit der App, nie den Bildschirm.
+  func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler f: @escaping (Any?, String?) -> Void) {
+    guard m.frameInfo.isMainFrame, let r = m.body as? [String: Double], let x = r["x"], let y = r["y"], let b = r["b"], let h = r["h"] else { return f(nil, "ungültig") }
+    let k = WKSnapshotConfiguration(); k.rect = CGRect(x: x, y: y, width: b, height: h)
+    web.takeSnapshot(with: k) { i, _ in guard let t = i?.tiffRepresentation, let q = NSBitmapImageRep(data: t), let j = q.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) else { return f(nil, "kein Bild") }; f("data:image/jpeg;base64," + j.base64EncodedString(), nil) }
+  }
+  func windowShouldClose(_ s: NSWindow) -> Bool { NSApp.terminate(nil); return false }
+  func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply {
+    guard server?.isRunning ?? false else { return .terminateNow }
+    var r = URLRequest(url: URL(string: adresse + "/puls?s=" + geheim)!); r.timeoutInterval = 1
+    URLSession.shared.dataTask(with: r) { d, _, _ in let arbeitet = d.flatMap { String(data: $0, encoding: .utf8) }?.contains("arbeitet") ?? false
+      DispatchQueue.main.async {
+        if !arbeitet { return s.reply(toApplicationShouldTerminate: true) }
+        let a = NSAlert(); a.messageText = "Claude arbeitet noch."; a.informativeText = "Wenn du jetzt schließt, hält der Auftrag an. Du kannst ihn später weitermachen."; a.addButton(withTitle: "Offen lassen"); a.addButton(withTitle: "Trotzdem schließen")
+        s.reply(toApplicationShouldTerminate: a.runModal() == .alertSecondButtonReturn)
+      } }.resume()
+    return .terminateLater
+  }
   func applicationWillTerminate(_ n: Notification) { server?.terminate() }
   func menue() {
     let m = NSMenu()

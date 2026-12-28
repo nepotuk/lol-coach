@@ -15,7 +15,9 @@ const ref = async (n: string) => (await muss(git('rev-parse', n), 'Der Stand der
 
 /** Was bisher nur der Nutzer hat. Änderungen am Cockpit zählen nicht, davon haben die Tester nichts. */
 export async function neuerungen(): Promise<Neuerung[]> {
-  const a = await git('log', '--no-merges', '--format=%H%x09%ct%x09%s', `origin/${HAUPT}..${ZWEIG}`, '--', 'src', 'public', 'aktion', 'vorlage-daten', 'index.html'); if (!a.ok || !a.aus) return [];
+  // Nach einem „Zurück“ haben die Tester wieder die Fassung davor. Dann zählt alles seit dieser.
+  const f = stand()[0], ab = f?.zurueck && (await git('log', '-1', '--format=%s', `origin/${HAUPT}`)).aus.startsWith('Zurück zur Fassung') ? f.vorher : `origin/${HAUPT}`;
+  const a = await git('log', '--no-merges', '--format=%H%x09%ct%x09%s', `${ab}..${ZWEIG}`, '--', 'src', 'public', 'aktion', 'vorlage-daten', 'index.html'); if (!a.ok || !a.aus) return [];
   const l = verlauf(); return a.aus.split('\n').map((z) => { const [id, zeit, ...t] = z.split('\t'), n = /^Werkstatt: Auftrag (\d+)$/.exec(t.join(' '))?.[1], auf = n ? l.find((x) => x.id === n) : undefined; return { id, zeit: Number(zeit) * 1000, titel: auf?.text ?? (n ? 'Auftrag aus dem Cockpit' : t.join(' ')), ...(auf && { auftrag: auf.id }) }; }).filter((x) => !x.titel.startsWith('Revert'));
 }
 export async function freigabeLage() { const l = stand()[0] ?? null; return { ablauf, neu: await neuerungen(), letzte: l, zurueckGeht: !!l && !l.zurueck && (await git('rev-parse', `origin/${HAUPT}`)).aus === l.main, namen: plaetze().map((p) => p.name) }; }

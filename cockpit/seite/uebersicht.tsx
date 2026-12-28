@@ -1,7 +1,7 @@
 // Fenster „Nutzer“ und der Datenstand unter „Riot-Daten“
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { Bestand, ChampStand, Nutzer, Stufe } from '../bestand.ts';
 
 const zahl = (n: number) => n.toLocaleString('de-DE');
@@ -54,3 +54,7 @@ export function Datenstand({ zaehle, zaehlt }: { zaehle: () => void; zaehlt: boo
     {l.length > zeig.length && <div class="reihe"><button type="button" class="knopf" onClick={() => setzeLang(true)}>Alle {l.length} zeigen</button></div>}
     <p class="klein leise">✓ ist da, ~ ist eine Tendenz, ✕ fehlt. Gezählt wird jeden Donnerstag früh von selbst. Neue Patches fangen wieder bei null an.</p></section>;
 }
+
+/** Die drei Zahlen auf der Startseite: brauchbare Champions, aktive Tester */
+export const startZahlen = computed(() => { const d = daten.value, l = leute.value?.filter((n) => !n.ich); return { champs: d ? [d.zahl.voll + d.zahl.brauchbar, d.champions.length] as const : null, tester: l ? [l.filter((n) => n.nutzung.zuletzt).length, l.length] as const : null, weg: leuteWeg.value }; });
+export const ladeStart = () => { if (!daten.value) void lade('/w/champions', daten, datenWeg); if (!leute.value) void lade('/w/nutzer', leute, leuteWeg); };
