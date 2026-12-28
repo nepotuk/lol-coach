@@ -13,7 +13,7 @@ import { leererWeg, macheWege, wegDatei, zaehleWeg, type WegZaehler } from '../s
 import { endItems, eintragAus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
-import { EINZELN, letzterRang, zaehlung, type RangStand } from '../src/kern/rang.ts';
+import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
@@ -103,9 +103,9 @@ export function mische(z: Zustand, von: Zustand | null, rang: string | null): nu
 const eigenerRang = (ab: Ablage) => { const stufe = letzterRang(ab.liste('rang').map((f) => ab.lies<{ stand: RangStand[] }>(`rang/${f}`))); return { stufe, rang: stufe && EINZELN.includes(stufe) ? stufe : null }; };
 /** Bringt, was der Mac für den Rang einer Person gesammelt hat, in deren eigenen Zählstand. */
 export function liefere(platz: string, von: string): number {
-  const quelle = liesZustand(von), alt = liesZustand(platz); if (!quelle || (alt && aelter(quelle.patch, alt.patch))) return 0;
+  const { stufe, rang } = eigenerRang(new Ablage(platz)), quelle = liesZustand(von), alt = liesZustand(platz); if (!quelle || !stufe || (alt && aelter(quelle.patch, alt.patch))) return 0;
   const z: Zustand = alt?.patch === quelle.patch ? alt : { schema: 1, patch: quelle.patch, spiele: {}, grenze: quelle.grenze, ...(alt?.wege && { wege: alt.wege }) };
-  erneuereItems(z); const neu = mische(z, quelle, eigenerRang(new Ablage(platz)).rang); if (neu) sichere(platz, z); return neu;
+  erneuereItems(z); const neu = mische(z, quelle, rang); if (neu) sichere(platz, z); return neu;
 }
 
 type Konto = { name: string; tag: string; region: string };
@@ -129,7 +129,9 @@ async function fokusFuer(riot: Riot, z: Zustand, wurzel: string, ordner: string 
   const plaetze = ordner && existsSync(ordner) ? readdirSync(ordner, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(ordner, d.name)).sort() : [], leute: { platz: string; ich: boolean; stufe: string | null; rang: string | null; rangName: string; konto: boolean; ziele: FokusZiel[] }[] = [];
   const suchen = new Map<string, Suche>();
   for (const p of [wurzel, ...plaetze]) {
-    const ab = new Ablage(p), ich = p === wurzel, { stufe, rang } = eigenerRang(ab), g = await gespielt(riot, z, ab, name); if (!ich && stufe) mische(z, liesZustand(p), rang);
+    const ab = new Ablage(p), ich = p === wurzel, eigen = eigenerRang(ab), gezeigt = ab.lies<MetaStatus>('status/meta.json')?.gezeigterRang;
+    // Wer noch keinen Rang hat, sieht in der App die Zahlen eines anderen. Genau dafür wird dann gesammelt.
+    const stufe = eigen.stufe ?? EINZELN.find((r) => STUFE[r] === gezeigt) ?? null, rang = eigen.stufe ? eigen.rang : stufe, g = await gespielt(riot, z, ab, name); if (!ich && eigen.stufe) mische(z, liesZustand(p), rang);
     leute.push({ platz: ich ? '' : basename(p), ich, stufe, rang, rangName: zaehlung(stufe), konto: g.konto, ziele: stufe || ich ? fokusAus(g.l).filter((x) => key(x.champ)) : [] });
   }
   // Erst wenn alle Spiele zusammen sind, stimmen die Zahlen zum Start.
