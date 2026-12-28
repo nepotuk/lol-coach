@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GLOSSAR, zerlege, type Begriff } from './glossar.ts';
 import { spricht, tr } from './uebersetzen.ts';
-import { champBild, champName } from './zustand.ts';
+import { ersterAbgleich, champBild, champName } from './zustand.ts';
 
 type K = { children?: ComponentChildren };
 export const weg = signal(location.hash.slice(2) || 'start');
@@ -62,7 +62,7 @@ export function Zeile({ href, onClick, vorn, titel, unter, hinten, k = '' }: { h
   return href ? <a class={`zeile ${k}`} href={href}>{innen}</a> : onClick ? <button class={`zeile ${k}`} onClick={onClick}>{innen}</button> : <div class={`zeile ${k}`}>{innen}</div>;
 }
 export const Knopf = ({ children, art = 'voll', ...r }: K & { art?: 'voll' | 'sanft' | 'text' | 'gefahr' } & Omit<JSX.IntrinsicElements['button'], 'children'>) => <button type="button" {...(r as any)} class={`knopf ${art} ${(r as any).class ?? ''}`}>{children}</button>;
-export const Leer = ({ titel, children, icon = 'spiele' }: K & { titel: string; icon?: IconName }) => <div class="leer"><Icon n={icon} /><h2>{titel}</h2>{children}</div>;
+export const Leer = ({ titel, children, icon = 'spiele' }: K & { titel: string; icon?: IconName }) => (ersterAbgleich.value ? <div class="leer" role="status"><Icon n="laden" /><h2>Wird geladen</h2><p>Deine Daten kommen zum ersten Mal auf dieses Gerät. Gleich steht hier alles.</p></div> : <div class="leer"><Icon n={icon} /><h2>{titel}</h2>{children}</div>);
 export function Wahl<T extends string>({ werte, wert, setze, name }: { werte: [T, string][]; wert: T; setze: (t: T) => void; name: string }) {
   return <div class="wahl" role="radiogroup" aria-label={name}>{werte.map(([id, t]) => <button type="button" role="radio" aria-checked={id === wert} key={id} onClick={() => setze(id)}>{t}</button>)}</div>;
 }
@@ -91,6 +91,8 @@ export const T = ({ t }: { t: string }) => <>{zerlege(tr(t), spricht.en).map((x,
   const knopf = <button type="button" class="begriff" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = x.begriff; }}>{x.wort}</button>, z = zeichen(l[i + 1]);
   return z ? <span class="beisammen">{knopf}{z}</span> : knopf; })}</>;
 /** Kleines Zeichen hinter Zahlen, die noch wackeln. Antippen erklärt, warum. */
+/** Eigene Siege, überall gleich geschrieben: „16 von 35“, darunter „gewonnen“. */
+export const Bilanz = ({ siege, spiele }: { siege: number; spiele: number }) => <span class="hinten bilanz"><b class="zahlen">{`${siege} von ${spiele}`}</b><span class="leise">gewonnen</span></span>;
 export const Unsicher = () => <button type="button" class="begriff unsicher" aria-label="Noch nicht sicher" onClick={(e) => { e.preventDefault(); e.stopPropagation(); begriff.value = GLOSSAR.find((b) => b.id === 'unsicher')!; }}>?</button>;
 export const BegriffBlatt = () => <Blatt offen={!!begriff.value} zu={() => (begriff.value = null)} titel={begriff.value?.name ?? 'Begriff'}><p>{begriff.value?.text}</p></Blatt>;
 export const Klapp = ({ kopf, children, offen = false, k = '' }: K & { kopf: ComponentChildren; offen?: boolean; k?: string }) => <details class={`klapp ${k}`} open={offen}><summary>{kopf}<Icon n="auf" k="pfeil" /></summary><div class="klappinhalt">{children}</div></details>;

@@ -34,5 +34,6 @@ describe('Englisch', () => {
     expect(englisch('Blau, ADC: Jinx, das bist du')).toBe("Blue, ADC: Jinx, that's you");
   });
   it('findet Fachbegriffe auch im englischen Satz', () => { expect(zerlege('Place a ward before the next dragon.', true).flatMap((x) => (typeof x === 'string' ? [] : [x.begriff.id]))).toEqual(['ward', 'drache']); });
+  it('übersetzt den Abstand im Wochenvergleich', () => { expect(englisch('Diese Woche 327 Gold zurück, davor 1,051 Gold zurück.')).toBe('This week 327 gold behind, before 1,051 gold behind.'); expect(englisch('Letzte 5 Spiele 12 XP vorn, davor gleichauf.')).toBe('Last 5 games 12 XP ahead, before that even.'); expect(englisch('Eisen II')).toBe('Iron II'); expect(englisch('11 von 21')).toBe('11 of 21'); });
   it('übersetzt Siege und Niederlagen in Kurzform', () => { expect(englisch('33 S / 26 N')).toBe('33 W / 26 L'); expect(englisch('Dein Team bekam dafür 3 Kills')).toBe('Your team got 3 kills in return'); });
 });

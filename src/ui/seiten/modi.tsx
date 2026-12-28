@@ -8,7 +8,7 @@ import { ARAM_REGEL, aramAuswertung, type AramRegelId } from '../../kern/aram.ts
 import { modusFehler } from '../../kern/nachspiel.ts';
 import { SpielKarte } from '../diagramme.tsx';
 import { champName, modiMeta, modiSpiele, sprache, werteSpiel, zeigtHerkunft } from '../zustand.ts';
-import { Balken, Block, Ergebnis, gehe, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Zeile } from '../teile.tsx';
+import { Bilanz, Balken, Block, Ergebnis, gehe, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Zeile } from '../teile.tsx';
 import { ItemBild, useItems } from './items.tsx';
 import { einRat } from './nachspiel.tsx';
 
@@ -36,7 +36,7 @@ export function ModusStand({ alle }: { alle: Kurz[] }) {
       <div class="form"><span class="leise">{`Letzte ${s.form.length}, rechts das neueste`}</span><span class="formreihe" role="img" aria-label={`${s.form.filter(Boolean).length} von ${s.form.length} gewonnen`}>{s.form.map((x, i) => <i key={i} class={x ? 'gut' : 'schlecht'}>{sprache.value === 'en' ? (x ? 'W' : 'L') : x ? 'S' : 'N'}</i>)}</span></div>
       {s.spiele < 10 && <p class="leise">Das sind noch wenige Spiele. Die Werte schwanken deshalb stark.</p>}</Karte>{vonHand}</Block>
     <ModusFehlerListe m={m} />
-    <Block titel="Deine Champions hier"><Karte><ul class="duoliste">{s.champs.slice(0, 5).map((c) => { const w = modusWert(meta, c.id); return <li key={c.id}><Portrait id={c.id} /><span class="zeilentext"><b>{champName(c.id)}</b>{w && <span class="leise">Alle Spieler: {prozent(w.quote, 1)}{!w.sicher && <Unsicher />}</span>}</span><b class="zahlen">{`${c.siege} S / ${c.spiele - c.siege} N`}</b></li>; })}</ul></Karte></Block>
+    <Block titel="Deine Champions hier"><Karte><ul class="duoliste">{s.champs.slice(0, 5).map((c) => { const w = modusWert(meta, c.id); return <li key={c.id}><Portrait id={c.id} /><span class="zeilentext"><b>{champName(c.id)}</b>{w && <span class="leise">Alle Spieler: {prozent(w.quote, 1)}{!w.sicher && <Unsicher />}</span>}</span><Bilanz siege={c.siege} spiele={c.spiele} /></li>; })}</ul></Karte></Block>
     {meta && stark.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">{`Stark in ${MODUS_NAME[m]}`}</span>}><ul class="duoliste">{stark.map((g) => <li key={g.id}><Portrait id={g.id} /><span class="zeilentext"><b>{champName(g.id)}</b><span class="leise">{mehrzahl(g.spiele, 'Spiel', 'Spiele')}{!g.sicher && <Unsicher />}</span></span><b class="zahlen gut">{prozent(g.quote, 1)}</b></li>)}</ul>{zeigtHerkunft.value && <p class="leise">{`Selbst gezählt über Riot, aus ${zahl(meta.herkunft.spiele)} Spielen im Patch ${meta.herkunft.patch}, Stand ${tagKurz(meta.herkunft.abgerufen)}.`}</p>}</Klapp></div>}</>;
 }
 

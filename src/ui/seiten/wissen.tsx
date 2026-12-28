@@ -13,7 +13,7 @@ import { sauber } from '../../kern/merkmale.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
 import { bauFuer, bildVon, champName, champions, duos, eigenerRang, gewaehlterRang, inStatistik, meinRang, meta, rangDa, rangLaedt, setzeRang, sollRang, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Wahl, Zeile } from '../teile.tsx';
-import { metaRolle, RollenWahl } from './champions.tsx';
+import { KeineMeta, metaRolle, RollenWahl } from './champions.tsx';
 import { ComboKarte, Gemessen, Keine, Folge, FolgeHinweis } from './zusammenspiel.tsx';
 import { Picker } from './konter.tsx';
 import { BauItems } from './bau.tsx';
@@ -42,7 +42,7 @@ export function RangWahl({ r }: { r: Rolle }) {
 /** Vorschläge aus dem eigenen Rang: gewinnen dort oft und sind nicht zu schwer. */
 export function PasstZuDir({ r, ziel }: { r: Rolle; ziel: string }) {
   const l = passend(meta.value[r], champions.value, schwer, sollRang.value, meineChampions(spiele.value.filter((s) => s.rolle === r)).filter((c) => c.spiele >= 5).map((c) => c.id)); if (!l.length) return null;
-  return <Block titel="Neu und passend für dich"><Liste>{l.map((x) => <Zeile key={x.id} href={`#/${ziel}/${r}/${x.id}`} vorn={<Portrait id={x.id} />} titel={champName(x.id)} unter={x.leicht ? 'Leicht zu lernen' : 'Mit etwas Übung gut spielbar'} hinten={<b class="zahlen gut">{prozent(x.quote, 1)}</b>} />)}</Liste><p class="leise">Sie gewinnen gerade öfter als andere auf dieser Lane, und du spielst sie noch kaum.</p></Block>;
+  return <Block titel="Neu und passend für dich"><Liste>{l.map((x) => <Zeile key={x.id} href={`#/${ziel}/${r}/${x.id}`} vorn={<Portrait id={x.id} />} titel={champName(x.id)} unter={x.leicht ? 'Leicht zu lernen' : 'Braucht Übung'} hinten={<b class="zahlen gut">{prozent(x.quote, 1)}</b>} />)}</Liste><p class="leise">Sie gewinnen gerade öfter als andere auf dieser Lane, und du spielst sie noch kaum.</p></Block>;
 }
 
 export function Wissensliste() {
@@ -52,7 +52,7 @@ export function Wissensliste() {
     <Knopf art="sanft" onClick={() => setze(true)}><Icon n="suche" />Champion suchen</Knopf>
     {meine.length > 0 && <Block titel="Deine Champions"><G ids={meine} /></Block>}
     <PasstZuDir r={r} ziel="champs" />
-    {haeufig.length > 0 && <Block titel="Oft gespielt"><G ids={haeufig} /></Block>}
+    {haeufig.length > 0 ? <Block titel="Bei anderen beliebt"><G ids={haeufig} /></Block> : <KeineMeta />}
     <Blatt offen={offen} zu={() => setze(false)} titel="Champion suchen"><Picker key={r} r={r} waehle={(id) => { setze(false); location.hash = `#/champs/${r}/${id}`; }} /></Blatt></Seite>;
 }
 

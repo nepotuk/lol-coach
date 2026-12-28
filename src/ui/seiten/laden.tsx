@@ -41,7 +41,7 @@ export function Hinweise() {
   if (weg.value === 'test' && (!zugang.value || !konto.value)) return null;
   // Auf der Startseite steht die Anmeldung selbst, erfundene Zahlen gibt es dort keine.
   if (weg.value === 'start' && !cockpit.value && testmodus.value) return null;
-  if (testmodus.value) return <aside class="hinweis test"><p><b>Testdaten.</b> Alle Spiele und Zahlen hier sind erfunden.</p><a href="#/einrichtung">Einrichten</a></aside>;
+  if (testmodus.value) return <aside class="hinweis test"><p><b>Testdaten.</b> Alle Spiele und Zahlen hier sind erfunden.</p><a href="#/start">Verbinden</a></aside>;
   if (!zugang.value) return null;
   // Die letzte Meldung über das Konto ist überholt, sobald eine Riot-ID eingetragen ist und neu geladen wird.
   const g = lage.value, alt = ladeStatus.value, s = alt?.fehler?.startsWith('konto') && konto.value && (alt.fehler === 'konto-fehlt' || wartetAufLaden.value) || (weg.value === 'start' && alt?.fehler?.startsWith('konto') && anmeldungOffen()) ? null : alt;

@@ -12,6 +12,8 @@ export interface Kennzahl {
   /** Vergleichswert des direkten Gegners, wenn es ihn gibt */
   gegner?: (s: Spiel) => number | null;
   zeige: (n: number) => string;
+  /** Für ganze Sätze, wenn „−327“ allein nicht verständlich ist */
+  sag?: (n: number) => string;
   /** Rollen, für die die Kennzahl nichts aussagt */
   ohne?: Rolle[];
 }
@@ -71,16 +73,18 @@ function laengstePause(wards: number[], dauer: number) {
 export const gegnerPause = (s: Spiel) => (s.wards?.gegner ? laengstePause(s.wards.gegner, s.dauer).sek : null);
 
 const ganz = (n: number) => zahl(Math.round(n * 10) / 10, Number.isInteger(Math.round(n * 10) / 10) ? 0 : 1);
+const abstand = (was: 'Gold' | 'XP') => (n: number) => (Math.round(n) === 0 ? 'gleichauf' : `${zahl(Math.abs(Math.round(n)))} ${was} ${n < 0 ? 'zurück' : 'vorn'}`);
+export const sag = (k: Kennzahl, n: number) => (k.sag ?? k.zeige)(n);
 const F: Rolle[] = ['JUNGLE', 'UTILITY'];
 export const KENNZAHLEN: Record<KennzahlId, Kennzahl> = {
   cs10: { id: 'cs10', name: 'CS bei Minute 10', kurz: 'CS @10', besser: 'hoch', wert: (s) => s.ich.cs10, gegner: (s) => s.gegner?.cs10 ?? null, zeige: ganz, ohne: ['UTILITY'] },
   cs15: { id: 'cs15', name: 'CS bei Minute 15', kurz: 'CS @15', besser: 'hoch', wert: (s) => s.ich.cs15, gegner: (s) => s.gegner?.cs15 ?? null, zeige: ganz, ohne: ['UTILITY'] },
   csMin: { id: 'csMin', name: 'CS pro Minute', kurz: 'CS/Min', besser: 'hoch', wert: (s) => jeMin(s.ich, 'cs', s), gegner: (s) => jeMin(s.gegner, 'cs', s), zeige: (n) => zahl(n, 1), ohne: ['UTILITY'] },
   csHalten: { id: 'csHalten', name: 'Farm nach der Laning-Phase', kurz: 'Farm danach', besser: 'hoch', wert: (s) => halten(s.verlauf?.cs, s.dauer), gegner: (s) => halten(s.verlauf?.csGegner, s.dauer), zeige: (n) => prozent(n), ohne: F },
-  gold10: { id: 'gold10', name: 'Gold-Abstand bei Minute 10', kurz: 'Gold @10', besser: 'hoch', wert: (s) => diff(s, 'gold10'), zeige: vorzeichen, ohne: ['UTILITY'] },
-  gold15: { id: 'gold15', name: 'Gold-Abstand bei Minute 15', kurz: 'Gold @15', besser: 'hoch', wert: (s) => diff(s, 'gold15'), zeige: vorzeichen, ohne: ['UTILITY'] },
-  xp10: { id: 'xp10', name: 'XP-Abstand bei Minute 10', kurz: 'XP @10', besser: 'hoch', wert: (s) => diff(s, 'xp10'), zeige: vorzeichen },
-  xp15: { id: 'xp15', name: 'XP-Abstand bei Minute 15', kurz: 'XP @15', besser: 'hoch', wert: (s) => diff(s, 'xp15'), zeige: vorzeichen },
+  gold10: { id: 'gold10', name: 'Gold-Abstand bei Minute 10', kurz: 'Gold @10', besser: 'hoch', wert: (s) => diff(s, 'gold10'), zeige: vorzeichen, sag: abstand('Gold'), ohne: ['UTILITY'] },
+  gold15: { id: 'gold15', name: 'Gold-Abstand bei Minute 15', kurz: 'Gold @15', besser: 'hoch', wert: (s) => diff(s, 'gold15'), zeige: vorzeichen, sag: abstand('Gold'), ohne: ['UTILITY'] },
+  xp10: { id: 'xp10', name: 'XP-Abstand bei Minute 10', kurz: 'XP @10', besser: 'hoch', wert: (s) => diff(s, 'xp10'), zeige: vorzeichen, sag: abstand('XP') },
+  xp15: { id: 'xp15', name: 'XP-Abstand bei Minute 15', kurz: 'XP @15', besser: 'hoch', wert: (s) => diff(s, 'xp15'), zeige: vorzeichen, sag: abstand('XP') },
   tode: { id: 'tode', name: 'Tode pro Spiel', kurz: 'Tode', besser: 'tief', wert: (s) => s.ich.d, gegner: (s) => s.gegner?.d ?? null, zeige: ganz },
   todeFrueh: { id: 'todeFrueh', name: 'Tode vor Minute 10', kurz: 'Frühe Tode', besser: 'tief', wert: (s) => s.tode?.filter((t) => t.sek < 600).length ?? null, zeige: ganz },
   todeSerie: { id: 'todeSerie', name: 'Tode gleich nach dem Wiederbeleben', kurz: 'Gleich wieder tot', besser: 'tief', wert: (s) => gleichWieder(s)?.length ?? null, zeige: ganz },

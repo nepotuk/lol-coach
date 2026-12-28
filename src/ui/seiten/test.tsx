@@ -11,7 +11,7 @@ const ARTEN: [Feedback['art'], string][] = [['fehler', 'Fehler'], ['wunsch', 'Wu
 export function Rueckmeldung() {
   const [art, setzeA] = useState<Feedback['art']>('fehler'), [text, setzeT] = useState(''), alt = [...feedback.value].sort((a, b) => b.zeit - a.zeit);
   return <Seite titel="Rückmeldung" zurueck={['mehr', 'Einstellungen']} unter="Was stört dich, was fehlt dir? Ein Satz reicht.">
-    {!zugang.value ? <Karte><p>Rückmeldungen gehen erst, wenn die App verbunden ist.</p></Karte> : <form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!text.trim()) return; await schickeFeedback(art, text.trim()); setzeT(''); zeige('Danke, ist angekommen'); }}>
+    {!zugang.value ? <Karte><p>Rückmeldungen gehen erst, wenn die App verbunden ist.</p><Knopf onClick={() => gehe('start')}>Jetzt verbinden</Knopf></Karte> : <form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!text.trim()) return; await schickeFeedback(art, text.trim()); setzeT(''); zeige('Danke, ist angekommen'); }}>
       <Wahl name="Art" wert={art} setze={setzeA} werte={ARTEN} />
       <label for="fb">{art === 'fehler' ? 'Was ist passiert, und auf welcher Seite?' : art === 'wunsch' ? 'Was hättest du gern?' : 'Was hast du nicht verstanden?'}</label><textarea id="fb" rows={4} maxLength={2000} value={text} onInput={(e) => setzeT(e.currentTarget.value)} />
       <Knopf type="submit" disabled={!text.trim()}>Abschicken</Knopf></form>}

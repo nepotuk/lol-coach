@@ -17,7 +17,7 @@ import { LadeKnopf, LadeStand } from './laden.tsx';
 import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
 
 const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
-export const SpielZeile = ({ s, weg = 'spiele' }: { s: Kurz; weg?: 'spiele' | 'nachspiel' }) => <Zeile href={`#/${weg}/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={champName(s.champ)} unter={<>{!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)}{' ·\u00a0'}{uhrzeit(s.start)}</>} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
+export const SpielZeile = ({ s, weg = 'spiele' }: { s: Kurz; weg?: 'spiele' | 'nachspiel' }) => <Zeile href={`#/${weg}/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={<>{champName(s.champ)}<span class="uhr">{uhrzeit(s.start)}</span></>} unter={!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
 
 export function Spiele() {
   const alle = alleSpiele.value; if (modus.value !== 'alle' && (modus.value !== NUR_VON_HAND || !alle.length) && !alle.some((s) => s.modus === modus.value)) modus.value = 'alle';
@@ -58,7 +58,7 @@ function Gold({ s }: { s: Spiel }) {
   const [art, setze] = useState<'ich' | 'team'>('ich'), v = s.verlauf!;
   const roh = art === 'ich' ? v.goldDiff : v.teamGoldDiff, punkte = roh.flatMap((y, x) => y == null ? [] : [{ x, y, name: `Minute ${x}`, text: `${vorzeichen(y)} Gold` }]);
   return <Block titel="Goldverlauf"><Karte><Wahl name="Vergleich" wert={art} setze={setze} werte={[['ich', 'Gegen deinen Gegner'], ['team', 'Dein Team']]} />
-    <Linie punkte={punkte} null0 titel="Über der Mittellinie liegst du vorn" zeige={(n) => (Math.abs(n) >= 1000 ? `${n > 0 ? '+' : '−'}${zahl(Math.abs(n) / 1000, 1)}k` : vorzeichen(n))} achse={(x) => `Min. ${x}`} marken={s.tode?.map((t) => Math.round(t.sek / 60))} /></Karte></Block>;
+    <Linie punkte={punkte} null0 titel="Über 0 liegst du vorn, darunter dein Gegner" zeige={(n) => (Math.abs(n) >= 1000 ? `${n > 0 ? '+' : '−'}${zahl(Math.abs(n) / 1000, 1)}k` : vorzeichen(n))} achse={(x) => `Min. ${x}`} marken={s.tode?.map((t) => Math.round(t.sek / 60))} /></Karte></Block>;
 }
 
 /** Käufe, zusammengefasst je Besuch im Laden (höchstens 40 Sekunden Abstand). */
@@ -75,7 +75,7 @@ export function SpielSeite({ id }: { id: string }) {
   if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
   const a = werteSpiel(s), drei = wichtigste(a.befunde), [erster, ...weitere] = drei, rest = a.befunde.filter((b) => !drei.includes(b)), eins = einRat(s);
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? modusName(modusVon(s.queue), s.queue) : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
-    <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
+    <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise klein">Kills / Tode / Assists</span><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
     <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : eins ? 'Nimm dir eins vor' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : eins ? <T t={eins} /> : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
     {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}

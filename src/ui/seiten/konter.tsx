@@ -7,7 +7,7 @@ import { champName, champions, cockpit, konter, meta, metaStatus, spiele } from 
 import { Blatt, Block, Icon, Karte, Knopf, Portrait, Zeile } from '../teile.tsx';
 import { RangWahl } from './wissen.tsx';
 import { BauLeiste } from './bau.tsx';
-import { Matchup, metaRolle, Quelle, RollenWahl } from './champions.tsx';
+import { Matchup, metaRolle, Quelle, RollenWahl, nachQuote, Wessen } from './champions.tsx';
 
 export const konterWahl = signal<Partial<Record<Rolle, string>>>({}), gegnerWahl = signal<string | null>(null);
 
@@ -22,7 +22,7 @@ export function Picker({ r, ohne = [], waehle, nurIch = true }: { r: Rolle; ohne
       {hier.length > 0 && <><h3>{ROLLEN_NAME[r]}</h3><G ids={hier} /></>}
       {rest.length > 0 && <><h3>{hier.length || eigene.length ? 'Alle anderen' : 'Alle Champions'}</h3><G ids={rest} /></>}</>}</>;
 }
-const Paar = ({ titel, ich, r, liste, stark, leer }: { titel: string; r: Rolle; ich: Champion; liste: Gegner[]; stark: boolean; leer: string }) => <Block titel={titel}>{liste.length ? <div class="karte liste">{liste.map((g) => <Matchup key={g.id} ich={ich} g={g} r={r} stark={stark} />)}</div> : <Karte><p>{leer}</p></Karte>}</Block>;
+const Paar = ({ titel, ich, r, liste, stark, leer }: { titel: string; r: Rolle; ich: Champion; liste: Gegner[]; stark: boolean; leer: string }) => <Block titel={titel}>{liste.length ? <>{!stark && <Wessen c={ich} />}<div class="karte liste">{nachQuote(liste, stark).map((g) => <Matchup key={g.id} ich={ich} g={g} r={r} stark={stark} />)}</div></> : <Karte><p>{leer}</p></Karte>}</Block>;
 
 export function Konter() {
   const r = metaRolle.value, [offen, setze] = useState<'ich' | 'gegner' | null>(null), k = konter.value[r];

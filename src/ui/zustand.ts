@@ -85,6 +85,8 @@ export const modiMeta = lies((l) => Object.fromEntries(l.alle<ModusMeta>('meta')
 export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));
 export const ziele = lies((l) => l.alle<Ziel>('ziele'));
 export const lernen = lies((l) => new Map(l.alle<Lernstand>('lernen').map((n) => [n.id, n])));
+/** Auf einem neuen Gerät läuft gerade der allererste Abgleich. Leere Seiten sagen dann „Wird geladen“ statt „Noch nichts da“. */
+export const ersterAbgleich = computed(() => !!zugang.value && !lage.value.zuletzt && !lage.value.fehler && lage.value.zustand !== 'offline');
 export const konto = liesEcht((l) => l.lies<{ konto: Konto }>('einstellungen/konto.json')?.konto ?? null);
 export const ladeStatus = liesEcht((l) => l.lies<LadeStatus>('status/laden.json'));
 export const metaStatus = liesEcht((l) => l.lies<MetaStatus>('status/meta.json'));

@@ -17,6 +17,6 @@ export function PlanRueckblick({ s, ohneTitel }: { s: Spiel; ohneTitel?: boolean
     {s.gegner && (gold || erwartet || e.gegnerAnders) && <Zeile vorn={<Portrait id={s.gegner.champ} />} titel={`Duell gegen ${champName(s.gegner.champ)}`} unter={<>{e.gegnerAnders && p.gegner && <span>Geplant war {champName(p.gegner)}. </span>}{erwartet && <span>{erwartet} </span>}{gold && <span>{gold}</span>}</>} />}
     {z && ziel != null && <Zeile vorn={<Zeichen gut={ziel} />} titel={ziel ? 'Ziel geschafft' : 'Ziel nicht geschafft'} unter={<T t={zielText(z)} />} />}
     {e.gekauft.map((i) => name(i.id) && <Zeile key={i.id} vorn={<ItemBild id={i.id} />} titel={name(i.id)} unter={i.gruende.length ? `Gekauft bei ${minute(i.sek)}. Grund: ${liste(i.gruende)}` : `Gekauft bei ${minute(i.sek)}`} hinten={<Icon n="haken" />} />)}
-    {e.offen?.map((i) => name(i.id) && <Zeile key={i.id} vorn={<ItemBild id={i.id} />} titel={name(i.id)} unter={i.gruende.length ? `Nicht gekauft. Grund war: ${liste(i.gruende)}` : 'Nicht gekauft'} />)}
+    {e.offen?.map((i) => name(i.id) && <Zeile key={i.id} vorn={<ItemBild id={i.id} />} titel={name(i.id)} unter={i.gruende.length ? `Nicht gekauft. Beim Gegner: ${liste(i.gruende)}` : 'Nicht gekauft'} />)}
   </Liste>{!!e.offen?.length && <p class="leise">Du musst nicht alles kaufen. Die Vorschläge zeigen nur, was gegen dieses Team gepasst hätte.</p>}</Block>;
 }
