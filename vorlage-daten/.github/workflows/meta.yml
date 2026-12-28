@@ -26,11 +26,17 @@ jobs:
           sparse-checkout: |
             /*
             !/fotos/
+      - name: Nur nötig, wenn kein Mac in den letzten drei Tagen gesammelt hat
+        id: reserve
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] && jq -e '.ok and (.zeit / 1000 > now - 259200)' status/meta.json >/dev/null 2>&1; then echo "frisch=1" >> "$GITHUB_OUTPUT"; echo "Zahlen sind frisch, nichts zu tun."; fi
       - name: Bisherigen Zählstand holen
+        if: steps.reserve.outputs.frisch != '1'
         run: |
           mkdir -p "$RUNNER_TEMP/sammler"
           if git fetch -q --depth 1 origin sammler 2>/dev/null; then git show FETCH_HEAD:zustand.json.gz > "$RUNNER_TEMP/sammler/zustand.json.gz" || rm -f "$RUNNER_TEMP/sammler/zustand.json.gz"; fi
       - run: node werkzeug/meta.mjs "$RUNNER_TEMP/sammler"
+        if: steps.reserve.outputs.frisch != '1'
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
       - name: Zählstand sichern, auch nach einem Abbruch
