@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FUNKTIONEN, GRUPPEN, istFrisch } from '../cockpit/funktionen.ts';
-import { auftragsText, bilderAus, offenerBau, seitenAus, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
+import { auftragsText, deineListe, bilderAus, offenerBau, seitenAus, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
 const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
 describe('Werkstatt im Cockpit', () => {
   it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
@@ -64,4 +64,11 @@ describe('Aufträge, Bilder und Freigabe', () => {
   });
   it('lässt Netzbefehle nie erlauben', () => { for (const c of ['curl https://x.de', 'wget x', 'node a.mjs https://x.de', 'nc x 1', 'open x']) expect(darfFragen(bash(c)), c).toBe(false); });
   it('gibt Claude die Bilder nur zum Lesen', () => { const w = erlaubteWerkzeuge('bauen', '/d', '/b'); expect(w).toContain('Read(//b/**)'); expect(w.some((x) => x.startsWith('Edit(//b') || x.startsWith('Write(//b'))).toBe(false); });
+});
+
+describe('Deine Liste', () => {
+  it('zeigt nur eigene Aufgaben, die noch nicht erledigt sind, in der richtigen Reihenfolge', () => {
+    const p = (id: string, x = {}) => ({ id, titel: id, text: '', status: 'offen', bereich: 'freigabe', ...x });
+    expect(deineListe([p('m-b', { reihe: 2 }), p('m-a', { reihe: 1 }), p('f-x'), p('m-c', { status: 'gebaut' }), p('m-d'), p('m-e', { bereich: 'wunsch' }), p('m-f', { reihe: 3 })], { 'm-d': { wahl: 'ja' }, 'm-f': { wahl: 'nein' }, 'm-b': { wahl: 'spaeter' } }).map((x) => x.id)).toEqual(['m-a', 'm-b', 'm-f']);
+  });
 });

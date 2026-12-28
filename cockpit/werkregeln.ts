@@ -52,6 +52,8 @@ export const istFreigabe = (p: { bereich?: string }) => p.bereich === 'freigabe'
 export interface Weiter { stand: number; zuletzt: string[]; weiter: { titel: string; text: string; knopf: string; /** Fenster, das der Knopf öffnet */ tab?: string; /** oder eine Frage, die schon ausgefüllt wird */ frage?: string }[] }
 /** Aufgaben für den Nutzer selbst, zum Beispiel etwas verschicken. Dort heißt es „Erledigt“ statt „Ja“. */
 export const istAufgabe = (p: { id: string }) => p.id.startsWith('m-');
+/** Die Liste des Nutzers auf der Startseite: alles, was nur er erledigen kann. Was hakt, bleibt stehen, bis es geklärt ist. */
+export const deineListe = <P extends Punkt>(punkte: P[], wahl: Record<string, { wahl: Wahl }>): P[] => punkte.filter((p) => p.status === 'offen' && istFreigabe(p) && istAufgabe(p) && wahl[p.id]?.wahl !== 'ja').sort((a, b) => (a.reihe ?? 0) - (b.reihe ?? 0));
 export const gruss = (stunde: number) => (stunde >= 4 && stunde < 11 ? 'Guten Morgen' : stunde >= 18 || stunde < 4 ? 'Guten Abend' : 'Hallo');
 /** Vorschläge, zu denen es noch keine Antwort gibt. Empfohlene zuerst. */
 export const geplant = (punkte: Punkt[], wahl: Record<string, { wahl: Wahl }>, anzahl = 3) => punkte.filter((p) => p.status === 'offen' && !istFreigabe(p) && !wahl[p.id]?.wahl).sort((a, b) => Number(!!b.tipp) - Number(!!a.tipp) || (a.reihe ?? 0) - (b.reihe ?? 0)).slice(0, anzahl);

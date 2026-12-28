@@ -2,7 +2,7 @@
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter } from '../werkregeln.ts';
+import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter } from '../werkregeln.ts';
 import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe, Vergleich } from '../werkstatt.ts';
 import { ChampionStand, SammlerSeite } from './sammler.tsx';
@@ -186,7 +186,7 @@ const Store = ({ s }: { s: Stand }) => !s.fahrplan ? <p class="leise">Noch kein 
 
 /** Das erste Fenster: Begrüßung, die Frage nach dem nächsten Schritt und was noch geplant ist */
 function Anfang({ s }: { s: Stand }) {
-  const w = s.weiter, frei = wartend(s).length, ja = offeneJa(s), plan = geplant(s.punkte, s.wahl), seit = s.verlauf.filter((a) => a.stand === 'fertig' && a.start > (w?.stand ?? 0)).slice(0, 3);
+  const w = s.weiter, liste = deineListe(s.punkte, s.wahl), frei = wartend(s).filter((p) => !istAufgabe(p)).length, ja = offeneJa(s), plan = geplant(s.punkte, s.wahl), seit = s.verlauf.filter((a) => a.stand === 'fertig' && a.start > (w?.stand ?? 0)).slice(0, 3);
   const frage = (t: string, a: Art = 'fragen') => { art.value = a; text.value = t; gehe('start'); };
   // Ein Klick heißt Ja und legt den Punkt zum Bauen bereit. Gebaut wird erst mit „Los“.
   const nimm = async (p: Punkt) => { if (await sende('waehle', { id: p.id, wahl: 'ja' })) { art.value = 'bauen'; gewaehlt.value = [p.id]; gehe('start'); } };
@@ -198,6 +198,7 @@ function Anfang({ s }: { s: Stand }) {
   const neu = freiStand.value?.neu.length, z = startZahlen.value, held = s.champ ? { backgroundImage: `url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${s.champ}_0.jpg)` } : {};
   return <><section class="held"><i style={held} aria-hidden="true" /><p>{gruss(new Date().getHours())}{s.name ? ',' : ''}</p>{s.name && <h1>{s.name}</h1>}<p class="leise">{lage}</p></section>
     {s.auftrag && <Laeuft a={s.auftrag} />}<Eingabe s={s} /><Schlange s={s} />
+    {liste.length > 0 && <section class="teil"><div><h2>Deine Liste</h2><p class="leise">Das kannst nur du erledigen. Ein Klick auf „Erledigt“ hakt es ab.</p></div><ul class="liste">{liste.map((p) => { const hakt = s.wahl[p.id]?.wahl === 'nein'; return <li key={p.id}><div class="zeile"><div><h3>{p.titel}</h3><p class="leise">{hakt ? 'Du hast gesagt, es hakt. Claude schaut es sich beim nächsten Auftrag an.' : p.text.split(' Erledigt:')[0]}</p></div><div class="reihe"><Knopf haupt onClick={() => void sende('waehle', { id: p.id, wahl: 'ja' })}>Erledigt</Knopf><Knopf onClick={() => void sende('waehle', { id: p.id, wahl: hakt ? null : 'nein' })}>{hakt ? 'Geht wieder' : 'Hakt'}</Knopf></div></div></li>; })}</ul></section>}
     <div class="drei"><button type="button" onClick={() => gehe('sammler')}><b>{z.champs ? `${z.champs[0]} / ${z.champs[1]}` : '…'}</b><small>Champions haben genug Daten</small></button><button type="button" onClick={() => gehe('nutzer')}><b>{z.tester ? `${z.tester[0]} von ${z.tester[1]}` : z.weg ? '–' : '…'}</b><small>{z.weg && !z.tester ? 'GitHub antwortet gerade nicht' : z.tester?.[0] === 1 ? 'Testern war schon aktiv' : 'Testern waren schon aktiv'}</small></button><button type="button" onClick={() => gehe('freigeben')}><b>{neu ?? '…'}</b><small>{neu === 1 ? 'Neuerung nur bei dir' : 'Neuerungen nur bei dir'}</small></button></div>
     {!s.auftrag && s.git.unveroeffentlicht > 0 && <section class="karte"><h3>Neues ist fertig, aber noch nicht auf deinem iPhone</h3><p class="leise">Rechts kannst du es schon ausprobieren. Deine Tester sehen davon nichts.</p><div class="reihe"><Knopf haupt disabled={!!beschaeftigt.value} onClick={() => void sende('vorschau')}>{beschaeftigt.value === 'vorschau' ? 'Wird hochgeladen …' : 'Auf mein iPhone'}</Knopf></div></section>}
     {!s.auftrag && vorn.map((a) => <section class="teil" key={a.id}><h2>{a.id === s.offen ? 'Noch offen' : 'Letzter Auftrag'}</h2><div class="karte"><div class="zeile"><div><h3>{a.text}</h3><p class="leise klein">{tag(a.start)}</p></div><span class={`marke ${STAND[a.stand][1]}`}>{STAND[a.stand][0]}</span></div><Ergebnis a={a} s={s} neueste /></div></section>)}
