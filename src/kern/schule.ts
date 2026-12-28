@@ -66,7 +66,9 @@ export function mische<X>(l: X[], zufall = Math.random): X[] { const a = [...l];
 export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], echte = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; echte?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
   const alle = [...fragenFuer(rolle, thema), ...[...eigene, ...echte].filter((f) => !thema || f.thema === thema)], runde: Frage[] = [], kerne = new Set<string>();
   const nimm = (l: Frage[], n: number, streng = true) => { for (const f of l) { if (n <= 0 || runde.length >= anzahl) return; if (runde.includes(f) || (streng && kerne.has(kernVon(f)))) continue; runde.push(f); kerne.add(kernVon(f)); n--; } };
-  const nachWert = (l: Frage[]) => l.map((f) => ({ f, w: gewicht(f, stand.get(f.id), fehler, jetzt) + zufall() * 2.5 })).sort((a, b) => b.w - a.w).map((x) => x.f), alter = (f: Frage) => stand.get(f.id)?.zuletzt ?? 0;
+  // Gibt es zu einer Sache noch viele neue Fragen, kommt sie eher dran. Sonst bleiben am Ende nur ähnliche übrig, und eine Runde fragt fast dasselbe zweimal.
+  const uebrig = new Map<string, number>(); for (const f of alle) if (!stand.has(f.id)) uebrig.set(kernVon(f), (uebrig.get(kernVon(f)) ?? 0) + 1);
+  const nachWert = (l: Frage[]) => l.map((f) => ({ f, w: gewicht(f, stand.get(f.id), fehler, jetzt) + zufall() * 2.5 + Math.min(4, uebrig.get(kernVon(f))! - 1) })).sort((a, b) => b.w - a.w).map((x) => x.f), alter = (f: Frage) => stand.get(f.id)?.zuletzt ?? 0;
   const neu = nachWert(alle.filter((f) => !stand.has(f.id))), alt = alle.filter((f) => stand.has(f.id)).sort((a, b) => alter(a) - alter(b)), faellig = alt.filter((f) => dran(stand.get(f.id), jetzt));
   // Höchstens eine Wiederholung: die älteste falsch beantwortete, frühestens am nächsten Tag. Sonst nur Fragen, die noch nie dran waren.
   nimm(faellig.filter((f) => stand.get(f.id)!.falsch), 1);

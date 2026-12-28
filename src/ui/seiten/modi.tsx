@@ -10,6 +10,7 @@ import { SpielKarte } from '../diagramme.tsx';
 import { champName, modiMeta, modiSpiele, sprache, werteSpiel, zeigtHerkunft } from '../zustand.ts';
 import { Bilanz, Balken, Block, Ergebnis, gehe, Karte, Klapp, Knopf, Liste, Portrait, Seite, T, Unsicher, Zeile } from '../teile.tsx';
 import { ItemBild, useItems } from './items.tsx';
+import { MayhemHinweis, MeineAugments, SpielAugments } from './mayhem.tsx';
 import { einRat } from './nachspiel.tsx';
 
 export const modus = signal<ModusId | 'alle'>('alle');
@@ -28,14 +29,14 @@ function Ueberblick({ alle }: { alle: Kurz[] }) {
 export function ModusStand({ alle }: { alle: Kurz[] }) {
   const m = modus.value; if (m === 'alle') return <Ueberblick alle={alle} />;
   const s = modusStatistik(alle.filter((x) => x.modus === m)), meta = modiMeta.value[m], stark = starkImModus(meta);
-  const vonHand = m === NUR_VON_HAND && <Karte><p><b>Riot gibt Spiele aus diesem Modus an keine App heraus.</b></p><p class="leise">Trag sie deshalb selbst ein, wenn du magst mit einem Foto vom Endbildschirm.</p><Knopf art={s.spiele ? 'sanft' : 'voll'} onClick={() => gehe('neu')}>Spiel eintragen</Knopf><p class="leise">So geht es schneller: Hol dir in der Champion-Auswahl unter „Vor dem Spiel“ die Teams. Danach fehlt fast nur noch dein Ergebnis.</p><p class="leise">Im deutschen Spiel heißt der Modus „ARAM: Chaos“.</p></Karte>;
-  if (!s.spiele) return vonHand ? <Block titel="ARAM: Mayhem">{vonHand}</Block> : null;
+  const vonHand = m === NUR_VON_HAND && <MayhemHinweis />;
+  if (!s.spiele) return vonHand ? <><Block titel="ARAM: Mayhem">{vonHand}<p class="leise">Im deutschen Spiel heißt der Modus „ARAM: Chaos“.</p></Block><MeineAugments l={[]} /></> : null;
   return <>
     <Block titel="Deine Statistik"><Karte k="modusstand">
       <dl class="kennzahlen"><div><dt>Siegquote</dt><dd>{prozent(s.quote)}</dd></div><div><dt>K / D / A</dt><dd class="eng">{`${eine(s.k)} / ${eine(s.d)} / ${eine(s.a)}`}</dd></div>{m === 'arena' && s.platz != null ? <div><dt>Platz im Schnitt</dt><dd>{eine(s.platz)}</dd></div> : <div><dt>An Kills beteiligt</dt><dd>{s.killBeteiligung == null ? '–' : prozent(s.killBeteiligung)}</dd></div>}<div><dt>Schaden pro Minute</dt><dd>{s.schadenMin == null ? '–' : zahl(s.schadenMin)}</dd></div></dl>
       <div class="form"><span class="leise">{`Letzte ${s.form.length}, rechts das neueste`}</span><span class="formreihe" role="img" aria-label={`${s.form.filter(Boolean).length} von ${s.form.length} gewonnen`}>{s.form.map((x, i) => <i key={i} class={x ? 'gut' : 'schlecht'}>{sprache.value === 'en' ? (x ? 'W' : 'L') : x ? 'S' : 'N'}</i>)}</span></div>
       {s.spiele < 10 && <p class="leise">Das sind noch wenige Spiele. Die Werte schwanken deshalb stark.</p>}</Karte>{vonHand}</Block>
-    <ModusFehlerListe m={m} />
+    <ModusFehlerListe m={m} />{m === NUR_VON_HAND && <MeineAugments l={modiSpiele.value.filter((x) => x.modus === m)} />}
     <Block titel="Deine Champions hier"><Karte><ul class="duoliste">{s.champs.slice(0, 5).map((c) => { const w = modusWert(meta, c.id); return <li key={c.id}><Portrait id={c.id} /><span class="zeilentext"><b>{champName(c.id)}</b>{w && <span class="leise">Alle Spieler: {prozent(w.quote, 1)}{!w.sicher && <Unsicher />}</span>}</span><Bilanz siege={c.siege} spiele={c.spiele} /></li>; })}</ul></Karte></Block>
     {meta && stark.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">{`Stark in ${MODUS_NAME[m]}`}</span>}><ul class="duoliste">{stark.map((g) => <li key={g.id}><Portrait id={g.id} /><span class="zeilentext"><b>{champName(g.id)}</b><span class="leise">{mehrzahl(g.spiele, 'Spiel', 'Spiele')}{!g.sicher && <Unsicher />}</span></span><b class="zahlen gut">{prozent(g.quote, 1)}</b></li>)}</ul>{zeigtHerkunft.value && <p class="leise">{`Selbst gezählt über Riot, aus ${zahl(meta.herkunft.spiele)} Spielen im Patch ${meta.herkunft.patch}, Stand ${tagKurz(meta.herkunft.abgerufen)}.`}</p>}</Klapp></div>}</>;
 }
@@ -61,6 +62,7 @@ export function ModusSpielSeite({ s }: { s: ModusSpiel }) {
     <Block titel="Deine Werte"><Karte><table class="werte"><thead><tr><th scope="col">Wert</th><th scope="col">Du</th><th scope="col">Dein Schnitt</th></tr></thead><tbody>{reihen.map(([n, f, z]) => { const x = f(s), y = schnitt(f); return x == null && y == null ? null : <tr key={n}><th scope="row"><T t={n} /></th><td>{x == null ? '–' : z(x)}</td><td>{y == null ? '–' : z(y)}</td></tr>; })}</tbody></table>
       <p class="leise">{andere.length >= 3 ? `Dein Schnitt aus ${andere.length} anderen Spielen in diesem Modus.` : 'Für deinen Schnitt braucht es mindestens drei andere Spiele in diesem Modus.'}</p></Karte></Block>
     {s.items.length > 0 && d && <Block titel="Deine Items am Ende"><Karte><ul class="enditems">{s.items.map((id, i) => <li key={i}><ItemBild id={id} /><span>{d.items[id]?.name ?? ''}</span></li>)}</ul></Karte></Block>}
+    <SpielAugments s={s} />
     {s.dabei && <Block titel="Wer dabei war"><Karte><Teamreihen {...s.dabei} /></Karte></Block>}
     {wir.length > 0 && <Block titel={s.modus === 'arena' ? 'Deine Gruppe' : 'Dein Team'}><Liste>{wir.map((x, i) => <Reihe key={i} x={x} />)}</Liste></Block>}
     {sie.length > 0 && <Block titel="Gegner"><Liste>{sie.map((x, i) => <Reihe key={i} x={x} />)}</Liste></Block>}

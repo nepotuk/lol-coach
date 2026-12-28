@@ -11,7 +11,7 @@ import { REGEL, wichtigste } from '../../kern/regeln.ts';
 import { zielFuer, zielStand, zielText } from '../../kern/muster.ts';
 import { planZu } from '../../kern/plan.ts';
 import { minute, prozent, vorWieLange } from '../../kern/format.ts';
-import { alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
+import { alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, helfer, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
 import { TodesFeld } from '../diagramme.tsx';
 import { Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { PlanRueckblick } from './plan.tsx';
@@ -29,7 +29,7 @@ export function NachSpiel() {
   const hand = offeneHand(), [s, ...rest] = alleSpiele.value, laedt = !!wartetAufLaden.value, fehlt = !testmodus.value && fehltSpiel(), neu = !!s && s.start > (durchgegangen.value ?? 0), geladen = ladeStatus.value?.letzterErfolg;
   if (!s && !laedt && !hand) return <Seite titel="Nach dem Spiel"><Leer titel="Noch kein Spiel da" icon="spiele"><p>Spiel eine Runde. Danach gehen wir sie hier zusammen durch.</p>{zugang.value ? <Knopf onClick={() => void jetztLaden(false, true)}>Spiel holen</Knopf> : <Knopf onClick={() => gehe('start')}>App verbinden</Knopf>}</Leer></Seite>;
   return <Seite titel="Nach dem Spiel">
-    {hand && <Karte k="handkarte"><div class="handzeile">{hand.champ && <Portrait id={hand.champ} k="gross" />}<div><b>{`Wie lief dein Spiel in ${MODUS_NAME[modusVon(hand.queue)]}?`}</b><p class="leise">Riot zeigt diesen Modus keiner App. Trag kurz dein Ergebnis ein, den Rest weiß ich schon.</p></div></div><Knopf onClick={() => gehe('neu')}>Ergebnis eintragen</Knopf></Karte>}
+    {hand && <Karte k="handkarte"><div class="handzeile">{hand.champ && <Portrait id={hand.champ} k="gross" />}<div><b>{`Dein Spiel in ${MODUS_NAME[modusVon(hand.queue)]}`}</b><p class="leise">{helfer.value ? 'Es kommt von selbst, sobald der Helfer am PC es gefunden hat. Lass League dafür kurz offen.' : 'Riot zeigt diesen Modus keiner App. Mit dem Helfer am Windows-PC kommt das Spiel trotzdem von selbst.'}</p></div></div>{!helfer.value && <Knopf onClick={() => gehe('mayhem')}>Einmal einrichten</Knopf>}</Karte>}
     {laedt ? <Karte k="wache"><span class="dreht"><Icon n="laden" /></span><div role="status"><b>Ich hole dein Spiel</b><p>Riot gibt es meist kurz nach dem Ende frei. Du kannst die App offen lassen.</p></div></Karte>
       : fehlt && <Karte><p><b>Dein letztes Spiel ist noch nicht da.</b></p><Knopf onClick={() => void jetztLaden(false, true)}>Noch einmal nachsehen</Knopf></Karte>}
     {s && <a class={`nachspielkarte ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/nachspiel/${s.id}`}><img src={champSzene(s.champ)} alt="" />

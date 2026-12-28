@@ -66,6 +66,7 @@ let abgleich = new Abgleich(speicher, null, () => aktualisiere());
 const lager = () => (testmodus.value ? test : abgleich);
 /** Einstellungen und Ladestand gelten auch dann, wenn das Cockpit gerade Testdaten zeigt. */
 import { tagVon, zaehle, type Zaehltage } from '../kern/nutzung.ts';
+import { mitClient, type ClientSpiel, type HelferStand } from '../kern/client.ts';
 import type { SzenenDatei } from '../kern/szenen.ts';
 import type { RollenDatei } from '../kern/rollenwerte.ts';
 import type { WerteDatei } from '../kern/werte.ts';
@@ -77,7 +78,12 @@ export const echteSpiele = liesEcht((l) => l.alle<Spiel>('spiele').length);
 
 export const spiele = lies((l) => nachZeit(l.alle<Spiel>('spiele')));
 /** Spiele aus ARAM, Swiftplay, Arena und Co. Bewusst getrennt: Ziele, Fehler und Training rechnen nur mit `spiele`. */
-export const modiSpiele = lies((l) => nachZeit(l.alle<ModusSpiel>('modi')));
+const modiRoh = lies((l) => l.alle<ModusSpiel>('modi')), clientRoh = lies((l) => l.alle<ClientSpiel>('client'));
+/** Champion-Namen zu Riots Nummern */
+const nachNummer = computed(() => new Map(Object.values(champDaten.value?.champions ?? {}).map((c) => [Number(c.key), c.id])));
+export const modiSpiele = computed(() => nachZeit(mitClient(modiRoh.value, clientRoh.value, (k) => nachNummer.value.get(k) ?? String(k))));
+/** Meldung des Helfers am Windows-PC, der Mayhem-Spiele holt */
+export const helfer = lies((l) => l.lies<HelferStand>('status/helfer.json'));
 /** Swiftplay mit vollem Verlauf. Eigene Liste, damit die Schnitte von Ranked und Normal sauber bleiben. */
 export const swiftSpiele = computed(() => modiSpiele.value.flatMap((s) => s.voll ?? []));
 /** Swiftplay kennt die Rolle auch. Sie hilft, solange es noch kein Spiel in Ranked oder Normal gibt. */
@@ -168,10 +174,10 @@ export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.va
 const swiftAuswerter = computed(() => (sprache.value, macheAuswerter(swiftSpiele.value, matchupFinder(konterCoach.value))));
 /** Wertet jedes Spiel gegen die passenden eigenen Spiele aus: Swiftplay nur gegen Swiftplay. */
 export const werteSpiel: Auswerter = (s) => (istSwift(s) ? swiftAuswerter : auswerter).value(s);
-/** Die Partie, die zuletzt von selbst geholt wurde, wenn sie nicht auf der Kluft war. Bei Mayhem spart das nach dem Spiel das Eintippen. Bleibt nur auf diesem Gerät. */
+/** Die Partie, die zuletzt von selbst geholt wurde, wenn sie nicht auf der Kluft war. Bei Mayhem weiß die App damit, dass ein Spiel fehlt. Bleibt nur auf diesem Gerät. */
 export interface LetztePartie { zeit: number; queue: number | null; champ: string; wir: string[]; sie: string[] }
 export const letztePartie = signal<LetztePartie | null>(null);
-/** Ein Mayhem-Spiel, das noch nicht eingetragen ist. Riot liefert es nie, deshalb fragt die App danach. */
+/** Ein Mayhem-Spiel, das noch fehlt. Riot liefert es nie, es kommt über den Helfer am PC. */
 export const offeneHand = (jetzt = Date.now()) => { const p = letztePartie.value; return p && modusVon(p.queue) === NUR_VON_HAND && jetzt - p.zeit < 12 * 36e5 && !modiSpiele.value.some((s) => s.modus === NUR_VON_HAND && s.start >= p.zeit - 5 * 6e4) ? p : null; };
 /** Die im Coach gewählte Lane. Bleibt nur auf diesem Gerät. */
 const laneWahl = signal<Rolle | null>(null);

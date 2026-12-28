@@ -134,6 +134,7 @@ export function testModi(jetzt = Date.now()): ModusSpiel[] {
     aus.push({ schema: 1, id: `test-${modus}-${i}`, modus, queue, start, dauer, patch: '16.24', sieg, platz, rolle: swift ? 'MIDDLE' : null, champ: ich, gegner: swift ? andere[5].champ : null, ...ichW, cs: swift ? z(120, 190) : z(30, 80), gold: z(9000, 15000), heilung: 0, killBeteiligung: 0.45 + r() * 0.4, schadensanteil: 0.12 + r() * 0.2, items: [3020, 6655, 3089, 3157].slice(0, z(2, 4)), team: [{ champ: ich, wir: true, ...ichW, platz }, ...andere] });
     const s = aus.at(-1)!, gegner = andere.filter((x) => !x.wir).map((x) => x.champ);
     if (swift) s.voll = testSpiel({ nr: 900 + i, start, rolle: 'MIDDLE', champ: ich, gegner: s.gegner!, sieg, dauer: dauer / 60, queue, tode: [tod(4.2, 'mid'), tod(6.8, 'midTief'), tod(8.9, 'mid'), tod(11.2, 'fluss'), tod(13.4, 'jungleTief')].slice(0, 3 + (i % 3)), goldTasche: i % 2 ? 2900 : 700, drachenGegner: [13.9] });
+    if (modus === 'chaos') s.augments = [1373, 1077, 1416, 1205].slice(0, 2 + (i % 3));
     if (modus === 'aram') {
       let sek = 0; s.tode = [...Array(s.d!)].map((_, n) => {
         const level = Math.min(18, 3 + n), tot = totFuer(level, sek, 'aram'); sek += n && n % 4 === 0 ? totFuer(level - 1, sek, 'aram') + 14 : Math.round(dauer / (s.d! + 1)); const v = z(4200, 8600), x = v + z(-300, 300), y = 2 * v - x, a = 200 + z(0, 900), b = z(100, 700);

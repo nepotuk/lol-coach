@@ -23,6 +23,7 @@ import { Wissensliste } from './ui/seiten/wissen.tsx';
 import { MetaSeite } from './ui/seiten/meta.tsx';
 import { Trainer } from './ui/seiten/trainer.tsx';
 import { Einrichtung, Glossar, IPhone, Mehr } from './ui/seiten/mehr.tsx';
+import { Augments, MayhemSeite } from './ui/seiten/mayhem.tsx';
 import { Zentrale } from './ui/seiten/zentrale.tsx';
 import { Coach } from './ui/seiten/coach.tsx';
 import { Statistik } from './ui/seiten/statistik.tsx';
@@ -48,7 +49,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'meta': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;
     case 'champs': return t[2] ? <ChampionSeite von="champs" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Wissensliste />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
-    case 'mehr': case 'hilfe': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
+    case 'mehr': case 'hilfe': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'mayhem': return <MayhemSeite />; case 'augments': return <Augments />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
     case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'nachspiel': return t[1] ? <Durchgang key={t[1]} id={decodeURIComponent(t[1])} /> : <NachSpiel />; case 'fehler': case 'training': return <Training />;
     default: return <Start />;
   }

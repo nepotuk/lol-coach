@@ -9,7 +9,7 @@ import { baueSpiel, ERLAUBTE_QUEUES, patchVon, QUEUE_NAME, type AusschlussGrund,
 export type ModusId = 'ranked' | 'normal' | 'swift' | 'aram' | 'chaos' | 'arena' | 'urf' | 'andere';
 export const MODI: ModusId[] = ['ranked', 'normal', 'swift', 'aram', 'chaos', 'arena', 'urf', 'andere'];
 export const MODUS_NAME: Record<ModusId, string> = { ranked: 'Ranked', normal: 'Normal', swift: 'Swiftplay', aram: 'ARAM', chaos: 'ARAM: Mayhem', arena: 'Arena', urf: 'U.R.F.', andere: 'Andere Modi' };
-/** Riot hält diesen Modus absichtlich geheim: Die Spiele fehlen in der Liste, einzeln kommt 403 (RiotGames/developer-relations, Nr. 1109). Er hat deshalb immer einen Reiter, gefüllt wird er von Hand. */
+/** Riot hält diesen Modus absichtlich geheim: Die Spiele fehlen in der Liste, einzeln kommt 403 (RiotGames/developer-relations, Nr. 1109). Er hat deshalb immer einen Reiter, gefüllt wird er vom Helfer am PC (client.ts), zur Not von Hand. */
 export const NUR_VON_HAND: ModusId = 'chaos';
 /** Modi mit festen Rollen und Lanes */
 export const MIT_ROLLE = new Set<ModusId>(['ranked', 'normal', 'swift']);
@@ -35,7 +35,8 @@ export interface ModusSpiel {
   /** Fehlt bei Spielen von Riot. */ quelle?: 'hand' | 'foto'; medien?: { art: 'foto'; pfad: string }[];
   killBeteiligung: number | null; schadensanteil: number | null; items: number[]; team: ModusSpieler[];
   /** Swiftplay: das ganze Spiel wie auf der Kluft, mit Verlauf und Toden. Es liegt hier, damit es Schnitte und Ziele von Ranked und Normal nie verändert. */ voll?: Spiel;
-  /** ARAM: jeder Tod mit Ort und Schaden */ tode?: Tod[];
+  /** ARAM und Mayhem: jeder Tod mit Ort. Den Schaden dazu gibt es nur in ARAM. */ tode?: Tod[];
+  /** Mayhem: die eigenen Augments, Riots Nummern */ augments?: number[];
   /** Mayhem: beide Teams, wie sie vor dem Spiel geholt wurden. Werte gibt es dazu keine. */ dabei?: { wir: string[]; sie: string[] };
   /** Riot liefert zu diesem Spiel keinen Verlauf mehr. */ ohneVerlauf?: true;
 }
@@ -66,7 +67,7 @@ export function baueModusSpiel(match: any, puuid: string, um: Pick<Umfeld, 'cham
     items: endItems(ich),
     team: [...p].sort((a, b) => +wir(b) - +wir(a) || (platz(a) ?? 0) - (platz(b) ?? 0)).map((q) => ({ champ: name(q), wir: wir(q), k: q.kills, d: q.deaths, a: q.assists, schaden: q.totalDamageDealtToChampions, platz: platz(q) })),
     ...(frames.length > 1 && modus === 'swift' && rolle && { voll: baueSpiel(match, timeline, puuid, { champName: um.champName, fertigeItems: um.fertigeItems ?? new Set() }) }),
-    ...(frames.length > 1 && modus === 'aram' && { tode: aramTode(frames, p, ich, name) }),
+    ...(frames.length > 1 && (modus === 'aram' || modus === 'chaos') && { tode: aramTode(frames, p, ich, name) }),
   };
 }
 

@@ -3,7 +3,7 @@ import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
 import { datum, uhrzeit, vorWieLange, zahl } from '../../kern/format.ts';
-import { zeigtHerkunft, beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { helfer, zeigtHerkunft, beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { liesRiotId } from '../../kern/riotid.ts';
@@ -31,6 +31,7 @@ export function Mehr() {
     <Block titel="App"><Liste>
       <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={istGast.value ? 'Verbunden' : zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
       {!istGast.value && <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />}
+      <Zeile href="#/mayhem" titel="ARAM: Mayhem" unter={helfer.value ? 'Spiele kommen von selbst' : 'Spiele von selbst holen, mit Helfer am PC'} />
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
     </Liste></Block>

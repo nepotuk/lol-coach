@@ -16,7 +16,7 @@ export const FENSTER: Fenster[] = [
   { id: 'champs', gruppe: 'statistik', de: 'Champions', en: 'Champions', icon: 'helm', farbe: '#ffb3c7', mit: [], text: 'Wie man sie spielt und baut' },
   { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Wer wen schlägt' },
   { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Was sie können und kosten' },
-  { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu'], text: 'Jede Partie ausgewertet' },
+  { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu', 'mayhem', 'augments'], text: 'Jede Partie ausgewertet' },
   { id: 'lernen', gruppe: 'coach', de: 'Spiel verstehen', en: 'Learn the game', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Rollen, Drache, Quiz' },
   { id: 'training', gruppe: 'coach', de: 'Training', en: 'Training', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Fehler, Ziele, Konter' },
   { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'], text: 'Wirst du besser?' },
