@@ -12,8 +12,7 @@ import { RollenBalken, ZielKarte } from './heute.tsx';
 export type Gruppe = 'statistik' | 'coach' | 'mehr';
 export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet. Ohne Angabe liegt es auf der Startseite */ gruppe?: Gruppe; de: string; en: string; icon: SymbolName; farbe: string; mit: string[]; /** Kein eigenes Symbol auf der Startseite, nur das Zahnrad oben */ oben?: true; /** Ein Satz dazu, was man hier findet */ text?: string }
 export const FENSTER: Fenster[] = [
-  { id: 'meta', gruppe: 'statistik', de: 'Meta', en: 'Meta', icon: 'krone', farbe: '#5fd9e8', mit: [], text: 'Wer gerade am meisten gewinnt' },
-  { id: 'champs', gruppe: 'statistik', de: 'Champions', en: 'Champions', icon: 'helm', farbe: '#ffb3c7', mit: [], text: 'Wie man sie spielt und baut' },
+  { id: 'meta', gruppe: 'statistik', de: 'Meta', en: 'Meta', icon: 'meta', farbe: '#5fd9e8', mit: ['champs'], text: 'Starke Champions und wie du sie baust und spielst' },
   { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Wer wen schlägt' },
   { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Was sie können und kosten' },
   { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu', 'mayhem', 'augments'], text: 'Jede Partie ausgewertet' },
@@ -26,7 +25,7 @@ export const FENSTER: Fenster[] = [
 ];
 /** Die beiden großen Bereiche auf der Startseite */
 export const BEREICHE: Fenster[] = [
-  { id: 'statistik', de: 'Statistiken', en: 'Statistics', icon: 'saeulen', farbe: '#5fd9e8', mit: ['infos'], text: 'Meta, Champions, Konter, Items' },
+  { id: 'statistik', de: 'Mein Guide', en: 'My guide', icon: 'buch', farbe: '#5fd9e8', mit: ['infos'], text: 'Meta, Builds, Items, Konter' },
   { id: 'coach', de: 'Mein Coach', en: 'My coach', icon: 'ziel', farbe: '#c8f04a', mit: [] },
 ];
 const ZENTRALE: Fenster = { id: 'zentrale', gruppe: 'mehr', de: 'Zentrale', en: 'Control room', icon: 'zentrale', farbe: '#f2a6d0', mit: ['einrichtung'] };

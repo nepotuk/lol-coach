@@ -47,18 +47,18 @@ export function Matchup({ ich, g, r, stark, offen = false }: { ich: Champion; g:
     {b.spiele > 0 && <p><b>Deine Bilanz:</b> {b.siege} von {b.spiele} gewonnen mit {ich.name} gegen {geg.name}</p>}
   </Klapp>;
 }
-const VON = { champs: 'Champions', meta: 'Meta', champions: 'Konter' };
+const VON = { meta: 'Meta', champions: 'Konter' };
 export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Rolle; id: string; von?: keyof typeof VON }) {
   const c = champions.value[id], zurueck: [string, string] = [von, VON[von]], [sicht, setze] = useState<'spielen' | 'zusammen' | 'konter'>(von === 'champions' ? 'konter' : 'spielen');
   if (!c) return <Seite titel="Champion" zurueck={zurueck}><Leer titel="Diesen Champion gibt es nicht" /></Seite>;
   const k = konter.value[r], b = konterBild(k, id), z = metaZeilen(meta.value[r]).find((x) => x.id === id), lid = lernId(r, id), l = lernen.value.get(lid), neu = l?.kann ? konterGeaendert(l.konter as KonterStand | null, konterStand(konterPlatz.value[r], id)) : null;
   const mit = bilanz(spiele.value, (s) => s.ich.champ === id), gegen = bilanz(spiele.value, (s) => s.gegner?.champ === id), andere = ROLLEN.filter((x) => x !== r && meta.value[x]?.champions.some((y) => y.id === id));
   return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r, bauFuer(id, r).b, c)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
-    <div class="szene"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
+    <div class="szene flach"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
     {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(konterPlatz.value[r], id) })}>Gesehen</Knopf></div></Karte>}
     <Wahl name="Ansicht" wert={sicht} setze={setze} werte={[['spielen', 'Spielweise'], ['zusammen', 'Zu zweit'], ['konter', 'Konter']]} />
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/${von}/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}
-    {sicht !== 'zusammen' && <BauLeiste c={c} r={r} />}
+    {sicht === 'konter' && <BauLeiste c={c} r={r} />}
     {sicht === 'spielen' ? <Spielen c={c} r={r} /> : sicht === 'zusammen' ? <Zusammen c={c} r={r} /> : <><RangZeile r={r} />
     {z ? <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{prozent(z.quote, 1)}</dd></div><div><dt><T t="Pickrate" /></dt><dd>{prozent(z.pick, 1)}</dd></div><div><dt><T t="Bannrate" /></dt><dd>{z.bann == null ? '–' : prozent(z.bann, 1)}</dd></div></dl> : <Karte><p>{meta.value[r] ? `${c.name} wird als ${ROLLEN_NAME[r]} zu selten gespielt. Dafür gibt es keine verlässlichen Zahlen.` : `Die Zahlen zu ${c.name} kommen mit der ersten Zählung bei Riot. Sie ist noch nicht fertig.`}</p></Karte>}
     {(z || b.schwach.length > 0 || b.stark.length > 0) && <>

@@ -15,7 +15,7 @@ export const letzterRang = (staende: ({ stand: RangStand[] } | null)[]): string 
 /** Name der Zählung, die zu einem Rang gehört. So steht er auch an den Zahlen. */
 export const zaehlung = (stufe: string | null): string => (stufe && EINZELN.includes(stufe) ? STUFE[stufe] : OBEN);
 
-// ---- Rang wählen unter „Statistiken“. Jeder Rang hat eine eigene Datei, geladen wird nur der gewählte.
+// ---- Rang wählen unter „Mein Guide“. Jeder Rang hat eine eigene Datei, geladen wird nur der gewählte.
 export type RangId = string;
 export const WAHL_RAENGE: RangId[] = [...EINZELN, 'OBEN'];
 /** Die Zählung, zu der eine Stufe von Riot gehört */

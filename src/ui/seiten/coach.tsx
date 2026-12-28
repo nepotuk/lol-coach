@@ -25,7 +25,7 @@ function Aufbau() {
     <Punkt s={geladen ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{!geladen ? 'Dein Rang' : ich ? `Dein Rang: ${STUFE[ich]}` : 'Du hast noch keinen Rang'}</Punkt>
     <Punkt s={n ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{n ? `${mehrzahl(n, 'Spiel', 'Spiele')} ausgewertet` : 'Deine letzten 50 Spiele'}</Punkt>
     <Punkt s={!geladen ? 'offen' : zahlen === soll ? 'fertig' : 'laeuft'}>{geladen ? `Champion-Zahlen aus ${soll}` : 'Champion-Zahlen für deinen Rang'}</Punkt></ul>
-    <p class="leise">{n ? 'Die Zahlen für deinen Rang werden noch gezählt. Du kannst alles schon benutzen.' : 'Beim ersten Mal dauert das ein paar Minuten. Unter „Statistiken“ kannst du schon stöbern.'}</p>{!n && !laedt && <LadeKnopf gross />}</Karte>;
+    <p class="leise">{n ? 'Die Zahlen für deinen Rang werden noch gezählt. Du kannst alles schon benutzen.' : 'Beim ersten Mal dauert das ein paar Minuten. Unter „Mein Guide“ kannst du schon stöbern.'}</p>{!n && !laedt && <LadeKnopf gross />}</Karte>;
 }
 /** Rang und die letzten fünf Spiele auf einen Blick */
 function Kopf() {
@@ -57,6 +57,6 @@ export function Coach() {
     <Zuletzt />
     {s && <ZielKarte />}
     {s && <Block titel="Zuletzt ausgewertet" neben={!testmodus.value && <LadeKnopf />}><Letztes s={s} /><LadeStand /></Block>}
-    {r && <PasstZuDir r={r} ziel="champs" />}
+    {r && <PasstZuDir r={r} ziel="meta" />}
   </Seite>;
 }

@@ -9,7 +9,7 @@ import type { ItemDaten } from '../kern/items.ts';
 import { computed, effect, signal } from '@preact/signals';
 import type { PartieStand } from '../kern/partie.ts';
 import { teamsAus } from '../kern/partie.ts';
-import { macheWeg, wegAusEigenen, type Weg, type WegDatei } from '../kern/weg.ts';
+import { macheWeg, wegAusEigenen, wegDatei, type Weg, type WegDatei } from '../kern/weg.ts';
 import { duoDatei, type DuoDatei } from '../kern/duo.ts';
 import { ort } from '../kern/format.ts';
 import { spricht } from './uebersetzen.ts';
@@ -21,7 +21,7 @@ import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/ab
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { istSwift } from '../kern/kennzahlen.ts';
 import { alleKurz, modusVon, NUR_VON_HAND, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
-import { testMeta, testBauten, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
+import { testMeta, testBauten, testWege, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
 import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
 import { GhFehler, GitHub, setzeBasis } from '../abgleich/github.ts';
 import { Speicher } from '../abgleich/speicher.ts';
@@ -108,7 +108,7 @@ export const meinRang = computed(() => letzterRang(raenge.value));
 type JeRolle<T> = Partial<Record<Rolle, T>>;
 const platzMeta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as JeRolle<MetaRolle>);
 
-// ---- Rang wählen: Unter „Statistiken“ gilt der gewählte Rang, im Coach immer der eigene. Wer noch keinen hat, für den gilt der gewählte überall.
+// ---- Rang wählen: Unter „Mein Guide“ gilt der gewählte Rang, im Coach immer der eigene. Wer noch keinen hat, für den gilt der gewählte überall.
 export const rangWahl = signal<RangId | null>(null), inStatistik = signal(false);
 export async function setzeRang(r: RangId) { rangWahl.value = r; await speicher.setzeKv('rangwahl', r); }
 const rangListe = lies((l) => (l.lies as (p: string) => RangListe | null | undefined)('meta/raenge.json')?.raenge ?? {});
@@ -398,7 +398,7 @@ export const aktualisiereJetzt = () => abgleich.los().then(uebernimm).then(ladeW
 function fuelleTest(gemerkt: [string, any][] = []) {
   test = new Testlager(); testSpiele().forEach((s) => test.d.set(`spiele/${s.id}.json`, s)); testModi().forEach((s) => test.d.set(`modi/${s.id}.json`, s)); testModiMeta(champions.value).forEach((m) => test.d.set(`meta/modus-${m.modus}.json`, m));
   const m = testMeta(champions.value); m.meta.forEach((x) => test.d.set(`meta/${x.rolle}.json`, x)); m.konter.forEach((x) => test.d.set(`konter/${x.rolle}.json`, x)); m.duos.forEach((x) => test.d.set(`meta/${duoDatei(...x.duo, x.gegen)}.json`, x));
-  testBauten(champions.value, m.meta).forEach((x) => test.d.set(`meta/${bauDatei(x.bauRolle)}.json`, x));
+  const bau = testBauten(champions.value, m.meta); bau.forEach((x) => test.d.set(`meta/${bauDatei(x.bauRolle)}.json`, x)); testWege(bau).forEach((x) => test.d.set(`meta/${wegDatei(x.wegRolle)}.json`, x));
   test.d.set('status/laden.json', { zeit: Date.now(), ok: true, fehler: null, letzterErfolg: Date.now(), neu: 0, spiele: 27, patch: '16.24', claude: false } satisfies LadeStatus);
   gemerkt.forEach(([k, v]) => test.d.set(k, v)); version.value++;
 }

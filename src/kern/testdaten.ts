@@ -7,6 +7,7 @@ import { ROLLEN } from './typen.ts';
 import { baueSpiel } from './spiel.ts';
 import { brueckeVon } from './aram.ts';
 import { totFuer } from './tod.ts';
+import { leereWegZahl, type WegDatei } from './weg.ts';
 import type { ModusId, ModusMeta, ModusSpiel } from './modus.ts';
 
 export function zufall(saat: number) {
@@ -149,6 +150,14 @@ export function testModiMeta(champions: Record<string, Champion>, jetzt = Date.n
   return (['aram'] as const).map((modus, n) => { const r = zufall(99 + n); return { schema: 1, modus, herkunft: HERKUNFT(jetzt), champions: Object.keys(champions).map((id): [string, number, number] => { const s = 40 + Math.round(r() * 600); return [id, s, Math.round(s * (0.43 + r() * 0.14))]; }) }; });
 }
 const TEST_ITEMS: Record<Bau, [number[], number]> = { A: [[3115, 3089, 3157, 6655, 3135], 3020], K: [[3031, 6672, 3036, 3094, 3072], 3006], H: [[3153, 6672, 3124, 3091, 3302], 3006], L: [[6697, 3142, 6694, 6695, 3814], 3158], F: [[3071, 6333, 3053, 3078, 3161], 3047], T: [[3068, 3075, 3065, 3143, 3110], 3047], S: [[6617, 3107, 3504, 3190, 3222], 3158] };
+/** Erfundene Kaufwege zu den erfundenen Builds */
+export function testWege(bauten: BauDatei[]): WegDatei[] {
+  const START: Record<Bau, [string, string]> = { A: ['1056+2003+2003', '1082+2031'], K: ['1055+2003', '1083+2003'], H: ['1055+2003', '1083+2003'], L: ['1055+2003', '1036+2003+2003+2003'], F: ['1054+2003', '1055+2003'], T: ['1054+2003', '1029+2003+2003+2003'], S: ['1056+2003+2003', '1054+2003'] };
+  return bauten.map((d) => ({ schema: 1, wegRolle: d.bauRolle, herkunft: d.herkunft, champions: Object.fromEntries(Object.entries(d.champions).map(([id, l], i) => [id, l.map(({ b, spiele: n, siege: s, items, schuhe }) => {
+    const [x, y] = d.bauRolle === 'JUNGLE' ? ['1101+2003', '1103+2003'] : d.bauRolle === 'UTILITY' ? ['2003+2003+3865', '3865'] : START[b], voll = ['QWE', 'QEW', 'EQW', 'WQE'][i % 4], teil = (a: number) => Math.round(n * a), nr = items.slice(0, 3).map(([k]) => k);
+    return { b, woher: 'rang' as const, zahl: { ...leereWegZahl(), n, s, a: { [x]: teil(0.6), [y]: teil(0.25) }, r: { 1001: teil(0.4) }, f: [0, 1, 2, 3, 4, 5].map((k): Record<string, number> => (nr[k] ? { [nr[k]]: teil(0.7) } : {})), z: [660, 1140, 1560, 0, 0, 0].map((sek) => sek * teil(0.7)), b: { [schuhe[0][0]]: teil(0.8) }, bz: teil(0.8) * 780, bn: teil(0.8), k: { [voll]: teil(0.8) }, e: { [voll]: teil(0.7) } } };
+  })])) }));
+}
 /** Erfundene Builds, damit der Testmodus alles zeigt */
 export function testBauten(champions: Record<string, Champion>, meta: MetaRolle[]): BauDatei[] {
   return meta.map((m) => { const r = zufall(m.rolle.length * 13 + 5); return { schema: 1, bauRolle: m.rolle, herkunft: m.herkunft, champions: Object.fromEntries(m.champions.map(({ id, spiele }) => [id, denkbar(id, wissen(id)?.typ, champions[id].schaden, m.rolle).map((b, i) => { const n = Math.round(spiele * [0.7, 0.2, 0.08][i]), [items, schuh] = TEST_ITEMS[b]; return { b, spiele: n, siege: Math.round(n * (0.45 + r() * 0.1)), items: items.map((x, j): [number, number] => [x, Math.round(n * (0.8 - j * 0.13))]), schuhe: [[schuh, Math.round(n * 0.6)]] as [number, number][] }; })])) }; });

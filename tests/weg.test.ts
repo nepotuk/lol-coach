@@ -40,4 +40,10 @@ describe('Der Weg durch den Laden', () => {
     const f: Record<string, number>[] = [{ 3115: 17 }, { 3089: 14, 3032: 2 }, { 3157: 6, 3102: 4 }, {}, {}, {}], z = { ...leereWegZahl(), n: 17, f };
     expect(macheWeg(z, 'hoch').danach).toEqual([3102]); expect(macheWeg(z, 'eigen').danach).toEqual([3102, 3032]);
   });
+  it('nennt den häufigsten Startkauf und eine zweite Wahl nur, wenn genug sie kaufen', () => {
+    const start = (a: Record<string, number>, woher: 'rang' | 'eigen' = 'rang') => macheWeg({ ...leereWegZahl(), n: 100, a }, woher).starts;
+    expect(start({ '1055+2003': 20, '1056+2003+2003': 60 })).toEqual([{ ids: [1056, 2003, 2003], anteil: 0.6 }, { ids: [1055, 2003], anteil: 0.2 }]);
+    expect(start({ 1056: 60, 1055: 14 })).toEqual([{ ids: [1056], anteil: 0.6 }]); expect(start({ 1056: 60, 1055: 15 })).toHaveLength(2); expect(start({})).toEqual([]);
+    expect(macheWeg({ ...leereWegZahl(), n: 4, a: { 1056: 2, 1055: 2 } }, 'rang').starts).toHaveLength(1); expect(macheWeg({ ...leereWegZahl(), n: 4, a: { 1056: 2, 1055: 2 } }, 'eigen').starts).toHaveLength(2);
+  });
 });

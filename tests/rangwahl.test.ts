@@ -1,4 +1,4 @@
-// Rang wählen unter „Statistiken“: Dateien je Rang, Laden auf Wunsch, ehrlicher Ersatz.
+// Rang wählen unter „Mein Guide“: Dateien je Rang, Laden auf Wunsch, ehrlicher Ersatz.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
