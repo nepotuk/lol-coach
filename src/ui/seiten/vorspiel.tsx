@@ -106,10 +106,10 @@ function Aufstellung() {
         {t.ich !== 'MIDDLE' && <JunglerInfo t={t} />}
         {ziel && <Block titel="Dein Ziel"><Karte><p class="ziel"><T t={zielText(ziel)} /></p></Karte></Block>}</>}
       {sicht === 'kombo' && <EuerPaar t={t} bau={bau} />}
-      {sicht === 'helfen' && <Helfen t={t} />}
+      {sicht === 'helfen' && <Helfen t={t} bau={bau} />}
       {sicht === 'weg' && <Laufweg t={t} />}
-      {sicht === 'ganks' && <Ganks t={t} />}
-      {sicht === 'kampf' && <><NichtAllein ich={ich} r={t.ich} bau={bau} sie={sie} /><Teamkampf wir={wir} sie={sie} hinweis={hinweis} /></>}
+      {sicht === 'ganks' && <Ganks t={t} bau={bau} />}
+      {sicht === 'kampf' && <><NichtAllein ich={ich} r={t.ich} bau={bau} sie={sie} /><Teamkampf wir={wir} sie={sie} hinweis={hinweis} bau={{ [ich.id]: bau }} /></>}
       {sicht === 'bau' && <Kaufliste c={ich} r={t.ich} v={v} />}</>}
     {voll > 0 && <Knopf art="sanft" onClick={() => { wache.value = null; void leereTeams({ ...t, seite: 'blau', wir: {}, sie: {} }); }}>Neues Spiel</Knopf>}
     {ich && sie.length > 0 && !testmodus.value && <a class="karte spielvorbei" href="#/nachspiel"><Icon n="haken" /><span><b>Spiel vorbei?</b><span class="leise">Jetzt auswerten</span></span><Icon n="vor" k="pfeil" /></a>}

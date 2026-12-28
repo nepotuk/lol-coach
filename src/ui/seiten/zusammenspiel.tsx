@@ -4,7 +4,7 @@ import { besteDuos, duoWert } from '../../kern/duo.ts';
 import { abSechs, besserWarten, faenger, laufweg, paarGefahr, paarPlan, ziele, zweiterPlan, type Ziel } from '../../kern/lane.ts';
 import { anleitung, merksatz, wissen } from '../../kern/wissen.ts';
 import type { Bau } from '../../kern/bau.ts';
-import { achteAuf, combosVon, fuerDenJungler, gegenDenJungler, gegenwehr, PARTNER, teamCombos, type Combo } from '../../kern/team.ts';
+import { achteAuf, combosVon, fuerDenJungler, gegenDenJungler, gegenwehr, PARTNER, teamCombos, type Baue, type Combo } from '../../kern/team.ts';
 import type { Gegner } from '../../kern/konter.ts';
 import type { Teams } from '../../kern/vorspiel.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
@@ -34,7 +34,7 @@ export function AchteAuf({ g }: { g: Champion }) {
 
 /** Das eigene Paar auf der Botlane: wer anfängt, was folgt, wann man besser wartet. */
 export function EuerPaar({ t, bau }: { t: Teams; bau: Bau | null }) {
-  const r = PARTNER[t.ich]!, ich = ch(t.wir[t.ich])!, p = ch(t.wir[r]), g1 = ch(t.sie[t.ich]), g2 = ch(t.sie[r]), d = duos.value, beste = p ? [] : besteDuos(d, t.ich, ich.id, r), c = p ? combosVon(ich, p, 3) : [], w = wissen(ich.id), satz = merksatz(ich.id, t.ich, bau), gut = p && c.length ? zweiterPlan(ich, p) : null, warte = besserWarten([t.ich === 'BOTTOM' ? g1 : g2, t.ich === 'BOTTOM' ? g2 : g1].filter((x): x is Champion => !!x));
+  const r = PARTNER[t.ich]!, ich = ch(t.wir[t.ich])!, p = ch(t.wir[r]), g1 = ch(t.sie[t.ich]), g2 = ch(t.sie[r]), d = duos.value, beste = p ? [] : besteDuos(d, t.ich, ich.id, r), c = p ? combosVon(ich, p, 3, { [ich.id]: bau }) : [], w = wissen(ich.id), satz = merksatz(ich.id, t.ich, bau), gut = p && c.length ? zweiterPlan(ich, p) : null, warte = besserWarten([t.ich === 'BOTTOM' ? g1 : g2, t.ich === 'BOTTOM' ? g2 : g1].filter((x): x is Champion => !!x));
   if (!p) return <Block titel="Du und dein Partner"><Karte>{beste.length ? <><p>Mit wem {ich.name} am häufigsten gewinnt:</p><ul class="duoliste">{beste.map((x) => <li key={x.id}><Portrait id={x.id} /><b>{champName(x.id)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}{!x.sicher && <Unsicher />}</span><b class="zahlen gut">{prozent(x.quote, 1)}</b></li>)}</ul></> : <p>Trage deinen Partner auf der Botlane ein, dann stehen hier eure Combos.</p>}</Karte></Block>;
   return <><Block titel={`Du und ${p.name}`}><Karte>{c.length ? c.map((x) => <div key={x.titel} class="mitstufe"><ComboKarte c={x} />{abSechs(x) && <p class="leise">Geht erst ab Level 6.</p>}</div>) : <Keine a={ich} b={p} />}<Gemessen g={duoWert(d, t.ich, ich.id, r, p.id)} text={(q, n) => `Zusammen gewinnt ihr ${q} von ${n}.`} /></Karte></Block>
     {gut && <Block titel="Oder du fängst an"><Karte><p><T t={gut} /></p></Karte></Block>}
@@ -51,12 +51,12 @@ const auf = (t: Teams, s: 'wir' | 'sie') => Object.fromEntries(ROLLEN.map((r) =>
 const LANES: Rolle[] = ['TOP', 'MIDDLE', 'BOTTOM', 'UTILITY'];
 const ZielKarte = ({ z, ich, jungle }: { z: Ziel; ich: Champion; jungle: boolean }) => <Karte><h3 class="lanekopf">{ROLLEN_NAME[z.r]}{z.g && <span class="leise">gegen {z.g.name}</span>}</h3>{z.c ? <ComboKarte c={z.c} /> : <Keine a={ich} b={z.p} />}{z.g && (jungle ? <p class="naechstes"><T t={fuerDenJungler(z.p, ich, z.g)} /></p> : z.fest && <p class="naechstes"><T t={`${z.g.name} kann nicht wegspringen. Das macht es leichter.`} /></p>)}</Karte>;
 /** Wo sich ein Angriff lohnt, die beste Lane zuerst. Für Jungler alle Lanes, für die Mid die beiden Seiten und der eigene Jungler. */
-export function Ganks({ t }: { t: Teams }) {
-  const ich = ch(t.wir.JUNGLE)!, l = ziele(ich, auf(t, 'wir'), auf(t, 'sie'), LANES);
+export function Ganks({ t, bau }: { t: Teams; bau: Bau | null }) {
+  const ich = ch(t.wir.JUNGLE)!, l = ziele(ich, auf(t, 'wir'), auf(t, 'sie'), LANES, { [ich.id]: bau });
   return <Block titel="Die beste Lane zuerst">{l.length ? l.map((z) => <ZielKarte key={z.r} z={z} ich={ich} jungle />) : <Karte><p>Trage deine Mitspieler ein, dann steht hier für jede Lane, was ihr zusammen könnt.</p></Karte>}</Block>;
 }
-export function Helfen({ t }: { t: Teams }) {
-  const ich = ch(t.wir.MIDDLE)!, l = ziele(ich, auf(t, 'wir'), auf(t, 'sie'), ['TOP', 'BOTTOM', 'UTILITY']), j = ch(t.wir.JUNGLE), c = j ? combosVon(j, ich, 2) : [];
+export function Helfen({ t, bau }: { t: Teams; bau: Bau | null }) {
+  const ich = ch(t.wir.MIDDLE)!, l = ziele(ich, auf(t, 'wir'), auf(t, 'sie'), ['TOP', 'BOTTOM', 'UTILITY'], { [ich.id]: bau }), j = ch(t.wir.JUNGLE), c = j ? combosVon(j, ich, 2, { [ich.id]: bau }) : [];
   return <><Block titel="Wann du helfen gehst"><Karte><p>Schieb erst deine Welle zum gegnerischen Turm. Geh dann los und komm zurück, bevor die nächste Welle bei dir ist.</p></Karte></Block>
     <Block titel="Die beste Lane zuerst">{l.length ? l.map((z) => <ZielKarte key={z.r} z={z} ich={ich} jungle={false} />) : <Karte><p>Trage deine Mitspieler ein, dann steht hier für jede Lane, was ihr zusammen könnt.</p></Karte>}</Block>
     {j && <Block titel={`Wenn ${j.name} vorbeikommt`}><Karte>{c.length ? c.map((x) => <ComboKarte key={x.titel} c={x} />) : <Keine a={ich} b={j} />}<p class="naechstes"><T t={fuerDenJungler(ich, j, ch(t.sie.MIDDLE))} /></p></Karte></Block>}</>;
@@ -78,8 +78,8 @@ export function NichtAllein({ ich, r, bau, sie }: { ich: Champion; r: Rolle; bau
     {a && <Block titel="Deine Aufgabe im großen Kampf"><Karte><p><T t={a.team} /></p><p class="naechstes"><T t={a.pass} /></p></Karte></Block>}</>;
 }
 
-export function Teamkampf({ wir, sie, hinweis }: { wir: Champion[]; sie: Champion[]; hinweis: string | null }) {
-  const a = teamCombos(wir), b = teamCombos(sie);
+export function Teamkampf({ wir, sie, hinweis, bau }: { wir: Champion[]; sie: Champion[]; hinweis: string | null; bau: Baue }) {
+  const a = teamCombos(wir, 3, bau), b = teamCombos(sie);
   return <><Block titel="Dein Team"><Karte>{a.length ? a.map((c) => <ComboKarte key={c.wer.join()} c={c} />) : <p>{wir.length < 3 ? 'Trage mehr Mitspieler ein, dann steht hier euer Plan für den großen Kampf.' : 'Euer Team hat keine große Fähigkeit, die von allein zusammenpasst. Kämpft lieber in kleinen Gruppen.'}</p>}{hinweis && <p class="naechstes">{hinweis}</p>}</Karte></Block>
     <Block titel="Gegnerisches Team"><Karte>{b.length ? einmal(b.map((c) => ({ c, gegen: gegenwehr(c, sie, wir) }))).map((x) => <ComboKarte key={x.c.wer.join()} {...x} />) : <p>{sie.length < 3 ? 'Trage mehr Gegner ein, dann steht hier, worauf ihr im großen Kampf achten müsst.' : 'Dieses Team hat keine große Fähigkeit, die von allein zusammenpasst.'}</p>}</Karte></Block></>;
 }

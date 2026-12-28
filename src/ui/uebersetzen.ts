@@ -3,20 +3,24 @@
 // Was Menschen selbst geschrieben haben, trägt translate={false} und bleibt unberührt.
 import { Fragment, options, type ComponentChildren } from 'preact';
 import { EN } from './en.ts';
+import { folgenEnglisch } from '../kern/folgen.ts';
 
 const maske = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-interface Muster { re: RegExp; nr: number[]; en: string; stark: boolean }
+const FOLGEN = folgenEnglisch();
+/** Ein Satz endet nicht nach „Jarvan IV.“ und „Dr.“ */
+const MEHRERE = /(?<!\bIV|\bDr)[.!?] /, SATZENDE = /(?<=[.!?])(?<!\bIV\.|\bDr\.) (?![^„]*“)/u;
+interface Muster { re: RegExp; /** Seine Lücken reichen nie in den nächsten Satz. */ eng: boolean; nr: number[]; en: string; stark: boolean }
 /** Sätze mit Lücken, die mit dem meisten festen Text zuerst. */
 const MUSTER: Muster[] = Object.entries(EN).filter(([k]) => k !== '{0} und {1}' && /\{\d\}/.test(k) && /\p{L}/u.test(k.replace(/\{\d\}/g, '')))
   .sort(([a], [b]) => b.replace(/\{\d\}/g, '').length - a.replace(/\{\d\}/g, '').length)
-  .map(([k, en]) => ({ re: new RegExp(`^${k.split(/(\{\d\})/).map((x) => (/^\{\d\}$/.test(x) ? '(.*?)' : maske(x))).join('')}$`, 'su'), nr: [...k.matchAll(/\{(\d)\}/g)].map((m) => +m[1]), en, stark: (k.replace(/\{\d\}/g, '').match(/\p{L}/gu) ?? []).length >= 6 }));
+  .map(([k, en]) => ({ re: new RegExp(`^${k.split(/(\{\d\})/).map((x) => (/^\{\d\}$/.test(x) ? '(.*?)' : maske(x))).join('')}$`, 'su'), nr: [...k.matchAll(/\{(\d)\}/g)].map((m) => +m[1]), en, eng: Object.hasOwn(FOLGEN, k), stark: (k.replace(/\{\d\}/g, '').match(/\p{L}/gu) ?? []).length >= 6 }));
 const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1), klein = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const cache = new Map<string, string | null>();
 
 /** Muster mit wenig festem Text („{0} Gold“) kommen erst dran, wenn sich der Satz nicht zerlegen lässt. */
 function eines(t: string, stark = true): string | null {
   const fest = Object.hasOwn(EN, t) ? EN[t] : null; if (fest != null) return fest;
-  for (const m of MUSTER) { if (m.stark !== stark) continue; const f = m.re.exec(t); if (f) return m.en.replace(/\{(\d)\}/g, (_, n) => { const w = f[m.nr.indexOf(+n) + 1] ?? ''; return suche(w) ?? w; }); }
+  for (const m of MUSTER) { if (m.stark !== stark) continue; const f = m.re.exec(t); if (f && !(m.eng && f.slice(1).some((w) => MEHRERE.test(w.replace(/„[^“]*“/g, ''))))) return m.en.replace(/\{(\d)\}/g, (_, n) => { const w = f[m.nr.indexOf(+n) + 1] ?? ''; return suche(w) ?? w; }); }
   return null;
 }
 /** null, wenn es zu diesem Text nichts gibt. */
@@ -25,14 +29,16 @@ function suche(roh: string): string | null {
   if (!/\p{L}{2}|\d S \/ \d/u.test(roh)) return null;
   const da = cache.get(roh); if (da !== undefined) return da;
   const vorn = /^\s*/.exec(roh)![0], hinten = /\s*$/.exec(roh)![0], t = roh.trim().replace(/\s+/g, ' ');
-  let e = eines(t);
+  // Mehrere Sätze, die alle einzeln im Wörterbuch stehen, gehen vor. Sonst greift ein Muster über Satzenden hinweg.
+  const saetze = Object.hasOwn(EN, t) ? [t] : t.split(SATZENDE), je = saetze.length > 1 ? saetze.map((x) => eines(x)) : [null];
+  let e = je.every((x) => x != null && /[.!?]$/.test(x)) ? je.join(' ') : eines(t);
   if (e == null && /^\p{Lu}/u.test(t)) { const x = eines(klein(t)); if (x != null) e = gross(x); }
   if (e == null && /^\p{Ll}/u.test(t)) { const x = eines(gross(t)); if (x != null) e = klein(x); }
   // Ein ganzer Satz mit Punkt am Ende, bevor er am Doppelpunkt zerlegt wird
   if (e == null && /[.!?]$/.test(t)) { const x = eines(t.slice(0, -1)); if (x != null) e = x + t.slice(-1); }
   // „12 Spiele“
   if (e == null) { const z = /^([\d.,+−-]+) (.+)$/su.exec(t), x = z && suche(z[2]); if (x) e = `${z[1]} ${/^(Second|Minute|Game|Day|Death|Kill)s?$/.test(x) ? klein(x) : x}`; }
-  for (const teiler of [/( · )/u, /((?<=[.!?]) )/u, /( (?=\())/u, /(: )/u, /(, )/u, /( und | and | \/ )/u, null]) {
+  for (const teiler of [/( · )/u, /((?<=[.!?])(?<!\bIV\.|\bDr\.) )(?![^„]*“)/u, /( (?=\())/u, /(: )/u, /(, )/u, /( und | and | \/ )/u, null]) {
     if (e != null) break;
     if (!teiler) { const z = /^(.+?)([.!?:,…]+)$/su.exec(t), x = z && suche(z[1]); e = x ? x + z![2] : eines(t, false); break; }
     // „, beim Gegner“ steht mit Komma im Wörterbuch, deshalb zählt das Trennzeichen beim zweiten Teil mit.
