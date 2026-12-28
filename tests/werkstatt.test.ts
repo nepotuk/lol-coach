@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FUNKTIONEN, GRUPPEN, istFrisch } from '../cockpit/funktionen.ts';
-import { auftragsText, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
+import { auftragsText, bilderAus, offenerBau, seitenAus, brauchtPaket, darfFragen, erlaubteWerkzeuge, freigabeRegel, geplant, gruss, platzText, IDEEN_SUCHE, istFreigabe, istNeues, istWahl, lesbar, sperrGrund, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE } from '../cockpit/werkregeln.ts';
 const bash = (command: string) => ({ werkzeug: 'Bash', eingabe: { command }, text: '' });
 describe('Werkstatt im Cockpit', () => {
   it('lässt Claude beim Bauen nicht ins Netz und nicht an fremde Ordner', () => {
@@ -47,4 +47,21 @@ describe('Fenster „Start“', () => {
     expect(platzText(null, null, '').gut).toBeNull(); expect(platzText({ ok: false, fehler: 'konto-fehlt' }, null, '').gut).toBeNull(); expect(platzText({ ok: false, fehler: 'netz' }, null, '').gut).toBe(false);
     expect(platzText({ ok: true, fehler: null }, 'Smaragd', 'vor 5 Minuten')).toEqual({ gut: true, text: 'Spiele sind da, zuletzt geladen vor 5 Minuten. Champion-Zahlen für Smaragd.' });
   });
+});
+
+describe('Aufträge, Bilder und Freigabe', () => {
+  it('findet den offenen Bauauftrag auch hinter einer späteren Frage', () => {
+    const rot = { art: 'bauen' as const, stand: 'rot' }, frage = { art: 'fragen' as const, stand: 'fertig' }, gut = { art: 'bauen' as const, stand: 'fertig' };
+    expect(offenerBau([frage, rot, gut])).toBe(rot); expect(offenerBau([frage, gut, rot])).toBeUndefined(); expect(offenerBau([])).toBeUndefined();
+  });
+  it('liest die Seiten für die Vergleichsbilder und schneidet die Zeile ab', () => {
+    expect(seitenAus('Fertig.\nSeiten: vorspiel, #/meta/BOTTOM/Twitch, start')).toEqual({ antwort: 'Fertig.', seiten: ['vorspiel', 'meta/BOTTOM/Twitch'] });
+    expect(seitenAus('Fertig.\n**Seiten:** keine')).toEqual({ antwort: 'Fertig.', seiten: [] }); expect(seitenAus('Nur Text')).toEqual({ antwort: 'Nur Text', seiten: [] });
+    expect(seitenAus('x\nSeiten: ../../etc, --dist, a b').seiten).toEqual([]);
+  });
+  it('nimmt nur echte Bilder, höchstens vier', () => {
+    const b = 'data:image/png;base64,AAAA'; expect(bilderAus([b, 'data:text/html;base64,AAAA', 'data:image/svg+xml;base64,AAAA', 7])).toEqual([{ endung: 'png', daten: 'AAAA' }]); expect(bilderAus(Array(9).fill(b))).toHaveLength(4); expect(bilderAus('x')).toEqual([]);
+  });
+  it('lässt Netzbefehle nie erlauben', () => { for (const c of ['curl https://x.de', 'wget x', 'node a.mjs https://x.de', 'nc x 1', 'open x']) expect(darfFragen(bash(c)), c).toBe(false); });
+  it('gibt Claude die Bilder nur zum Lesen', () => { const w = erlaubteWerkzeuge('bauen', '/d', '/b'); expect(w).toContain('Read(//b/**)'); expect(w.some((x) => x.startsWith('Edit(//b') || x.startsWith('Write(//b'))).toBe(false); });
 });

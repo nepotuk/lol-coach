@@ -2,7 +2,7 @@ import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
 import { datum, uhrzeit, vorWieLange, zahl } from '../../kern/format.ts';
-import { beispiel, champName, cockpit, darfDesign, design, istGast, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { liesRiotId } from '../../kern/riotid.ts';
@@ -33,6 +33,8 @@ export function Mehr() {
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
     </Liste></Block>
+    {kannZaehlen.value && <Block titel="Mitzählen"><p class="leise">Die App zählt, welchen Bereich du wie oft öffnest. Sonst nichts. So wird sichtbar, was wirklich hilft. Die Zahlen liegen in deinem privaten Datenspeicher. Sehen kann sie, wer dir die App eingerichtet hat.</p>
+      <Wahl name="Mitzählen" wert={zaehltMit.value ? 'an' : 'aus'} setze={(x) => { void stelleZaehlen(x === 'an'); zeige(x === 'an' ? 'Es wird mitgezählt' : 'Ausgeschaltet, die Zahlen sind gelöscht'); }} werte={[['an', 'An'], ['aus', 'Aus']]} /></Block>}
     <Blatt offen={daten} zu={() => setze(false)} titel="Datenstand"><dl class="stand-liste">
       <dt>App</dt><dd>{`Fassung vom ${datum(__STAND__)}, ${uhrzeit(__STAND__)}`}</dd>
       <dt>Spiele</dt><dd>{s ? <>{s.letzterErfolg ? `Zuletzt ${vorWieLange(s.letzterErfolg)}` : 'Noch nie geladen'}{s.fehler && <span class="fehlertext">{ladeFehler(s.fehler)[0]}</span>}</> : 'Noch keine Meldung'}</dd>

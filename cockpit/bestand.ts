@@ -1,4 +1,5 @@
 // Rechnet für das Cockpit aus, wie vollständig die Champion-Zahlen sind und was eingeladene Personen in der App getan haben. Ohne Zugriff auf Dateien, damit es sich testen lässt.
+import type { Zaehltage } from '../src/kern/nutzung.ts';
 import { BAU_ZEIGEN, type BauDatei } from '../src/kern/bau.ts';
 import { konterBild, luecken, MIN_SICHER, MIN_ZEIGEN, mitVergleich } from '../src/kern/konter.ts';
 import type { ChampionDaten, KonterRolle, MetaRolle, Rolle, Vergleich } from '../src/kern/typen.ts';
@@ -27,9 +28,18 @@ export const BEREICHE: Record<string, string> = { inbox: 'App geöffnet oder Spi
 export interface Nutzung { schritte: number; tage: number; zuletzt: number | null; erste: number | null; bereiche: [string, number][]; verlauf: number[] }
 /** Aus den Einträgen im privaten Daten-Repo. Nur was die App selbst geschrieben hat, nicht die stündliche Automatik. */
 export function nutzung(eintraege: { zeit: number; text: string }[], jetzt: number, tage = 14): Nutzung {
-  const l = eintraege.flatMap((e) => { const b = BEREICHE[/^App: ([a-z]+)$/.exec(e.text)?.[1] ?? '']; return b ? [{ zeit: e.zeit, b }] : []; }).sort((a, b) => a.zeit - b.zeit);
+  const von = (e: { text: string }) => /^App: ([a-z]+)$/.exec(e.text)?.[1] ?? '', l = eintraege.flatMap((e) => { const b = BEREICHE[von(e)]; return b ? [{ zeit: e.zeit, b }] : []; }).sort((a, b) => a.zeit - b.zeit);
+  // Die Zählung selbst ist kein Schritt, zeigt aber, dass die App offen war.
+  const da = [...l.map((x) => x.zeit), ...eintraege.filter((e) => von(e) === 'nutzung').map((e) => e.zeit)].sort((a, b) => a - b);
   const tag = (t: number) => new Date(t).toDateString(), z = new Map<string, number>(); l.forEach((x) => z.set(x.b, (z.get(x.b) ?? 0) + 1));
   const verlauf = Array.from({ length: tage }, (_, i) => { const d = new Date(jetzt); d.setDate(d.getDate() - (tage - 1 - i)); return l.filter((x) => tag(x.zeit) === d.toDateString()).length; });
-  return { schritte: l.length, tage: new Set(l.map((x) => tag(x.zeit))).size, zuletzt: l.at(-1)?.zeit ?? null, erste: l[0]?.zeit ?? null, bereiche: [...z].sort((a, b) => b[1] - a[1]), verlauf };
+  return { schritte: l.length, tage: new Set(da.map(tag)).size, zuletzt: da.at(-1) ?? null, erste: da[0] ?? null, bereiche: [...z].sort((a, b) => b[1] - a[1]), verlauf };
 }
-export interface Nutzer { repo: string; name: string; ich: boolean; lesbar: boolean; konto: boolean; rang: string | null; spiele: number; andere: number; geladen: number | null; fehler: string | null; letztes: { champ: string; sieg: boolean; start: number } | null; nutzung: Nutzung }
+/** Namen der Bereiche, wie sie in der App stehen */
+const FENSTER: Record<string, string> = { start: 'Startseite', statistik: 'Statistiken', coach: 'Mein Coach', meta: 'Meta', champs: 'Champions', champions: 'Konter', items: 'Items', spiele: 'Letzte Spiele', lernen: 'Spiel verstehen', training: 'Training', fortschritt: 'Fortschritt', vorspiel: 'Vor dem Spiel', nachspiel: 'Nach dem Spiel', mehr: 'Einstellungen' };
+/** Zählt die Geräte einer Person zusammen. Ohne Zählung null, damit niemand „0 Mal geöffnet“ liest, wo nur nicht gezählt wurde. */
+export function geoeffnet(dateien: ({ tage?: Zaehltage } | null)[]): [string, number][] | null {
+  const z = new Map<string, number>(); for (const d of dateien) for (const t of Object.values(d?.tage ?? {})) for (const [b, n] of Object.entries(t)) if (FENSTER[b] && Number.isFinite(n)) z.set(FENSTER[b], (z.get(FENSTER[b]) ?? 0) + n);
+  return z.size ? [...z].sort((a, b) => b[1] - a[1]) : null;
+}
+export interface Nutzer { /** Wie oft welcher Bereich geöffnet wurde, wenn die App dort mitzählt */ geoeffnet: [string, number][] | null;  repo: string; name: string; ich: boolean; lesbar: boolean; konto: boolean; rang: string | null; spiele: number; andere: number; geladen: number | null; fehler: string | null; letztes: { champ: string; sieg: boolean; start: number } | null; nutzung: Nutzung }

@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLLEN } from '../src/kern/typen.ts';
-import { bestand, nutzung, type Bestand, type Nutzer } from './bestand.ts';
+import { bestand, geoeffnet, nutzung, type Bestand, type Nutzer } from './bestand.ts';
 import { DATEN, ruf } from './werkstatt.ts';
 
 const J = <T,>(p: string): T | null => { try { return JSON.parse(readFileSync(join(DATEN, p), 'utf8')) as T; } catch { return null; } };
@@ -17,8 +17,9 @@ export async function nutzer(gh: string, repo: string): Promise<Nutzer[]> {
   return Promise.all([{ repo: repo.split('/')[1], name: eigen as string }, ...plaetze].map(async (x, i): Promise<Nutzer> => {
     const seit = new Date(Date.now() - 30 * 864e5).toISOString();
     const [l, m, w, baum, c] = await Promise.all([roh(x.repo, 'status/laden.json'), roh(x.repo, 'status/meta.json'), roh(x.repo, 'widget.json'), api(`repos/${ich}/${x.repo}/git/trees/main?recursive=1`, '--jq', '[.tree[].path|select(startswith("spiele/") or startswith("modi/"))|split("/")[0]]|group_by(.)|map({(.[0]):length})|add'), api(`repos/${ich}/${x.repo}/commits?per_page=100&since=${seit}`, '--paginate', '--jq', '.[]|[.commit.author.date,(.commit.message|split("\n")[0])]|@tsv')]);
+    const zaehlen = (await api(`repos/${ich}/${x.repo}/contents/nutzung`, '--jq', '.[].name'))?.split('\n').filter((n) => /^[a-z0-9-]+\.json$/.test(n)).slice(0, 8) ?? [], offen = geoeffnet(await Promise.all(zaehlen.map((n) => roh(x.repo, `nutzung/${n}`))));
     let z: any = {}; try { z = JSON.parse(baum ?? '{}') ?? {}; } catch { /* leer */ }
     const e = (c ?? '').split('\n').filter(Boolean).map((t) => { const [d, ...r] = t.split('\t'); return { zeit: +new Date(d), text: r.join(' ') }; });
-    return { repo: x.repo, name: x.name, ich: !i, lesbar: c != null, konto: !!l && l.fehler !== 'konto-fehlt', rang: l && l.fehler !== 'konto-fehlt' ? m?.gezeigterRang ?? null : null, spiele: z.spiele ?? 0, andere: z.modi ?? 0, geladen: l?.letzterErfolg ?? null, fehler: l?.fehler && l.fehler !== 'konto-fehlt' ? l.fehler : null, letztes: w?.letztes ? { champ: w.letztes.champ, sieg: w.letztes.sieg, start: w.letztes.start } : null, nutzung: nutzung(e, Date.now()) };
+    return { geoeffnet: offen, repo: x.repo, name: x.name, ich: !i, lesbar: c != null, konto: !!l && l.fehler !== 'konto-fehlt', rang: l && l.fehler !== 'konto-fehlt' ? m?.gezeigterRang ?? null : null, spiele: z.spiele ?? 0, andere: z.modi ?? 0, geladen: l?.letzterErfolg ?? null, fehler: l?.fehler && l.fehler !== 'konto-fehlt' ? l.fehler : null, letztes: w?.letztes ? { champ: w.letztes.champ, sieg: w.letztes.sieg, start: w.letztes.start } : null, nutzung: nutzung(e, Date.now()) };
   }));
 }

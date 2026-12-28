@@ -7,7 +7,7 @@ import './ui/stil/buehne.css';
 import './ui/stil/lernen.css';
 import './ui/stil/nachspiel.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
-import { alleSpiele, bereit, cockpit, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zurueck } from './ui/zustand.ts';
+import { alleSpiele, bereit, cockpit, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zaehleBereich, zurueck } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
@@ -65,6 +65,7 @@ function App() {
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
   useEffect(() => { if (bereit.value && t[0] === 'spiele') void merkeGesehen(); }, [w, bereit.value, alleSpiele.value.length]);
+  useEffect(() => { if (bereit.value) void zaehleBereich(f?.id ?? 'start'); }, [w, bereit.value]);
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent || 'Start'} · LoL Coach`; }, [w, bereit.value]);
   const oben = !!f && t.length === 1 && t[0] === f.id;
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}

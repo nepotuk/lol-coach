@@ -65,6 +65,7 @@ let test = new Testlager();
 let abgleich = new Abgleich(speicher, null, () => aktualisiere());
 const lager = () => (testmodus.value ? test : abgleich);
 /** Einstellungen und Ladestand gelten auch dann, wenn das Cockpit gerade Testdaten zeigt. */
+import { tagVon, zaehle, type Zaehltage } from '../kern/nutzung.ts';
 import type { SzenenDatei } from '../kern/szenen.ts';
 import type { RollenDatei } from '../kern/rollenwerte.ts';
 const echt = () => (zugang.value ? abgleich : lager());
@@ -178,6 +179,25 @@ export async function nimmZiel(z: Ziel) {
   } : undefined);
 }
 export async function beendeZiel() { const z = ziel.value; if (z) { await lager().aendere(`ziele/${z.id}.json`, { ...z, beendet: Date.now(), geaendert: { beendet: Date.now() } }); await schreibeWidget(); } }
+// ---- Mitzählen, welcher Bereich wie oft geöffnet wird. Steht offen in den Einstellungen und lässt sich dort ausschalten.
+/** Erst auf true, wenn der Besitzer es auch für Eingeladene freigibt. Bis dahin wird nur bei ihm selbst gezählt. */
+const ZAEHLT_BEI_ALLEN = false;
+export const kannZaehlen = computed(() => !!zugang.value && !cockpit.value && !testmodus.value && (ZAEHLT_BEI_ALLEN || zugang.value.repo.endsWith('/lol-coach-daten')));
+export const zaehltMit = computed(() => { version.value; return kannZaehlen.value && !abgleich.lies<{ aus?: boolean }>('einstellungen/zaehlen.json')?.aus; });
+let zaehler: { id: string; tage: Zaehltage; offen: boolean } | null = null, gesendet = 0;
+const holeZaehler = async () => (zaehler ??= (await speicher.kv<NonNullable<typeof zaehler>>('zaehler')) ?? { id: geraet, tage: {}, offen: false });
+export async function zaehleBereich(b: string) {
+  if (!zaehltMit.value) return; const z = await holeZaehler(); z.tage = zaehle(z.tage, b, tagVon(Date.now())); z.offen = true; await speicher.setzeKv('zaehler', z);
+  gesendet ||= Date.now(); if (Date.now() - gesendet > 6e5) await sendeZaehler();
+}
+/** Gesammelt statt bei jedem Tippen: beim Verlassen der App, sonst höchstens alle zehn Minuten. */
+export async function sendeZaehler() { if (!kannZaehlen.value) return; const z = await holeZaehler(); if (!z.offen) return; z.offen = false; gesendet = Date.now(); await speicher.setzeKv('zaehler', z); await abgleich.aendere(`nutzung/${z.id}.json`, { schema: 1, tage: z.tage }, 'ersetzen'); }
+export async function stelleZaehlen(an: boolean) {
+  const t = Date.now(); await abgleich.aendere('einstellungen/zaehlen.json', { schema: 1, aus: !an, geaendert: { aus: t } });
+  if (!an) await vergissZaehler();
+}
+/** Wer ausschaltet, ist auch das Bisherige los. Andere Geräte räumen beim nächsten Öffnen auf. */
+export async function vergissZaehler() { const z = await holeZaehler(); if (!Object.keys(z.tage).length) return; z.tage = {}; z.offen = true; await sendeZaehler(); }
 const schreibeWidget = async () => { if (!testmodus.value) await abgleich.aendere('widget.json', widgetDaten(spiele.value, ziele.value, champName), 'ersetzen'); };
 export async function setzeKonto(k: Konto) { const t = Date.now(); await echt().aendere('einstellungen/konto.json', { schema: 1, konto: k, geaendert: { konto: t } }); if (zugang.value && (!cockpit.value || cockpit.value.riot)) await jetztLaden(); }
 export const setzeModusSpiel = async (s: ModusSpiel, entwurf?: Entwurf) => { await lager().aendere(`modi/${s.id}.json`, s); if (entwurf) await lager().aendere(`entwuerfe/${entwurf.id}.json`, { ...entwurf, status: 'erledigt' }); };
@@ -362,6 +382,7 @@ export async function starte() {
   if ((!z || amMac) && !testAus.value) fuelleTest((await speicher.kv<[string, any][]>('test')) ?? []);
   if (scriptable && !z) setTimeout(() => (bereit.value = true), 8000); else bereit.value = true;
   addEventListener('online', los); document.addEventListener('visibilitychange', los);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void sendeZaehler(); }); if (kannZaehlen.value && !zaehltMit.value) void vergissZaehler();
   // Bleibt die App im Hintergrund offen, holt sie sich beim Zurückkommen die neue Fassung. In Scriptable beim Start nicht, dort sorgt schon der Sprung dafür.
   const neu = () => { if (!amMac && document.visibilityState === 'visible') void erneuere(imScriptable.value ? zugang.value : null); };
   document.addEventListener('visibilitychange', neu); addEventListener('pageshow', (e) => { if (e.persisted) neu(); }); if (!scriptable) neu(); setInterval(los, 90e3);
