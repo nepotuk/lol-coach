@@ -1,5 +1,6 @@
 // Aus Befunden werden Muster, aus Mustern Ziele.
 import type { Rolle, Spiel } from './typen.ts';
+import type { WerteDatei } from './werte.ts';
 import { minute } from './format.ts';
 import { KENNZAHLEN, wertVon, type KennzahlId } from './kennzahlen.ts';
 import { FARM_GEHALTEN, REGEL, REGELN, werteAus, type Auswertung, type MatchupFinder, type RegelId } from './regeln.ts';
@@ -10,9 +11,9 @@ export interface Muster { regel: RegelId; anzahl: number; von: number; istMuster
 export interface RollenBild { rolle: Rolle; spiele: number; muster: Muster[]; abgestellt: { regel: RegelId; vorher: number; vorherVon: number; jetzt: number }[]; zuWenig: boolean }
 
 export type Auswerter = (s: Spiel) => Auswertung;
-export function macheAuswerter(alle: Spiel[], finde?: MatchupFinder): Auswerter {
+export function macheAuswerter(alle: Spiel[], finde?: MatchupFinder, werte?: WerteDatei | null): Auswerter {
   const m = new Map<string, Auswertung>();
-  return (s) => { let a = m.get(s.id); if (!a) m.set(s.id, (a = werteAus(s, alle, finde))); return a; };
+  return (s) => { let a = m.get(s.id); if (!a) m.set(s.id, (a = werteAus(s, alle, finde, werte))); return a; };
 }
 
 export function rollenBild(rolle: Rolle, alle: Spiel[], auswerter: Auswerter): RollenBild {

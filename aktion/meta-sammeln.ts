@@ -13,7 +13,7 @@ import { leererWeg, macheWege, wegDatei, zaehleWeg, type WegZaehler } from '../s
 import { endItems, eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintrag, type Zustand } from '../src/kern/sammeln.ts';
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
-import { leereWerte, zaehleWerte } from '../src/kern/werte.ts';
+import { leereWerte, macheGrenzen, WERTE_GENUG, zaehleWerte } from '../src/kern/werte.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -159,6 +159,16 @@ async function fokusFuer(riot: Riot, z: Zustand, wurzel: string, ordner: string 
   const stand = (): FokusStand => ({ schema: 1, zeit: Date.now(), patch: z.patch, ziel: FOKUS_ZIEL, personen: leute.map((p, i) => ({ platz: p.platz, ich: p.ich, rang: p.rang, rangName: p.rangName, grund: p.ziele.length ? null : !p.konto ? 'konto-fehlt' as const : p.stufe ? 'zu-wenig' as const : 'ohne-rang' as const, ziele: p.ziele.map((x, j) => ({ ...x, spiele: personen[i][j].s.n, vorher: start[i][j] })) })) });
   return { personen: personen.filter((l) => l.length), raenge: [...new Set(leute.filter((p) => p.ich || p.ziele.length).map((p) => p.rang))], stand };
 }
+/** Einmalig je Rang: holt die Vergleichswerte aus Spielen nach, die schon gezählt sind. Ausgelost, und jede Region holt ihre eigenen. */
+export async function zaehleNach(frag: Frag, z: Zustand, gruppe: string, raenge: (string | null)[], bis: number, ab = GENUG_RANG, genug = WERTE_GENUG) {
+  for (const r of new Set(raenge)) {
+    const alle = Object.keys(r ? z.stufen?.[r] ?? {} : z.spiele); if (alle.length < ab) continue; const w = ((z.werte ??= {})[r ?? ''] ??= leereWerte());
+    for (const id of alle.filter((x) => gruppeVon(x) === gruppe).sort(() => Math.random() - 0.5)) {
+      if (Date.now() >= bis) return; if (w.spiele >= genug) break; if (w.ids.includes(id)) continue;
+      const m = await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), v = m && (await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null)); if (v && w.spiele < genug) zaehleWerte(w, m, v);
+    }
+  }
+}
 async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], raenge: (string | null)[], modus?: ModusId, klasse?: Klasse, personen: Personen = [], merke: () => void = () => {}) {
   const queue = modus ? ZAEHL_MODI[modus] : 420;
   let seit = 0, daneben = 0, nr = 0, suche = 0, dran = 0, gezielt = 0, zufall = 0, anfragen = 0;
@@ -168,6 +178,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
     anfragen++; try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
     catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; console.log(gruppe, 'abgelehnt:', pfad.startsWith('/lol/league') ? pfad : pfad.split('/').slice(0, 5).join('/')); return null; }
   };
+  if (!modus && klasse) { await zaehleNach(frag, z, gruppe, [null, ...raenge], bis); sichern(); anfragen = 0; }
   while (Date.now() < bis) {
     const vorher = anfragen;
     if (gezielt <= zufall * FOKUS_GEWICHT) { const s = naechste(personen, gruppe); if (s) { await gezielterSchritt(frag, z, s, personen, bis, gruppe, klasse); gezielt += anfragen - vorher; if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); } continue; } }
@@ -210,7 +221,7 @@ export async function gegenprobe(riot: Riot, z: Zustand, name: (k: number) => st
     const probe = alle.filter(([, e]) => e[0].includes(k)).sort(() => Math.random() - 0.5).slice(0, je);
     let gleich = 0; const anders: string[] = [];
     for (const [id, alt] of probe) {
-      const gruppe = /^(EUW|EUN|TR|RU)/.test(id) ? 'europe' : /^(NA|BR|LA)/.test(id) ? 'americas' : /^(OC|SG|TW|VN|PH|TH)/.test(id) ? 'sea' : 'asia', neu = eintragAus(await riot.get(gruppe, `/lol/match/v5/matches/${id}`));
+      const gruppe = gruppeVon(id), neu = eintragAus(await riot.get(gruppe, `/lol/match/v5/matches/${id}`));
       if (neu && JSON.stringify(neu.eintrag.slice(0, alt.length)) === JSON.stringify(alt)) gleich++; else anders.push(id);
     }
     ergebnis.push({ champion: name(k) ?? String(k), geprueft: probe.length, gleich, anders });
@@ -245,6 +256,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     st.gesammelt = eintraege.length;
     for (const [m, s] of Object.entries(z.modi ?? {}) as [ModusId, Record<string, any>][]) { const l = Object.values(s); if (l.length >= 300) ab.schreib(`meta/modus-${m}.json`, zaehleModus(m, l, name, { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) })); }
     const rw = z.rollen?.[rang ?? '']; if (rw && rw.ziele.drache.mal >= 100) ab.schreib('meta/rollen.json', { schema: 1, herkunft: { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]), spiele: rw.spiele }, ziele: rw.ziele });
+    const gw = macheGrenzen(z.werte?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); if (gw) ab.schreib('meta/werte.json', gw);
     // Alle Ränge zum Auswählen. Nur im Haupt-Repo, denn ein Testerplatz zählt nur seinen eigenen Rang.
     if (ab.gibt('werkstatt/plaetze.json')) console.log('Ränge geschrieben:', schreibeRaenge(ab, z, ch.champions, name, klasse, GRUPPEN.map((g) => g[2])).join(', ') || 'keiner');
     // Kaufreihenfolge und Tode hängen nicht davon ab, ob ein neuer Patch schon genug Spiele hat.

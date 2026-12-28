@@ -68,6 +68,7 @@ const lager = () => (testmodus.value ? test : abgleich);
 import { tagVon, zaehle, type Zaehltage } from '../kern/nutzung.ts';
 import type { SzenenDatei } from '../kern/szenen.ts';
 import type { RollenDatei } from '../kern/rollenwerte.ts';
+import type { WerteDatei } from '../kern/werte.ts';
 const echt = () => (zugang.value ? abgleich : lager());
 function aktualisiere() { lage.value = abgleich.lage; version.value++; }
 const lies = <T,>(f: (l: { lies: Abgleich['lies']; alle: Abgleich['alle'] }) => T) => computed(() => { version.value; testmodus.value; return f(lager() as any); });
@@ -118,6 +119,8 @@ effect(() => { if (!zugang.value || testmodus.value) return; for (const id of [z
 const jeRolle = <T extends { rolle: Rolle }>(l: T[]) => Object.fromEntries(l.map((m) => [m.rolle, m])) as JeRolle<T>;
 export const meta = computed(() => (zahlenHier.value ? jeRolle(zahlenHier.value.meta) : platzMeta.value)), metaCoach = computed(() => (zahlenCoach.value ? jeRolle(zahlenCoach.value.meta) : platzMeta.value));
 /** Wer in echten Ranked-Spielen bei Drache, Larven, Herold und Baron dabei ist. Fehlt, bis die Automatik genug gezählt hat. */
+/** Was im eigenen Rang normal ist. Daraus kommen die Grenzen der Hinweise. */
+export const werteDaten = lies((l) => (l.lies as (p: string) => WerteDatei | null | undefined)('meta/werte.json') ?? null);
 export const rollenWerte = lies((l) => (l.lies as (p: string) => RollenDatei | null | undefined)('meta/rollen.json') ?? null);
 /** Szenen aus echten Ranked-Spielen für das Quiz */
 export const echteSzenen = lies((l) => (l.lies as (p: string) => SzenenDatei | null | undefined)('meta/szenen.json') ?? null);
@@ -155,7 +158,7 @@ export function bauFuer(id: string, r: Rolle) {
   return { liste, b, eigene: eigene.length, gebaut, eigener, ueblich: liste[0].b, gemessen: !!liste[0].zahl, anteil: x.anteil, zahl: x.zahl, gezaehlt: !!d, selten: !x.zahl && (d?.champions[id]?.reduce((n, y) => n + y.spiele, 0) ?? 0) >= 30, rang: d?.herkunft.rang ?? null };
 }
 export const champions = computed(() => { const c = champDaten.value?.champions ?? {}, en = sprache.value === 'en' ? champEn.value : null; return en ? Object.fromEntries(Object.entries(c).map(([id, x]) => [id, { ...x, ...en[id] }])) : c; });
-export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konterCoach.value))));
+export const auswerter = computed(() => (sprache.value, macheAuswerter(spiele.value, matchupFinder(konterCoach.value), werteDaten.value)));
 const swiftAuswerter = computed(() => (sprache.value, macheAuswerter(swiftSpiele.value, matchupFinder(konterCoach.value))));
 /** Wertet jedes Spiel gegen die passenden eigenen Spiele aus: Swiftplay nur gegen Swiftplay. */
 export const werteSpiel: Auswerter = (s) => (istSwift(s) ? swiftAuswerter : auswerter).value(s);

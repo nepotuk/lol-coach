@@ -2,6 +2,7 @@
 import type { Spiel } from './typen.ts';
 import { KENNZAHLEN, gleichWieder, istSwift, schnitt, todeMitGold, gegnerPause, todeVorObjekt, vielGold, wardPause, WARD_PAUSE, wertVon, type KennzahlId, type Schnitt } from './kennzahlen.ts';
 import { ortVon } from './spiel.ts';
+import type { Grenzen, WerteDatei, WertId } from './werte.ts';
 import { liste, mehrzahl, minute, prozent, zahl } from './format.ts';
 
 export type RegelId = 'farm10' | 'farm15' | 'farmGesamt' | 'farmEinbruch' | 'laneGold' | 'laneXp' | 'todeFrueh' | 'todeSerie' | 'todeObjekt' | 'todeTief'
@@ -15,7 +16,9 @@ export interface Befund {
   minuten: { sek: number; text: string }[];
 }
 export interface Matchup { schwer: boolean; quote: number; spiele: number }
-interface Kontext { s: Spiel; o: (id: KennzahlId) => Schnitt | null; matchup: Matchup | null }
+interface Kontext { s: Spiel; o: (id: KennzahlId) => Schnitt | null; matchup: Matchup | null; /** Aus gezählten Spielen des eigenen Rangs, siehe werte.ts */ grenzen?: Grenzen | null }
+/** Ab diesem Rückstand auf den direkten Gegner gibt es einen Hinweis: weiter hinten als drei von vier Spielern im eigenen Rang. `fest` gilt, solange noch nicht genug gezählt ist, und in Swiftplay. */
+const grenze = (k: Kontext, id: WertId, fest: number) => (istSwift(k.s) ? null : k.grenzen?.abstand[id]) ?? fest;
 export interface Regel {
   id: RegelId; bereich: Bereich; titel: string; kennzahl: KennzahlId; warum: string; naechstes: string;
   pruefe: (k: Kontext) => { schwere: 1 | 2 | 3; was: string; minuten?: Befund['minuten']; vermutung?: string } | null;
@@ -49,7 +52,7 @@ export const REGELN: Regel[] = [
     warum: 'Jeder verpasste Vasall ist verlorenes Gold. Dein erstes Item kommt später, und du bist in den ersten Kämpfen schwächer.',
     naechstes: 'Achte bis Minute 10 nur auf eins: jeden Vasallen mit dem letzten Schlag holen. Tausche Schaden nur, wenn gerade kein Vasall stirbt.',
     pruefe: (k) => {
-      const f = k.matchup?.schwer ? 1.5 : 1, h = hinten(k, 'cs10', (a) => Math.max(8, a * 0.12) * f, 12 * f);
+      const f = k.matchup?.schwer ? 1.5 : 1, h = hinten(k, 'cs10', (a) => Math.max(8, a * 0.12) * f, grenze(k, 'cs10', 12) * f);
       return h && { schwere: schwere(h.stark), was: `Bei Minute 10 hattest du ${k.s.ich.cs10} CS. ${h.satz}.${matchupSatz(k.matchup)}`, minuten: [{ sek: 300, text: 'Letzte Schläge in der Lane ansehen' }] };
     },
   },
@@ -58,7 +61,7 @@ export const REGELN: Regel[] = [
     warum: 'Bis Minute 15 entsteht der größte Teil deines Goldes aus Vasallen. Wer hier zurückliegt, muss es sich über riskante Kämpfe zurückholen.',
     naechstes: 'Kehre nach jedem Rückzug sofort zur nächsten Vasallenwelle zurück. Geh erst danach auf andere Lanes.',
     pruefe: (k) => {
-      const f = k.matchup?.schwer ? 1.5 : 1, h = hinten(k, 'cs15', (a) => Math.max(11, a * 0.12) * f, 18 * f);
+      const f = k.matchup?.schwer ? 1.5 : 1, h = hinten(k, 'cs15', (a) => Math.max(11, a * 0.12) * f, grenze(k, 'cs15', 18) * f);
       return h && { schwere: schwere(h.stark), was: `Bei Minute 15 hattest du ${k.s.ich.cs15} CS. ${h.satz}.${matchupSatz(k.matchup)}`, minuten: [{ sek: 720, text: 'Welche Welle hast du verpasst?' }] };
     },
   },
@@ -67,7 +70,7 @@ export const REGELN: Regel[] = [
     warum: 'Farm ist das sicherste Gold im Spiel. Fehlt es, fehlen dir am Ende ganze Items.',
     naechstes: 'Frag dich nach jedem Kampf: Wo ist die nächste freie Welle? Hol sie, bevor du wieder in der Gruppe läufst.',
     pruefe: (k) => {
-      const h = hinten(k, 'csMin', () => 0.8, 1.2);
+      const h = hinten(k, 'csMin', () => 0.8, grenze(k, 'csMin', 1.2));
       return h && { schwere: schwere(h.stark), was: `Du hattest ${KENNZAHLEN.csMin.zeige(wertVon('csMin', k.s)!)} CS pro Minute. ${h.satz}.` };
     },
   },
@@ -87,9 +90,9 @@ export const REGELN: Regel[] = [
     id: 'laneGold', bereich: 'Lane', titel: 'Gold-Rückstand in der Lane', kennzahl: 'gold15',
     warum: 'Mit weniger Gold hat dein Gegner früher stärkere Items. Dann verlierst du auch Kämpfe, die sonst ausgeglichen wären.',
     naechstes: 'Liegst du hinten, spiel sicher: farm nah an deinem Turm und warte auf deinen Jungler, statt den Rückstand allein aufzuholen.',
-    pruefe: ({ s, matchup }) => {
-      const a = wertVon('gold10', s), b = wertVon('gold15', s), f = matchup?.schwer ? 1.5 : 1;
-      const stark = Math.max(a == null ? 0 : -a / (500 * f), b == null ? 0 : -b / (800 * f));
+    pruefe: (k) => {
+      const { s, matchup } = k, a = wertVon('gold10', s), b = wertVon('gold15', s), f = matchup?.schwer ? 1.5 : 1;
+      const stark = Math.max(a == null ? 0 : -a / (grenze(k, 'gold10', 500) * f), b == null ? 0 : -b / (grenze(k, 'gold15', 800) * f));
       if (stark < 1) return null;
       const teile = [a != null && a < 0 && `bei Minute 10 lagst du ${zahl(-a)} Gold hinten`, b != null && b < 0 && `bei Minute 15 ${zahl(-b)} Gold${a != null && a < 0 ? '' : ' hinten'}`].filter(Boolean) as string[];
       const satz = liste(teile);
@@ -100,11 +103,11 @@ export const REGELN: Regel[] = [
     id: 'laneXp', bereich: 'Lane', titel: 'XP-Rückstand in der Lane', kennzahl: 'xp15',
     warum: 'Ein Level weniger heißt weniger Leben und schwächere Fähigkeiten. Besonders vor Level 6 entscheidet das Kämpfe.',
     naechstes: 'Bleib auch dann in der Nähe der Vasallen, wenn du sie nicht treffen kannst. XP bekommst du schon fürs Danebenstehen.',
-    pruefe: ({ s, matchup }) => {
-      const a = wertVon('xp10', s), b = wertVon('xp15', s), f = matchup?.schwer ? 1.5 : 1;
-      const stark = Math.max(a == null ? 0 : -a / (600 * f), b == null ? 0 : -b / (1000 * f));
+    pruefe: (k) => {
+      const { s, matchup } = k, a = wertVon('xp10', s), b = wertVon('xp15', s), f = matchup?.schwer ? 1.5 : 1, g10 = grenze(k, 'xp10', 600), g15 = grenze(k, 'xp15', 1000);
+      const stark = Math.max(a == null ? 0 : -a / (g10 * f), b == null ? 0 : -b / (g15 * f));
       if (stark < 1) return null;
-      const bei15 = b != null && b < 0 && (a == null || -b / 1000 >= -a / 600);
+      const bei15 = b != null && b < 0 && (a == null || -b / g15 >= -a / g10);
       return { schwere: schwere(stark), was: `Bei Minute ${bei15 ? 15 : 10} lagst du ${zahl(-(bei15 ? b! : a!))} XP hinter deinem Gegner.${matchupSatz(matchup)}` };
     },
   },
@@ -159,7 +162,7 @@ export const REGELN: Regel[] = [
     warum: 'Fehlst du in Kämpfen, spielt dein Team dort zu viert. Außerdem entgeht dir Gold für Kills und Hilfen.',
     naechstes: 'Schieb deine Welle zuerst zum Gegner und lauf dann los. So verlierst du nichts, wenn du deinem Team hilfst.',
     pruefe: (k) => {
-      const h = hinten(k, 'killBeteiligung', () => 0.12, 0.2);
+      const h = hinten(k, 'killBeteiligung', () => 0.12, grenze(k, 'killBeteiligung', 0.2));
       return h && { schwere: schwere(h.stark), was: `Du warst an ${prozent(k.s.ich.killBeteiligung!)} der Kills deines Teams beteiligt. ${h.satz}.` };
     },
   },
@@ -168,7 +171,7 @@ export const REGELN: Regel[] = [
     warum: 'Auf deiner Rolle verlässt sich das Team auf deinen Schaden. Fehlt er, gewinnt ihr Kämpfe trotz Vorteil nicht.',
     naechstes: 'Greif in Kämpfen immer den Gegner an, den du gefahrlos erreichst, statt auf das perfekte Ziel zu warten.',
     pruefe: (k) => {
-      const h = hinten(k, 'schadensanteil', () => 0.06, 0.1);
+      const h = hinten(k, 'schadensanteil', () => 0.06, grenze(k, 'schadensanteil', 0.1));
       return h && { schwere: schwere(h.stark), was: `Von dir kamen ${prozent(k.s.ich.schadensanteil!)} des Team-Schadens. ${h.satz}.` };
     },
   },
@@ -188,7 +191,7 @@ export const REGELN: Regel[] = [
     warum: 'Ohne Wards siehst du den gegnerischen Jungler nicht kommen. Viele Tode fangen damit an.',
     naechstes: 'Stell deinen Ward auf ein Feenlicht, einen Ring aus leuchtenden Pilzen. Dort siehst du kurz viel mehr von der Karte.',
     pruefe: (k) => {
-      const h = hinten(k, 'visionMin', () => 0.25, 0.4);
+      const h = hinten(k, 'visionMin', () => 0.25, grenze(k, 'visionMin', 0.4));
       return h && { schwere: Math.min(2, schwere(h.stark)) as 1 | 2, was: `Dein Vision Score lag bei ${zahl(wertVon('visionMin', k.s)!, 2)} pro Minute. ${h.satz}.` };
     },
   },
@@ -259,11 +262,11 @@ export interface Auswertung { befunde: Befund[]; gut: string; /** Bis zu drei Di
 export const fruehere = (s: Spiel, alle: Spiel[]) =>
   alle.filter((x) => x.rolle === s.rolle && x.id !== s.id && x.start < s.start).sort((a, b) => b.start - a.start).slice(0, 20);
 
-export function werteAus(s: Spiel, alle: Spiel[], finde?: MatchupFinder): Auswertung {
+export function werteAus(s: Spiel, alle: Spiel[], finde?: MatchupFinder, werte?: WerteDatei | null): Auswertung {
   const basis = fruehere(s, alle), cache = new Map<KennzahlId, Schnitt | null>();
   const o = (id: KennzahlId) => { if (!cache.has(id)) cache.set(id, schnitt(id, basis)); return cache.get(id)!; };
   const matchup = s.gegner && finde ? finde(s.ich.champ, s.gegner.champ, s.rolle) : null;
-  const k: Kontext = { s, o, matchup };
+  const k: Kontext = { s, o, matchup, grenzen: werte?.rollen[s.rolle] };
   const befunde = REGELN.flatMap((r): Befund[] => {
     if (KENNZAHLEN[r.kennzahl].ohne?.includes(s.rolle)) return [];
     const b = r.pruefe(k);

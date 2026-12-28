@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { rohSpiel } from '../src/kern/testdaten.ts';
+import { zaehleNach } from '../aktion/meta-sammeln.ts';
+import { werteAus } from '../src/kern/regeln.ts';
+import { rohSpiel, testSpiele } from '../src/kern/testdaten.ts';
 import { ROLLEN, type MetaRolle } from '../src/kern/typen.ts';
 import { gewichtAus, metaZeilen, vorsichtig } from '../src/kern/konter.ts';
 import { bauten, type BauDatei } from '../src/kern/bau.ts';
-import { leereWerte, SCHRITT, zaehleWerte } from '../src/kern/werte.ts';
+import { leereWerte, macheGrenzen, rueckstand, SCHRITT, zaehleWerte } from '../src/kern/werte.ts';
 
 const roh = () => rohSpiel({ id: 'EUW1_1', start: 1.7e12, champ: 'Ahri', gegner: 'Zed', sieg: true, rolle: 'MIDDLE' } as any) as any;
 describe('Gezählte Vergleichswerte', () => {
@@ -25,5 +27,24 @@ describe('Berechnet statt festgelegt', () => {
   it('zeigt nur gespielte Builds, sobald genug gezählt ist', () => {
     const d = (n: number) => ({ champions: { Yone: [{ b: 'K', spiele: n, siege: 1, items: [], schuhe: [] }, { b: 'F', spiele: 2, siege: 1, items: [], schuhe: [] }] } }) as unknown as BauDatei;
     expect(bauten(d(1000), 'Yone', ['K', 'F']).map((x) => x.b)).toEqual(['K']); expect(bauten(d(20), 'Yone', ['K', 'F']).map((x) => x.b)).toEqual(['K', 'F']); expect(bauten(d(1000), 'Yone', ['K', 'F'], 'F').map((x) => x.b)).toEqual(['K', 'F']); expect(bauten(undefined, 'Yone', ['K', 'F']).map((x) => x.b)).toEqual(['K', 'F']);
+  });
+});
+
+describe('Grenzen aus echten Spielen', () => {
+  const fuelle = (n: number) => { const z = leereWerte(); z.spiele = n; for (let r = 0; r < 5; r++) { z.abstand[r].gold10 = Object.fromEntries([...Array(21)].map((_, i) => [String(i - 10), [n / 20, 1] as [number, number]])); z.gold[r] = Object.fromEntries([...Array(20)].map((_, i) => [String(i), 100])); } return z; };
+  const h = { quelle: 'Test', abgerufen: '', patch: '16.24' } as any;
+  it('nimmt den Rückstand, den nur jeder vierte übertrifft, und das Gold bei jedem zehnten Tod', () => {
+    expect(rueckstand({ 1: [500, 0], 5: [500, 0] }, 100)).toBe(500); expect(rueckstand({ 1: [100, 0] }, 100)).toBeNull(); expect(macheGrenzen(fuelle(599), h)).toBeNull(); expect(macheGrenzen(undefined, h)).toBeNull();
+    const g = macheGrenzen(fuelle(600), h)!; expect(g.rollen.TOP).toEqual({ gold: 1800, abstand: { gold10: 500 } }); expect(g.herkunft.spiele).toBe(600);
+  });
+  it('Hinweis zum Gold-Rückstand richtet sich nach dem eigenen Rang, ohne Zahlen nach dem festen Wert', () => {
+    const s = { ...testSpiele()[0], rolle: 'MIDDLE', queue: 420 } as any; s.gegner = { ...s.gegner, gold10: 3000, gold15: 5000 }; s.ich = { ...s.ich, gold10: 2650, gold15: 4990 }; const hat = (w?: any) => werteAus(s, [s], undefined, w).befunde.some((b) => b.regel === 'laneGold'), w = (n: number) => ({ rollen: { MIDDLE: { gold: null, abstand: { gold10: n } } } });
+    expect(hat()).toBe(false); expect(hat(w(300))).toBe(true); expect(hat(w(400))).toBe(false); s.queue = 480; expect(hat(w(300))).toBe(false);
+  });
+  it('zählt schon bekannte Spiele einmal nach, nur aus der eigenen Region und keins doppelt', async () => {
+    const { match, timeline } = roh(), z: any = { spiele: {}, stufen: { IRON: Object.fromEntries([...Array(30)].map((_, i) => [`${i < 20 ? 'EUW1' : 'KR'}_${i}`, 1])) } }, geholt: string[] = [];
+    const frag = async (_: string, p: string): Promise<any> => { const id = p.split('/')[5]; if (p.endsWith('timeline')) return timeline; geholt.push(id); return { ...match, metadata: { matchId: id } }; };
+    await zaehleNach(frag, z, 'europe', [null, 'IRON', 'IRON'], Date.now() + 1e4, 10, 12); expect(z.werte.IRON.spiele).toBe(12); expect(new Set(z.werte.IRON.ids).size).toBe(12); expect(geholt.every((x) => x.startsWith('EUW1'))).toBe(true); expect(z.werte['']).toBeUndefined();
+    await zaehleNach(frag, z, 'europe', ['IRON'], Date.now() + 1e4, 10, 12); expect(geholt.length).toBe(12); await zaehleNach(frag, z, 'europe', ['IRON'], Date.now() + 1e4, 10, 99); expect(z.werte.IRON.spiele).toBe(20); await zaehleNach(frag, z, 'asia', ['IRON'], Date.now() + 1e4, 31, 99); expect(z.werte.IRON.spiele).toBe(20);
   });
 });
