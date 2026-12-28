@@ -141,6 +141,9 @@ async function fokusFuer(riot: Riot, z: Zustand, wurzel: string, ordner: string 
     const ab = new Ablage(p), ich = p === wurzel, { stufe, rang } = eigenerRang(ab), g = await gespielt(riot, z, ab, name); if (!ich && stufe) mische(z, liesZustand(p), rang);
     leute.push({ platz: ich ? '' : basename(p), ich, stufe, rang, rangName: zaehlung(stufe), konto: g.konto, ziele: stufe || ich ? fokusAus(g.l).filter((x) => key(x.champ)) : [] });
   }
+  // Der Mac merkt sich die Tester im Zählstand. Ohne ihre Ordner, also auf GitHub, gilt diese Liste. Ihre Spiele hat der Mac dort schon dazugelegt.
+  if (plaetze.length) z.leute = leute.filter((p) => !p.ich).map(({ platz, stufe, rang, konto, ziele }) => ({ platz, stufe, rang, konto, ziele }));
+  else for (const p of z.leute ?? []) leute.push({ ...p, ich: false, rangName: zaehlung(p.stufe as any), ziele: (p.ziele as FokusZiel[]).filter((x) => key(x.champ)) });
   // Erst wenn alle Spiele zusammen sind, stimmen die Zahlen zum Start.
   const personen = leute.map((p) => p.ziele.map((x) => { const k = `${p.rang} ${x.champ} ${x.rolle}`, s = suchen.get(k) ?? macheSuche(z, p.rang, key(x.champ)!, ROLLEN.indexOf(x.rolle)); suchen.set(k, s); return { s, gespielt: x.gespielt }; })), start = personen.map((l) => l.map((x) => x.s.n));
   const stand = (): FokusStand => ({ schema: 1, zeit: Date.now(), patch: z.patch, ziel: FOKUS_ZIEL, personen: leute.map((p, i) => ({ platz: p.platz, ich: p.ich, rang: p.rang, rangName: p.rangName, grund: p.ziele.length ? null : !p.konto ? 'konto-fehlt' as const : p.stufe ? 'zu-wenig' as const : 'ohne-rang' as const, ziele: p.ziele.map((x, j) => ({ ...x, spiele: personen[i][j].s.n, vorher: start[i][j] })) })) });
@@ -213,7 +216,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const [version] = await dd<string[]>('/api/versions.json'), patch = version.split('.').slice(0, 2).join('.'), ch = championsAus(await dd(`/cdn/${version}/data/de_DE/championFull.json`));
     ab.schreib('meta/champions.json', { ...ch, version }); st.patch = patch;
     z = liesZustand(ordner);
-    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.gespielt && { gespielt: z.gespielt }) };
+    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.gespielt && { gespielt: z.gespielt }), ...(z?.leute && { leute: z.leute }) };
     if (z.wege) z.wege = Object.fromEntries(Object.entries(z.wege).sort(([a], [b]) => (aelter(a, b) ? 1 : -1)).slice(0, WEGE_PATCHES));
     erneuereItems(z); erneuereFokus(z);
     const stopp = () => { sichere(ordner, z!); process.exit(1); };
@@ -224,7 +227,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const nachKey = new Map(Object.values(ch.champions).map((c) => [c.key, c.id])), name = (k: number) => nachKey.get(k), f = minuten >= 1 || env.PERSONEN ? await fokusFuer(riot, z, wurzel, env.PERSONEN, name, (id) => ch.champions[id]?.key) : null;
     const merke = () => { if (f) { const p = join(ordner, 'fokus.json'); writeFileSync(p + '.neu', JSON.stringify(f.stand())); renameSync(p + '.neu', p); } }; sichere(ordner, z); merke();
     const bis = Date.now() + minuten * 6e4;
-    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p, env.PERSONEN ? mitFehlenden(f?.raenge ?? [rang], z!) : f?.raenge ?? [rang], undefined, klasse, f?.personen, merke)));
+    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p, env.PERSONEN || z!.leute?.length ? mitFehlenden(f?.raenge ?? [rang], z!) : f?.raenge ?? [rang], undefined, klasse, f?.personen, merke)));
     // Danach die anderen Modi. Geht dabei etwas schief, bleiben die Ranked-Zahlen davon unberührt.
     for (const m of Object.keys(ZAEHL_MODI) as ModusId[]) { const bisM = Date.now() + modiMinuten * 6e4; if (modiMinuten > 0) (await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bisM, ordner, g, p, [null], m)))).forEach((e) => e.status === 'rejected' && console.log(m, 'Fehler:', e.reason instanceof RiotFehler ? e.reason.art : 'unbekannt')); }
     sichere(ordner, z); merke();

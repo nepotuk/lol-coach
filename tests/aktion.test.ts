@@ -227,6 +227,10 @@ describe('Meta sammeln', () => {
     // Spieler 28 spielt den Champion auch, steht aber in Silber. Seine Spiele werden nicht gezielt geholt.
     expect(bronze.some((id) => Math.floor(Number(id.split('_')[1]) / 20) % 40 === 28)).toBe(false);
     expect(w.wege.some((p) => p.includes('/BRONZE/')) || w.wege.some((p) => p.includes('/IRON/'))).toBe(true);
+    // GitHub hat die Ordner der Plätze nicht und sucht nach der Liste, die der Mac im Zählstand gelassen hat.
+    const v = welt(), davor = Object.keys(z.fokus!.BRONZE).length + Object.keys(z.stufen!.BRONZE).length; await metaLauf(ordner, sam, { PERSONEN: join(ordner, 'gibtsnicht') }, 0.01, v.riot, ddMeta as any, 20); const y = liesZustand(sam)!, g = JSON.parse(readFileSync(join(sam, 'fokus.json'), 'utf8'));
+    expect(g.personen.map((p: any) => [p.platz, p.ich, p.rangName, p.grund])).toEqual(f.personen.map((p: any) => [p.platz, p.ich, p.rangName, p.grund])); expect(g.personen[1].ziele[0]).toMatchObject({ champ: 'C5', gespielt: 25, vorher: a.spiele });
+    expect(y.leute).toEqual(z.leute); expect(Object.keys(y.fokus!.BRONZE).length + Object.keys(y.stufen!.BRONZE).length).toBeGreaterThan(davor); for (const id of bronze) expect(id in y.fokus!.BRONZE).toBe(true);
   });
   it('gibt bei Spielern früh auf, die den Champion kaum spielen', async () => {
     gespieltes(ordner, 'C3', 'TOP', 25, 'IRON'); const w = welt(), sam = join(ordner, 'sd'), gast = w.riot.get.bind(w.riot), je: Record<string, number> = {};
