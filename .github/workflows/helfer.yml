@@ -1,0 +1,18 @@
+# Prüft den Windows-Helfer auf einem echten Windows, sobald er sich ändert.
+name: Helfer prüfen
+on:
+  push:
+    paths: ['public/helfer/**', 'tests/helfer/**', '.github/workflows/helfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\helfer\probe.ps1
