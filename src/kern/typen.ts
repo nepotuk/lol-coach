@@ -66,6 +66,8 @@ export interface Spiel {
   team: { champ: string; rolle: string; wir: boolean; k: number; d: number; a: number }[];
   /** Rohwerte aller zehn für den Coach Score, gleiche Reihenfolge wie `team`, siehe wertung.ts. null: Riot gibt sie nicht her */
   roh?: (number | null)[][] | null;
+  /** Schaden nach Art, Heilung, Wards und mehr für alle zehn, gleiche Reihenfolge wie `team`, siehe mehrwerte.ts. null: Riot gibt sie nicht her */
+  mehr?: (number | null)[][] | null;
   medien: Medium[];
 }
 

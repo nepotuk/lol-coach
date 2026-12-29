@@ -1,4 +1,5 @@
 // Spielmodi unter „Letzte Spiele“: Reiter, Statistik je Modus und die Seite zu einem einzelnen Spiel aus ARAM, Swiftplay, Arena und Co.
+import { AlleImModus } from '../spielwerte.tsx';
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
@@ -55,8 +56,8 @@ export function ModusSpielSeite({ s }: { s: ModusSpiel }) {
   const [regel, setze] = useState<AramRegelId | null>(null), a = s.tode ? aramAuswertung(s, modiSpiele.value) : null, erster = a?.befunde[0], weitere = a?.befunde.slice(1) ?? [], eins = einRat(s);
   const d = useItems(), andere = modiSpiele.value.filter((x) => x.modus === s.modus && x.id !== s.id), schnitt = (f: (x: ModusSpiel) => number | null) => { const w = andere.map(f).filter((x): x is number => x != null); return w.length >= 3 ? w.reduce((a, b) => a + b, 0) / w.length : null; };
   const reihen: [string, (x: ModusSpiel) => number | null, (n: number) => string, 'tief'?][] = [['Kills', (x) => x.k, (n) => zahl(n, n % 1 ? 1 : 0)], ['Tode', (x) => x.d, (n) => zahl(n, n % 1 ? 1 : 0), 'tief'], ['Assists', (x) => x.a, (n) => zahl(n, n % 1 ? 1 : 0)], ['An Kills beteiligt', (x) => x.killBeteiligung, (n) => prozent(n)], ['Schaden pro Minute', (x) => (x.schaden == null ? null : x.schaden / (x.dauer / 60)), (n) => zahl(n)], ['Anteil am Teamschaden', (x) => x.schadensanteil, (n) => prozent(n)], ['Gold pro Minute', (x) => (x.gold == null ? null : x.gold / (x.dauer / 60)), (n) => zahl(n)]];
-  const paare = reihen.map(([name, f, zeige, tief]): Paar => ({ name, ich: f(s), andere: schnitt(f), zeige, besser: tief ?? 'hoch' })), hoechster = Math.max(1, ...s.team.map((x) => x.schaden));
-  const wir = s.team.filter((x) => x.wir), sie = s.team.filter((x) => !x.wir), Reihe = ({ x }: { x: (typeof s.team)[number] }) => <Zeile vorn={<Portrait id={x.champ} />} titel={champName(x.champ)} unter={<>{s.modus === 'arena' && x.platz ? `Platz ${x.platz} · ` : ''}{`${zahl(x.schaden)} Schaden`}<i class={`rbalken ${x.wir ? 'wir' : 'sie'}`} aria-hidden="true"><i style={{ '--breit': x.schaden / hoechster } as any} /></i></>} hinten={<span class="zahlen">{`${x.k} / ${x.d} / ${x.a}`}</span>} />;
+  const paare = reihen.map(([name, f, zeige, tief]): Paar => ({ name, ich: f(s), andere: schnitt(f), zeige, besser: tief ?? 'hoch' }));
+  const wir = s.team.filter((x) => x.wir), sie = s.team.filter((x) => !x.wir), Reihe = ({ x }: { x: (typeof s.team)[number] }) => <Zeile vorn={<Portrait id={x.champ} />} titel={champName(x.champ)} unter={s.modus === 'arena' && x.platz ? `Platz ${x.platz}` : undefined} hinten={<span class="zahlen">{`${x.k} / ${x.d} / ${x.a}`}</span>} />;
   return <Seite titel={champName(s.champ)} zurueck={['spiele', 'Spiele']} unter={`${s.rolle ? `${ROLLEN_NAME[s.rolle]} · ` : ''}${modusName(s.modus, s.queue)} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.champ} k="gross" /><div class="mitte">{s.platz ? <b class={s.sieg ? 'gut' : 'schlecht'}>{`Platz ${s.platz}`}</b> : <Ergebnis sieg={s.sieg} />}<b class="gross zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</b><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner} k="gross" /> : <span />}</div>
     {a ? <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : eins ? 'Nimm dir eins vor' : 'Kein auffälliger Fehler'}</span><b>{erster ? ARAM_REGEL[erster.regel].titel : eins ? <T t={eins} /> : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={ARAM_REGEL[erster.regel].naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte> : <Knopf art="sanft" onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf>}
@@ -67,6 +68,7 @@ export function ModusSpielSeite({ s }: { s: ModusSpiel }) {
     {s.items.length > 0 && d && <Block titel="Deine Items am Ende"><Karte><ul class="enditems">{s.items.map((id, i) => <li key={i}><ItemBild id={id} /><span>{d.items[id]?.name ?? ''}</span></li>)}</ul></Karte></Block>}
     <SpielAugments s={s} />
     {s.dabei && <Block titel="Wer dabei war"><Karte><Teamreihen {...s.dabei} /></Karte></Block>}
+    <AlleImModus s={s} />
     {wir.length > 0 && <Block titel={s.modus === 'arena' ? 'Deine Gruppe' : 'Dein Team'}><Liste>{wir.map((x, i) => <Reihe key={i} x={x} />)}</Liste></Block>}
     {sie.length > 0 && <Block titel="Gegner"><Liste>{sie.map((x, i) => <Reihe key={i} x={x} />)}</Liste></Block>}
     <p class="leise">Verglichen wird nur mit deinen Spielen in diesem Modus. Zu deinen Zielen zählt er nicht.</p>

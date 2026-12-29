@@ -1,6 +1,7 @@
 // Läuft in der GitHub Action des privaten Repos: holt neue Spiele, Rang und bearbeitet den Ordner „inbox“.
 import { DRACHE } from '../src/kern/gruben.ts';
 import { rohNachtragen, wertungAn, type Versuche } from '../src/kern/wertung.ts';
+import { mehrNachtragen } from '../src/kern/mehrwerte.ts';
 import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, gegnerNummer, kaeufeVon, todeNachtragen, wardsVon, type Umfeld } from '../src/kern/spiel.ts';
@@ -13,7 +14,7 @@ import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
 export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; /** Dieser Lauf hat nach einem Tipp auf „Nach dem Spiel“ auf das Spiel gewartet */ gewartet?: boolean; /** Zählung, die zuletzt wegen eines neuen Rangs bestellt wurde */ bestellt?: string }
 interface Konto { name: string; tag: string; region: string }
-const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, VERLAUF_NACHTRAG = 40, NACHHOLEN = 10, WERTUNG_NACHTRAG = 35, GEDULD = 5 * 864e5;
+const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, VERLAUF_NACHTRAG = 40, NACHHOLEN = 10, WERTUNG_NACHTRAG = 35, MEHR_NACHTRAG = 80, GEDULD = 5 * 864e5;
 /** Direkt nach dem Spiel braucht Riot etwas, bis es abrufbar ist. So oft und so lange wird nachgefragt. */
 export const WARTE_TAKT = 20e3, WARTE_MAX = 4 * 6e4;
 export interface Uhr { jetzt: () => number; schlaf: (ms: number) => Promise<void> }
@@ -32,6 +33,18 @@ export async function holeRohwerte(ab: Ablage, hole: (p: string) => Promise<any>
     } catch { leer[s.id] = (leer[s.id] ?? 0) + 1; if (++fehler >= 3) break; }
   }
   if (JSON.stringify(leer) !== vorher) ab.schreib('status/wertung.json', leer);
+}
+/** Ältere Spiele aller Modi bekommen Schaden nach Art, Heilung und mehr nachgetragen, eine Anfrage je Spiel, die neuesten zuerst. Auch das läuft zum Schluss und wirft nie. */
+export async function holeMehr(ab: Ablage, hole: (p: string) => Promise<any>, pfade: string[], puuid: string) {
+  let fehler = 0; const leer: Record<string, number> = { ...ab.lies<Record<string, number>>('status/mehr.json') }, vorher = JSON.stringify(leer);
+  const l = pfade.flatMap((pfad) => { const s = ab.lies<Spiel | ModusSpiel>(pfad); return s && s.mehr === undefined && s.team?.length && ('modus' in s ? !s.quelle : s.quelle === 'riot') ? [{ pfad, s }] : []; }).sort((a, b) => (leer[a.s.id] ?? 0) - (leer[b.s.id] ?? 0) || b.s.start - a.s.start).slice(0, MEHR_NACHTRAG);
+  for (const { pfad, s } of l) {
+    try {
+      const match = await hole(`/lol/match/v5/matches/${s.id}`), mehr = match ? mehrNachtragen(s.team, match, puuid, 'modus' in s && s.modus === 'arena') : null; fehler = 0;
+      if (mehr || (leer[s.id] = (leer[s.id] ?? 0) + 1) >= 3) { delete leer[s.id]; ab.schreib(pfad, { ...s, mehr, ...('modus' in s && s.voll && { voll: { ...s.voll, mehr } }) }); }
+    } catch { leer[s.id] = (leer[s.id] ?? 0) + 1; if (++fehler >= 3) break; }
+  }
+  if (JSON.stringify(leer) !== vorher) ab.schreib('status/mehr.json', leer);
 }
 export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: Konto, warte: Uhr | null = null): Promise<number> {
   const r = REGIONEN[konto.region] ?? REGIONEN.EUW;
@@ -111,6 +124,7 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
     if (voll && !brauchtVerlauf(voll)) ab.schreib(`modi/${s.id}.json`, { ...voll, ...(s.medien?.length && { medien: s.medien }) }); else if (Date.now() - s.start > GEDULD) ab.schreib(`modi/${s.id}.json`, { ...s, ohneVerlauf: true });
   }
   if (wertungAn(ab.lies<Versuche>('einstellungen/versuche.json')) && !warte) await holeRohwerte(ab, hole, [...da].filter((id) => !wartet[id]), acc.puuid);
+  if (!warte) await holeMehr(ab, hole, [...[...da].filter((id) => !wartet[id]).map((id) => `spiele/${id}.json`), ...[...modiDa].map((id) => `modi/${id}.json`)], acc.puuid);
   return neu;
 }
 

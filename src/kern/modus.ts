@@ -3,6 +3,7 @@
 import { ROLLEN, type Herkunft, type Rolle, type Spiel, type Tod } from './typen.ts';
 import { aramTode } from './aram.ts';
 import { bereich, MIN_SICHER, MIN_ZEIGEN, type Gegner } from './konter.ts';
+import { geordnet, mehrVon } from './mehrwerte.ts';
 import { endItems } from './sammeln.ts';
 import { baueSpiel, ERLAUBTE_QUEUES, patchVon, QUEUE_NAME, type AusschlussGrund, type Umfeld } from './spiel.ts';
 
@@ -29,6 +30,7 @@ export const modusName = (m: ModusId, queue: number | null) => (queue != null &&
 
 export interface ModusSpieler { champ: string; wir: boolean; k: number; d: number; a: number; schaden: number; platz: number | null }
 export interface ModusSpiel {
+  /** Schaden nach Art, Heilung und mehr für alle, gleiche Reihenfolge wie `team`, siehe mehrwerte.ts */ mehr?: (number | null)[][] | null;
   schema: 1; id: string; modus: ModusId; queue: number | null; start: number; dauer: number; patch: string | null;
   sieg: boolean; /** Nur Arena */ platz: number | null; rolle: Rolle | null;
   champ: string; gegner: string | null; k: number | null; d: number | null; a: number | null; cs: number | null; gold: number | null; schaden: number | null; heilung: number;
@@ -58,14 +60,15 @@ export function baueModusSpiel(match: any, puuid: string, um: Pick<Umfeld, 'cham
   const wir = (q: any) => (arena ? q.playerSubteamId === ich.playerSubteamId : q.teamId === ich.teamId), team = p.filter(wir);
   const summe = (f: string) => team.reduce((s, q) => s + (q[f] ?? 0), 0), kills = summe('kills'), schaden = summe('totalDamageDealtToChampions');
   const rolle = MIT_ROLLE.has(modus) && ROLLEN.includes(ich.teamPosition) ? (ich.teamPosition as Rolle) : null, name = (q: any) => um.champName(q.championId, q.championName);
-  const platz = (q: any): number | null => (arena ? q.subteamPlacement || q.placement || null : null), geg = rolle && p.filter((q) => q.teamId !== ich.teamId && q.teamPosition === rolle), frames: any[] = timeline?.info?.frames ?? [];
+  const platz = (q: any): number | null => (arena ? q.subteamPlacement || q.placement || null : null), geg = rolle && p.filter((q) => q.teamId !== ich.teamId && q.teamPosition === rolle), frames: any[] = timeline?.info?.frames ?? [], alle = geordnet(p, ich, arena);
   return {
     schema: 1, id: match.metadata.matchId, modus, queue: i.queueId, start: i.gameStartTimestamp ?? i.gameCreation, dauer: i.gameDuration, patch: patchVon(i.gameVersion),
     sieg: ich.win, platz: platz(ich), rolle, champ: name(ich), gegner: geg && geg.length === 1 ? name(geg[0]) : null, k: ich.kills, d: ich.deaths, a: ich.assists,
     cs: ich.totalMinionsKilled + (ich.neutralMinionsKilled ?? 0), gold: ich.goldEarned, schaden: ich.totalDamageDealtToChampions, heilung: ich.totalHealsOnTeammates ?? 0,
     killBeteiligung: kills > 0 ? (ich.kills + ich.assists) / kills : null, schadensanteil: schaden > 0 ? ich.totalDamageDealtToChampions / schaden : null,
     items: endItems(ich),
-    team: [...p].sort((a, b) => +wir(b) - +wir(a) || (platz(a) ?? 0) - (platz(b) ?? 0)).map((q) => ({ champ: name(q), wir: wir(q), k: q.kills, d: q.deaths, a: q.assists, schaden: q.totalDamageDealtToChampions, platz: platz(q) })),
+    mehr: mehrVon(alle),
+    team: alle.map((q) => ({ champ: name(q), wir: wir(q), k: q.kills, d: q.deaths, a: q.assists, schaden: q.totalDamageDealtToChampions, platz: platz(q) })),
     ...(frames.length > 1 && modus === 'swift' && rolle && { voll: baueSpiel(match, timeline, puuid, { champName: um.champName, fertigeItems: um.fertigeItems ?? new Set() }) }),
     ...(frames.length > 1 && (modus === 'aram' || modus === 'chaos') && { tode: aramTode(frames, p, ich, name) }),
   };

@@ -68,8 +68,9 @@ export const Leer = ({ titel, children, icon = 'spiele' }: K & { titel: string; 
 export function Wahl<T extends string>({ werte, wert, setze, name }: { werte: [T, string][]; wert: T; setze: (t: T) => void; name: string }) {
   return <div class="wahl" role="radiogroup" aria-label={name}>{werte.map(([id, t]) => <button type="button" role="radio" aria-checked={id === wert} key={id} onClick={() => setze(id)}>{t}</button>)}</div>;
 }
-export function Auswahl<T extends string>({ werte, wert, setze, name }: { werte: [T, string][]; wert: T; setze: (t: T) => void; name: string }) {
-  return <span class="auswahl"><select aria-label={name} value={wert} onChange={(e) => setze(e.currentTarget.value as T)}>{werte.map(([id, t]) => <option value={id} key={id}>{t}</option>)}</select><Icon n="auf" /></span>;
+export function Auswahl<T extends string>({ werte, gruppen, wert, setze, name }: { werte?: [T, string][]; /** Lange Listen mit Zwischentiteln */ gruppen?: [titel: string, werte: [T, string][]][]; wert: T; setze: (t: T) => void; name: string }) {
+  const punkte = (l: [T, string][] = []) => l.map(([id, t]) => <option value={id} key={id}>{t}</option>);
+  return <span class="auswahl"><select aria-label={name} value={wert} onChange={(e) => setze(e.currentTarget.value as T)}>{gruppen ? gruppen.map(([t, l]) => <optgroup label={t} key={t}>{punkte(l)}</optgroup>) : punkte(werte)}</select><Icon n="auf" /></span>;
 }
 export function Portrait({ id, k = '' }: { id: string; k?: string }) {
   const [kaputt, setze] = useState(false);

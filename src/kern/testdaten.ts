@@ -1,4 +1,5 @@
 // Klar markierte Testdaten: erfundene Spiele im Rohformat von Riot. Sie laufen durch dieselbe Auswertung wie echte Spiele.
+import { mehrVon } from './mehrwerte.ts';
 import { denkbar, type Bau, type BauDatei } from './bau.ts';
 import { wissen } from './wissen.ts';
 import { DUOS, type DuoDatei } from './duo.ts';
@@ -23,6 +24,13 @@ export interface TestWunsch {
 }
 const STATIST: Record<Rolle, string[]> = { TOP: ['Garen', 'Malphite'], JUNGLE: ['LeeSin', 'Amumu'], MIDDLE: ['Ahri', 'Syndra'], BOTTOM: ['Ezreal', 'Caitlyn'], UTILITY: ['Leona', 'Lulu'] };
 
+const TANK = new Set(['Garen', 'Malphite', 'Leona', 'Amumu', 'Shyvana']), KOERPER = new Set(['Garen', 'LeeSin', 'Ezreal', 'Caitlyn', 'Ashe', 'Jinx', 'Smolder', 'Yasuo', 'Zed']);
+/** Erfundene Werte nach Art, passend zum Schaden `s` an Champions */
+function schadenArten(champ: string, nr: number, s: number) {
+  const r = zufall(nr * 31 + 5), tank = TANK.has(champ), n = (a: number, b: number) => Math.round(a + r() * (b - a)), haupt = Math.round(s * (0.8 + r() * 0.12)), trueDamageDealtToChampions = Math.round(s * 0.03), rest = s - haupt - trueDamageDealtToChampions, ad = KOERPER.has(champ), ein = n(14000, 22000) * (tank ? 2 : 1), magicDamageTaken = Math.round(ein * (0.3 + r() * 0.3));
+  return { magicDamageDealtToChampions: ad ? rest : haupt, physicalDamageDealtToChampions: ad ? haupt : rest, trueDamageDealtToChampions, damageDealtToTurrets: n(400, 6000), totalDamageTaken: ein, magicDamageTaken, physicalDamageTaken: Math.round((ein - magicDamageTaken) * 0.95), damageSelfMitigated: n(8000, 15000) * (tank ? 3 : 1), totalHeal: n(900, 7000), totalDamageShieldedOnTeammates: champ === 'Lulu' || champ === 'Sona' ? n(4000, 9000) : 0, timeCCingOthers: n(4, tank ? 45 : 22), wardsPlaced: n(6, 14), wardsKilled: n(0, 5) };
+}
+
 /** Baut match-v5 und Timeline so, wie Riot sie liefert (nur die Felder, die wir lesen). */
 export function rohSpiel(w: TestWunsch) {
   const r = zufall(w.nr * 7919 + 13), min = w.dauer ?? 30, tode = w.tode ?? [], ichIdx = ROLLEN.indexOf(w.rolle);
@@ -38,6 +46,7 @@ export function rohSpiel(w: TestWunsch) {
       gameEndedInEarlySurrender: !!w.remake, challenges: ich ? { dragonTakedowns: (w.drachenWir ?? [8]).length > 1 ? (w.drachenWir ?? [8]).length - 1 : 1, baronTakedowns: 0, riftHeraldTakedowns: 0 } : undefined,
     };
   });
+  teilnehmer.forEach((p, i) => Object.assign(p, schadenArten(p.championName, i + w.nr * 10, p.totalDamageDealtToChampions)));
   const frames = [...Array(min + 1)].map((_, m) => ({
     timestamp: m * 60000,
     participantFrames: Object.fromEntries(teilnehmer.map((p, i) => {
@@ -133,6 +142,7 @@ export function testModi(jetzt = Date.now()): ModusSpiel[] {
     const werte = () => ({ k: z(4, 16), d: z(4, 12), a: z(8, 28), schaden: z(14000, 42000) }), ichW = werte(), dauer = z(15, 24) * 60, plaetze = [1, 2, 3, 4, 5, 6, 7, 8].filter((x) => x !== platz);
     const andere = rest.slice(0, arena ? 15 : 9).map((champ, q) => ({ champ, wir: arena ? q === 0 : q < 4, ...werte(), platz: arena ? (q === 0 ? platz : plaetze[Math.floor((q - 1) / 2)]) : null }));
     aus.push({ schema: 1, id: `test-${modus}-${i}`, modus, queue, start, dauer, patch: '16.24', sieg, platz, rolle: swift ? 'MIDDLE' : null, champ: ich, gegner: swift ? andere[5].champ : null, ...ichW, cs: swift ? z(120, 190) : z(30, 80), gold: z(9000, 15000), heilung: 0, killBeteiligung: 0.45 + r() * 0.4, schadensanteil: 0.12 + r() * 0.2, items: [3020, 6655, 3089, 3157].slice(0, z(2, 4)), team: [{ champ: ich, wir: true, ...ichW, platz }, ...andere] });
+    aus.at(-1)!.mehr = mehrVon(aus.at(-1)!.team.map((x, q) => ({ totalDamageDealtToChampions: x.schaden, ...(modus !== 'chaos' && schadenArten(x.champ, i * 100 + queue + q, x.schaden)), goldEarned: 9000 + x.k * 400, totalMinionsKilled: 30 + x.k * 3 })));
     const s = aus.at(-1)!, gegner = andere.filter((x) => !x.wir).map((x) => x.champ);
     if (swift) s.voll = testSpiel({ nr: 900 + i, start, rolle: 'MIDDLE', champ: ich, gegner: s.gegner!, sieg, dauer: dauer / 60, queue, tode: [tod(4.2, 'mid'), tod(6.8, 'midTief'), tod(8.9, 'mid'), tod(11.2, 'fluss'), tod(13.4, 'jungleTief')].slice(0, 3 + (i % 3)), goldTasche: i % 2 ? 2900 : 700, drachenGegner: [13.9] });
     if (modus === 'chaos') s.augments = [1373, 1077, 1416, 1205].slice(0, 2 + (i % 3));
