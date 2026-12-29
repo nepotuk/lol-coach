@@ -253,8 +253,10 @@ export async function schalte(an: boolean) {
     const p = 'einstellungen/versuche.json', d = (...a: string[]) => ruf('git', a, DATEN), fertig = { ok: true, text: an ? 'Wieder eingeschaltet. In der App erscheint er gleich.' : 'Ausgeschaltet. In der App verschwindet er gleich.' }, setze = () => writeFileSync(join(DATEN, p), JSON.stringify({ ...versuche(), coachScore: { an, zeit: Date.now() } }, null, 1) + '\n');
     if (PROBE) { setze(); return fertig; }
     const z = await d('pull', '--rebase', '--autostash', '-q'); if (!z.ok) { await d('rebase', '--abort'); return { ok: false, text: 'GitHub ist gerade nicht erreichbar. Es wurde nichts geändert.' }; }
-    setze(); await d('add', '--', p); await d('commit', '-m', `Coach Score ${an ? 'ein' : 'aus'}`, '--', p);
-    return (await d('push', '-q')).ok ? fertig : { ok: false, text: 'Gemerkt, aber noch nicht hochgeladen. Drück gleich noch einmal.' };
+    setze(); await d('add', '--', p); if (!(await d('commit', '-m', `Coach Score ${an ? 'ein' : 'aus'}`, '--', p)).ok) return { ok: false, text: 'Das hat nicht geklappt. Versuch es gleich noch einmal.' };
+    if ((await d('push', '-q')).ok || ((await d('pull', '--rebase', '--autostash', '-q')).ok && (await d('push', '-q')).ok)) return fertig;
+    // Der Schalter muss zeigen, was wirklich gilt. Deshalb kommt der eigene Schritt wieder weg, alles andere im Ordner bleibt.
+    await d('rebase', '--abort'); await d('reset', '-q', '--soft', 'HEAD~1'); await d('restore', '--source=HEAD', '--staged', '--worktree', '--', p); return { ok: false, text: 'GitHub hat es nicht angenommen. Es wurde nichts geändert, versuch es gleich noch einmal.' };
   } finally { sichert = false; }
 }
 /** Sichert Entscheidungen und Verlauf im privaten Daten-Repo, damit auch andere Sitzungen sie kennen. */

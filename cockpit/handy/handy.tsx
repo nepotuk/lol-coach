@@ -107,7 +107,7 @@ function Nutzer() {
 const Mehr = () => <><ul class="liste">{([['fassungen', 'Was du schon hast und deine Tester noch nicht'], ['verlauf', 'Was Claude am Mac gebaut hat'], ['weg', 'App Store und KI abbauen'], ['kann', 'Alle Funktionen, zum Ansehen'], ['stand', 'App, Spiele und Zahlen im Blick'], ['riot', 'Was Riot hergibt und was gesperrt ist']] as [keyof typeof MEHR, string][]).map(([k, t]) => <Zeile key={k} titel={MEHR[k]} was={t} los={() => gehe(k)} />)}</ul>
   <Knopf onClick={() => d.zurApp('start')}>Zur App</Knopf></>;
 function Test() {
-  const c = d.versuche.value?.coachScore, [tut, setze] = useState(false); if (!c) return null;
+  const c = d.versuche.value?.coachScore ?? { an: false }, [tut, setze] = useState(false);
   const los = async () => { setze(true); const an = !c.an; sage((await d.schalte(an)) ? (an ? 'Wieder eingeschaltet.' : 'Ausgeschaltet. In der App verschwindet er gleich.') : 'Das hat nicht geklappt. Prüf dein Internet.'); setze(false); };
   return <section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste"><li><div class="zeile"><h3>{COACH_SCORE.titel}</h3><span class={`marke ${c.an ? 'gut' : ''}`}>{c.an ? 'An' : 'Aus'}</span></div><p class="leise">{COACH_SCORE.text}</p><div class="reihe">{c.an && <Knopf haupt onClick={() => d.zurApp(COACH_SCORE.ziel)}>Ansehen</Knopf>}<Knopf haupt={!c.an} disabled={tut} onClick={() => void los()}>{c.an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li></ul></section>;
 }

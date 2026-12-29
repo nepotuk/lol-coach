@@ -41,7 +41,7 @@ export const GROESSEN = ['kills', 'tode', 'assists', 'beteiligung', 'schaden', '
 export type Groesse = (typeof GROESSEN)[number];
 export const GROESSE_NAME: Record<Groesse, [gut: string, schlecht: string]> = {
   kills: ['Viele Kills', 'Wenig Kills'], tode: ['Wenig Tode', 'Viele Tode'], assists: ['Viele Assists', 'Wenig Assists'], beteiligung: ['Oft an Kills beteiligt', 'Selten an Kills beteiligt'], schaden: ['Viel Schaden', 'Wenig Schaden'],
-  farm: ['Gut gefarmt', 'Wenig CS'], gold: ['Viel Gold pro Minute', 'Wenig Gold pro Minute'], vision: ['Viel Vision', 'Wenig Vision'], ziele: ['Oft bei Türmen und Drachen', 'Selten bei Türmen und Drachen'], abgefangen: ['Viel Schaden abgefangen', 'Wenig Schaden abgefangen'], lane: ['Lane gewonnen', 'Lane verloren'],
+  farm: ['Gut gefarmt', 'Wenig CS'], gold: ['Viel Gold pro Minute', 'Wenig Gold pro Minute'], vision: ['Viel Vision', 'Wenig Vision'], ziele: ['Oft bei Türmen und Drachen', 'Selten bei Türmen und Drachen'], abgefangen: ['Viel Schaden abgefangen', 'Wenig Schaden abgefangen'], lane: ['Mit 15 Minuten vor deinem Gegner', 'Mit 15 Minuten hinter deinem Gegner'],
 };
 /** Größer ist immer besser, deshalb zählen Tode mit Minus. `gegner` ist der direkte Gegner. */
 export function groessen(r: Roh, gegner: Roh, teamKills: number, sek: number): (number | null)[] {
@@ -102,7 +102,9 @@ function rechneRolle(l: Reihe[]): WertungRolle | null {
   fach.forEach((f, n) => { if (f) f.note = stufen(da.flatMap((r, i) => (r.fach === n ? summe(x[i], gewicht) : [])), 101); }); return { gewicht, fach };
 }
 const reihen = (l: WertungSpiel[]) => ROLLEN.map((_, r) => l.flatMap(([sek, blau, p], spiel) => [r, r + 5].map((i): Reihe => { const t = i < 5 ? 0 : 5; return { spiel, fach: fachVon(sek), sieg: i < 5 ? blau : 1 - blau, werte: groessen(p[i], p[i < 5 ? i + 5 : i - 5], p.slice(t, t + 5).reduce((s, q) => s + q[0]!, 0), sek) }; })));
-const noteAus = (w: WertungRolle, r: Pick<Reihe, 'werte' | 'fach'>) => { const f = w.fach[r.fach]; if (!f) return null; const l = lagen(r.werte, f); return { anteil: anteil(f.note, summe(l, w.gewicht)), l }; };
+const noteAus = (w: WertungRolle, r: Pick<Reihe, 'werte' | 'fach'>) => { const f = w.fach[r.fach]; if (!f?.note?.length) return null; const l = lagen(r.werte, f); return { anteil: anteil(f.note, summe(l, w.gewicht)), l }; };
+/** Nur was die Gegenprobe besteht, kommt in die App: Die Noten müssen stimmen, und der Sieger muss öfter die bessere haben. */
+export const wertungGut = (d: WertungDatei) => d.probe.abweichung <= 0.08 && d.probe.duelle >= 0.55;
 export function macheWertung(z: WertungZaehler | undefined, herkunft: Omit<Herkunft, 'spiele'>): WertungDatei | null {
   const l = Object.entries(z ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, s]) => s); if (l.length < WERTUNG_GENUG) return null;
   const rollen = reihen(l).map(rechneRolle); if (rollen.some((r) => !r)) return null;
@@ -120,7 +122,7 @@ export interface Wertung { ich: Note; platz: number; alle: Note[]; gut: Groesse[
 const RANKED_NORMAL = [400, 420, 430, 440, 490];
 /** null, wenn es für dieses Spiel keine Note gibt: anderer Modus, zu kurz, Daten fehlen oder in dieser Spieldauer zu wenig gezählt. */
 export function werteSpieler(s: Spiel, d: WertungDatei | null | undefined): Wertung | null {
-  const roh = s.roh; if (!d?.rollen || !roh || roh.length !== 10 || s.team.length !== 10 || !RANKED_NORMAL.includes(s.queue ?? 0) || !(s.dauer >= 300)) return null;
+  const roh = s.roh; if (!d?.rollen || !roh || roh.length !== 10 || !roh.every((r) => Array.isArray(r) && r.length === ROH.length && r.slice(0, PFLICHT).every((x) => Number.isFinite(x))) || s.team.length !== 10 || !RANKED_NORMAL.includes(s.queue ?? 0) || !(s.dauer >= 300)) return null;
   const kills = (wir: boolean) => s.team.reduce((n, t, i) => n + (t.wir === wir ? roh[i][0] ?? 0 : 0), 0), fach = fachVon(s.dauer);
   const l = s.team.map((t, i) => {
     const g = s.team.findIndex((x) => x.wir !== t.wir && x.rolle === t.rolle), w = d.rollen[t.rolle as Rolle]; if (g < 0 || !w || s.team.filter((x) => x.wir === t.wir && x.rolle === t.rolle).length !== 1) return null;

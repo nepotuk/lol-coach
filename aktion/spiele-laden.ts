@@ -21,6 +21,18 @@ const UHR: Uhr = { jetzt: () => Date.now(), schlaf: (ms) => new Promise((r) => s
 /** Spiele, die Riot gerade nicht oder nur ohne Minutenverlauf herausgibt. Sie werden einige Tage lang erneut versucht. */
 type Wartend = Record<string, { seit: number; was: 'spiel' | 'verlauf' }>;
 
+/** Ältere Spiele bekommen die Werte aller zehn für den Coach Score. Läuft ganz zum Schluss und wirft nie: Eine Störung hier darf nicht als gescheitertes Laden gelten. Erst wenn Riot dreimal nichts hatte, steht null da. */
+export async function holeRohwerte(ab: Ablage, hole: (p: string) => Promise<any>, ids: string[], puuid: string) {
+  let fehler = 0; const leer: Record<string, number> = { ...ab.lies<Record<string, number>>('status/wertung.json') }, vorher = JSON.stringify(leer);
+  const l = ids.flatMap((id) => { const s = ab.lies<Spiel>(`spiele/${id}.json`); return s?.quelle === 'riot' && s.roh === undefined && s.team?.length === 10 ? [s] : []; }).sort((a, b) => (leer[a.id] ?? 0) - (leer[b.id] ?? 0) || b.start - a.start).slice(0, WERTUNG_NACHTRAG);
+  for (const s of l) {
+    try {
+      const match = await hole(`/lol/match/v5/matches/${s.id}`), t = match && (await hole(`/lol/match/v5/matches/${s.id}/timeline`)), roh = t ? rohNachtragen(s, match, t, puuid) : null; fehler = 0;
+      if (roh || (leer[s.id] = (leer[s.id] ?? 0) + 1) >= 3) { delete leer[s.id]; ab.schreib(`spiele/${s.id}.json`, { ...s, roh }); }
+    } catch { leer[s.id] = (leer[s.id] ?? 0) + 1; if (++fehler >= 3) break; }
+  }
+  if (JSON.stringify(leer) !== vorher) ab.schreib('status/wertung.json', leer);
+}
 export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: Konto, warte: Uhr | null = null): Promise<number> {
   const r = REGIONEN[konto.region] ?? REGIONEN.EUW;
   const acc = await riot.get(r.gruppe === 'sea' ? 'asia' : r.gruppe, `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(konto.name)}/${encodeURIComponent(konto.tag)}`);
@@ -98,11 +110,7 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
     const match = await hole(`/lol/match/v5/matches/${s.id}`), t = match && (await hole(`/lol/match/v5/matches/${s.id}/timeline`)), voll = match && t ? baueModusSpiel(match, acc.puuid, umfeld, t) : null;
     if (voll && !brauchtVerlauf(voll)) ab.schreib(`modi/${s.id}.json`, { ...voll, ...(s.medien?.length && { medien: s.medien }) }); else if (Date.now() - s.start > GEDULD) ab.schreib(`modi/${s.id}.json`, { ...s, ohneVerlauf: true });
   }
-  // Ganz zum Schluss, damit nichts anderes darauf wartet: ältere Spiele bekommen die Werte aller zehn für den Coach Score. Hat Riot sie nicht mehr, steht null da.
-  if (wertungAn(ab.lies<Versuche>('einstellungen/versuche.json')) && !warte) for (const s of [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && s.roh === undefined && !wartet[s.id]).sort((a, b) => b.start - a.start).slice(0, WERTUNG_NACHTRAG)) {
-    const match = await hole(`/lol/match/v5/matches/${s.id}`), t = match && (await hole(`/lol/match/v5/matches/${s.id}/timeline`));
-    ab.schreib(`spiele/${s.id}.json`, { ...s, roh: t ? rohNachtragen(s, match, t, acc.puuid) : null });
-  }
+  if (wertungAn(ab.lies<Versuche>('einstellungen/versuche.json')) && !warte) await holeRohwerte(ab, hole, [...da].filter((id) => !wartet[id]), acc.puuid);
   return neu;
 }
 

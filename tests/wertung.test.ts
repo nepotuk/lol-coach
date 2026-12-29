@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zaehleWertungNach } from '../aktion/meta-sammeln.ts';
+import { holeRohwerte } from '../aktion/spiele-laden.ts';
 import { baueSpiel } from '../src/kern/spiel.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN, type Spiel } from '../src/kern/typen.ts';
@@ -47,6 +48,17 @@ describe('Coach Score: Zählen und Rechnen', () => {
     await zaehleWertungNach(frag, z, 'europe', 'IRON', Date.now() + 1e4, 12); expect(Object.keys(z.wertung.IRON)).toHaveLength(12); expect(n).toBe(24); expect(Object.keys(z.wertung.IRON).every((x) => x.startsWith('EUW1'))).toBe(true);
     await zaehleWertungNach(frag, z, 'europe', 'IRON', Date.now() - 1, 99); expect(n).toBe(24);
   });
+  it('eine Sperre oder Störung beim Nachholen stört das Sammeln nicht', async () => {
+    const { match, timeline } = roh(), z: any = { spiele: {}, stufen: { IRON: Object.fromEntries([...Array(20)].map((_, i) => [`EUW1_${i}`, 1])) } }; let n = 0;
+    const frag = async (_: string, p: string): Promise<any> => { if (p.endsWith('timeline')) return timeline; if (++n % 2) throw new Error('403'); return { ...match, metadata: { matchId: p.split('/')[5] } }; };
+    await zaehleWertungNach(frag, z, 'europe', 'IRON', Date.now() + 1e4, 99); expect(Object.keys(z.wertung.IRON)).toHaveLength(10);
+    n = 0; z.wertung = undefined; await zaehleWertungNach(async () => { n++; throw new Error('429'); }, z, 'europe', 'IRON', Date.now() + 1e4, 99); expect(n).toBe(5);
+  });
+  it('eine Störung beim Nachtragen alter Spiele wirft nicht und merkt sich nichts Falsches', async () => {
+    const { match, timeline, puuid } = roh(), { roh: _, ...s } = spiel(), d = new Map<string, any>(['a', 'b', 'c', 'e'].map((id) => [`spiele/${id}.json`, { ...s, id, quelle: 'riot' }])), ab: any = { lies: (p: string) => d.get(p) ?? null, schreib: (p: string, x: any) => d.set(p, x) }, los = (h: (p: string) => Promise<any>) => holeRohwerte(ab, h, ['a', 'b', 'c', 'e'], puuid), gut = async (p: string): Promise<any> => (p.endsWith('timeline') ? timeline : match);
+    let n = 0; await los(async () => { n++; throw new Error('503'); }); expect(n).toBe(3); expect(d.get('spiele/a.json').roh).toBeUndefined();
+    await los(async () => null); expect(d.get('spiele/a.json').roh).toBeUndefined(); await los(async (p) => (p.includes('/a') ? null : gut(p))); expect(d.get('spiele/b.json').roh).toHaveLength(10); expect(d.get('spiele/a.json').roh).toBeNull(); expect(d.get('spiele/a.json').team).toEqual(s.team); expect(d.get('status/wertung.json')).toEqual({});
+  });
   it('rechnet erst ab 600 Spielen und findet selbst heraus, was zählt', () => {
     expect(macheWertung(gezaehlt(WERTUNG_GENUG - 1), h)).toBeNull(); expect(macheWertung(undefined, h)).toBeNull();
     for (const r of ROLLEN) { const g = datei.rollen[r].gewicht; expect(Math.max(...Object.values(g))).toBe(g.gold); expect(Object.values(g).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 2); expect(Object.values(g).every((x) => x >= 0)).toBe(true); }
@@ -64,7 +76,7 @@ describe('Coach Score: Noten eines Spiels', () => {
   });
   it('mehr Gold hebt die eigene Note und steht dann als Grund da', () => { const s = spiel(), i = s.team.findIndex((t) => t.wir && t.rolle === s.rolle), mit = (g: number) => werteSpieler({ ...s, roh: s.roh!.map((r, n) => (n === i ? r.map((x, j) => (j === 4 ? g : x)) : r)) }, datei)!; expect(mit(16000).ich.note).toBeGreaterThan(mit(8000).ich.note); expect(mit(16000).gut).toContain('gold'); expect(mit(8000).schlecht).toContain('gold'); });
   it('keine Note ohne Daten, in anderen Modi, bei kurzen oder unvollständigen Spielen', () => {
-    const s = spiel(); expect(werteSpieler(s, null)).toBeNull(); expect(werteSpieler(s, {} as any)).toBeNull(); expect(werteSpieler({ ...s, roh: undefined }, datei)).toBeNull(); expect(werteSpieler({ ...s, roh: null }, datei)).toBeNull(); for (const queue of [450, 480, 1700, null]) expect(werteSpieler({ ...s, queue }, datei), String(queue)).toBeNull();
+    const s = spiel(); expect(werteSpieler(s, null)).toBeNull(); expect(werteSpieler(s, {} as any)).toBeNull(); expect(werteSpieler({ ...s, roh: undefined }, datei)).toBeNull(); expect(werteSpieler({ ...s, roh: s.roh!.map(() => []) }, datei)).toBeNull(); expect(werteSpieler({ ...s, roh: s.roh!.map((r) => r.map(() => null)) }, datei)).toBeNull(); expect(werteSpieler({ ...s, roh: null }, datei)).toBeNull(); for (const queue of [450, 480, 1700, null]) expect(werteSpieler({ ...s, queue }, datei), String(queue)).toBeNull();
     expect(werteSpieler({ ...s, dauer: 280 }, datei)).toBeNull(); expect(werteSpieler({ ...s, dauer: 700 }, datei)).toBeNull(); expect(werteSpieler({ ...s, team: s.team.map((t, i) => (i === 3 ? { ...t, rolle: '' } : t)) }, datei)).toBeNull(); expect(werteSpieler({ ...s, team: s.team.slice(1) }, datei)).toBeNull();
     expect(werteSpieler({ ...s, roh: s.roh!.map((r) => [...r.slice(0, 8), null, null]) }, datei)).not.toBeNull();
   });

@@ -14,7 +14,7 @@ import { endItems, eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintra
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
 import { leereWerte, macheGrenzen, WERTE_GENUG, zaehleDauer, zaehleWerte } from '../src/kern/werte.ts';
-import { macheWertung, mischeWertung, WERTUNG_ZIEL, wertungAn, zaehleWertung, type Versuche } from '../src/kern/wertung.ts';
+import { macheWertung, mischeWertung, WERTUNG_ZIEL, wertungAn, wertungGut, zaehleWertung, type Versuche } from '../src/kern/wertung.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -124,7 +124,7 @@ export function liefere(platz: string, von: string): number {
 
 /** Legt zwei ganze Zählstände zusammen, wenn Mac und GitHub beide weitergezählt haben. Gibt zurück, wie viele Spiele dadurch dazukamen, oder null, wenn es nichts zusammenzulegen gibt. */
 export function vereine(ordner: string, von: string): number | null {
-  const z = liesZustand(ordner), q = liesZustand(von); if (!z || !q) return null; if (z.patch !== q.patch) { if (aelter(z.patch, q.patch)) sichere(ordner, q); return null; } // Der neuere Patch gilt
+  const z = liesZustand(ordner), q = liesZustand(von); if (!z || !q) return null; if (z.patch !== q.patch) { const [neuer, alt] = aelter(z.patch, q.patch) ? [q, z] : [z, q]; for (const [r, l] of Object.entries(alt.wertung ?? {})) mischeWertung(((neuer.wertung ??= {})[r] ??= {}), l); if (neuer === q || alt.wertung) sichere(ordner, neuer); return null; } // Der neuere Patch gilt
   erneuereItems(z); erneuereFokus(z); let neu = 0; for (const r of new Set([null, ...Object.keys(q.stufen ?? {}), ...Object.keys(q.fokus ?? {}).filter(Boolean)])) neu += mische(z, q, r);
   for (const [r, l] of Object.entries(q.wertung ?? {})) mischeWertung(((z.wertung ??= {})[r] ??= {}), l);
   for (const [m, l] of Object.entries(q.modi ?? {}) as [ModusId, Record<string, any>][]) { const ziel: Record<string, any> = ((z.modi ??= {})[m] ??= {}); for (const [id, e] of Object.entries(l)) if (!(id in ziel)) { ziel[id] = e; neu++; } }
@@ -173,12 +173,15 @@ export async function zaehleNach(frag: Frag, z: Zustand, gruppe: string, raenge:
     }
   }
 }
-/** Für den Coach Score: Werte aller zehn Spieler aus schon gezählten Spielen, bis genug da sind. */
-export async function zaehleWertungNach(frag: Frag, z: Zustand, gruppe: string, rang: string | null, bis: number, genug = WERTUNG_ZIEL) {
+/** Für den Coach Score: Werte aller zehn Spieler aus schon gezählten Spielen, bis genug da sind. Wirft nie: Das normale Sammeln danach läuft immer weiter. */
+export async function zaehleWertungNach(frag: Frag, z: Zustand, gruppe: string, rang: string | null, bis: number, genug = WERTUNG_ZIEL, sichern: () => void = () => {}) {
+  let daneben = 0, zuletzt = Date.now();
   const w = ((z.wertung ??= {})[rang ?? ''] ??= {});
   for (const id of Object.keys(topf(z, rang)).filter((x) => gruppeVon(x) === gruppe && !(x in w)).sort(() => Math.random() - 0.5)) {
     if (Date.now() >= bis || Object.keys(w).length >= genug) return;
-    const m = await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), v = m && (await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null)); if (v) zaehleWertung(w, m, v);
+    if (Date.now() - zuletzt >= SICHERN_ALLE) { zuletzt = Date.now(); sichern(); }
+    // Einzelne Spiele sperrt Riot. Klappt fünfmal hintereinander nichts, ist etwas anderes los.
+    try { const m = await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), v = m && (await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`)); if (v) zaehleWertung(w, m, v); daneben = 0; } catch { if (++daneben >= 5) return; }
   }
 }
 /** Jede zweite Zufallsrunde gehört dem Rang des Besitzers, er steht immer vorn. Die anderen teilen sich den Rest. */
@@ -192,7 +195,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
     anfragen++; try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
     catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; console.log(gruppe, 'abgelehnt:', pfad.startsWith('/lol/league') ? pfad : pfad.split('/').slice(0, 5).join('/')); return null; }
   };
-  if (!modus && klasse) { await zaehleNach(frag, z, gruppe, [null, ...raenge], bis); if (score) await zaehleWertungNach(frag, z, gruppe, score.rang, bis); sichern(); anfragen = 0; }
+  if (!modus && klasse) { await zaehleNach(frag, z, gruppe, [null, ...raenge], bis); if (score) await zaehleWertungNach(frag, z, gruppe, score.rang, Date.now() + (bis - Date.now()) / 3, undefined, sichern); sichern(); anfragen = 0; }
   while (Date.now() < bis) {
     const vorher = anfragen;
     if (gezielt <= zufall * FOKUS_GEWICHT) { const s = naechste(personen, gruppe); if (s) { await gezielterSchritt(frag, z, s, personen, bis, gruppe, klasse); gezielt += anfragen - vorher; if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); } continue; } }
@@ -272,7 +275,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const rw = z.rollen?.[rang ?? '']; if (rw && rw.ziele.drache.mal >= 100) ab.schreib('meta/rollen.json', { schema: 1, herkunft: { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]), spiele: rw.spiele }, ziele: rw.ziele });
     const gw = macheGrenzen(z.werte?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); if (gw) ab.schreib('meta/werte.json', gw);
     // Geht beim Coach Score etwas schief, bleiben alle anderen Zahlen davon unberührt.
-    if (score) try { const w = macheWertung(z.wertung?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); console.log('Coach Score:', Object.keys(z.wertung?.[rang ?? ''] ?? {}).length, 'Spiele', JSON.stringify(w?.probe ?? null)); if (w) ab.schreib('meta/wertung.json', w); } catch (e) { console.log('Coach Score nicht berechnet:', e instanceof Error ? e.message : 'unbekannt'); }
+    if (score) try { const w = macheWertung(z.wertung?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); console.log('Coach Score:', Object.keys(z.wertung?.[rang ?? ''] ?? {}).length, 'Spiele', JSON.stringify(w?.probe ?? null)); if (w && wertungGut(w)) ab.schreib('meta/wertung.json', w); } catch (e) { console.log('Coach Score nicht berechnet:', e instanceof Error ? e.message : 'unbekannt'); }
     // Alle Ränge zum Auswählen. Nur im Haupt-Repo, denn ein Testerplatz zählt nur seinen eigenen Rang.
     if (ab.gibt('werkstatt/plaetze.json')) console.log('Ränge geschrieben:', schreibeRaenge(ab, z, ch.champions, name, klasse, GRUPPEN.map((g) => g[2])).join(', ') || 'keiner');
     // Kaufreihenfolge und Tode hängen nicht davon ab, ob ein neuer Patch schon genug Spiele hat.

@@ -109,7 +109,12 @@ export const versuche = computed(() => lies<Versuche>('einstellungen/versuche.js
 /** Schaltet den Coach Score aus oder wieder ein. Die App liest die Datei beim nächsten Abgleich. */
 export async function schalte(an: boolean): Promise<boolean> {
   const p = 'einstellungen/versuche.json';
-  try { const d = await gh!.datei(p), x: Versuche = { ...(d ? JSON.parse(d.text) : {}), coachScore: { an, zeit: Date.now() } }, sha = await gh!.schreibe(p, zuBase64(JSON.stringify(x, null, 1) + '\n'), d?.sha ?? null, `Coach Score ${an ? 'ein' : 'aus'}`); dateien.set(p, { pfad: p, sha, inhalt: x }); version.value++; return true; } catch { return false; }
+  // Hat gerade jemand anders geschrieben, wird der neue Stand geholt und es geht noch einmal los.
+  for (let n = 0; n < 3; n++) try {
+    const d = await gh!.datei(p); let alt: Versuche = {}; try { alt = d ? JSON.parse(d.text) : {}; } catch { /* unlesbar: neu schreiben */ }
+    const x: Versuche = { ...alt, coachScore: { an, zeit: Date.now() } }, sha = await gh!.schreibe(p, zuBase64(JSON.stringify(x, null, 1) + '\n'), d?.sha ?? null, `Coach Score ${an ? 'ein' : 'aus'}`); dateien.set(p, { pfad: p, sha, inhalt: x }); version.value++; return true;
+  } catch { /* nächster Versuch */ }
+  return false;
 }
 
 // ---- Verbinden
