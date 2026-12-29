@@ -40,7 +40,7 @@ export function rohNachtragen(s: Pick<Spiel, 'team'>, match: any, verlauf: any, 
 export const GROESSEN = ['kills', 'tode', 'assists', 'beteiligung', 'schaden', 'farm', 'gold', 'vision', 'ziele', 'abgefangen', 'lane'] as const;
 export type Groesse = (typeof GROESSEN)[number];
 export const GROESSE_NAME: Record<Groesse, [gut: string, schlecht: string]> = {
-  kills: ['Viele Kills', 'Wenig Kills'], tode: ['Wenig Tode', 'Viele Tode'], assists: ['Viele Assists', 'Wenig Assists'], beteiligung: ['Oft an Kills beteiligt', 'Selten an Kills beteiligt'], schaden: ['Viel Schaden', 'Wenig Schaden'],
+  kills: ['Viele Kills', 'Wenig Kills'], tode: ['Wenig Tode pro Minute', 'Viele Tode pro Minute'], assists: ['Viele Assists', 'Wenig Assists'], beteiligung: ['Oft an Kills beteiligt', 'Selten an Kills beteiligt'], schaden: ['Viel Schaden', 'Wenig Schaden'],
   farm: ['Gut gefarmt', 'Wenig CS'], gold: ['Viel Gold pro Minute', 'Wenig Gold pro Minute'], vision: ['Viel Vision', 'Wenig Vision'], ziele: ['Oft bei Türmen und Drachen', 'Selten bei Türmen und Drachen'], abgefangen: ['Viel Schaden abgefangen', 'Wenig Schaden abgefangen'], lane: ['Mit 15 Minuten vor deinem Gegner', 'Mit 15 Minuten hinter deinem Gegner'],
 };
 /** Größer ist immer besser, deshalb zählen Tode mit Minus. `gegner` ist der direkte Gegner, `team` sind die eigenen fünf. Bei Türmen und Drachen zählt der Anteil am Team: Die reine Zahl sagt fast nur, wer gewonnen hat. */
