@@ -6,10 +6,11 @@ import { TOD_REGELN, sammleTode } from '../../kern/orte.ts';
 import { KENNZAHLEN, sag, schnitt, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { datum, mehrzahl, prozent } from '../../kern/format.ts';
-import { STUFE } from '../../kern/rang.ts';
+import { rangGenau, rangPunkte, STUFE } from '../../kern/rang.ts';
 import { nurModi, bildVon, champName, nimmZiel, raenge, rolle, spiele, ziel, zugang } from '../zustand.ts';
-import { NurModi, Bilanz, Auswahl, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
+import { NurModi, Auswahl, Bilanz, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
 import { Linie, SammelKarte } from '../diagramme.tsx';
+import { Saeulen, Siege, SiegeLegende, Vergleich } from '../balken.tsx';
 import { RollenBalken } from './heute.tsx';
 
 const wert = signal<KennzahlId>('csMin'), welche = signal<RegelId | 'alle'>('alle');
@@ -27,7 +28,7 @@ export function FehlerListe({ r }: { r: Rolle }) {
       {muster.length > ZUERST && <Klapp k="mehrdazu" kopf={<span class="zeilentitel">Weitere Fehler</span>}><div class="karte liste">{muster.slice(ZUERST).map((m) => <Fehler key={m.regel} m={m} />)}</div></Klapp>}
       {rest.length > 0 && <div class="karte liste"><Klapp kopf={<span class="zeilentitel">Seltener aufgefallen</span>}><p class="leise">Unter {AB_MUSTER} Spielen gilt ein Fehler noch nicht als Muster.</p><ul class="schlicht">{rest.map((m) => <li key={m.regel}>{REGEL[m.regel].titel}<span class="leise">{m.anzahl} von {m.von}</span></li>)}</ul></Klapp></div>}
     </Block>
-    {b.abgestellt.length > 0 && <Block titel="Abgestellt"><Liste>{b.abgestellt.map((x) => <Zeile key={x.regel} k="geschafft" titel={REGEL[x.regel].titel} unter={`Früher ${x.vorher} von ${x.vorherVon} Spielen, jetzt ${x.jetzt} von 10`} />)}</Liste></Block>}
+    {b.abgestellt.length > 0 && <Block titel="Abgestellt"><Karte><Vergleich ich="Letzte 10 Spiele" andere="Davor" reihen={b.abgestellt.map((x) => ({ name: REGEL[x.regel].titel, ich: x.jetzt / 10, andere: x.vorher / x.vorherVon, voll: 1, zeige: (n: number) => prozent(n), texte: [`${x.jetzt} von 10`, `${x.vorher} von ${x.vorherVon}`] as [string, string], besser: 'tief' as const }))} /></Karte></Block>}
   </>;
 }
 const CS = 'CS ist die Zahl der Vasallen, die du mit dem letzten Treffer geholt hast.', GOLD = 'Unter 0 hatte dein Gegner mehr Gold als du.', XP = 'Unter 0 hatte dein Gegner mehr Erfahrung als du.';
@@ -40,15 +41,17 @@ export function Fortschritt() {
   const kz = Object.values(KENNZAHLEN).filter((k) => !k.ohne?.includes(r)), id = kz.some((k) => k.id === wert.value) ? wert.value : 'killBeteiligung', k = KENNZAHLEN[id];
   const reihe = [...meine].reverse().slice(-30).flatMap((s) => { const y = wertVon(id, s); return y == null ? [] : [{ s, y }]; }), avg = schnitt(id, reihe.map((x) => x.s));
   const jetzt = schnitt(id, reihe.slice(-10).map((x) => x.s)), vorher = schnitt(id, reihe.slice(-20, -10).map((x) => x.s)), rang = raenge.value.at(-1);
+  const laeufe = meineChampions(meine).slice(0, 12), meiste = Math.max(1, ...laeufe.map((c) => c.spiele)), solo = raenge.value.flatMap((x) => { const s = x.stand.find((y) => y.queue === 'solo') ?? x.stand[0], p = s && rangPunkte(s); return p == null ? [] : [{ zeit: x.zeit, p }]; });
   const besser = jetzt && vorher ? (jetzt.wert - vorher.wert) * (k.besser === 'hoch' ? 1 : -1) : 0;
   return <Seite titel="Fortschritt" unter={`${mehrzahl(b.spiele, 'Spiel', 'Spiele')} als ${ROLLEN_NAME[r]} in Ranked und Normal`}>
     <RollenBalken />
     {mitKarte.length > 0 && <Block k="ort" titel="Wo du stirbst" neben={<Auswahl name="Welche Tode" wert={welche.value} setze={(v) => (welche.value = v)} werte={[['alle', 'Alle Tode'], ...TOD_REGELN]} />}><Karte><SammelKarte key={`${r}${welche.value}`} liste={sammleTode(mitKarte, welche.value)} spiele={mitKarte.length} /></Karte></Block>}
     <Block titel="Entwicklung" neben={<Auswahl name="Wert" wert={id} setze={(v) => (wert.value = v)} werte={kz.map((x): [KennzahlId, string] => [x.id, x.name])} />}><Karte>
-      {jetzt && vorher && <p class="aussage">{Math.abs(besser) / (Math.abs(vorher.wert) || 1) < 0.03 ? 'Etwa gleich geblieben' : besser > 0 ? 'Du wirst besser' : 'Zuletzt schwächer'}<span class="leise">Letzte 10 Spiele: {sag(k, jetzt.wert)}. Davor: {sag(k, vorher.wert)}.</span></p>}
-      <Linie titel={k.name} zeige={k.zeige} achse={(x) => (x === 0 ? 'Älter' : 'Neu')} bezug={avg ? { y: avg.wert, name: `Dein Schnitt: ${k.zeige(avg.wert)}` } : undefined} punkte={reihe.map(({ s, y }, x) => ({ x, y, name: `${champName(s.ich.champ)}, ${datum(s.start)}`, text: k.zeige(y) }))} />{HILFE[id] && <p class="leise"><T t={HILFE[id]!} /></p>}</Karte></Block>
+      {jetzt && vorher && <p class="aussage">{Math.abs(besser) / (Math.abs(vorher.wert) || 1) < 0.03 ? 'Etwa gleich geblieben' : besser > 0 ? 'Du wirst besser' : 'Zuletzt schwächer'}</p>}
+      {jetzt && vorher && <Vergleich ich="Letzte 10 Spiele" andere="Davor" reihen={[{ name: k.name, ich: jetzt.wert, andere: vorher.wert, zeige: (n) => sag(k, n), besser: k.besser }]} />}
+      <Saeulen key={id} titel="Jede Säule ist ein Spiel. Tippe eine an." zeige={k.zeige} enden={['Älter', 'Neu']} legende={avg ? ['Besser als dein Schnitt', 'Schlechter'] : undefined} bezug={avg ? { y: avg.wert, name: `Dein Schnitt: ${k.zeige(avg.wert)}` } : undefined} punkte={reihe.map(({ s, y }) => ({ y, gut: avg ? (y - avg.wert) * (k.besser === 'hoch' ? 1 : -1) >= 0 : null, name: `${champName(s.ich.champ)}, ${datum(s.start)}`, text: k.zeige(y), href: `#/spiele/${s.id}` }))} />{HILFE[id] && <p class="leise"><T t={HILFE[id]!} /></p>}</Karte></Block>
     <Liste><Zeile href="#/woche" vorn={<span class="symbol"><Icon n="kalender" /></span>} titel="Wochenrückblick" unter="Was gut lief und was nicht" /></Liste>
-    <Block titel="Offizieller Rang">{rang?.stand.length ? <Liste>{rang.stand.map((x) => <Zeile key={x.queue} titel={`${STUFE[x.stufe] ?? x.stufe} ${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(x.stufe) ? '' : x.division}`} unter={`${x.queue === 'solo' ? 'Solo/Duo' : 'Flex'} · ${x.siege} Siege, ${x.niederlagen} Niederlagen`} hinten={<b class="zahlen">{x.lp} LP</b>} />)}</Liste> : <Karte><p>{zugang.value ? 'Riot meldet für diese Saison noch keinen Rang.' : 'Dein Rang erscheint, sobald die App verbunden ist.'}</p></Karte>}</Block>
-    {meine.length > 0 && <Block titel="Deine Champions"><Liste>{meineChampions(meine).slice(0, 12).map((c) => <Zeile key={c.id} href={`#/champions/${r}/${c.id}`} vorn={<Portrait id={c.id} />} titel={champName(c.id)} unter={c.spiele >= 10 ? `Siegquote ${prozent(c.siege / c.spiele)}` : undefined} hinten={<Bilanz siege={c.siege} spiele={c.spiele} />} />)}</Liste></Block>}
+    <Block titel="Offizieller Rang">{solo.length > 1 && <Karte><Linie rand={92} titel="Dein Rang über die Zeit" zeige={rangGenau} achse={(x) => datum(x)} punkte={solo.map(({ zeit, p }) => ({ x: zeit, y: p, name: datum(zeit), text: rangGenau(p) }))} /></Karte>}{rang?.stand.length ? <Liste>{rang.stand.map((x) => <Zeile key={x.queue} titel={`${STUFE[x.stufe] ?? x.stufe} ${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(x.stufe) ? '' : x.division}`} unter={<>{`${x.queue === 'solo' ? 'Solo/Duo' : 'Flex'} · ${x.siege} Siege, ${x.niederlagen} Niederlagen`}<Siege siege={x.siege} spiele={x.siege + x.niederlagen} /></>} hinten={<b class="zahlen">{x.lp} LP</b>} />)}</Liste> : <Karte><p>{zugang.value ? 'Riot meldet für diese Saison noch keinen Rang.' : 'Dein Rang erscheint, sobald die App verbunden ist.'}</p></Karte>}</Block>
+    {meine.length > 0 && <Block titel="Deine Champions"><SiegeLegende laenge /><Liste>{laeufe.map((c) => <Zeile key={c.id} href={`#/champions/${r}/${c.id}`} vorn={<Portrait id={c.id} />} titel={champName(c.id)} unter={<>{c.spiele >= 10 && `Siegquote ${prozent(c.siege / c.spiele)}`}<Siege siege={c.siege} spiele={c.spiele} max={meiste} /></>} hinten={<Bilanz siege={c.siege} spiele={c.spiele} />} />)}</Liste></Block>}
   </Seite>;
 }

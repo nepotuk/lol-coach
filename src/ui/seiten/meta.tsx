@@ -7,6 +7,7 @@ import { einstiegMid, meineChampions, metaZeilen, type MetaZeile } from '../../k
 import { mehrzahl, prozent } from '../../kern/format.ts';
 import { champName, champions, meta, spiele } from '../zustand.ts';
 import { Blatt, Block, Icon, Klapp, Knopf, Liste, Portrait, Seite, Zeile, type IconName } from '../teile.tsx';
+import { Mitte, MitteErklaert, spanneVon, Vergleich } from '../balken.tsx';
 import { KeineMeta, metaRolle, Quelle, rollenWahl, wartet } from './champions.tsx';
 import { RangWahl } from './wissen.tsx';
 import { Picker } from './konter.tsx';
@@ -16,7 +17,7 @@ const LERNEN = { 1: 'Leicht zu lernen', 2: 'Braucht Übung', 3: 'Schwer zu lerne
 const Stufe = ({ z }: { z?: MetaZeile }) => <span class={`stufe s${z?.stufe ?? 'x'}`} title="Einstufung">{z?.stufe ?? '?'}</span>;
 
 export function MetaSeite() {
-  const r = metaRolle.value, m = meta.value[r], z = metaZeilen(m), [offen, setze] = useState(false), meine = meineChampions(spiele.value.filter((s) => s.rolle === r)), ich = new Set(meine.filter((c) => c.spiele >= 5).map((c) => c.id)), sicht = alle.value ? z : z.slice(0, 8);
+  const r = metaRolle.value, m = meta.value[r], z = metaZeilen(m), [offen, setze] = useState(false), meine = meineChampions(spiele.value.filter((s) => s.rolle === r)), ich = new Set(meine.filter((c) => c.spiele >= 5).map((c) => c.id)), sicht = alle.value ? z : z.slice(0, 8), spanne = spanneVon(z);
   const start = r === 'MIDDLE' ? einstiegMid(z, champions.value, schwer, meine.filter((c) => c.spiele >= 5).map((c) => c.id)) : [];
   return <Seite titel="Meta" unter="Wer gewinnt auf deiner Rolle gerade am meisten? S ist am stärksten, D am schwächsten. Tippe einen an, dann siehst du, wie du ihn baust und spielst.">
     <RangWahl r={r} />
@@ -24,11 +25,12 @@ export function MetaSeite() {
     <Knopf art="sanft" onClick={() => setze(true)}><Icon n="suche" />Champion suchen</Knopf>
     {!m || !z.length ? <KeineMeta /> : <>
       <Block titel={`Gerade stark: ${ROLLEN_NAME[r]}`}>
-        <div class="karte liste meta">{sicht.map((x) => <Zeile key={x.id} href={`#/meta/${r}/${x.id}`} k={ich.has(x.id) ? 'meiner' : ''} vorn={<><Stufe z={x} /><Portrait id={x.id} /></>} titel={champName(x.id)} unter={wartet(r, x.id) ? 'Neu im Patch, Zahlen von davor' : ich.has(x.id) ? <span class="gut">Spielst du oft</span> : LERNEN[schwer(x.id)]} hinten={<><b class="zahlen">{prozent(x.quote, 1)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}</span></>} />)}</div>
+        <MitteErklaert />
+        <div class="karte liste meta">{sicht.map((x) => <Zeile key={x.id} href={`#/meta/${r}/${x.id}`} k={ich.has(x.id) ? 'meiner' : ''} vorn={<><Stufe z={x} /><Portrait id={x.id} /></>} titel={champName(x.id)} unter={<>{wartet(r, x.id) ? 'Neu im Patch, Zahlen von davor' : ich.has(x.id) ? <span class="gut">Spielst du oft</span> : LERNEN[schwer(x.id)]}<Mitte quote={x.quote} spanne={spanne} /></>} hinten={<><b class="zahlen">{prozent(x.quote, 1)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}</span></>} />)}</div>
         {z.length > sicht.length && <Knopf art="sanft" onClick={() => (alle.value = true)}>Alle {z.length} zeigen</Knopf>}
-        <p class="leise">Rechts steht, wie oft der Champion gewinnt und aus wie vielen Spielen das gezählt ist. Bei wenigen Spielen ist die App vorsichtig und stuft tiefer ein.</p></Block>
+        <p class="leise">Der Balken geht nach rechts, wenn der Champion öfter gewinnt als verliert. Daneben steht, aus wie vielen Spielen das gezählt ist. Bei wenigen Spielen ist die App vorsichtig und stuft tiefer ein.</p></Block>
       {start.length > 0 ? <Block titel="Guter Einstieg in die Midlane"><Liste>{start.map((e) => <Zeile key={e.id} href={`#/meta/${r}/${e.id}`} vorn={<Portrait id={e.id} />} titel={champName(e.id)} unter={e.gruende.map((g) => <span class="zeilig" key={g}>{g}</span>)} />)}</Liste></Block> : null}
-      {meine.length > 0 && <Block titel="So stehen deine Champions"><Liste>{meine.slice(0, 5).map((c) => { const x = z.find((y) => y.id === c.id); return <Zeile key={c.id} href={`#/meta/${r}/${c.id}`} vorn={<><Stufe z={x} /><Portrait id={c.id} /></>} titel={champName(c.id)} unter={`Du: ${c.siege} von ${c.spiele}`} hinten={<><b class="zahlen">{x ? prozent(x.quote, 1) : '–'}</b><span class="leise">alle Spieler</span></>} />; })}</Liste><p class="leise">Links deine Siege, rechts wie oft alle Spieler mit ihm gewinnen.</p></Block>}
+      {meine.length > 0 && <Block titel="So stehen deine Champions"><div class="karte liste">{meine.slice(0, 5).map((c) => { const x = z.find((y) => y.id === c.id); return <a key={c.id} class="meinstand" href={`#/meta/${r}/${c.id}`}><Stufe z={x} /><Portrait id={c.id} /><Vergleich andere="Alle Spieler" reihen={[{ name: champName(c.id), ich: c.siege / c.spiele, andere: x?.quote ?? null, voll: 1, zeige: (n) => prozent(n, 1), texte: [`${c.siege} von ${c.spiele}`, x ? prozent(x.quote, 1) : ''] }]} /></a>; })}</div><p class="leise">So oft gewinnst du mit ihnen, darunter alle Spieler in diesem Rang.</p></Block>}
       <div><Quelle h={m.herkunft} /><Klapp k="leise" kopf="So entsteht die Einstufung"><p>Es zählt nur, wie oft ein Champion gewinnt. Bei wenigen Spielen rückt die App ihn vorsichtig zur Mitte, damit Zufall niemanden nach oben bringt. Siehst du kein S, sticht gerade niemand klar heraus.</p><p>Ein „?“ heißt: Auf dieser Lane gibt es zu wenige Spiele mit ihm. Dann sagt die Siegquote zu wenig aus.</p></Klapp></div></>}
     <Blatt offen={offen} zu={() => setze(false)} titel="Champion suchen"><Picker key={r} r={r} waehle={(id) => { setze(false); location.hash = `#/meta/${r}/${id}`; }} /></Blatt></Seite>;
 }

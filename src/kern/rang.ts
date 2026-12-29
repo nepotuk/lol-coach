@@ -31,3 +31,14 @@ export function naechsterRang(soll: RangId, da: RangId[]): RangId | null {
   const w = WAHL_RAENGE.indexOf(soll), l = da.filter((x) => WAHL_RAENGE.includes(x)).map((x) => ({ x, i: WAHL_RAENGE.indexOf(x) }));
   return l.sort((a, b) => Math.abs(a.i - w) - Math.abs(b.i - w) || a.i - b.i)[0]?.x ?? null;
 }
+
+// ---- Rang als eine Zahl, damit er sich als Kurve zeichnen lässt. Jede Division sind 100 Punkte, ab Meister gibt es keine Divisionen mehr.
+const STUFEN = Object.keys(STUFE), DIVISION = ['IV', 'III', 'II', 'I'], OHNE_DIVISION = STUFEN.indexOf('MASTER');
+export function rangPunkte(s: Pick<RangStand, 'stufe' | 'division' | 'lp'>): number | null {
+  const t = STUFEN.indexOf(s.stufe), d = DIVISION.indexOf(s.division); if (t < 0) return null;
+  return t >= OHNE_DIVISION ? OHNE_DIVISION * 400 + s.lp : d < 0 ? null : t * 400 + d * 100 + s.lp;
+}
+/** „Eisen II“. Großmeister und Herausforderer hängen an der Rangliste, nicht an den Punkten, deshalb steht dort „Meister“. */
+export function rangText(p: number): string { const n = Math.max(0, Math.floor(p / 100)), t = Math.floor(n / 4); return t >= OHNE_DIVISION ? STUFE.MASTER : `${STUFE[STUFEN[t]]} ${DIVISION[n % 4]}`; }
+/** „Eisen II, 24 LP“ */
+export const rangGenau = (p: number) => `${rangText(p)}, ${Math.round(p >= OHNE_DIVISION * 400 ? p - OHNE_DIVISION * 400 : p % 100)} LP`;

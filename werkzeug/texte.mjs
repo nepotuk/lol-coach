@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from '@babel/parser';
 const ordner = ['src', 'src/ui', 'src/ui/seiten', 'src/kern'], AUS = /^(testdaten|sammeln|abgleich|en|typen|ki)\.ts$/;
-const ATTR = new Set(['aria-label', 'placeholder', 'title', 'alt', 'titel', 'unter', 'name', 'label', 'text', 'kopf']);
+const ATTR = new Set(['aria-label', 'placeholder', 'title', 'alt', 'titel', 'unter', 'name', 'label', 'text', 'kopf', 'ich', 'andere']);
 const putze = (t) => t.replace(/\s+/g, ' ');
 /** Wie JSX: Zeilenumbrüche samt Einrückung verschwinden. */
 const jsx = (t) => { const z = t.split(/\r?\n/); return z.map((l, i) => { let x = l.replace(/\t/g, ' '); if (i) x = x.replace(/^ +/, ''); if (i < z.length - 1) x = x.replace(/ +$/, ''); return x; }).filter(Boolean).join(' '); };

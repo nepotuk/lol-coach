@@ -13,6 +13,7 @@ import { planZu } from '../../kern/plan.ts';
 import { minute, prozent, vorWieLange } from '../../kern/format.ts';
 import { alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, helfer, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
 import { TodesFeld } from '../diagramme.tsx';
+import { GegenGegner } from '../spielwerte.tsx';
 import { Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { PlanRueckblick } from './plan.tsx';
 import { SpielZeile } from './spiele.tsx';
@@ -61,7 +62,7 @@ function ErgebnisSchritt({ k, s, m }: { k: Kurz; s?: Spiel; m?: ModusSpiel }) {
   const vergleich = () => modusVergleich(m!, modiSpiele.value).filter((x) => x.besser > 0).map((x) => `${x.name}: ${x.wert}` + `. Dein Schnitt: ${x.schnitt}.`), eigen = m?.tode ? aramAuswertung(m, modiSpiele.value).gutes : [], gutes = s ? werteSpiel(s).gutes : eigen.length ? eigen : vergleich().slice(0, 3);
   return <><div class={`ergebnisbild ${k.sieg ? 'gut' : 'schlecht'}`}><img src={champSzene(k.champ)} alt="" /><div><Ergebnis sieg={k.sieg} /><b>{champName(k.champ)}</b><span>{k.gegner ? `gegen ${champName(k.gegner)}` : modusName(k.modus, k.queue)}</span></div>
     <dl><div><dt>Kills</dt><dd>{k.k ?? '–'}</dd></div><div><dt>Tode</dt><dd>{k.d ?? '–'}</dd></div><div><dt>Assists</dt><dd>{k.a ?? '–'}</dd></div><div><dt>Dauer</dt><dd>{minute(k.dauer)}</dd></div></dl></div>
-    <Block titel="Das war gut">{gutes.length ? <ul class="gutliste">{gutes.map((x) => <li key={x}><i><Icon n="haken" /></i><span><T t={x} /></span></li>)}</ul> : <Karte><p>{k.sieg ? 'Du hast das Spiel gewonnen.' : 'Du hast bis zum Ende gespielt. Beim nächsten Mal klappt mehr.'}</p></Karte>}</Block></>;
+    <Block titel="Das war gut">{gutes.length ? <ul class="gutliste">{gutes.map((x) => <li key={x}><i><Icon n="haken" /></i><span><T t={x} /></span></li>)}</ul> : <Karte><p>{k.sieg ? 'Du hast das Spiel gewonnen.' : 'Du hast bis zum Ende gespielt. Beim nächsten Mal klappt mehr.'}</p></Karte>}</Block>{s && <GegenGegner s={s} n={4} />}</>;
 }
 
 function TodSchritt({ s, lehre }: { s: TodSpiel; lehre: Lehre }) {

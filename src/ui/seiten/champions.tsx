@@ -11,6 +11,7 @@ import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
 import { bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, modiRolle, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
 import { Bilanz, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
+import { Mitte, MitteErklaert, MitteLegende, Reihen, Siege, spanneVon } from '../balken.tsx';
 import { TrainerStart } from './trainer.tsx';
 import { Konter } from './konter.tsx';
 
@@ -41,10 +42,10 @@ export function Champions() {
 export const nachQuote = (l: Gegner[], stark: boolean) => [...l].sort((a, b) => (stark ? b.quote - a.quote : a.quote - b.quote));
 export const Wessen = ({ c }: { c: Champion }) => <p class="leise">Rechts steht, wie oft {c.name} das Duell gewinnt.</p>;
 const VonMetabot = ({ url }: { url: string }) => <a href={url} target="_blank" rel="noopener">MetaBot.GG</a>;
-export function Matchup({ ich, g, r, stark, offen = false }: { ich: Champion; g: Gegner; r: Rolle; stark: boolean; offen?: boolean }) {
+export function Matchup({ ich, g, r, stark, offen = false, spanne = spanneVon([g]) }: { /** Größter Abstand zu 50 % in der Liste, damit alle Balken denselben Maßstab haben */ spanne?: number; ich: Champion; g: Gegner; r: Rolle; stark: boolean; offen?: boolean }) {
   const geg = champions.value[g.id]; if (!geg) return null;
   const grund = stark ? begruende(ich, geg) : begruende(geg, ich), b = bilanz(spiele.value, (s) => s.ich.champ === ich.id && s.gegner?.champ === g.id), { b: bau, ueblich, gemessen } = bauFuer(ich.id, r), d = duellMit(ich, bau, geg, r);
-  return <Klapp offen={offen} kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{g.spiele ? mehrzahl(g.spiele, 'Spiel', 'Spiele') : 'Noch keine Zahlen'}{g.spiele > 0 && !g.sicher && <Unsicher />}</span></span>{g.spiele > 0 && <b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b>}</>}>
+  return <Klapp offen={offen} kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{g.spiele ? mehrzahl(g.spiele, 'Spiel', 'Spiele') : 'Noch keine Zahlen'}{g.spiele > 0 && !g.sicher && <Unsicher />}</span>{g.spiele > 0 && <Mitte quote={g.quote} spanne={spanne} />}</span>{g.spiele > 0 && <b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b>}</>}>
     {g.spiele > 0 ? <p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}{ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />, nicht nur aus deinem Rang.</>}{zeigtHerkunft.value && bau !== ueblich && (gemessen ? ` Darin zählen alle Builds zusammen, die meisten spielen ${BAU[ueblich].name}.` : ' Darin zählen alle Builds zusammen, nicht nur deiner.')}</p> : <p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
     {g.spiele > 0 && wartet(r, g.id) && <p class="leise">{geg.name} wurde in diesem Patch geändert. Diese Zahl ist noch von davor.</p>}
     <div class="erklaert"><b>{zeigtHerkunft.value ? 'Erklärung der App' : 'So spielst du es'}</b>{g.spiele > 0 && (grund || !d) && <p><T t={grund ?? OHNE_GRUND} /></p>}{d && <><p class="naechstes"><b>Mit {BAU[bau].name}:</b> <T t={d.kampf} /></p><p><T t={d.spaeter} /></p></>}<p><T t={tipp(ich, geg)} /></p></div>
@@ -57,7 +58,7 @@ export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Roll
   const c = champions.value[id], zurueck: [string, string] = [von, VON[von]], [sicht, setze] = useState<'spielen' | 'zusammen' | 'konter'>(von === 'champions' ? 'konter' : 'spielen');
   if (!c) return <Seite titel="Champion" zurueck={zurueck}><Leer titel="Diesen Champion gibt es nicht" /></Seite>;
   const k = konter.value[r], b = konterBild(k, id), z = metaZeilen(meta.value[r]).find((x) => x.id === id), lid = lernId(r, id), l = lernen.value.get(lid), neu = l?.kann ? konterGeaendert(l.konter as KonterStand | null, konterStand(konterPlatz.value[r], id)) : null;
-  const mit = bilanz(spiele.value, (s) => s.ich.champ === id), gegen = bilanz(spiele.value, (s) => s.gegner?.champ === id), andere = ROLLEN.filter((x) => x !== r && meta.value[x]?.champions.some((y) => y.id === id));
+  const mit = bilanz(spiele.value, (s) => s.ich.champ === id), gegen = bilanz(spiele.value, (s) => s.gegner?.champ === id), alle = metaZeilen(meta.value[r]), spanne = spanneVon([...b.schwach, ...b.stark]), andere = ROLLEN.filter((x) => x !== r && meta.value[x]?.champions.some((y) => y.id === id));
   return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r, bauFuer(id, r).b, c)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
     <div class="szene flach"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
     <PatchHinweis r={r} id={id} />
@@ -66,11 +67,12 @@ export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Roll
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/${von}/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}
     {sicht === 'konter' && <BauLeiste c={c} r={r} />}
     {sicht === 'spielen' ? <Spielen c={c} r={r} /> : sicht === 'zusammen' ? <Zusammen c={c} r={r} /> : <><RangZeile r={r} />
-    {z ? <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{prozent(z.quote, 1)}</dd></div><div><dt><T t="Pickrate" /></dt><dd>{prozent(z.pick, 1)}</dd></div><div><dt><T t="Bannrate" /></dt><dd>{z.bann == null ? '–' : prozent(z.bann, 1)}</dd></div></dl> : <Karte><p>{meta.value[r] ? `${c.name} wird als ${ROLLEN_NAME[r]} zu selten gespielt. Dafür gibt es keine verlässlichen Zahlen.` : `Die Zahlen zu ${c.name} kommen mit der ersten Zählung bei Riot. Sie ist noch nicht fertig.`}</p></Karte>}
+    {z ? <Karte k="metawerte"><div class="metakopf"><span class={`stufe s${z.stufe ?? 'x'}`}>{z.stufe ?? '?'}</span><b>Einstufung</b></div><div><p class="metaquote"><span><T t="Siegquote" /></span><b class="zahlen">{prozent(z.quote, 1)}</b></p><Mitte quote={z.quote} spanne={spanneVon(alle)} /><MitteLegende spanne={spanneVon(alle)} /></div>
+        <Reihen name="Wie beliebt" max={1} l={[{ id: 'pick', name: <T t="Pickrate" />, wert: z.pick / Math.max(...alle.map((x) => x.pick)), text: prozent(z.pick, 1) }, ...(z.bann == null ? [] : [{ id: 'bann', name: <T t="Bannrate" />, wert: z.bann / Math.max(...alle.map((x) => x.bann ?? 0), 1e-9), text: prozent(z.bann, 1) }])]} /><p class="leise">Ein voller Balken wäre der höchste Wert auf dieser Rolle.</p></Karte> : <Karte><p>{meta.value[r] ? `${c.name} wird als ${ROLLEN_NAME[r]} zu selten gespielt. Dafür gibt es keine verlässlichen Zahlen.` : `Die Zahlen zu ${c.name} kommen mit der ersten Zählung bei Riot. Sie ist noch nicht fertig.`}</p></Karte>}
     {(z || b.schwach.length > 0 || b.stark.length > 0) && <>
-      <Block titel="Schwach gegen">{b.schwach.length ? <><Wessen c={c} /><div class="karte liste">{nachQuote(b.schwach, false).map((g) => <Matchup key={g.id} ich={c} g={g} r={r} stark={false} />)}</div></> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}</Block>
-      <Block titel="Stark gegen">{b.stark.length ? <div class="karte liste">{nachQuote(b.stark, true).map((g) => <Matchup key={g.id} ich={c} g={g} r={r} stark />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}{k && <Quelle h={k.herkunft} />}</Block></>}
-    <Block titel="Deine Bilanz"><Liste><Zeile titel={`Mit ${c.name}`} hinten={mit.spiele ? <Bilanz {...mit} /> : <span class="leise">Noch nie</span>} /><Zeile titel={`Gegen ${c.name}`} hinten={gegen.spiele ? <Bilanz {...gegen} /> : <span class="leise">Noch nie</span>} /></Liste></Block>
+      <Block titel="Schwach gegen">{b.schwach.length ? <><Wessen c={c} /><MitteErklaert /><div class="karte liste">{nachQuote(b.schwach, false).map((g) => <Matchup spanne={spanne} key={g.id} ich={c} g={g} r={r} stark={false} />)}</div></> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}</Block>
+      <Block titel="Stark gegen">{b.stark.length ? <div class="karte liste">{nachQuote(b.stark, true).map((g) => <Matchup spanne={spanne} key={g.id} ich={c} g={g} r={r} stark />)}</div> : <Karte><p>Dazu gibt es noch nicht genug Spiele.</p></Karte>}{k && <Quelle h={k.herkunft} />}</Block></>}
+    <Block titel="Deine Bilanz"><Liste><Zeile titel={`Mit ${c.name}`} unter={mit.spiele > 0 && <Siege {...mit} max={Math.max(mit.spiele, gegen.spiele)} />} hinten={mit.spiele ? <Bilanz {...mit} /> : <span class="leise">Noch nie</span>} /><Zeile titel={`Gegen ${c.name}`} unter={gegen.spiele > 0 && <Siege {...gegen} max={Math.max(mit.spiele, gegen.spiele)} />} hinten={gegen.spiele ? <Bilanz {...gegen} /> : <span class="leise">Noch nie</span>} /></Liste></Block>
     {z && <KannIch id={id} r={r} />}</>}
   </Seite>;
 }

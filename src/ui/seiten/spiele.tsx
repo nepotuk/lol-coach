@@ -5,10 +5,12 @@ import { MIT_ROLLE, modusName, modusVon, NUR_VON_HAND, type Kurz } from '../../k
 import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../../kern/format.ts';
 import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
 import { todeZu } from '../../kern/orte.ts';
-import { istSwift, KENNZAHLEN, wertVon, type KennzahlId } from '../../kern/kennzahlen.ts';
+import { istSwift, type KennzahlId } from '../../kern/kennzahlen.ts';
 import { alleSpiele, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAuf, wartetAufLaden, werteSpiel } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
+import { Siege, Vergleich } from '../balken.tsx';
+import { AlleZehn, GegenGegner, paarZu, wichtigePaare } from '../spielwerte.tsx';
 import { einRat } from './nachspiel.tsx';
 import { ItemBild, useItems } from './items.tsx';
 import { PlanRueckblick } from './plan.tsx';
@@ -36,6 +38,7 @@ export function Spiele() {
     {hier.length > 0 && <div class="filter">{rollen.length > 0 && <Auswahl name="Rolle" wert={rolle} setze={(v) => (fRolle.value = v)} werte={[['alle', 'Alle Rollen'], ...rollen.map((r): [Rolle, string] => [r, ROLLEN_NAME[r]])]} />}
       <Auswahl name="Ergebnis" wert={fErgebnis.value} setze={(v) => (fErgebnis.value = v)} werte={[['alle', 'Alle Ergebnisse'], ['sieg', 'Nur Siege'], ['niederlage', 'Nur Niederlagen']]} />
       <Auswahl name="Champion" wert={champ} setze={(v) => (fChamp.value = v)} werte={[['alle', 'Alle Champions'], ...champs.map((c): [string, string] => [c, champName(c)])]} /></div>}
+    {gefiltert.length > 0 && m === 'alle' && <Siege siege={siege} spiele={gefiltert.length} />}
     {[...tage].map(([t, s]) => <Block titel={t} key={t}><Liste>{s.map((x) => <SpielZeile s={x} key={x.id} />)}</Liste></Block>)}
     {gefiltert.length > wieViele.value && <Knopf art="sanft" onClick={() => (wieViele.value += 25)}>Mehr anzeigen</Knopf>}
     {!alle.length ? <Leer titel="Noch keine Spiele"><p>Deine Spiele aus allen Modi erscheinen hier von selbst.</p>{testmodus.value ? null : <LadeKnopf gross />}<Knopf art="text" onClick={() => gehe('neu')}>Spiel von Hand eintragen</Knopf></Leer>
@@ -59,7 +62,7 @@ function Gold({ s }: { s: Spiel }) {
   const [art, setze] = useState<'ich' | 'team'>('ich'), v = s.verlauf!;
   const roh = art === 'ich' ? v.goldDiff : v.teamGoldDiff, punkte = roh.flatMap((y, x) => y == null ? [] : [{ x, y, name: `Minute ${x}`, text: `${vorzeichen(y)} Gold` }]);
   return <Block titel="Goldverlauf"><Karte><Wahl name="Vergleich" wert={art} setze={setze} werte={[['ich', 'Gegen deinen Gegner'], ['team', 'Dein Team']]} />
-    <Linie punkte={punkte} null0 titel="Über 0 liegst du vorn, darunter dein Gegner" zeige={(n) => (Math.abs(n) >= 1000 ? `${n > 0 ? '+' : '−'}${zahl(Math.abs(n) / 1000, 1)}k` : vorzeichen(n))} achse={(x) => `Min. ${x}`} marken={s.tode?.map((t) => Math.round(t.sek / 60))} /></Karte></Block>;
+    <Linie punkte={punkte} null0 titel="Über 0 liegst du vorn, darunter dein Gegner" seiten={art === 'ich' ? ['Du vorn', 'Gegner vorn'] : ['Dein Team vorn', 'Gegner vorn']} zeige={(n) => (Math.abs(n) >= 1000 ? `${n > 0 ? '+' : '−'}${zahl(Math.abs(n) / 1000, 1)}k` : vorzeichen(n))} achse={(x) => `Min. ${x}`} marken={s.tode?.map((t) => Math.round(t.sek / 60))} /></Karte></Block>;
 }
 
 /** Käufe, zusammengefasst je Besuch im Laden (höchstens 40 Sekunden Abstand). */
@@ -74,13 +77,15 @@ export function SpielSeite({ id }: { id: string }) {
   const anderer = modiSpiele.value.find((x) => x.id === id), s = anderer ? anderer.voll : spiele.value.find((x) => x.id === id);
   if (anderer && !s) return <ModusSpielSeite s={anderer} />;
   if (!s) return <Seite titel="Spiel" zurueck={['spiele', 'Spiele']}><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
-  const a = werteSpiel(s), drei = wichtigste(a.befunde), [erster, ...weitere] = drei, rest = a.befunde.filter((b) => !drei.includes(b)), eins = einRat(s);
+  const ids = wichtigePaare(s), mehr = WERTE.filter((w) => !ids.includes(w)).map((w) => paarZu(w, s)).filter((p) => p.ich != null || p.andere != null), a = werteSpiel(s), drei = wichtigste(a.befunde), [erster, ...weitere] = drei, rest = a.befunde.filter((b) => !drei.includes(b)), eins = einRat(s);
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? modusName(modusVon(s.queue), s.queue) : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise klein">Kills / Tode / Assists</span><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
     <CoachScore s={s} />
     <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : eins ? 'Nimm dir eins vor' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : eins ? <T t={eins} /> : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
+    <GegenGegner s={s} />
+    <AlleZehn s={s} ersatz={anderer?.team} />
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
-    {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}
+    {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} dauer={s.dauer} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}
     <Block titel="Das lief gut"><Karte k="lob"><Icon n="haken" /><p><T t={a.gut} /></p></Karte></Block>
     {weitere.length > 0 && <Block titel="Das kannst du auch verbessern"><div class="karte liste">{weitere.map((b) => <Klapp key={b.regel} kopf={<span class="zeilentitel">{REGEL[b.regel].titel}</span>}><DreiFragen b={b} />{todeZu(b.regel, s).length > 0 && <Knopf art="sanft" onClick={() => { setzeRegel(b.regel); requestAnimationFrame(() => karte.current?.scrollIntoView({ block: 'start' })); }}>Auf der Karte zeigen</Knopf>}</Klapp>)}</div></Block>}
     <>
@@ -93,7 +98,7 @@ export function SpielSeite({ id }: { id: string }) {
     {!!s.kaeufe?.length && <Kaeufe s={s} />}
     <Notizfeld s={s} />
     {!anderer && <Erklaerung id={s.id} />}
-    <Block><div class="karte liste"><Klapp kopf={<span class="zeilentitel">Alle Werte</span>}><table class="werte"><thead><tr><th scope="col">Wert</th><th scope="col">Du</th><th scope="col">Gegner</th></tr></thead><tbody>{WERTE.map((w) => { const x = wertVon(w, s), g = s.gegner && KENNZAHLEN[w].gegner?.(s); return x == null && g == null ? null : <tr key={w}><th scope="row"><T t={KENNZAHLEN[w].name} /></th><td>{x == null ? '–' : KENNZAHLEN[w].zeige(x)}</td><td>{g == null ? '–' : KENNZAHLEN[w].zeige(g)}</td></tr>; })}</tbody></table></Klapp>
+    <Block><div class="karte liste">{mehr.length > 0 && <Klapp kopf={<span class="zeilentitel">Weitere Werte</span>}><Vergleich andere={s.gegner ? champName(s.gegner.champ) : undefined} reihen={mehr} /></Klapp>}
       {rest.length > 0 && <Klapp kopf={<span class="zeilentitel">{mehrzahl(rest.length, 'weiterer Hinweis', 'weitere Hinweise')}</span>}>{rest.map((b) => <div key={b.regel} class="rest"><h3>{REGEL[b.regel].titel}</h3><p><T t={b.was} /></p><p class="naechstes">{b.naechstes}</p></div>)}</Klapp>}</div></Block>
     {istSwift(s) && <p class="leise">Verglichen wird nur mit deinen Spielen in Swiftplay. Zu deinen Zielen zählt der Modus nicht.</p>}
   </Seite>;

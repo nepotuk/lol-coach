@@ -4,10 +4,11 @@ import { AB_MUSTER, brauchtPause } from '../../kern/muster.ts';
 import { REGEL } from '../../kern/regeln.ts';
 import { KENNZAHLEN, sag } from '../../kern/kennzahlen.ts';
 import { trend } from '../../kern/woche.ts';
-import { mehrzahl } from '../../kern/format.ts';
+import { mehrzahl, prozent } from '../../kern/format.ts';
 import { STUFE, zaehlung } from '../../kern/rang.ts';
 import { nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
-import { Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
+import { Balken, Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
+import { Vergleich } from '../balken.tsx';
 import { Letztes, RollenBalken, ZielKarte } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 import { PasstZuDir } from './wissen.tsx';
@@ -39,9 +40,9 @@ function Zuletzt() {
   const b = bildVon(r), m = b.muster.find((x) => x.istMuster), t = trend(spiele.value.filter((s) => s.rolle === r)), weg = b.abgestellt[0];
   if (b.zuWenig) return <Block titel="Das fällt mir auf"><Karte>{b.spiele ? <p>Du hast erst {mehrzahl(b.spiele, 'Spiel', 'Spiele')} als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p> : <p>Du hast noch kein Spiel als {ROLLEN_NAME[r]} in Ranked und Normal. Ab 5 Spielen sage ich dir, was gut läuft und was nicht.</p>}</Karte></Block>;
   return <Block titel="Das fällt mir auf"><p class="leise">Aus Ranked und Normal als {ROLLEN_NAME[r]}</p>
-    {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><p>Letzte 5 Spiele {sag(KENNZAHLEN[t.id], t.jetzt)}, davor {sag(KENNZAHLEN[t.id], t.vorher).replace(/\.$/, '')}.</p></div></Karte>
-      : weg && <Karte k="lob"><Icon n="haken" /><div><b>Abgestellt: {REGEL[weg.regel].titel}</b><p>Früher in {weg.vorher} von {weg.vorherVon} Spielen, jetzt in {weg.jetzt} von 10.</p></div></Karte>}
-    {m ? <Karte k="lob mies"><Icon n="warnung" /><div><b>Dein häufigster Fehler: {REGEL[m.regel].titel}</b><p>In {m.anzahl} von {m.von} Spielen.</p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p></div></Karte>
+    {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><Vergleich ich="Letzte 5 Spiele" andere="Davor" reihen={[{ name: 'Im Schnitt', ich: t.jetzt, andere: t.vorher, zeige: (n) => sag(KENNZAHLEN[t.id], n), besser: KENNZAHLEN[t.id].besser }]} /></div></Karte>
+      : weg && <Karte k="lob"><Icon n="haken" /><div><b>Abgestellt: {REGEL[weg.regel].titel}</b><Vergleich ich="Letzte 10 Spiele" andere="Davor" reihen={[{ name: 'So oft kam er vor', ich: weg.jetzt / 10, andere: weg.vorher / weg.vorherVon, voll: 1, zeige: (n) => prozent(n), texte: [`${weg.jetzt} von 10`, `${weg.vorher} von ${weg.vorherVon}`], besser: 'tief' }]} /></div></Karte>}
+    {m ? <Karte k="lob mies"><Icon n="warnung" /><div><b>Dein häufigster Fehler: {REGEL[m.regel].titel}</b><div class="fehlerbalken"><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><p>In {m.anzahl} von {m.von} Spielen.</p></div><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p></div></Karte>
       : <Karte><p>Kein Fehler kam in {AB_MUSTER} oder mehr der letzten 10 Spiele vor. Stark!</p></Karte>}
   </Block>;
 }

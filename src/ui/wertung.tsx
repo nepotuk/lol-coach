@@ -12,7 +12,7 @@ class Grenze extends Component<{ children: ComponentChildren }, { kaputt: boolea
   componentDidCatch(e: unknown) { console.warn(e); }
   render() { return this.state.kaputt ? null : this.props.children; }
 }
-const Team = ({ titel, k, l }: { titel: string; k: string; l: Note[] }) => <div class="noten"><h3 class={k}>{titel}</h3><ul>{l.map((n) => <li key={n.rolle} class={n.ich ? 'ich' : ''}><Portrait id={n.champ} /><span><b>{champName(n.champ)}{n.ich && <em>(du)</em>}</b><small class="leise">{ROLLEN_NAME[n.rolle]}</small></span>{n.auszeichnung && <i class="auszeichnung">{n.auszeichnung}</i>}<b class="zahlen">{zahl(n.note, 1)}</b></li>)}</ul></div>;
+const Team = ({ titel, k, l }: { titel: string; k: string; l: Note[] }) => <div class="noten"><h3 class={k}>{titel}</h3><ul>{l.map((n) => <li key={n.rolle} class={n.ich ? 'ich' : ''}><Portrait id={n.champ} /><span><b>{champName(n.champ)}{n.ich && <em>(du)</em>}</b><small class="leise">{ROLLEN_NAME[n.rolle]}</small><i class={`rbalken ${n.wir ? 'wir' : 'sie'}`} aria-hidden="true"><i style={{ '--breit': n.note / 10 } as any} /></i></span>{n.auszeichnung && <i class="auszeichnung">{n.auszeichnung}</i>}<b class="zahlen">{zahl(n.note, 1)}</b></li>)}</ul></div>;
 function Innen({ s }: { s: Spiel }) {
   const w = werteSpieler(s, wertungDaten.value); if (!w) return null;
   const rang = wertungDaten.value?.herkunft?.rang; const nach = (wir: boolean) => w.alle.filter((n) => n.wir === wir).sort((a, b) => b.note - a.note);
