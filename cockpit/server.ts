@@ -130,7 +130,7 @@ const server = createServer(async (q, r) => {
 });
 // Belegt ein anderes Cockpit den Anschluss, bleibt dessen laufender Auftrag unangetastet.
 server.on('error', () => process.exit(3));
-server.listen(PORT, '127.0.0.1', () => { werk.setzeClaude(CLAUDE); werk.raeumeAuf(); void werk.gesperrt(() => werk.holeNeues()); });
+server.listen(PORT, '127.0.0.1', () => { werk.setzeClaude(CLAUDE); werk.raeumeAuf(); void werk.gesperrt(() => werk.holeNeues()).then(() => werk.holePost()); setInterval(() => void werk.holePost(), 180000); });
 for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => { werk.beende(); process.exit(0); });
 // Endet mit dem Fenster: Die App hält die Leitung offen.
 if (process.env.MIT_APP) { process.stdin.resume(); process.stdin.on('end', () => { werk.beende(); process.exit(0); }); }

@@ -20,7 +20,7 @@ function lageVon(n: Nutzer): [string, string] {
 }
 const Balken = ({ l }: { l: [string, number][] }) => { const max = Math.max(...l.map((x) => x[1])); return <ul class="balken">{l.map(([t, n]) => <li key={t} title={`${t}: ${n}`}><span>{t}</span><i><em style={{ width: `${(n / max) * 100}%` }} /></i><b>{n}</b></li>)}</ul>; };
 const Tage = ({ l }: { l: number[] }) => { const max = Math.max(1, ...l), d = (i: number) => new Date(Date.now() - (l.length - 1 - i) * 864e5).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }); return <div class="tage" role="img" aria-label={`Schritte je Tag, letzte ${l.length} Tage: ${l.join(', ')}`}><div>{l.map((n, i) => <span key={i} title={`${d(i)}: ${n}`}><em class={n ? '' : 'leer'} style={{ height: `${n ? Math.max(8, (n / max) * 100) : 3}%` }} /></span>)}</div><p class="klein leise"><span>vor zwei Wochen</span><span>heute</span></p></div>; };
-function Person({ n }: { n: Nutzer }) {
+export function Person({ n }: { n: Nutzer }) {
   const auf = offen.value === n.repo, [t, f] = lageVon(n), u = n.nutzung;
   return <li class={auf ? 'auf' : ''}><button type="button" class="person" aria-expanded={auf} onClick={() => (offen.value = auf ? null : n.repo)}>
     <span class="kreis" aria-hidden="true">{n.name[0]}</span><span class="wer"><b>{n.name}{n.ich ? ' (du)' : ''}</b><small>{u.zuletzt ? `Zuletzt ${vor(u.zuletzt)}` : n.konto ? 'Riot-ID ist da, in der App noch nichts gemacht' : 'Riot-ID fehlt noch'}</small></span>

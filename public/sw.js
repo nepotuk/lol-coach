@@ -13,6 +13,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
+  // Das Handy-Cockpit braucht immer den neuesten Stand und darf die gemerkte Startseite der App nicht ersetzen.
+  if (/\/cockpit\//.test(u.pathname)) return;
   // Die Vorschau hat ihren eigenen Helfer.
   if (r.method !== 'GET' || (u.pathname.includes('/vorschau/') && !self.registration.scope.endsWith('/vorschau/'))) return;
   if (u.host === 'ddragon.leagueoflegends.com') e.respondWith((async () => {

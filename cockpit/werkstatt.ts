@@ -4,7 +4,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { REGELSTAND, regelnVeraltet } from '../src/kern/schulfragen.ts';
-import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Wahl, type Weiter, sperrGrund, type Fahrplan, type OhneKi } from './werkregeln.ts';
+import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Weiter, sperrGrund, type Fahrplan, type OhneKi } from './werkregeln.ts';
+import { juengste, neueAuftraege, type Post, type Wahlen } from './handyregeln.ts';
 
 export const APP = process.env.LOL_APP ?? join(homedir(), 'lol-coach'), DATEN = process.env.LOL_DATEN ?? join(homedir(), 'lol-coach-daten');
 export const ZWEIG = 'umbau', PROBE = !!process.env.PROBE;
@@ -41,9 +42,11 @@ export async function lageGit() {
   const [z, s, v, m, k] = await Promise.all([git('rev-parse', '--abbrev-ref', 'HEAD'), git('status', '--porcelain'), git('rev-list', '--count', `origin/${ZWEIG}..${ZWEIG}`), git('rev-list', '--count', `origin/main..${ZWEIG}`), git('rev-parse', 'HEAD')]);
   return { zweig: z.aus, geaendert: s.aus ? s.aus.split('\n').map((x) => x.slice(3)) : [], unveroeffentlicht: Number(v.aus) || 0, nurBeiDir: Number(m.aus) || 0, kopf: k.aus };
 }
+/** Die eigenen Antworten und die vom Handy. Es gilt immer die jüngere. */
+const wahlen = () => juengste(lies<Wahlen>('entscheidungen.json', {}), lies<Partial<Post>>('handy.json', {}).wahl ?? {});
 export async function stand() {
   const g = await lageGit();
-  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {}), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
+  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: wahlen(), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
 }
 let champ = { stand: 0, id: null as string | null };
 /** Der zuletzt gespielte Champion, für das Bild auf der Startseite */
@@ -76,8 +79,8 @@ export function waehle(id: string, wahl: unknown) {
   if (!istWahl(wahl)) return { ok: false, text: 'Diese Auswahl gibt es nicht.' };
   const bekannt = [...lies<{ id: string }[]>('punkte.json', []), ...lies<{ id: string }[]>('schnittstellen.json', []), ...['fahrplan.json', 'ohneki.json'].flatMap((d) => lies<Pick<Fahrplan, 'phasen'> | null>(d, null)?.phasen ?? []).flatMap((p) => p.schritte)];
   if (!bekannt.some((p) => p.id === id)) return { ok: false, text: 'Diesen Punkt gibt es nicht mehr.' };
-  const e = lies<Record<string, { wahl: Wahl; zeit: number }>>('entscheidungen.json', {});
-  if (wahl === null) delete e[id]; else e[id] = { wahl, zeit: Date.now() };
+  // Auch „keine Antwort“ bekommt eine Zeit, sonst käme eine ältere Antwort vom Handy zurück.
+  const e = lies<Wahlen>('entscheidungen.json', {}); e[id] = { wahl, zeit: Date.now() };
   schreib('entscheidungen.json', e); sichereBald(); return { ok: true };
 }
 
@@ -222,6 +225,18 @@ export async function bestuecke() {
   await d('add', '--', ...orte); if ((await d('diff', '--cached', '--quiet', '--', ...orte)).ok) return true;
   return (await d('commit', '-m', 'Automatik erneuert', '--', ...orte)).ok && (await d('push', '-q')).ok;
 }
+let holt = false;
+/** Holt, was am Handy entschieden und aufgeschrieben wurde. Aufträge landen in der Warteschlange und starten erst mit „Weiter damit“. */
+export async function holePost() {
+  if (PROBE || holt || sichert || belegt()) return; holt = true;
+  try {
+    const d = (...a: string[]) => ruf('git', a, DATEN); if (!(await d('pull', '--rebase', '--autostash', '-q')).ok) { await d('rebase', '--abort'); return; }
+    const da = lies<string[]>('handy-da.json', []), neu = neueAuftraege(lies<Partial<Post> | null>('handy.json', null), da, 10 - schlange().length); if (!neu.length || belegt()) return;
+    if (!schlange().length) halt = 'Vom Handy aufgeschrieben.';
+    schreib('schlange.json', [...schlange(), ...neu]); schreib('handy-da.json', [...da, ...neu.map((x) => x.id)].slice(-60)); sichereBald();
+  } finally { holt = false; }
+}
+let sichert = false;
 let sicherUhr: ReturnType<typeof setTimeout> | undefined;
 /** Fasst schnelle Klicks zusammen, damit nicht jeder einzeln hochgeladen wird. */
 export function sichereBald() { clearTimeout(sicherUhr); sicherUhr = setTimeout(() => void sichere(), 15000); }
@@ -231,7 +246,10 @@ export async function gesperrt<T>(f: () => Promise<T>): Promise<T> { sperre = tr
 export function beende() { prozess?.kill(); }
 /** Sichert Entscheidungen und Verlauf im privaten Daten-Repo, damit auch andere Sitzungen sie kennen. */
 export async function sichere() {
-  if (PROBE) return { ok: true };
+  if (PROBE) return { ok: true }; if (holt) { sichereBald(); return { ok: true }; }
+  sichert = true; try { return await sichereJetzt(); } finally { sichert = false; }
+}
+async function sichereJetzt() {
   const d = (...a: string[]) => ruf('git', a, DATEN); await d('add', 'werkstatt'); const c = await d('commit', '-m', 'Werkstatt: Entscheidungen', '--', 'werkstatt');
   if (!c.ok) return { ok: true };
   const z = await d('pull', '--rebase', '--autostash', '-q'); if (!z.ok) { await d('rebase', '--abort'); return { ok: false }; }

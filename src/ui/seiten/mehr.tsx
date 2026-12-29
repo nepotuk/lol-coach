@@ -3,7 +3,7 @@ import { istVorschau } from '../kanal.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { tr } from '../uebersetzen.ts';
 import { datum, uhrzeit, vorWieLange, zahl } from '../../kern/format.ts';
-import { helfer, zeigtHerkunft, beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
+import { helfer, imScriptable, zeigtHerkunft, beispiel, champName, cockpit, darfDesign, design, istGast, kannZaehlen, konto, lage, ladeStatus, metaStatus, schema, setzeKonto, stelleZaehlen, zaehltMit, testAus, testdatenAn, testdatenWeg, testmodus, trenne, verbinde, waehleDesign, waehleSchema, zeige, zugang, aktualisiereJetzt, type Design } from '../zustand.ts';
 import { GLOSSAR } from '../glossar.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Knopf, Liste, Seite, Wahl, Zeile, gehe } from '../teile.tsx';
 import { liesRiotId } from '../../kern/riotid.ts';
@@ -31,6 +31,7 @@ export function Mehr() {
     <Block titel="App"><Liste>
       <Zeile href="#/einrichtung" titel={cockpit.value ? 'Zentrale' : 'Einrichtung'} unter={istGast.value ? 'Verbunden' : zugang.value ? `Verbunden mit ${zugang.value.repo}` : 'Noch nicht verbunden'} />
       {!istGast.value && <Zeile href="#/iphone" titel="iPhone mit Scriptable" unter="App im Vollbild, Widget und Kamera" />}
+      {istVorschau && !cockpit.value && zugang.value?.repo.endsWith('/lol-coach-daten') && <Zeile onClick={() => { sessionStorage.setItem('uebergabe', JSON.stringify(zugang.value)); location.href = `./cockpit/${imScriptable.value ? '?scriptable=1' : ''}`; }} titel="Cockpit" unter="Entscheiden, sammeln, Nutzer ansehen" />}
       <Zeile href="#/mayhem" titel="ARAM: Mayhem" unter={helfer.value ? 'Spiele kommen von selbst' : 'Spiele von selbst holen, mit Helfer am PC'} />
       <Zeile onClick={() => setze(true)} titel="Datenstand" unter={testmodus.value ? 'Testdaten' : s?.letzterErfolg ? `Spiele: ${vorWieLange(s.letzterErfolg)}` : 'Noch nichts geladen'} />
       {testAus.value && !zugang.value && <Zeile onClick={testdatenAn} titel="Testdaten einschalten" unter="Zum Ausprobieren, ohne Verbindung" />}
@@ -53,12 +54,14 @@ const standardRepo = () => { const n = location.hostname.match(/^([\w-]+)\.githu
 const Aussen = ({ href, children }: { href: string; children: string }) => <a class="knopf sanft" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 /** Kopiert das Scriptable-Skript mit einem Tipp. Es ist vorher geladen, weil Safari nur direkt beim Tippen kopieren lässt. */
 export function IPhone() {
-  const [code, setze] = useState<string | null>(null), [da, setzeDa] = useState(false), [f, setzeF] = useState(false);
-  useEffect(() => { fetch('./scriptable/LoL-Coach.js').then((r) => (r.ok ? r.text() : Promise.reject())).then(setze, () => setzeF(true)); }, []);
+  const [datei, setzeDatei] = useState('LoL-Coach.js'), [code, setze] = useState<string | null>(null), [da, setzeDa] = useState(false), [f, setzeF] = useState(false);
+  useEffect(() => { fetch(`./scriptable/${datei}`).then((r) => (r.ok ? r.text() : Promise.reject())).then(setze, () => setzeF(true)); }, [datei]);
+  const waehle = (d: string) => { if (d === datei) return; setze(null); setzeDa(false); setzeF(false); setzeDatei(d); };
   return <Seite titel="iPhone" zurueck={['mehr', 'Einstellungen']} unter="Mit der App Scriptable, dauert etwa zwei Minuten.">
-    <Block titel="1. Skript kopieren"><Karte>{f ? <><p>Das Kopieren klappt hier nicht. Öffne das Skript, tippe lange auf den Text und wähle „Alles auswählen“, dann „Kopieren“.</p><Aussen href="./scriptable/LoL-Coach.js">Skript öffnen</Aussen></> : <><Knopf disabled={!code} onClick={() => navigator.clipboard.writeText(code!).then(() => { setzeDa(true); zeige('Skript kopiert'); }, () => setzeF(true))}>{da ? 'Noch einmal kopieren' : 'Skript kopieren'}</Knopf>{da && <p><Icon n="haken" /> Liegt in deiner Zwischenablage.</p>}</>}</Karte></Block>
-    <Block titel="2. In Scriptable einfügen"><Karte><ol class="schritte"><li>Öffne Scriptable und tippe oben rechts auf <b>+</b>.</li><li>Tippe lange ins leere Feld und wähle <b>Einsetzen</b>.</li><li>Gib dem Skript oben den Namen <b>LoL Coach</b>.</li><li>Tippe unten rechts auf <b>▶</b>.</li></ol><a class="knopf sanft" href="scriptable:///">Scriptable öffnen</a></Karte></Block>
-    <Block titel="3. Verbinden oder ansehen"><Karte><p>Beim ersten Start fragt das Skript nach deinem Token. Das ist dein Zugangscode. Hast du noch keinen, tippe auf <b>Nur ansehen</b>.</p></Karte></Block>
+    {istVorschau && zugang.value?.repo.endsWith('/lol-coach-daten') && <Wahl name="Welches Skript" wert={datei} setze={waehle} werte={[['LoL-Coach.js', 'App'], ['LoL-Cockpit.js', 'Cockpit']]} />}
+    <Block titel="1. Skript kopieren"><Karte>{f ? <><p>Das Kopieren klappt hier nicht. Öffne das Skript, tippe lange auf den Text und wähle „Alles auswählen“, dann „Kopieren“.</p><Aussen href={`./scriptable/${datei}`}>Skript öffnen</Aussen></> : <><Knopf disabled={!code} onClick={() => navigator.clipboard.writeText(code!).then(() => { setzeDa(true); zeige('Skript kopiert'); }, () => setzeF(true))}>{da ? 'Noch einmal kopieren' : 'Skript kopieren'}</Knopf>{da && <p><Icon n="haken" /> Liegt in deiner Zwischenablage.</p>}</>}</Karte></Block>
+    <Block titel="2. In Scriptable einfügen"><Karte><ol class="schritte"><li>Öffne Scriptable und tippe oben rechts auf <b>+</b>.</li><li>Tippe lange ins leere Feld und wähle <b>Einsetzen</b>.</li><li>Gib dem Skript oben den Namen <b>{datei === 'LoL-Coach.js' ? 'LoL Coach' : 'LoL Cockpit'}</b>.</li><li>Tippe unten rechts auf <b>▶</b>.</li></ol><a class="knopf sanft" href="scriptable:///">Scriptable öffnen</a></Karte></Block>
+    <Block titel="3. Verbinden oder ansehen"><Karte>{datei === 'LoL-Coach.js' ? <p>Beim ersten Start fragt das Skript nach deinem Token. Das ist dein Zugangscode. Hast du noch keinen, tippe auf <b>Nur ansehen</b>.</p> : <p>Läuft bei dir schon das Skript „LoL Coach“, bist du sofort verbunden. Sonst fragt es einmal nach deinem Token.</p>}</Karte></Block>
   </Seite>;
 }
 /** Für Eingeladene: nur, ob es klappt, und ein Feld für einen neuen Code. */
