@@ -136,7 +136,7 @@ export const meta = computed(() => (zahlenHier.value ? jeRolle(zahlenHier.value.
 export const werteDaten = lies((l) => (l.lies as (p: string) => WerteDatei | null | undefined)('meta/werte.json') ?? null);
 /** Coach Score: nur beim Haupt-Repo und nur, solange er im Cockpit eingeschaltet ist. Eingeladene bekommen ihn erst, wenn der Besitzer ihn freigibt. */
 const WERTUNG_BEI_ALLEN = false;
-export const wertungDaten = liesEcht((l) => (!testmodus.value && (WERTUNG_BEI_ALLEN || zugang.value?.repo.endsWith('/lol-coach-daten')) && wertungAn(l.lies<Versuche>('einstellungen/versuche.json')) ? (l.lies as (p: string) => WertungDatei | null | undefined)('meta/wertung.json') ?? null : null));
+export const wertungDaten = liesEcht((l) => (!testmodus.value && (WERTUNG_BEI_ALLEN || zugang.value?.repo.endsWith('/lol-coach-daten')) && wertungAn(l.lies<Versuche>('einstellungen/versuche.json')) ? (l.lies as (p: string) => WertungDatei | null | undefined)('meta/coachscore.json') ?? null : null));
 export const rollenWerte = lies((l) => (l.lies as (p: string) => RollenDatei | null | undefined)('meta/rollen.json') ?? null);
 /** Szenen aus echten Ranked-Spielen für das Quiz */
 export const echteSzenen = lies((l) => (l.lies as (p: string) => SzenenDatei | null | undefined)('meta/szenen.json') ?? null);

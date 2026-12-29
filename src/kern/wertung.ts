@@ -43,10 +43,10 @@ export const GROESSE_NAME: Record<Groesse, [gut: string, schlecht: string]> = {
   kills: ['Viele Kills', 'Wenig Kills'], tode: ['Wenig Tode', 'Viele Tode'], assists: ['Viele Assists', 'Wenig Assists'], beteiligung: ['Oft an Kills beteiligt', 'Selten an Kills beteiligt'], schaden: ['Viel Schaden', 'Wenig Schaden'],
   farm: ['Gut gefarmt', 'Wenig CS'], gold: ['Viel Gold pro Minute', 'Wenig Gold pro Minute'], vision: ['Viel Vision', 'Wenig Vision'], ziele: ['Oft bei Türmen und Drachen', 'Selten bei Türmen und Drachen'], abgefangen: ['Viel Schaden abgefangen', 'Wenig Schaden abgefangen'], lane: ['Mit 15 Minuten vor deinem Gegner', 'Mit 15 Minuten hinter deinem Gegner'],
 };
-/** Größer ist immer besser, deshalb zählen Tode mit Minus. `gegner` ist der direkte Gegner. */
-export function groessen(r: Roh, gegner: Roh, teamKills: number, sek: number): (number | null)[] {
-  const m = sek / 60, [k, d, a, cs, gold, schaden, vision, ziele, abgefangen, g15] = r as number[], h15 = gegner[9];
-  return [k / m, -d / m, a / m, teamKills ? (k + a) / teamKills : null, schaden / m, cs / m, gold / m, vision / m, ziele, abgefangen == null ? null : abgefangen / m, g15 == null || h15 == null ? null : g15 - h15];
+/** Größer ist immer besser, deshalb zählen Tode mit Minus. `gegner` ist der direkte Gegner, `team` sind die eigenen fünf. Bei Türmen und Drachen zählt der Anteil am Team: Die reine Zahl sagt fast nur, wer gewonnen hat. */
+export function groessen(r: Roh, gegner: Roh, team: Roh[], sek: number): (number | null)[] {
+  const m = sek / 60, [k, d, a, cs, gold, schaden, vision, ziele, abgefangen, g15] = r as number[], h15 = gegner[9], summeVon = (n: number) => team.reduce((s, q) => s + (q[n] ?? 0), 0), teamKills = summeVon(0), teamZiele = summeVon(7);
+  return [k / m, -d / m, a / m, teamKills ? (k + a) / teamKills : null, schaden / m, cs / m, gold / m, vision / m, teamZiele ? ziele / teamZiele : null, abgefangen == null ? null : abgefangen / m, g15 == null || h15 == null ? null : g15 - h15];
 }
 
 // ---- Zählen (läuft beim Sammeln)
@@ -65,13 +65,13 @@ export function mischeWertung(z: WertungZaehler, von: WertungZaehler) { for (con
 
 // ---- Auswerten
 /** Fächer nach Spieldauer in Minuten: unter 20, 25, 30, 35 oder länger. Kurze Spiele werden nur mit ähnlich kurzen verglichen. */
-export const FACH = [20, 25, 30, 35], FACH_GENUG = 100;
+export const FACH = [20, 25, 30, 35], FACH_GENUG = 200;
 const fachVon = (sek: number) => FACH.filter((m) => sek >= m * 60).length;
 /** Aufsteigende Stützstellen. Sie sagen, welcher Anteil der Spieler darunter liegt. */
 type Stufen = number[];
 export interface WertungFach { spieler: number; werte: Record<Groesse, Stufen | null>; note: Stufen }
 export interface WertungRolle { /** Zusammen 1 */ gewicht: Record<Groesse, number>; /** null: in dieser Spieldauer zu wenig gezählt */ fach: (WertungFach | null)[] }
-/** Liegt als meta/wertung.json */
+/** Liegt als meta/coachscore.json */
 export interface WertungDatei { schema: 1; herkunft: Herkunft; /** An Spielen geprüft, die nicht zum Rechnen benutzt wurden */ probe: { spiele: number; /** So oft hatte im Duell der Sieger die bessere Note */ duelle: number; /** Größte Abweichung vom versprochenen Anteil */ abweichung: number }; rollen: Record<Rolle, WertungRolle> }
 
 const stufen = (l: number[], n: number): Stufen => { const s = [...l].sort((a, b) => a - b); return Array.from({ length: n }, (_, i) => { const x = (i / (n - 1)) * (s.length - 1), u = Math.floor(x); return +(s[u] + (s[Math.min(u + 1, s.length - 1)] - s[u]) * (x - u)).toPrecision(4); }); };
@@ -82,35 +82,40 @@ export function anteil(q: Stufen, x: number): number {
   return (a - 1 + (x - q[a - 1]) / (q[a] - q[a - 1])) / (q.length - 1);
 }
 interface Reihe { werte: (number | null)[]; fach: number; sieg: number; spiel: number }
-/** Gewichte aus Sieg und Niederlage (logistische Regression). Keins wird negativ: Mehr davon macht die Note nie schlechter. */
+/** Gewichte aus Sieg und Niederlage (logistische Regression). Keins wird negativ: Mehr davon macht die Note nie schlechter.
+ * In jeder Zeile steht hinter den eigenen Lagen der Schnitt der vier Mitspieler. Er wird mitgerechnet und dann weggelassen: Sonst bekäme man Punkte dafür, dass das Team gewonnen hat. */
 function gewichte(x: number[][], y: number[]): number[] {
-  const n = x.length, f = GROESSEN.length, w = Array(f).fill(0), RUHE = 0.002; let c = 0;
-  for (let t = 0; t < 1500; t++) {
-    const g = Array(f).fill(0); let gc = 0;
-    for (let i = 0; i < n; i++) { let s = c; for (let j = 0; j < f; j++) s += w[j] * x[i][j]; const e = 1 / (1 + Math.exp(-s)) - y[i]; gc += e; for (let j = 0; j < f; j++) g[j] += e * x[i][j]; }
-    c -= (4 * gc) / n; for (let j = 0; j < f; j++) w[j] = Math.max(0, w[j] - 4 * (g[j] / n + RUHE * w[j]));
+  const n = x.length, f = GROESSEN.length, k = x[0].length, w = Array(k).fill(0), RUHE = 0.002, TEMPO = 2; let c = 0;
+  for (let t = 0; t < 800; t++) {
+    const g = Array(k).fill(0); let gc = 0;
+    for (let i = 0; i < n; i++) { let s = c; for (let j = 0; j < k; j++) s += w[j] * x[i][j]; const e = 1 / (1 + Math.exp(-s)) - y[i]; gc += e; for (let j = 0; j < k; j++) g[j] += e * x[i][j]; }
+    c -= (TEMPO * gc) / n; for (let j = 0; j < k; j++) { w[j] -= TEMPO * (g[j] / n + RUHE * w[j]); if (j < f) w[j] = Math.max(0, w[j]); }
   }
-  const alle = w.reduce((a, b) => a + b, 0); return alle ? w.map((v) => v / alle) : w.map(() => 1 / f);
+  const eigen = w.slice(0, f), alle = eigen.reduce((a, b) => a + b, 0); return alle ? eigen.map((v) => v / alle) : eigen.map(() => 1 / f);
 }
 /** Lage je Größe, −0,5 bis 0,5. Was fehlt, zählt weder dafür noch dagegen. */
 const lagen = (werte: (number | null)[], f: Pick<WertungFach, 'werte'>) => GROESSEN.map((g, j) => { const q = f.werte[g], v = werte[j]; return q && v != null ? anteil(q, v) - 0.5 : 0; });
 const summe = (l: number[], w: Record<Groesse, number>) => GROESSEN.reduce((s, g, j) => s + w[g] * l[j], 0);
-function rechneRolle(l: Reihe[]): WertungRolle | null {
-  const fach = [...FACH, 0].map((_, n) => { const hier = l.filter((r) => r.fach === n); return hier.length < FACH_GENUG ? null : { spieler: hier.length, werte: Object.fromEntries(GROESSEN.map((g, j) => { const v = hier.flatMap((r) => r.werte[j] ?? []); return [g, v.length < FACH_GENUG ? null : stufen(v, 26)]; })) as WertungFach['werte'], note: [] as Stufen }; });
-  const da = l.filter((r) => fach[r.fach]); if (!da.length) return null;
-  const x = da.map((r) => lagen(r.werte, fach[r.fach]!)), w = gewichte(x, da.map((r) => r.sieg)), gewicht = Object.fromEntries(GROESSEN.map((g, j) => [g, +w[j].toFixed(4)])) as Record<Groesse, number>;
-  fach.forEach((f, n) => { if (f) f.note = stufen(da.flatMap((r, i) => (r.fach === n ? summe(x[i], gewicht) : [])), 101); }); return { gewicht, fach };
+/** `alle` hat je Rolle eine Liste mit zwei Einträgen je Spiel, erst Blau, dann Rot. So findet jeder seine Mitspieler. */
+function rechneRollen(alle: Reihe[][]): (WertungRolle | null)[] {
+  const faecher = alle.map((l) => [...FACH, 0].map((_, n) => { const hier = l.filter((r) => r.fach === n); return hier.length < FACH_GENUG ? null : { spieler: hier.length, werte: Object.fromEntries(GROESSEN.map((g, j) => { const v = hier.flatMap((r) => r.werte[j] ?? []); return [g, v.length < FACH_GENUG ? null : stufen(v, 26)]; })) as WertungFach['werte'], note: [] as Stufen }; }));
+  const lage = alle.map((l, r) => l.map((q) => { const f = faecher[r][q.fach]; return f ? lagen(q.werte, f) : null; }));
+  return alle.map((l, r) => {
+    const da = l.flatMap((q, i) => (lage.every((x) => x[i]) ? [{ q, x: lage[r][i]!, mit: GROESSEN.map((_, j) => lage.reduce((s, x, n) => (n === r ? s : s + x[i]![j]), 0) / 4) }] : [])); if (!da.length) return null;
+    const w = gewichte(da.map((d) => [...d.x, ...d.mit]), da.map((d) => d.q.sieg)), gewicht = Object.fromEntries(GROESSEN.map((g, j) => [g, +w[j].toFixed(4)])) as Record<Groesse, number>, fach = faecher[r];
+    fach.forEach((f, n) => { if (f) f.note = stufen(da.flatMap((d) => (d.q.fach === n ? summe(d.x, gewicht) : [])), 101); }); return { gewicht, fach };
+  });
 }
-const reihen = (l: WertungSpiel[]) => ROLLEN.map((_, r) => l.flatMap(([sek, blau, p], spiel) => [r, r + 5].map((i): Reihe => { const t = i < 5 ? 0 : 5; return { spiel, fach: fachVon(sek), sieg: i < 5 ? blau : 1 - blau, werte: groessen(p[i], p[i < 5 ? i + 5 : i - 5], p.slice(t, t + 5).reduce((s, q) => s + q[0]!, 0), sek) }; })));
+const reihen = (l: WertungSpiel[]) => ROLLEN.map((_, r) => l.flatMap(([sek, blau, p], spiel) => [r, r + 5].map((i): Reihe => { const t = i < 5 ? 0 : 5; return { spiel, fach: fachVon(sek), sieg: i < 5 ? blau : 1 - blau, werte: groessen(p[i], p[i < 5 ? i + 5 : i - 5], p.slice(t, t + 5), sek) }; })));
 const noteAus = (w: WertungRolle, r: Pick<Reihe, 'werte' | 'fach'>) => { const f = w.fach[r.fach]; if (!f?.note?.length) return null; const l = lagen(r.werte, f); return { anteil: anteil(f.note, summe(l, w.gewicht)), l }; };
 /** Nur was die Gegenprobe besteht, kommt in die App: Die Noten müssen stimmen, und der Sieger muss öfter die bessere haben. */
 export const wertungGut = (d: WertungDatei) => d.probe.abweichung <= 0.08 && d.probe.duelle >= 0.55;
 export function macheWertung(z: WertungZaehler | undefined, herkunft: Omit<Herkunft, 'spiele'>): WertungDatei | null {
   const l = Object.entries(z ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, s]) => s); if (l.length < WERTUNG_GENUG) return null;
-  const rollen = reihen(l).map(rechneRolle); if (rollen.some((r) => !r)) return null;
+  const rollen = rechneRollen(reihen(l)); if (rollen.some((r) => !r)) return null;
   // Gegenprobe: mit vier Fünfteln rechnen, am letzten Fünftel nachsehen, ob 7,0 dort wirklich 70 % heißt.
   let duelle = 0, richtig = 0; const noten: number[] = [];
-  const weg = l.filter((_, i) => i % 5 === 4), ohne = reihen(l.filter((_, i) => i % 5 !== 4)).map(rechneRolle);
+  const weg = l.filter((_, i) => i % 5 === 4), ohne = rechneRollen(reihen(l.filter((_, i) => i % 5 !== 4)));
   reihen(weg).forEach((alle, r) => { for (let i = 0; i < alle.length; i += 2) { const [a, b] = [alle[i], alle[i + 1]].map((q) => ohne[r] && noteAus(ohne[r]!, q)); if (!a || !b) continue; noten.push(a.anteil, b.anteil); duelle++; if (a.anteil === b.anteil) richtig += 0.5; else if ((a.anteil > b.anteil) === !!alle[i].sieg) richtig++; } });
   const abweichung = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => Math.abs(noten.filter((x) => x < n / 10).length / (noten.length || 1) - n / 10)));
   return { schema: 1, herkunft: { ...herkunft, spiele: l.length }, probe: { spiele: weg.length, duelle: +(richtig / (duelle || 1)).toFixed(3), abweichung: +abweichung.toFixed(3) }, rollen: Object.fromEntries(ROLLEN.map((r, i) => [r, rollen[i]])) as WertungDatei['rollen'] };
@@ -123,10 +128,10 @@ const RANKED_NORMAL = [400, 420, 430, 440, 490];
 /** null, wenn es für dieses Spiel keine Note gibt: anderer Modus, zu kurz, Daten fehlen oder in dieser Spieldauer zu wenig gezählt. */
 export function werteSpieler(s: Spiel, d: WertungDatei | null | undefined): Wertung | null {
   const roh = s.roh; if (!d?.rollen || !roh || roh.length !== 10 || !roh.every((r) => Array.isArray(r) && r.length === ROH.length && r.slice(0, PFLICHT).every((x) => Number.isFinite(x))) || s.team.length !== 10 || !RANKED_NORMAL.includes(s.queue ?? 0) || !(s.dauer >= 300)) return null;
-  const kills = (wir: boolean) => s.team.reduce((n, t, i) => n + (t.wir === wir ? roh[i][0] ?? 0 : 0), 0), fach = fachVon(s.dauer);
+  const team = (wir: boolean) => roh.filter((_, i) => s.team[i].wir === wir), fach = fachVon(s.dauer);
   const l = s.team.map((t, i) => {
     const g = s.team.findIndex((x) => x.wir !== t.wir && x.rolle === t.rolle), w = d.rollen[t.rolle as Rolle]; if (g < 0 || !w || s.team.filter((x) => x.wir === t.wir && x.rolle === t.rolle).length !== 1) return null;
-    const x = noteAus(w, { fach, werte: groessen(roh[i], roh[g], kills(t.wir), s.dauer) }); return x && Number.isFinite(x.anteil) ? { ...x, w, t } : null;
+    const x = noteAus(w, { fach, werte: groessen(roh[i], roh[g], team(t.wir), s.dauer) }); return x && Number.isFinite(x.anteil) ? { ...x, w, t } : null;
   });
   if (l.some((x) => !x)) return null; const da = l as NonNullable<(typeof l)[number]>[];
   const beste = [true, false].map((wir) => da.filter((x) => x.t.wir === wir).reduce((a, b) => (b.anteil > a.anteil ? b : a)));

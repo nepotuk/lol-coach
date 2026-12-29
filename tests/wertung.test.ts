@@ -4,7 +4,7 @@ import { holeRohwerte } from '../aktion/spiele-laden.ts';
 import { baueSpiel } from '../src/kern/spiel.ts';
 import { rohSpiel } from '../src/kern/testdaten.ts';
 import { ROLLEN, type Spiel } from '../src/kern/typen.ts';
-import { anteil, GROESSEN, macheWertung, mischeWertung, rohNachtragen, rohVon, WERTUNG_GENUG, WERTUNG_HOECHSTENS, werteSpieler, wertungAn, zaehleWertung, type Roh, type WertungZaehler } from '../src/kern/wertung.ts';
+import { anteil, GROESSEN, groessen, macheWertung, mischeWertung, rohNachtragen, rohVon, WERTUNG_GENUG, WERTUNG_HOECHSTENS, werteSpieler, wertungAn, zaehleWertung, type Roh, type WertungZaehler } from '../src/kern/wertung.ts';
 
 const roh = (x: object = {}) => rohSpiel({ id: 'EUW1_1', start: 1.7e12, champ: 'Ahri', gegner: 'Zed', sieg: true, rolle: 'MIDDLE', ...x } as any) as any;
 const UM = { champName: (_: number, r: string) => r, fertigeItems: new Set([3031]) };
@@ -64,6 +64,7 @@ describe('Coach Score: Zählen und Rechnen', () => {
     for (const r of ROLLEN) { const g = datei.rollen[r].gewicht; expect(Math.max(...Object.values(g))).toBe(g.gold); expect(Object.values(g).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 2); expect(Object.values(g).every((x) => x >= 0)).toBe(true); }
     expect(datei.herkunft.spiele).toBe(800); expect(datei.probe.spiele).toBe(160); expect(datei.probe.duelle).toBeGreaterThan(0.55); expect(datei.probe.abweichung).toBeLessThan(0.08);
   });
+  it('bei Türmen und Drachen zählt der Anteil am Team, nicht die Zahl', () => { const r = (z: number): Roh => [1, 1, 1, 100, 9000, 9000, 9, z, 9, 9], j = GROESSEN.indexOf('ziele'); expect(groessen(r(2), r(0), [2, 2, 2, 2, 2].map(r), 1800)[j]).toBeCloseTo(0.2); expect(groessen(r(6), r(0), [6, 6, 6, 6, 6].map(r), 1800)[j]).toBeCloseTo(0.2); expect(groessen(r(0), r(0), [0, 0, 0, 0, 0].map(r), 1800)[j]).toBeNull(); });
   it('Anteil: Gleichstand zählt halb', () => { expect(anteil([0, 0, 0, 1, 2], 0)).toBe(0.25); expect(anteil([0, 1, 2], 1.5)).toBe(0.75); expect(anteil([0, 1, 2], -1)).toBe(0); expect(anteil([0, 1, 2], 9)).toBe(1); });
 });
 
