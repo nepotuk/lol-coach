@@ -6,7 +6,7 @@ import { ROLLEN } from '../../src/kern/typen.ts';
 import { bestand, geoeffnet, nutzung, type Nutzer } from '../bestand.ts';
 import { juengste, LEER, neuFuerAlle, vereinePost, type Bestellung, type GhCommit, type HandyAuftrag, type MacStand, type Post, type Wahlen } from '../handyregeln.ts';
 import type { Versuche } from '../../src/kern/wertung.ts';
-import type { Art, Fahrplan, OhneKi, Punkt, Wahl, Wartend, Weiter } from '../werkregeln.ts';
+import type { Art, Fahrplan, OhneKi, RiotPlan, Punkt, Wahl, Wartend, Weiter } from '../werkregeln.ts';
 import type { Freigabestand } from '../freigabe.ts';
 import type { Auftrag } from '../werkstatt.ts';
 
@@ -25,7 +25,7 @@ const lies = <T,>(p: string): T | null => (version.value, (dateien.get(p)?.inhal
 // ---- Lesen
 export const punkte = computed(() => lies<Punkt[]>('werkstatt/punkte.json') ?? []);
 export const wahl = computed<Wahlen>(() => juengste(lies<Wahlen>('werkstatt/entscheidungen.json') ?? {}, post.value.wahl));
-export const weiter = computed(() => lies<Weiter>('werkstatt/weiter.json')), verlauf = computed(() => lies<Auftrag[]>('werkstatt/auftraege.json') ?? []), schnittstellen = computed(() => lies<Schnitt[]>('werkstatt/schnittstellen.json') ?? []), fahrplan = computed(() => lies<Fahrplan>('werkstatt/fahrplan.json')), ohneki = computed(() => lies<OhneKi>('werkstatt/ohneki.json'));
+export const weiter = computed(() => lies<Weiter>('werkstatt/weiter.json')), verlauf = computed(() => lies<Auftrag[]>('werkstatt/auftraege.json') ?? []), schnittstellen = computed(() => lies<Schnitt[]>('werkstatt/schnittstellen.json') ?? []), fahrplan = computed(() => lies<Fahrplan>('werkstatt/fahrplan.json')), riot = computed(() => lies<RiotPlan>('werkstatt/riot.json')), ohneki = computed(() => lies<OhneKi>('werkstatt/ohneki.json'));
 export const freigaben = computed(() => lies<Freigabestand[]>('werkstatt/freigaben.json') ?? []), plaetze = computed(() => lies<{ repo: string; name: string }[]>('werkstatt/plaetze.json') ?? []), meta = computed(() => lies<MetaStand>('status/meta.json')), laden = computed(() => lies<any>('status/laden.json')), name = computed(() => lies<any>('einstellungen/konto.json')?.konto?.name as string | undefined), letzter = computed(() => lies<any>('widget.json')?.letztes?.champ as string | undefined);
 export const bestellung = computed(() => lies<Bestellung>('werkstatt/sammeln.json')), mac = computed(() => lies<MacStand>('status/handy.json')), genommen = computed(() => lies<string[]>('werkstatt/handy-da.json') ?? []);
 /** Erst die am Mac wartenden, dann die vom Handy, die er noch nicht abgeholt hat */

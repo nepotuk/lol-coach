@@ -57,6 +57,8 @@ export interface Fahrplan { stand: string; urteil: { titel: string; text: string
 /** Der Weg zur App ohne KI, Fenster „Publishing“, Reiter „KI abbauen“. Kommt aus werkstatt/ohneki.json. */
 export interface Notiz { t: string; text: string; marke?: string; farbe?: 'gut' | 'warn' | 'schlecht'; quelle?: Quelle }
 export interface OhneKi extends Pick<Fahrplan, 'stand' | 'urteil' | 'rat' | 'phasen'> { stellen: Notiz[]; bausteine: Fahrplan['lage']; mehr: { t: string; punkte: Notiz[] }[] }
+/** Alles für den Antrag bei Riot, Fenster „Publishing“, Reiter „Riot-Schlüssel“. Kommt aus werkstatt/riot.json. Gleiche Schritte haben dieselbe id wie im Fahrplan, ein Haken gilt also in beiden. */
+export interface RiotPlan extends Pick<Fahrplan, 'stand' | 'urteil' | 'rat' | 'phasen' | 'hinweis'> { pruefung: Notiz[]; stolpern: Notiz[]; texte: { t: string; text: string; inhalt: string }[] }
 /** Wie weit der Fahrplan ist. `dran` ist der erste Schritt ohne Haken, `phase` die Phase dazu. */
 export function wegStand(f: Pick<Fahrplan, 'phasen'>, wahl: Record<string, { wahl: Wahl }>) {
   const fertig = (s: Schritt) => wahl[s.id]?.wahl === 'ja', alle = f.phasen.flatMap((p) => p.schritte), phase = f.phasen.findIndex((p) => !p.schritte.every(fertig));

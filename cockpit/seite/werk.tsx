@@ -2,16 +2,17 @@
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter, wegStand, type Fahrplan, type Notiz, type OhneKi, type Quelle, type Schritt } from '../werkregeln.ts';
+import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter, wegStand, type Fahrplan, type Notiz, type OhneKi, type RiotPlan, type Quelle, type Schritt } from '../werkregeln.ts';
 import { COACH_SCORE, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe, Vergleich } from '../werkstatt.ts';
+import { RiotRegeln, RiotTexte, RiotTuer } from '../riotseite.tsx';
 import { ChampionStand, SammlerSeite } from './sammler.tsx';
 import { NutzerSeite, ladeStart, startZahlen } from './uebersicht.tsx';
 import type { Ablauf, Freigabestand, Neuerung } from '../freigabe.ts';
 
 interface Schnitt { id: string; titel: string; stand: string; text: string; beleg: string; punkt?: string }
 import type { Versuche } from '../../src/kern/wertung.ts';
-interface Stand { versuche: Versuche; weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: Fahrplan | null; ohneki: OhneKi | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number; kopf: string }; offen: string | null; schlange: Wartend[]; halt: string; champ: string | null; vorschauDa: boolean; claudeDa: boolean }
+interface Stand { versuche: Versuche; weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: Fahrplan | null; ohneki: OhneKi | null; riot: RiotPlan | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number; kopf: string }; offen: string | null; schlange: Wartend[]; halt: string; champ: string | null; vorschauDa: boolean; claudeDa: boolean }
 const TABS = { start: 'Start', sammler: 'Sammler', freigeben: 'Freigeben', neues: 'Neues', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', publishing: 'Publishing', nutzer: 'Nutzer' }; type Tab = keyof typeof TABS;
 const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'start');
 const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(localStorage.getItem('entwurf') ?? ''), bilder = signal<string[]>([]), gross = signal<string | null>(null), entwuerfe = signal<Record<string, string>>({}), bild = signal(0), /** Seite der App, die rechts gezeigt werden soll */ zeig = signal<{ ziel: string } | null>(null), beschaeftigt = signal('');
@@ -207,10 +208,16 @@ const Lage = ({ titel, l }: { titel: string; l: Fahrplan['lage'] }) => <section 
 const NotizZeile = ({ x }: { x: Notiz }) => <li><div class="zeile"><div><h3>{x.t}</h3><p class="leise">{x.text}</p>{x.quelle && <Woher q={x.quelle} />}</div>{x.marke && <span class={`marke ${x.farbe ?? ''}`}>{x.marke}</span>}</div></li>;
 const nachgesehen = (t: string) => new Date(t).toLocaleDateString('de-DE');
 
-type Reiter = 'store' | 'ki';
+type Reiter = 'store' | 'riot' | 'ki';
 const reiter = signal<Reiter>('store');
-/** Zwei Wege: in den App Store und zur App ohne KI */
-const Publishing = ({ s }: { s: Stand }) => <><Auswahl<Reiter> name="Welcher Weg" wert={reiter.value} setze={(x) => (reiter.value = x)} werte={[['store', 'App Store'], ['ki', 'KI abbauen']]} />{reiter.value === 'ki' ? <OhneKiSeite s={s} /> : <AppStore s={s} />}</>;
+/** Drei Wege: in den App Store, zum Riot-Schlüssel und zur App ohne KI */
+const Publishing = ({ s }: { s: Stand }) => <><Auswahl<Reiter> name="Welcher Weg" wert={reiter.value} setze={(x) => (reiter.value = x)} werte={[['store', 'App Store'], ['riot', 'Riot-Schlüssel'], ['ki', 'KI abbauen']]} />{reiter.value === 'ki' ? <OhneKiSeite s={s} /> : reiter.value === 'riot' ? <RiotSeite s={s} /> : <AppStore s={s} />}</>;
+/** Alles für den Antrag bei Riot: Checkliste, Texte zum Kopieren, Regelprüfung */
+function RiotSeite({ s }: { s: Stand }) {
+  const f = s.riot; if (!f) return <p class="leise">Noch keine Checkliste da.</p>;
+  const knopf = 'Mit Claude anfangen', fang = fange('fragen');
+  return <><PlanKopf f={f} s={s} ziel="Schritte bis zum Riot-Schlüssel" knopf={knopf} fang={fang} /><PlanWeg f={f} s={s} knopf={knopf} fang={fang} /><RiotTexte p={f} /><RiotRegeln p={f} /></>;
+}
 /** Der Plan für die App ohne KI: wo noch KI steckt, die fünf Bausteine und der Weg zum Abhaken */
 function OhneKiSeite({ s }: { s: Stand }) {
   const f = s.ohneki; if (!f) return <p class="leise">Noch kein Plan da.</p>;
@@ -227,6 +234,7 @@ function AppStore({ s }: { s: Stand }) {
   const f = s.fahrplan; if (!f) return <p class="leise">Noch kein Fahrplan da.</p>;
   const knopf = 'Mit Claude anfangen', fang = fange('fragen');
   return <><PlanKopf f={f} s={s} ziel="Schritte bis zum App Store" knopf={knopf} fang={fang} />
+    {s.riot && <RiotTuer {...wegStand(s.riot, s.wahl)} los={() => (reiter.value = 'riot')} />}
     <PlanWeg f={f} s={s} knopf={knopf} fang={fang} />
     <Lage titel="Wo die App heute steht" l={f.lage} />
     <section class="teil"><div><h2>Womit du rechnen kannst</h2><p class="leise">Claudes Einschätzung, gestützt auf offizielle Angaben und Berichte anderer.</p></div><ul class="prognose">{f.prognose.map((x) => <li class="karte" key={x.t}><small class="leise">{x.t}</small><b>{x.wert}</b><p class="klein">{x.text}</p><Woher q={x.quelle} /></li>)}</ul></section>
