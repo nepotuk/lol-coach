@@ -1,0 +1,136 @@
+// Belohnungen im Quiz: XP, Level, Sterne, Coins, Serie, Tagesaufgaben. Alles wird aus dem Quizbuch berechnet, damit zwei Geräte nie doppelt zählen.
+import type { GrubenId } from './gruben.ts';
+import type { Thema } from './schulfragen.ts';
+
+/** Eine Zeile im Quizbuch. Mit `k` gilt sie nur einmal, auch wenn zwei Geräte sie schreiben. */
+export interface Eintrag {
+  t: number; g: string; a: 'start' | 'runde' | 'truhe' | 'kauf' | 'joker'; k?: string; xp?: number; coins?: number;
+  /** Nur bei Runden: gespieltes Level, Zahl der Fragen, richtige, längste Folge richtiger, geholte Sterne */
+  level?: string; n?: number; gut?: number; folge?: number; sterne?: number;
+  /** Nur beim Start: an welchen Tagen vorher schon geübt wurde */
+  tage?: number[]; /** Nur beim Kauf */ was?: string;
+}
+export interface Quizbuch { schema: 1; id: string; versuche: []; buch: Eintrag[]; geaendert: Record<string, number> }
+const schluessel = (e: Eintrag) => e.k ?? `${e.t}|${e.g}`;
+/** Beide Fassungen zusammen, jede Zeile einmal. Bei gleichem `k` gilt die frühere. */
+export function vereineBuch(a: Eintrag[], b: Eintrag[]): Eintrag[] {
+  const m = new Map<string, Eintrag>(); for (const e of [...a, ...b].sort((x, y) => x.t - y.t || x.g.localeCompare(y.g))) if (!m.has(schluessel(e))) m.set(schluessel(e), e);
+  return [...m.values()];
+}
+
+// ---- Tage. Ein Quiztag endet um 4 Uhr morgens, damit eine lange Nacht noch zählt.
+const TAG = 864e5;
+export const quizTag = (t: number) => { const d = new Date(t - 4 * 36e5); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / TAG); };
+export const SCHILD_ALLE = 5, SCHILDE_HOECHSTENS = 2;
+export interface Serie { tage: number; rekord: number; schilde: number; heute: boolean; gesamt: number; /** Gestern fehlt, zwei Runden heute retten die Serie von so vielen Tagen */ rettbar: number }
+/**
+ * Tage am Stück mit mindestens einer Runde. Ein Schild deckt einen verpassten Tag automatisch ab. Man beginnt mit einem und bekommt alle fünf Lerntage eins dazu.
+ * Ohne Schild lässt sich genau ein verpasster Tag mit zwei Runden am Tag danach retten.
+ */
+export function serieAus(runden: Map<number, number>, heute: number): Serie {
+  const tage = [...runden.keys()].filter((t) => t <= heute).sort((a, b) => a - b); let n = 0, rekord = 0, schilde = 1, zuletzt: number | null = null, rettbar = 0;
+  for (const t of tage) {
+    const luecke = zuletzt == null ? 0 : t - zuletzt - 1;
+    if (luecke > 0) { if (luecke <= schilde) schilde -= luecke; else if (luecke === 1 && runden.get(t)! >= 2) { /* gerettet */ } else { if (t === heute && luecke === 1) rettbar = n; n = 0; } }
+    n++; rekord = Math.max(rekord, n); zuletzt = t; if ((tage.indexOf(t) + 1) % SCHILD_ALLE === 0) schilde = Math.min(SCHILDE_HOECHSTENS, schilde + 1);
+  }
+  const offen = zuletzt == null ? 0 : heute - zuletzt - 1;
+  // Heute noch nicht geübt: Die Serie steht, solange die Schilde reichen.
+  if (offen > 0) { if (offen <= schilde) schilde -= offen; else { if (offen === 1) rettbar = n; n = 0; } }
+  return { tage: n, rekord, schilde, heute: zuletzt === heute, gesamt: tage.length, rettbar };
+}
+
+// ---- Spielerlevel
+/** XP, die man für ein Level insgesamt braucht: 0, 60, 140, 240, 360 … Jeder Aufstieg braucht 20 mehr als der vorige. */
+export const xpFuer = (level: number) => 10 * (level - 1) * (level + 4);
+export function levelVon(xp: number) { let n = 1; while (xpFuer(n + 1) <= xp) n++; const von = xpFuer(n), bis = xpFuer(n + 1); return { level: n, in: xp - von, von: bis - von, fehlt: bis - xp }; }
+export const TITEL: [number, string, GrubenId | null][] = [[1, 'Vasall', null], [4, 'Kanonenvasall', null], [7, 'Supervasall', null], [10, 'Larve', 'larven'], [14, 'Herold', 'herold'], [18, 'Bergdrache', 'berg'], [22, 'Höllendrache', 'feuer'], [27, 'Baron', 'baron'], [33, 'Ahnendrache', 'ahnen'], [40, 'Legende', 'ahnen']];
+export const titelFuer = (level: number) => [...TITEL].reverse().find((t) => level >= t[0])!;
+export const naechsterTitel = (level: number) => TITEL.find((t) => level < t[0]) ?? null;
+
+// ---- Levelkarte
+export interface Kapitel { id: string; name: string; text: string; thema: Thema | null; /** Kommt dazu, damit sich im Kapitel nichts wiederholt */ dazu?: Thema; boss: GrubenId; bossName: string }
+export const KAPITEL: Kapitel[] = [
+  { id: 'k1', name: 'Der Anfang', text: 'So gewinnst du ein Spiel', thema: 'basis', dazu: 'woerter', boss: 'larven', bossName: 'Larven' },
+  { id: 'k2', name: 'Fachwörter', text: 'Was heißt Gank, Peel und Poke?', thema: 'woerter', boss: 'wolke', bossName: 'Wolkendrache' },
+  { id: 'k3', name: 'Wer macht was?', text: 'Die fünf Rollen', thema: 'rolle', dazu: 'champs', boss: 'berg', bossName: 'Bergdrache' },
+  { id: 'k4', name: 'Auf der Lane', text: 'Farmen, Wellen, Rückruf', thema: 'lane', dazu: 'items', boss: 'ozean', bossName: 'Ozeandrache' },
+  { id: 'k5', name: 'Item-Schmiede', text: 'Was du wann kaufst', thema: 'items', boss: 'hextech', bossName: 'Hextech-Drache' },
+  { id: 'k6', name: 'Drache und Baron', text: 'Wann, wo und wer hingeht', thema: 'ziele', boss: 'herold', bossName: 'Herold' },
+  { id: 'k7', name: 'Karte und Wards', text: 'Gefahr früher sehen', thema: 'sicht', dazu: 'ziele', boss: 'chemtech', bossName: 'Chemtech-Drache' },
+  { id: 'k8', name: 'Champion-Kunde', text: 'Fähigkeiten und Schaden', thema: 'champs', boss: 'feuer', bossName: 'Höllendrache' },
+  { id: 'k9', name: 'Teamkampf', text: 'Wo du stehst, wen du triffst', thema: 'kampf', dazu: 'champs', boss: 'baron', bossName: 'Baron Nashor' },
+];
+export const MEISTER: Kapitel = { id: 'm', name: 'Meisterschaft', text: 'Alles gemischt, ohne Ende', thema: null, boss: 'ahnen', bossName: 'Ahnendrache' };
+export interface Stufe { id: string; kapitel: Kapitel; nr: number; boss: boolean; fragen: number; noetig: number }
+const JE_KAPITEL = 4;
+/** `k3-4` ist das vierte Level im dritten Kapitel und damit der Boss, `m-7` das siebte Meisterlevel. Dort ist jedes fünfte ein Boss. */
+export function stufe(id: string): Stufe | null {
+  const m = /^(k\d|m)-([1-9]\d{0,3})$/.exec(id), nr = Number(m?.[2]), k = m?.[1] === 'm' ? MEISTER : KAPITEL.find((x) => x.id === m?.[1]); if (!k || (k !== MEISTER && nr > JE_KAPITEL)) return null;
+  const boss = k === MEISTER ? nr % 5 === 0 : nr === JE_KAPITEL; return { id, kapitel: k, nr, boss, fragen: boss ? 8 : 6, noetig: boss ? 5 : 3 };
+}
+export const stufenVon = (k: Kapitel) => Array.from({ length: JE_KAPITEL }, (_, i) => stufe(`${k.id}-${i + 1}`)!);
+export const WEG = KAPITEL.flatMap(stufenVon);
+/** Ein Stern für bestanden, zwei für höchstens einen Fehler, drei für alles richtig */
+export const sterneFuer = (gut: number, n: number, noetig: number) => (gut >= n ? 3 : gut < noetig ? 0 : gut >= n - 1 ? 2 : 1);
+/** Niemand bleibt stecken: Nach drei Versuchen öffnet sich das nächste Level auch ohne Stern. */
+export const VERSUCHE = 3;
+
+// ---- Kasse
+export interface Kasse { xp: number; coins: number; sterne: Map<string, number>; mal: Map<string, number>; runden: Map<number, number>; gekauft: Set<string>; truhen: Set<number>; summe: number }
+export function kasse(buch: Eintrag[]): Kasse {
+  const k: Kasse = { xp: 0, coins: 0, sterne: new Map(), mal: new Map(), runden: new Map(), gekauft: new Set(), truhen: new Set(), summe: 0 };
+  for (const e of vereineBuch(buch, [])) {
+    k.xp += e.xp ?? 0; k.coins += e.coins ?? 0;
+    if (e.a === 'start') for (const t of e.tage ?? []) k.runden.set(t, Math.max(1, k.runden.get(t) ?? 0));
+    if (e.a === 'runde') { const t = quizTag(e.t); k.runden.set(t, (k.runden.get(t) ?? 0) + 1); if (e.level) { k.mal.set(e.level, (k.mal.get(e.level) ?? 0) + 1); k.sterne.set(e.level, Math.max(k.sterne.get(e.level) ?? 0, e.sterne ?? 0)); } }
+    if (e.a === 'kauf' && e.was) k.gekauft.add(e.was); if (e.a === 'truhe') k.truhen.add(quizTag(e.t));
+  }
+  k.coins = Math.max(0, k.coins); k.summe = [...k.sterne.values()].reduce((a, b) => a + b, 0); return k;
+}
+export const geschafft = (k: Kasse, id: string) => (k.sterne.get(id) ?? 0) > 0 || (k.mal.get(id) ?? 0) >= VERSUCHE;
+/** Das Level, das als Nächstes dran ist */
+export function naechsteStufe(k: Kasse): Stufe { const s = WEG.find((x) => !geschafft(k, x.id)); if (s) return s; let n = 1; while (geschafft(k, `m-${n}`)) n++; return stufe(`m-${n}`)!; }
+export const offen = (k: Kasse, id: string) => geschafft(k, id) || naechsteStufe(k).id === id;
+
+// ---- Tagesaufgaben: drei am Tag, für alle gleich und zusammen in einer Runde zu schaffen
+export interface Aufgabe { id: string; text: string; ziel: number; wert: number }
+type Heute = { runden: number; gut: number; folge: number; level: number; xp: number };
+const AUFGABEN: { id: string; text: string; ziel: number; wert: (h: Heute) => number }[][] = [
+  [{ id: 'runde', text: 'Spiel eine Runde', ziel: 1, wert: (h) => h.runden }],
+  [{ id: 'gut5', text: 'Beantworte 5 Fragen richtig', ziel: 5, wert: (h) => h.gut }, { id: 'folge3', text: 'Hab 3 richtige Antworten in Folge', ziel: 3, wert: (h) => h.folge }, { id: 'gut6', text: 'Beantworte 6 Fragen richtig', ziel: 6, wert: (h) => h.gut }, { id: 'folge4', text: 'Hab 4 richtige Antworten in Folge', ziel: 4, wert: (h) => h.folge }],
+  [{ id: 'level', text: 'Spiel ein Level auf der Levelkarte', ziel: 1, wert: (h) => h.level }, { id: 'xp50', text: 'Sammle 50 XP', ziel: 50, wert: (h) => h.xp }, { id: 'xp60', text: 'Sammle 60 XP', ziel: 60, wert: (h) => h.xp }],
+];
+export function aufgaben(buch: Eintrag[], tag: number): Aufgabe[] {
+  const l = buch.filter((e) => e.a === 'runde' && quizTag(e.t) === tag), h: Heute = { runden: l.length, gut: l.reduce((n, e) => n + (e.gut ?? 0), 0), folge: Math.max(0, ...l.map((e) => e.folge ?? 0)), level: l.filter((e) => e.level).length, xp: l.reduce((n, e) => n + (e.xp ?? 0), 0) };
+  return AUFGABEN.map((a) => { const x = a[tag % a.length]; return { id: x.id, text: x.text, ziel: x.ziel, wert: Math.min(x.ziel, x.wert(h)) }; });
+}
+export const TRUHE = { coins: 30, xp: 20 };
+
+// ---- Eine Runde abrechnen
+export const XP = { richtig: 10, joker: 5, nochmal: 2, runde: 10 }, COINS = { erste: 10, stern: 5, boss: 20, alles: 5, aufstieg: 20, woche: 50 }, JOKER = 10;
+export interface Antwort { richtig: boolean; /** Mit Joker gelöst */ joker?: boolean; /** Heute schon einmal richtig gehabt */ schon?: boolean }
+export interface Abrechnung { eintrag: Omit<Eintrag, 't' | 'g'>; vorher: Kasse; nachher: Kasse; serieVorher: Serie; serie: Serie; neueSterne: number; sterne: number; aufstieg: boolean; gruende: [string, number][] }
+export function rechneAb(buch: Eintrag[], antworten: Antwort[], level: Stufe | null, jetzt: number): Abrechnung {
+  const heute = quizTag(jetzt), vorher = kasse(buch), n = antworten.length, gut = antworten.filter((a) => a.richtig).length; let folge = 0, lauf = 0; for (const a of antworten) folge = Math.max(folge, (lauf = a.richtig ? lauf + 1 : 0));
+  const xp = antworten.reduce((s, a) => s + (!a.richtig ? 0 : a.schon ? XP.nochmal : a.joker ? XP.joker : XP.richtig), 0) + XP.runde, sterne = level ? sterneFuer(gut, n, level.noetig) : 0, neueSterne = level ? Math.max(0, sterne - (vorher.sterne.get(level.id) ?? 0)) : 0;
+  const mit = (e: Partial<Eintrag>) => [...buch, { t: jetzt, g: '~', ...e } as Eintrag], roh = kasse(mit({ a: 'runde', xp })), serieVorher = serieAus(vorher.runden, heute), serie = serieAus(roh.runden, heute), auf = levelVon(roh.xp).level - levelVon(vorher.xp).level, erste = !vorher.runden.has(heute);
+  const gruende = ([['Erste Runde heute', erste ? COINS.erste : 0], ['Neue Sterne', neueSterne * COINS.stern], ['Boss besiegt', level?.boss && sterne > 0 && !vorher.sterne.get(level.id) ? COINS.boss : 0], ['Alles richtig', n > 0 && gut === n ? COINS.alles : 0], ['Level aufgestiegen', auf * COINS.aufstieg], ['Sieben Tage am Stück', erste && serie.tage > 0 && serie.tage % 7 === 0 ? COINS.woche : 0]] as [string, number][]).filter((g) => g[1] > 0);
+  const eintrag = { a: 'runde' as const, xp, coins: gruende.reduce((s, g) => s + g[1], 0), n, gut, folge, ...(level && { level: level.id, sterne }) };
+  return { eintrag, vorher, nachher: kasse(mit(eintrag)), serieVorher, serie, neueSterne, sterne, aufstieg: auf > 0, gruende };
+}
+
+// ---- Laden: nur Aussehen, feste Preise
+export type Sorte = 'figur' | 'karte' | 'feier';
+export interface Ware { id: string; fach: Sorte; name: string; preis: number; /** Erst ab diesem Spielerlevel zu haben */ ab: number }
+export const WAREN: Ware[] = [
+  { id: 'figur-gold', fach: 'figur', name: 'Gold', preis: 0, ab: 1 }, { id: 'figur-rosa', fach: 'figur', name: 'Rosa', preis: 40, ab: 1 }, { id: 'figur-gruen', fach: 'figur', name: 'Gift', preis: 80, ab: 5 }, { id: 'figur-lila', fach: 'figur', name: 'Leere', preis: 120, ab: 8 }, { id: 'figur-weiss', fach: 'figur', name: 'Mondlicht', preis: 200, ab: 12 },
+  { id: 'karte-wald', fach: 'karte', name: 'Kluft', preis: 0, ab: 1 }, { id: 'karte-winter', fach: 'karte', name: 'Winter', preis: 100, ab: 4 }, { id: 'karte-vulkan', fach: 'karte', name: 'Vulkan', preis: 180, ab: 9 }, { id: 'karte-nacht', fach: 'karte', name: 'Schatteninseln', preis: 260, ab: 14 },
+  { id: 'feier-konfetti', fach: 'feier', name: 'Konfetti', preis: 0, ab: 1 }, { id: 'feier-funken', fach: 'feier', name: 'Funkenregen', preis: 90, ab: 6 }, { id: 'feier-poro', fach: 'feier', name: 'Schneegestöber', preis: 150, ab: 10 },
+];
+export const GRUND: Record<Sorte, string> = { figur: 'figur-gold', karte: 'karte-wald', feier: 'feier-konfetti' };
+/** Was gerade benutzt wird. Nur, was auch gekauft ist. */
+export const benutzt = (wahl: Partial<Record<Sorte, string>> | undefined, k: Kasse, f: Sorte) => { const w = wahl?.[f]; return w && k.gekauft.has(w) ? w : GRUND[f]; };
+export const kaufbar = (w: Ware, k: Kasse): 'da' | 'level' | 'coins' | 'ja' => (!w.preis || k.gekauft.has(w.id) ? 'da' : levelVon(k.xp).level < w.ab ? 'level' : k.coins < w.preis ? 'coins' : 'ja');
+/** Wer schon vor den Leveln geübt hat, bekommt dafür XP und Coins. Der Eintrag gilt nur einmal. */
+export const startEintrag = (versuche: { t: number; r: boolean }[]): Omit<Eintrag, 't' | 'g'> => { const gut = versuche.filter((v) => v.r).length; return { a: 'start', k: 'start', xp: gut * XP.richtig, coins: gut, tage: [...new Set(versuche.map((v) => quizTag(v.t)))].sort((a, b) => a - b) }; };

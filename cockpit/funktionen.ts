@@ -4,6 +4,9 @@ export const GRUPPEN: [Funktion['gruppe'], string][] = [['lernen', 'Lernen'], ['
 /** Neue Funktionen zum Testen. Sie lassen sich im Cockpit ausschalten und wieder einschalten. */
 export const COACH_SCORE = { titel: 'Coach Score', text: 'Eine Note von 0 bis 10 für alle zehn Spieler, in Ranked und Normal. Du findest sie unter „Letzte Spiele“, wenn du ein Spiel öffnest.', ziel: 'spiele' };
 export const FUNKTIONEN: Funktion[] = [
+  { titel: 'Levelkarte im Quiz', text: 'Neun Kapitel mit Sternen und Bossen, danach geht es endlos weiter. Mit XP und Spielerlevel.', ziel: 'lernen/karte', gruppe: 'lernen', seit: '2026-12-29' },
+  { titel: 'Jeden Tag eine Truhe', text: 'Drei kleine Aufgaben am Tag, eine Serie mit Schild und Coins als Belohnung.', ziel: 'lernen/quiz/heute', gruppe: 'lernen', seit: '2026-12-29' },
+  { titel: 'Laden für Coins', text: 'Farben für deine Figur, andere Karten und Feiern. Nur zum Freischalten, nie für echtes Geld.', ziel: 'lernen/laden', gruppe: 'lernen', seit: '2026-12-29' },
   { titel: 'Quiz mit bewegter Karte', text: 'Acht kurze Fragen, auch aus deinen eigenen Spielen. Danach siehst du, was sitzt.', ziel: 'lernen/quiz', gruppe: 'lernen', seit: '2026-12-27' },
   { titel: 'Spiel verstehen', text: 'Alle Themen von „So gewinnst du“ bis „Teamkampf“ mit deinem Fortschritt.', ziel: 'lernen', gruppe: 'lernen', seit: '2026-12-27' },
   { titel: 'Deine Rolle erklärt', text: 'Drei Aufgaben, drei Spielphasen und was du bei Drache, Larven, Herold und Baron machst.', ziel: 'lernen/rolle/MIDDLE', gruppe: 'lernen', seit: '2026-12-27' },

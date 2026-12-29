@@ -6,6 +6,7 @@ import type { RegelId } from './regeln.ts';
 import { fehlteBei } from './kennzahlen.ts';
 import { KARTE } from './spiel.ts';
 import type { ObjektArt, Rolle, Spiel } from './typen.ts';
+import { KAPITEL, type Stufe } from './belohnung.ts';
 import { FRAGEN, LANE, ORTE, THEMEN, type FigurId, type Frage, type Ort, type Szene, type Thema } from './schulfragen.ts';
 
 export const RUNDE = 8;
@@ -13,6 +14,8 @@ export const RUNDE = 8;
 export const AUS_SPIELEN = 1;
 /** Und so viele aus echten Ranked-Spielen anderer */
 export const AUS_ECHTEN = 2;
+/** Und so viele aus Fachwörtern, Items, Champions und Drachenarten */
+export const AUS_WISSEN = 2;
 /** Weniger neue Fragen als das gibt es nie in einer Runde. Erst dann füllen die ältesten auf. */
 export const MINDESTENS = 4;
 /** Nach so vielen richtigen Antworten am Stück gilt eine Frage als gelernt */
@@ -46,14 +49,6 @@ export const dran = (f: Fach | undefined, jetzt: number) => !f || jetzt - f.zule
 export interface ThemenStand { thema: Thema; gelernt: number; von: number }
 export const themenStand = (r: Rolle, m: Map<string, Fach>): ThemenStand[] => THEMEN.map(({ id }) => { const l = fragenFuer(r, id); return { thema: id, gelernt: l.filter((f) => sitzt(m.get(f.id))).length, von: l.length }; });
 
-const tagVon = (t: number) => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / TAG); };
-/** Tage am Stück mit mindestens einer Antwort. Wer heute noch nicht geübt hat, behält die Serie bis Mitternacht. */
-export function tageAmStueck(versuche: Versuch[], jetzt = Date.now()): number {
-  const tage = new Set(versuche.map((v) => tagVon(v.t))), heute = tagVon(jetzt); let n = 0;
-  for (let t = tage.has(heute) ? heute : heute - 1; tage.has(t); t--) n++;
-  return n;
-}
-
 /** Je höher, desto eher kommt die Frage dran. `fehler` ist nach Häufigkeit sortiert, der häufigste zuerst. */
 export function gewicht(f: Frage, fach: Fach | undefined, fehler: RegelId[], jetzt: number): number {
   const platz = Math.min(...(f.hilft ?? []).map((h) => fehler.indexOf(h)).filter((i) => i >= 0)), hilft = Number.isFinite(platz) ? Math.max(2, 6 - platz) : 0;
@@ -63,8 +58,8 @@ export function gewicht(f: Frage, fach: Fach | undefined, fehler: RegelId[], jet
 export function mische<X>(l: X[], zufall = Math.random): X[] { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /** Eine Runde. Ohne Thema mischt sie alles, dann sind bis zu zwei Fragen aus eigenen Spielen dabei. */
-export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], echte = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; echte?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
-  const alle = [...fragenFuer(rolle, thema), ...[...eigene, ...echte].filter((f) => !thema || f.thema === thema)], runde: Frage[] = [], kerne = new Set<string>();
+export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], echte = [], wissen = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; echte?: Frage[]; wissen?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
+  const alle = [...fragenFuer(rolle, thema), ...[...eigene, ...echte, ...wissen].filter((f) => !thema || f.thema === thema)], runde: Frage[] = [], kerne = new Set<string>();
   const nimm = (l: Frage[], n: number, streng = true) => { for (const f of l) { if (n <= 0 || runde.length >= anzahl) return; if (runde.includes(f) || (streng && kerne.has(kernVon(f)))) continue; runde.push(f); kerne.add(kernVon(f)); n--; } };
   // Gibt es zu einer Sache noch viele neue Fragen, kommt sie eher dran. Sonst bleiben am Ende nur ähnliche übrig, und eine Runde fragt fast dasselbe zweimal.
   const uebrig = new Map<string, number>(); for (const f of alle) if (!stand.has(f.id)) uebrig.set(kernVon(f), (uebrig.get(kernVon(f)) ?? 0) + 1);
@@ -75,13 +70,36 @@ export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = []
   // Bei Fragen aus Spielen wechseln sich die Arten ab: Was am längsten nicht dran war, kommt zuerst.
   const zuletzt = new Map<string, number>(); for (const f of alt) zuletzt.set(kernVon(f), Math.max(zuletzt.get(kernVon(f)) ?? 0, alter(f)));
   const reihum = (l: Frage[]) => [...l].sort((a, b) => (zuletzt.get(kernVon(a)) ?? 0) - (zuletzt.get(kernVon(b)) ?? 0));
-  nimm(reihum(neu.filter((f) => f.spiel)), AUS_SPIELEN); nimm(reihum(neu.filter((f) => f.echt)), AUS_ECHTEN); nimm(neu.filter((f) => !f.spiel && !f.echt), anzahl); nimm(reihum(neu), anzahl);
+  nimm(reihum(neu.filter((f) => f.spiel)), AUS_SPIELEN); nimm(reihum(neu.filter((f) => f.echt)), AUS_ECHTEN); if (!thema) nimm(jeThema(neu.filter((f) => f.wissen), zufall), AUS_WISSEN); nimm(neu.filter((f) => !f.spiel && !f.echt && (thema || !f.wissen)), anzahl); nimm(reihum(neu.filter((f) => !f.wissen)), anzahl);
   // Alles Neue gesehen: erst fällige, die ältesten zuerst. Lieber eine kürzere Runde, als etwas von heute noch einmal zu fragen.
   nimm(faellig, anzahl); if (runde.length < MINDESTENS) nimm([...neu, ...faellig, ...alt], MINDESTENS - runde.length, false);
-  // Nie zwei Fragen zum selben Thema direkt nacheinander, solange es anders geht.
+  return abwechselnd(runde, zufall);
+}
+/** Nie zwei Fragen zum selben Thema direkt nacheinander, solange es anders geht. */
+function abwechselnd(runde: Frage[], zufall: () => number): Frage[] {
   const offen = mische(runde, zufall), aus: Frage[] = [];
   while (offen.length) { const i = offen.findIndex((f) => f.thema !== aus.at(-1)?.thema); aus.push(offen.splice(Math.max(0, i), 1)[0]); }
   return aus;
+}
+/** Gemischt, aber reihum aus jedem Thema. Sonst verdrängen die vielen Champion-Fragen alles andere. */
+function jeThema(l: Frage[], zufall: () => number): Frage[] {
+  const nach = new Map<Thema, Frage[]>(); for (const f of mische(l, zufall)) nach.set(f.thema, [...(nach.get(f.thema) ?? []), f]);
+  const aus: Frage[] = [], stapel = mische([...nach.values()], zufall); for (let i = 0; aus.length < l.length; i++) for (const s of stapel) if (s[i]) aus.push(s[i]); return aus;
+}
+/**
+ * Fragen für ein Level auf der Levelkarte, immer gleich viele. Zuerst nur, was noch nie dran war: drei aus dem Kapitel, der Rest aus einem Thema, das dazu passt.
+ * Beim Boss kommen drei aus den Kapiteln davor und mindestens drei aus dem eigenen, auch früher falsch Beantwortetes. In der Meisterschaft kommt aus jedem Thema etwas. Wiederholt wird erst, wenn nichts Neues mehr da ist.
+ */
+export function baueLevel(s: Stufe, { rolle, stand, mehr, jetzt = Date.now(), zufall = Math.random }: { rolle: Rolle; stand: Map<string, Fach>; /** Wissensfragen, eigene und echte Spiele */ mehr: Frage[]; jetzt?: number; zufall?: () => number }): Frage[] {
+  const alle = [...fragenFuer(rolle), ...mehr], runde: Frage[] = [], kerne = new Set<string>(), fach = (f: Frage) => stand.get(f.id), alter = (f: Frage) => fach(f)?.zuletzt ?? 0;
+  const nimm = (l: Frage[], n: number, streng = true) => { for (const f of l) { if (n <= 0 || runde.length >= s.fragen) return; if (runde.includes(f) || (streng && kerne.has(kernVon(f)))) continue; runde.push(f); kerne.add(kernVon(f)); n--; } };
+  const aus = (themen: Thema[]) => alle.filter((f) => themen.includes(f.thema)), neu = (themen: Thema[]) => jeThema(aus(themen).filter((f) => !fach(f)), zufall), alt = (themen: Thema[]) => aus(themen).filter(fach).sort((a, b) => alter(a) - alter(b)), faellig = (themen: Thema[]) => alt(themen).filter((f) => dran(fach(f), jetzt));
+  const k = KAPITEL.indexOf(s.kapitel), eigen = k < 0 ? KAPITEL.map((x) => x.thema!) : [s.kapitel.thema!], davor = KAPITEL.slice(0, Math.max(0, k)).map((x) => x.thema!), dazu = s.kapitel.dazu ? [s.kapitel.dazu] : [], alles = [...eigen, ...dazu, ...davor];
+  // Eine alte falsche Antwort kommt noch einmal, frühestens am nächsten Tag. Beim Boss bis zu drei.
+  nimm(faellig(s.boss ? alles : eigen).filter((f) => fach(f)!.falsch), s.boss ? 3 : 1);
+  nimm(neu(eigen), s.boss && davor.length ? 5 : dazu.length ? 3 : s.fragen); if (s.boss) nimm(alt(eigen), 3 - runde.filter((f) => eigen.includes(f.thema)).length); nimm(neu(s.boss && davor.length ? davor : dazu), s.fragen); nimm(neu(dazu), s.fragen);
+  nimm(neu(eigen), s.fragen); nimm(faellig(alles), s.fragen); nimm(alt(alles), s.fragen); nimm([...neu(alles), ...alt(alles)], s.fragen, false);
+  return abwechselnd(runde, zufall);
 }
 
 const NAME: Record<ObjektArt, string> = { drache: 'den Drachen', baron: 'den Baron', herold: 'den Herold', larven: 'eine Larve', atakhan: 'Atakhan' };

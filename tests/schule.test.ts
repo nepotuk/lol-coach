@@ -4,7 +4,7 @@ import { ROLLEN, type Rolle } from '../src/kern/typen.ts';
 import { FRAGEN, LANE, ORTE, QUELLEN, ROLLENHILFE, THEMEN, regelnVeraltet } from '../src/kern/schulfragen.ts';
 import { ausEchten, ziehe } from '../src/kern/szenen.ts';
 import { sammleSzenen } from '../aktion/szenen.ts';
-import { aufLane, ausSpielen, baueRunde, dabei, dran, faecher, fragenFuer, gespiegelt, kernVon, MINDESTENS, RUNDE, sitzt, stelle, tageAmStueck, themenStand } from '../src/kern/schule.ts';
+import { aufLane, ausSpielen, baueRunde, dabei, dran, faecher, fragenFuer, gespiegelt, kernVon, MINDESTENS, RUNDE, sitzt, stelle, themenStand } from '../src/kern/schule.ts';
 import { anteil, leer, zaehleZiele, ZIELE } from '../src/kern/rollenwerte.ts';
 import { REGEL } from '../src/kern/regeln.ts';
 import { testSpiele } from '../src/kern/testdaten.ts';
@@ -45,7 +45,6 @@ describe('Lernstand', () => {
     expect(faecher([v('a', false, 5), v('a', true, 1)]).get('a')).toMatchObject({ reihe: 0, falsch: true, mal: 2 });
   });
   it('lässt gelernte Fragen länger ruhen', () => { const f = faecher([v('a', true, jetzt - 2 * TAG), v('a', true, jetzt - TAG)]).get('a'); expect(dran(f, jetzt)).toBe(false); expect(dran(f, jetzt + 6.1 * TAG)).toBe(true); expect(dran(undefined, jetzt)).toBe(true); });
-  it('zählt Tage am Stück und verzeiht den heutigen Tag', () => { expect(tageAmStueck([v('a', true, jetzt - TAG), v('a', true, jetzt - 2 * TAG)], jetzt)).toBe(2); expect(tageAmStueck([v('a', true), v('a', true, jetzt - TAG)], jetzt)).toBe(2); expect(tageAmStueck([v('a', true, jetzt - 2 * TAG)], jetzt)).toBe(0); expect(tageAmStueck([], jetzt)).toBe(0); });
   it('zählt je Thema nur Fragen der eigenen Rolle', () => { const f = fragenFuer('TOP', 'ziele')[0], s = faecher([v(f.id, true, 1), v(f.id, true, 2)]); expect(themenStand('TOP', s).find((x) => x.thema === 'ziele')).toEqual({ thema: 'ziele', gelernt: 1, von: fragenFuer('TOP', 'ziele').length }); });
 });
 

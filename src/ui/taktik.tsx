@@ -38,14 +38,14 @@ export function ausschnitt(orte: Ort[], ganz: boolean, quadrat = false): [number
 function Gelaende({ id }: { id: string }) {
   const lanes = 'M8 86 8 17Q8 8 17 8L86 8M14 92 83 92Q92 92 92 83L92 14M16 84 84 16', fels = (l: typeof FELS) => l.map(([x, y, b, h, w], i) => <rect key={i} x={x - b / 2} y={y - h / 2} width={b} height={h} rx={Math.min(b, h) / 2.2} transform={`rotate(${w} ${x} ${y})`} />);
   return <>
-    <defs><linearGradient id={`${id}g`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1a3b37" /><stop offset=".5" stop-color="#1b3026" /><stop offset="1" stop-color="#3a2a2a" /></linearGradient>
+    <defs><linearGradient id={`${id}g`} x1="0" y1="1" x2="1" y2="0"><stop class="g1" offset="0" /><stop class="g2" offset=".5" /><stop class="g3" offset="1" /></linearGradient>
       <radialGradient id={`${id}b`}><stop offset="0" stop-color="#3f8fd8" stop-opacity=".75" /><stop offset="1" stop-color="#3f8fd8" stop-opacity="0" /></radialGradient><radialGradient id={`${id}r`}><stop offset="0" stop-color="#e2574c" stop-opacity=".7" /><stop offset="1" stop-color="#e2574c" stop-opacity="0" /></radialGradient>
       <clipPath id={`${id}c`}><rect width="100" height="100" rx="5" /></clipPath></defs>
     <rect x="-60" y="-60" width="220" height="220" fill="#0b1210" />
     <g clip-path={`url(#${id}c)`}><rect width="100" height="100" fill={`url(#${id}g)`} />
-      <path d="M10 15C22 19 27 27 36 35S46 47 50 50 59 59 65 65 80 80 90 85" fill="none" stroke="#2b6f78" stroke-width="8.500" stroke-linecap="round" /><path d="M10 15C22 19 27 27 36 35S46 47 50 50 59 59 65 65 80 80 90 85" fill="none" stroke="#3a8d95" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 7" opacity=".45" />
+      <path d="M10 15C22 19 27 27 36 35S46 47 50 50 59 59 65 65 80 80 90 85" class="fluss" fill="none" stroke-width="8.500" stroke-linecap="round" /><path d="M10 15C22 19 27 27 36 35S46 47 50 50 59 59 65 65 80 80 90 85" class="fluss hell" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 7" opacity=".45" />
       <g class="fels">{fels(FELS)}<g transform="matrix(0 1 1 0 0 0)">{fels(FELS)}</g></g>
-      <path d={lanes} fill="none" stroke="#0f1c17" stroke-width="8.200" stroke-linecap="round" opacity=".55" /><path d={lanes} fill="none" stroke="#5b6b52" stroke-width="5.600" stroke-linecap="round" />
+      <path d={lanes} fill="none" stroke="#0f1c17" stroke-width="8.200" stroke-linecap="round" opacity=".55" /><path d={lanes} class="lane" fill="none" stroke-width="5.600" stroke-linecap="round" />
       <circle cx="9" cy="91" r="24" fill={`url(#${id}b)`} /><circle cx="91" cy="9" r="24" fill={`url(#${id}r)`} />
       {[ORTE.drache, ORTE.baron].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5.200" fill="#17393d" stroke="#4aa0a6" stroke-width=".7" />)}
       {TUERME.map((t) => <path key={t[0]} class="turm wir" d={`M${t[0]} ${t[1] - 1.7}l1.700 1.700-1.700 1.700-1.700-1.700Z`} />)}{TUERME.map(gespiegelt).map((t) => <path key={t[0]} class="turm sie" d={`M${t[0]} ${t[1] - 1.7}l1.700 1.700-1.700 1.700-1.700-1.700Z`} />)}
@@ -81,7 +81,7 @@ export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '',
 }
 
 type Eintrag = { art: 'rolle'; r: Rolle } | { art: 'grube'; g: GrubenId } | { art: 'ward' };
-const Muster = ({ e, ich, k = '' }: { e: Eintrag; ich: Rolle | null; k?: string }) => <svg class={`legendenzeichen ${k}`} viewBox="-6 -6 12 12" aria-hidden="true">{e.art === 'rolle' ? <><circle r="5.200" fill={e.r === ich ? '#ffe066' : '#5db4ff'} /><Zeichen d={PFADE[ROLLEN_ICON[e.r]]} s={0.27} /></> : e.art === 'grube' ? <><circle r="5.200" fill={GRUBEN_BILD[e.g].farbe} /><Zeichen d={GRUBEN_BILD[e.g].bild} s={0.29} /></> : <path d="M0-5 3.300 0 0 5-3.300 0Z" fill="#d8f06a" />}</svg>;
+export const Muster = ({ e, ich, k = '' }: { e: Eintrag; ich: Rolle | null; k?: string }) => <svg class={`legendenzeichen ${k}`} viewBox="-6 -6 12 12" aria-hidden="true">{e.art === 'rolle' ? <><circle r="5.200" fill={e.r === ich ? 'var(--du)' : '#5db4ff'} /><Zeichen d={PFADE[ROLLEN_ICON[e.r]]} s={0.27} /></> : e.art === 'grube' ? <><circle r="5.200" fill={GRUBEN_BILD[e.g].farbe} /><Zeichen d={GRUBEN_BILD[e.g].bild} s={0.29} /></> : <path d="M0-5 3.300 0 0 5-3.300 0Z" fill="#d8f06a" />}</svg>;
 /** Legende rechts neben der Karte: nur, was gerade zu sehen ist. Ein Tipp öffnet ein kleines Fenster mit dem Wichtigsten. */
 export function Legende({ szene, gruben, ich, fertig = false }: { szene: Gestellt; gruben: GrubenId[]; ich: Rolle; fertig?: boolean }) {
   const [offen, setze] = useState<Eintrag | null>(null), da = new Set([...Object.keys(szene.figuren), ...(fertig ? Object.keys(szene.danach) : [])]), du = da.has(ich) ? ich : null;

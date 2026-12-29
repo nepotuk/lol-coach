@@ -1,7 +1,8 @@
 // Zusammenführen von Änderungen zweier Geräte (3-Wege-Abgleich je Feld). Nichts geht verloren.
+import { vereineBuch } from './belohnung.ts';
 export interface Notiz { schema: 1; id: string; text: string; gefuehl: number | null; fehler: string | null; geaendert: Record<string, number> }
-/** So viele Versuche bleiben je Eintrag erhalten. Reicht für den Lernbereich mit bis zu 20 Fragen je Thema. */
-export const HOECHSTENS = 120;
+/** So viele Versuche bleiben je Eintrag erhalten. Reicht für den Lernbereich mit bis zu 40 Fragen je Thema. */
+export const HOECHSTENS = 240;
 export interface Versuch { t: number; g: string; r: boolean; art: 'stark' | 'schwach' | 'karte' | 'koennen' | 'schule'; /** Nur im Lernbereich: welche Frage es war */ f?: string }
 export interface Lernstand { schema: 1; id: string; kann: boolean; kannSeit: number | null; konter: unknown; versuche: Versuch[]; geaendert: Record<string, number> }
 
@@ -12,7 +13,7 @@ type Dok = Record<string, any> & { geaendert?: Record<string, number> };
  * basis: letzter gemeinsamer Stand, meins: lokal geändert, fremd: Stand auf GitHub.
  * - Feld nur auf einer Seite geändert: diese Änderung gilt.
  * - Text auf beiden Seiten geändert: beide Fassungen bleiben erhalten.
- * - „versuche“: Vereinigung beider Listen.
+ * - „versuche“ und „buch“: Vereinigung beider Listen.
  * - Sonst gilt die neuere Änderung (Zeitstempel je Feld).
  */
 export function vereine<T extends Dok>(basis: T | null, meins: T, fremd: T | null): T {
@@ -23,6 +24,7 @@ export function vereine<T extends Dok>(basis: T | null, meins: T, fremd: T | nul
     const b = basis?.[f], m = meins[f], x = fremd[f], tm = meins.geaendert?.[f] ?? 0, tx = fremd.geaendert?.[f] ?? 0;
     zeit[f] = Math.max(tm, tx);
     if (f === 'versuche') { aus[f] = vereineVersuche(m ?? [], x ?? []); continue; }
+    if (f === 'buch') { aus[f] = vereineBuch(m ?? [], x ?? []); continue; }
     if (gleich(m, x)) aus[f] = m;
     else if (basis && gleich(m, b)) aus[f] = x;
     else if (basis && gleich(x, b)) aus[f] = m;

@@ -5,6 +5,7 @@ import { englisch } from '../uebersetzen.ts';
 import { nurModi, alleSpiele, cockpit, durchgegangen, gesehen, konto, lage, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden, zugang } from '../zustand.ts';
 import { Symbol, type SymbolName } from '../symbole.tsx';
 import { NurModi, Block, Leer, Seite, Zeile } from '../teile.tsx';
+import { serie } from '../belohnungen.tsx';
 import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { RollenBalken, ZielKarte } from './heute.tsx';
@@ -62,6 +63,8 @@ function coachText(en: boolean) {
   if (!testmodus.value && !konto.value) return zugang.value && !lage.value.fehler && lage.value.zustand !== 'offline' ? (en ? 'Loading …' : 'Wird geladen …') : en ? 'Connect once' : 'Einmal verbinden';
   if (wartetAufLaden.value) return en ? 'Loading …' : 'Wird geladen …';
   if (n) return en ? `${n} new` : `${n} neu`;
+  // Kleiner Anstoß für jeden Tag: Läuft eine Serie und heute fehlt die Runde noch, steht das hier.
+  const s = serie(); if (s.tage && !s.heute) return en ? `Quiz: ${s.tage}-day streak` : `Quiz: Serie von ${s.tage} ${s.tage === 1 ? 'Tag' : 'Tagen'}`;
   return ich ? (en ? `Set up for ${englisch(STUFE[ich])}` : `Passend zu ${STUFE[ich]}`) : en ? 'Made for you' : 'Auf dich abgestimmt';
 }
 /** Liegt ein Spiel bereit, das noch nicht durchgegangen wurde? Beim ersten Mal zählt nur, ob überhaupt eins da ist. */

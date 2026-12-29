@@ -1,11 +1,15 @@
 /* Spiel verstehen: Karte, Quiz, Rollen. Nutzt nur die Werte aus token.css, damit es in jedem Design passt. */
 /* ---------- Taktikkarte ---------- */
 .taktik { display: block; width: 100%; height: 100%; background: #0b1210; user-select: none; -webkit-user-select: none; }
-.taktik .fels { fill: #0e1a15; stroke: #2b4236; stroke-width: .5; } .taktik .turm { stroke: #0b1210; stroke-width: .5; } .taktik .wir { --seite: #5db4ff; } .taktik .sie { --seite: #ff7468; } .taktik :is(.turm, .nexus) { fill: var(--seite); } .taktik .nexus { stroke: #0b1210; stroke-width: .8; }
+:root, [data-figur="gold"] { --du: #ffe066; } [data-figur="rosa"] { --du: #ff9fd6; } [data-figur="gruen"] { --du: #6ff0ae; } [data-figur="lila"] { --du: #cba4ff; } [data-figur="weiss"] { --du: #f3f7ff; }
+:root, [data-kluft="wald"] { --k1: #1a3b37; --k2: #1b3026; --k3: #3a2a2a; --kfluss: #2b6f78; --khell: #3a8d95; --klane: #5b6b52; --kfels: #0e1a15; --kkante: #2b4236; } [data-kluft="winter"] { --k1: #34566b; --k2: #3d5a69; --k3: #5a4c60; --kfluss: #7fb9d2; --khell: #c3e6f4; --klane: #8a9aa3; --kfels: #20343f; --kkante: #a9c8d6; }
+[data-kluft="vulkan"] { --k1: #35231f; --k2: #2c1a16; --k3: #4a1f16; --kfluss: #b8431c; --khell: #ffae4a; --klane: #6b5148; --kfels: #140b09; --kkante: #7a3a22; } [data-kluft="nacht"] { --k1: #14363a; --k2: #12222d; --k3: #33203f; --kfluss: #1f8f7c; --khell: #5ff0cb; --klane: #46505f; --kfels: #0a1018; --kkante: #2c5a5c; }
+.taktik .g1 { stop-color: var(--k1); } .taktik .g2 { stop-color: var(--k2); } .taktik .g3 { stop-color: var(--k3); } .taktik .fluss { stroke: var(--kfluss); } .taktik .fluss.hell { stroke: var(--khell); } .taktik .lane { stroke: var(--klane); }
+.taktik .fels { fill: var(--kfels); stroke: var(--kkante); stroke-width: .5; } .taktik .turm { stroke: #0b1210; stroke-width: .5; } .taktik .wir { --seite: #5db4ff; } .taktik .sie { --seite: #ff7468; } .taktik :is(.turm, .nexus) { fill: var(--seite); } .taktik .nexus { stroke: #0b1210; stroke-width: .8; }
 .taktik .figur, .taktik .welle { transition: transform 1.1s cubic-bezier(.45, 0, .15, 1), opacity .4s; } .taktik .figur.sie { transition-delay: .12s; } .taktik .versteckt { opacity: 0; }
 .taktik .koerper { fill: var(--seite); stroke: #0b1210; stroke-width: .9; } .taktik .zeichen { fill: none; stroke: #0b1210; stroke-width: 2.600; stroke-linecap: round; stroke-linejoin: round; }
-.taktik .ich .koerper { fill: #ffe066; } .taktik .ring { fill: none; stroke: #ffe066; stroke-width: .9; animation: ichring 1.8s ease-out infinite; } @keyframes ichring { from { r: 4.200px; opacity: 1; } to { r: 8px; opacity: 0; } }
-.taktik .schild { fill: #ffe066; } .taktik .du { font: 800 3.600px var(--schrift); fill: #17140a; text-anchor: middle; }
+.taktik .ich .koerper { fill: var(--du); } .taktik .ring { fill: none; stroke: var(--du); stroke-width: .9; animation: ichring 1.8s ease-out infinite; } @keyframes ichring { from { r: 4.200px; opacity: 1; } to { r: 8px; opacity: 0; } }
+.taktik .schild { fill: var(--du); } .taktik .du { font: 800 3.600px var(--schrift); fill: #17140a; text-anchor: middle; }
 .taktik .welle circle { fill: var(--seite); stroke: #0b1210; stroke-width: .35; } .taktik .ziel { fill: var(--farbe, #f5b942); stroke: #0b1210; stroke-width: .8; } .taktik .zielring { fill: none; stroke: var(--farbe, #f5b942); stroke-width: .7; opacity: .55; }
 .taktik .ward { fill: #d8f06a; stroke: #0b1210; stroke-width: .5; } .taktik .sicht { fill: #d8f06a; opacity: .17; } .taktik .kommt { animation: wardkommt .45s cubic-bezier(.23, 1, .32, 1) both; } @keyframes wardkommt { from { opacity: 0; transform: scale(.5); } }
 .taktik .busch { fill: #2f5c3c; stroke: #58935f; stroke-width: .6; }

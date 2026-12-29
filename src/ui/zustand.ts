@@ -18,6 +18,7 @@ import { aktuellesZiel, coachRolle,macheAuswerter, nachZeit, rollenBild, type Au
 import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import { letzterRang, naechsterRang, rangDatei, rangIdAus, rangIdVon, WAHL_RAENGE, type RangDatei, type RangId, type RangListe } from '../kern/rang.ts';
 import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/abgleich.ts';
+import type { Eintrag, Quizbuch, Sorte } from '../kern/belohnung.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { istSwift } from '../kern/kennzahlen.ts';
 import { alleKurz, modusVon, NUR_VON_HAND, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
@@ -96,6 +97,9 @@ export const modiMeta = lies((l) => Object.fromEntries(l.alle<ModusMeta>('meta')
 export const notizen = lies((l) => new Map(l.alle<Notiz>('notizen').map((n) => [n.id, n])));
 export const ziele = lies((l) => l.alle<Ziel>('ziele'));
 export const lernen = lies((l) => new Map(l.alle<Lernstand>('lernen').map((n) => [n.id, n])));
+/** Runden, Truhen und Käufe im Quiz, je Monat eine Datei */
+export const quizbuch = computed(() => [...lernen.value.values()].flatMap((l) => (l as unknown as Partial<Quizbuch>).buch ?? []).sort((a, b) => a.t - b.t));
+export const quizwahl = computed(() => lernen.value.get('quiz-wahl') as unknown as Partial<Record<Sorte, string>> | undefined);
 /** Auf einem neuen Gerät läuft gerade der allererste Abgleich. Leere Seiten sagen dann „Wird geladen“ statt „Noch nichts da“. */
 export const ersterAbgleich = computed(() => !!zugang.value && !lage.value.zuletzt && !lage.value.fehler && lage.value.zustand !== 'offline');
 export const konto = liesEcht((l) => l.lies<{ konto: Konto }>('einstellungen/konto.json')?.konto ?? null);
@@ -216,6 +220,14 @@ export async function setzeNotiz(id: string, felder: Partial<Pick<Notiz, 'text' 
 export async function setzeLernen(id: string, felder: Partial<Lernstand>, versuch?: Omit<Versuch, 't' | 'g'>) {
   const t = Date.now(), alt = lernen.value.get(id) ?? { schema: 1 as const, id, kann: false, kannSeit: null, konter: null, versuche: [], geaendert: {} };
   await lager().aendere(`lernen/${id}.json`, { ...alt, ...felder, versuche: versuch ? [...alt.versuche, { ...versuch, t, g: geraet }].slice(-HOECHSTENS) : alt.versuche, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(felder).map((f) => [f, t])) } });
+}
+export async function schreibeBuch(...zeilen: Omit<Eintrag, 't' | 'g'>[]) {
+  const t = Date.now(), id = `quiz-${new Date(t).toISOString().slice(0, 7)}`, alt = (lernen.value.get(id) as unknown as Quizbuch | undefined) ?? { schema: 1 as const, id, versuche: [], buch: [], geaendert: {} };
+  await lager().aendere(`lernen/${id}.json`, { ...alt, buch: [...alt.buch, ...zeilen.map((z, i) => ({ t: t + i, g: geraet, ...z }))], geaendert: { buch: t } });
+}
+export async function setzeQuizwahl(w: Partial<Record<Sorte, string>>) {
+  const t = Date.now(), alt = (lernen.value.get('quiz-wahl') as any) ?? { schema: 1, id: 'quiz-wahl', versuche: [], geaendert: {} };
+  await lager().aendere('lernen/quiz-wahl.json', { ...alt, ...w, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(w).map((f) => [f, t])) } });
 }
 export async function nimmZiel(z: Ziel) {
   const jetzt = Date.now(), alt = zielAuf(z.rolle), neu = { ...z, id: `${jetzt}-${z.regel}`, ab: jetzt };
