@@ -7,7 +7,7 @@ import { champName, champions, cockpit, konter, meta, metaStatus, spiele } from 
 import { Blatt, Block, Icon, Karte, Knopf, Portrait, Zeile } from '../teile.tsx';
 import { RangWahl } from './wissen.tsx';
 import { BauLeiste } from './bau.tsx';
-import { Matchup, metaRolle, Quelle, RollenWahl, nachQuote, Wessen } from './champions.tsx';
+import { Matchup, metaRolle, PatchHinweis, Quelle, RollenWahl, nachQuote, Wessen } from './champions.tsx';
 
 export const konterWahl = signal<Partial<Record<Rolle, string>>>({}), gegnerWahl = signal<string | null>(null);
 
@@ -31,7 +31,7 @@ export function Konter() {
   const leer = zaehlt ? 'Die App zählt gerade noch. Schau in ein, zwei Stunden wieder rein.' : (k?.paare[id ?? ''] ?? []).some((x) => x.spiele >= MIN_ZEIGEN) ? 'Kein Duell ist hier deutlich genug.' : 'Dazu gibt es noch nicht genug Spiele.';
   return <><RangWahl r={r} /><RollenWahl />
     <button type="button" class="karte konterkopf" onClick={() => setze('ich')}>{c ? <Portrait id={c.id} /> : <span class="symbol"><Icon n="champions" /></span>}<span class="zeilentext"><b class="kontername">{c?.name ?? 'Champion wählen'}</b><span class="leise">{ROLLEN_NAME[r]}</span></span><span class="wechseln">{c ? 'Ändern' : 'Wählen'}</span></button>
-    {c && b && <><BauLeiste c={c} r={r} /><div class="konterpaar">
+    {c && b && <><PatchHinweis r={r} id={c.id} /><BauLeiste c={c} r={r} /><div class="konterpaar">
       <Paar titel={`Wer kontert ${c.name}?`} ich={c} r={r} liste={b.schwach} stark={false} leer={leer} />
       <Paar titel={`Wen kontert ${c.name}?`} ich={c} r={r} liste={b.stark} stark leer={leer} /></div>
       {k && k.herkunft.spiele > 0 && <Quelle h={k.herkunft} />}

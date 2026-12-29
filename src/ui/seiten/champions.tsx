@@ -4,7 +4,7 @@ import { anleitung, duellMit } from '../../kern/wissen.ts';
 import { BAU } from '../../kern/bau.ts';
 import { BauLeiste } from './bau.tsx';
 import { RangZeile, Spielen, Zusammen } from './wissen.tsx';
-import { ROLLEN, ROLLEN_NAME, type Champion, type Herkunft, type Rolle } from '../../kern/typen.ts';
+import { ROLLEN, ROLLEN_NAME, type Aenderung, type Champion, type Herkunft, type Rolle } from '../../kern/typen.ts';
 import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegner, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
@@ -24,6 +24,10 @@ export function Quelle({ h }: { h: Herkunft }) {
   if (!zeigtHerkunft.value) return h.test ? <p class="leise quelle">Erfundene Testdaten.</p> : tage >= 10 ? <p class="leise quelle">{`Die Zahlen sind ${tage} Tage alt.`}</p> : null;
   return <p class="leise quelle">{h.test ? 'Erfundene Testdaten. ' : ''}Patch {h.patch ?? 'unbekannt'} · Stand {tagKurz(h.abgerufen)}{tage >= 10 ? ` (${tage} Tage alt)` : ''} · {zahl(h.spiele)} Ranked-Spiele{h.rang ? `, ${h.rang}` : ''}{h.regionen.length ? `, ${h.regionen.join(', ')}` : ''} · {h.quelle}</p>;
 }
+const GEAENDERT: Record<Aenderung, string> = { staerker: 'In diesem Patch stärker gemacht', schwaecher: 'In diesem Patch schwächer gemacht', angepasst: 'In diesem Patch geändert', items: 'Wichtige Items in diesem Patch geändert' };
+/** Gilt für einen Champion noch der Stand vor dem Patch? */
+export const wartet = (r: Rolle, id: string): Aenderung | undefined => meta.value[r]?.champions.find((c) => c.id === id)?.wartet;
+export const PatchHinweis = ({ r, id }: { r: Rolle; id: string }) => { const w = wartet(r, id); return w ? <Karte k="pause"><Icon n="warnung" /><div><b>{GEAENDERT[w]}</b><p>Die Zahlen sind noch von davor. Neue kommen, sobald genug Spiele gezählt sind.</p></div></Karte> : null; };
 export function KeineMeta() {
   const s = metaStatus.value;
   return <Leer titel="Noch keine Zahlen" icon="champions"><p>{testmodus.value ? 'Schalte unter „Einstellungen“ die Testdaten ein oder verbinde die App.' : s?.gesammelt ? `Die App hat schon ${zahl(s.gesammelt)} Spiele gezählt. Sie zeigt die Zahlen, sobald es genug sind.` : istGast.value ? 'Die App zählt einmal pro Woche. Du musst nichts tun, schau in ein paar Tagen wieder rein.' : spiele.value.length ? 'Die App zählt einmal pro Woche Spiele bei Riot. Die erste Zählung ist noch nicht fertig.' : 'Die App zählt sie einmal pro Woche bei Riot, sobald dein Riot-Schlüssel eingetragen ist.'}</p></Leer>;
@@ -42,6 +46,7 @@ export function Matchup({ ich, g, r, stark, offen = false }: { ich: Champion; g:
   const grund = stark ? begruende(ich, geg) : begruende(geg, ich), b = bilanz(spiele.value, (s) => s.ich.champ === ich.id && s.gegner?.champ === g.id), { b: bau, ueblich, gemessen } = bauFuer(ich.id, r), d = duellMit(ich, bau, geg, r);
   return <Klapp offen={offen} kopf={<><Portrait id={g.id} /><span class="zeilentext"><span class="zeilentitel">{geg.name}</span><span class="leise">{g.spiele ? mehrzahl(g.spiele, 'Spiel', 'Spiele') : 'Noch keine Zahlen'}{g.spiele > 0 && !g.sicher && <Unsicher />}</span></span>{g.spiele > 0 && <b class={`zahlen quote ${stark ? 'gut' : 'schlecht'}`}>{prozent(g.quote, 1)}</b>}</>}>
     {g.spiele > 0 ? <p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}{ich.name} gewinnt {prozent(g.quote, 1)} von {mehrzahl(g.spiele, 'Spiel', 'Spielen')}.{!g.sicher && ' Das sind zu wenige oder zu knappe Spiele für eine sichere Aussage.'}{g.url && <> Zahl von <VonMetabot url={g.url} />, nicht nur aus deinem Rang.</>}{zeigtHerkunft.value && bau !== ueblich && (gemessen ? ` Darin zählen alle Builds zusammen, die meisten spielen ${BAU[ueblich].name}.` : ' Darin zählen alle Builds zusammen, nicht nur deiner.')}</p> : <p class="gemessen">{zeigtHerkunft.value && <><b>Gemessen:</b> </>}Zu diesem Duell gibt es noch keine verlässliche Siegquote.</p>}
+    {g.spiele > 0 && wartet(r, g.id) && <p class="leise">{geg.name} wurde in diesem Patch geändert. Diese Zahl ist noch von davor.</p>}
     <div class="erklaert"><b>{zeigtHerkunft.value ? 'Erklärung der App' : 'So spielst du es'}</b>{g.spiele > 0 && (grund || !d) && <p><T t={grund ?? OHNE_GRUND} /></p>}{d && <><p class="naechstes"><b>Mit {BAU[bau].name}:</b> <T t={d.kampf} /></p><p><T t={d.spaeter} /></p></>}<p><T t={tipp(ich, geg)} /></p></div>
     {geg.tippsGegen.length > 0 && <div class="erklaert"><b>Tipps von Riot gegen {geg.name}</b><ul class="punkte">{geg.tippsGegen.slice(0, 2).map((t) => <li key={t}>{t}</li>)}</ul></div>}
     {b.spiele > 0 && <p><b>Deine Bilanz:</b> {b.siege} von {b.spiele} gewonnen mit {ich.name} gegen {geg.name}</p>}
@@ -55,6 +60,7 @@ export function ChampionSeite({ rolle: r, id, von = 'champions' }: { rolle: Roll
   const mit = bilanz(spiele.value, (s) => s.ich.champ === id), gegen = bilanz(spiele.value, (s) => s.gegner?.champ === id), andere = ROLLEN.filter((x) => x !== r && meta.value[x]?.champions.some((y) => y.id === id));
   return <Seite titel={c.name} zurueck={zurueck} unter={`${ROLLEN_NAME[r]} · ${anleitung(id, r, bauFuer(id, r).b, c)?.art ?? ''} · ${c.reichweite >= 400 ? 'Fernkampf' : 'Nahkampf'}`}>
     <div class="szene flach"><img src={champSzene(id)} alt="" onError={(e) => (e.currentTarget.hidden = true)} /></div>
+    <PatchHinweis r={r} id={id} />
     {neu && <Karte k="pause"><Icon n="warnung" /><div><b>Die Konter haben sich geändert</b><p>Seit du {c.name} abgehakt hast, ist neu dabei: {liste(neu.map(champName))}.</p><Knopf art="sanft" onClick={() => setzeLernen(lid, { konter: konterStand(konterPlatz.value[r], id) })}>Gesehen</Knopf></div></Karte>}
     <Wahl name="Ansicht" wert={sicht} setze={setze} werte={[['spielen', 'Spielweise'], ['zusammen', 'Zu zweit'], ['konter', 'Konter']]} />
     {andere.length > 0 && <p class="leise">Auch gespielt als {andere.map((x, i) => <>{i > 0 && ', '}<a href={`#/${von}/${x}/${id}`}>{ROLLEN_NAME[x]}</a></>)}</p>}

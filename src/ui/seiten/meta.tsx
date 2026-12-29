@@ -7,7 +7,7 @@ import { einstiegMid, meineChampions, metaZeilen, type MetaZeile } from '../../k
 import { mehrzahl, prozent } from '../../kern/format.ts';
 import { champName, champions, meta, spiele } from '../zustand.ts';
 import { Blatt, Block, Icon, Klapp, Knopf, Liste, Portrait, Seite, Zeile, type IconName } from '../teile.tsx';
-import { KeineMeta, metaRolle, Quelle, rollenWahl } from './champions.tsx';
+import { KeineMeta, metaRolle, Quelle, rollenWahl, wartet } from './champions.tsx';
 import { RangWahl } from './wissen.tsx';
 import { Picker } from './konter.tsx';
 
@@ -24,7 +24,7 @@ export function MetaSeite() {
     <Knopf art="sanft" onClick={() => setze(true)}><Icon n="suche" />Champion suchen</Knopf>
     {!m || !z.length ? <KeineMeta /> : <>
       <Block titel={`Gerade stark: ${ROLLEN_NAME[r]}`}>
-        <div class="karte liste meta">{sicht.map((x) => <Zeile key={x.id} href={`#/meta/${r}/${x.id}`} k={ich.has(x.id) ? 'meiner' : ''} vorn={<><Stufe z={x} /><Portrait id={x.id} /></>} titel={champName(x.id)} unter={ich.has(x.id) ? <span class="gut">Spielst du oft</span> : LERNEN[schwer(x.id)]} hinten={<><b class="zahlen">{prozent(x.quote, 1)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}</span></>} />)}</div>
+        <div class="karte liste meta">{sicht.map((x) => <Zeile key={x.id} href={`#/meta/${r}/${x.id}`} k={ich.has(x.id) ? 'meiner' : ''} vorn={<><Stufe z={x} /><Portrait id={x.id} /></>} titel={champName(x.id)} unter={wartet(r, x.id) ? 'Neu im Patch, Zahlen von davor' : ich.has(x.id) ? <span class="gut">Spielst du oft</span> : LERNEN[schwer(x.id)]} hinten={<><b class="zahlen">{prozent(x.quote, 1)}</b><span class="leise">{mehrzahl(x.spiele, 'Spiel', 'Spiele')}</span></>} />)}</div>
         {z.length > sicht.length && <Knopf art="sanft" onClick={() => (alle.value = true)}>Alle {z.length} zeigen</Knopf>}
         <p class="leise">Rechts steht, wie oft der Champion gewinnt und aus wie vielen Spielen das gezählt ist. Bei wenigen Spielen ist die App vorsichtig und stuft tiefer ein.</p></Block>
       {start.length > 0 ? <Block titel="Guter Einstieg in die Midlane"><Liste>{start.map((e) => <Zeile key={e.id} href={`#/meta/${r}/${e.id}`} vorn={<Portrait id={e.id} />} titel={champName(e.id)} unter={e.gruende.map((g) => <span class="zeilig" key={g}>{g}</span>)} />)}</Liste></Block> : null}

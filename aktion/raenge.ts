@@ -8,7 +8,8 @@ import { zaehleDuos } from '../src/kern/duo.ts';
 import { zaehle, type Zustand } from '../src/kern/sammeln.ts';
 import { macheWege } from '../src/kern/weg.ts';
 import type { Ablage } from './dateien.ts';
-import { GENUG_RANG, gezielte } from './meta-sammeln.ts';
+import { fuerAuswertung } from '../src/kern/patchwechsel.ts';
+import { GENUG_RANG } from './meta-sammeln.ts';
 
 const stufeVon = (id: string) => (id === 'OBEN' ? null : id);
 /** Nur lesen: Ein leerer Rang soll im Zählstand nicht auftauchen. */
@@ -21,8 +22,8 @@ export function mitFehlenden(raenge: (string | null)[], z: Zustand, genug = 2 * 
 export function schreibeRaenge(ab: Ablage, z: Zustand, ch: ChampionDaten['champions'], name: (k: number) => string | undefined, klasse: ((i: number) => ItemKlasse | null) | undefined, regionen: string[], genug = GENUG_RANG): string[] {
   const liste: RangListe = ab.lies<RangListe>('meta/raenge.json') ?? { schema: 1, raenge: {} }, neu: string[] = [];
   for (const id of WAHL_RAENGE) {
-    const stufe = stufeVon(id), eintraege = Object.values(spieleIn(z, stufe)); if (eintraege.length < genug) continue;
-    const extra = gezielte(z, stufe), h = { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch: z.patch, rang: rangNameVon(id), regionen }, { meta, konter } = zaehle(eintraege, name, h, 10, extra), probleme = pruefeDaten(ch, meta, konter);
+    const stufe = stufeVon(id), a = fuerAuswertung(z, stufe), { eintraege, gezielt: extra } = a; if (eintraege.length < genug) continue;
+    const h = { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch: z.patch, rang: rangNameVon(id), regionen }, { meta, konter } = zaehle(eintraege, name, h, 10, extra, a), probleme = pruefeDaten(ch, meta, konter);
     if (probleme.length) { console.log(rangNameVon(id), 'nicht geschrieben:', probleme.slice(0, 3).join(' ')); continue; }
     const toepfe = Object.values(z.wege ?? {}), eigen = toepfe.flatMap((t) => t[stufe ?? ''] ?? []), hoch = stufe ? toepfe.flatMap((t) => t[''] ?? []) : [];
     const d: RangDatei = { schema: 1, rangId: id, meta, konter, duos: zaehleDuos(eintraege, name, h), bauten: klasse ? zaehleBauten([...eintraege, ...extra], name, klasse, h).filter((x) => x.herkunft.spiele) : [], wege: eigen.length ? macheWege(eigen, hoch, name, h).filter((x) => Object.keys(x.champions).length) : [] };

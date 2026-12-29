@@ -66,7 +66,8 @@ async function gezaehlt(): Promise<(Ernte & { stempel: number }) | null> {
   const b = champions(), ch = J<any>('meta/champions.json'); if (!b || !ch) return null; const z = lies(Z);
   if (!z) return { ...b, champions: b.champions.map((c) => ({ ...c, neu: 0, frisch: false })), neu: 0, hoch: 0, hochNeu: 0, aram: J<any>('meta/modus-aram.json')?.herkunft?.spiele ?? 0, aramNeu: 0, regionen: [], zuletzt: [], stempel };
   let raenge: any[] = []; try { raenge = readdirSync(join(DATEN, 'rang')).sort().map((f) => J(`rang/${f}`)); } catch { /* noch kein Rang */ }
-  const stufe = letzterRang(raenge), rang = stufe && EINZELN.includes(stufe) ? stufe : null;
+  // Nach dem Zurücksetzen der Ränge gilt der von davor, so zählt auch der Sammler.
+  const stufe = (z.reset && z.raengeVorher?.['']) || letzterRang(raenge), rang = stufe && EINZELN.includes(stufe) ? stufe : null;
   const e = ernte(z, lies(VORHER), { champions: ch, klasse: await klasse(ch.version ?? b.version), vergleich: ROLLEN.flatMap((r) => J<any>(`vergleich/${r}.json`) ?? []), meine: Object.fromEntries(b.champions.map((c) => [c.id, c.meine])), rang, rangName: zaehlung(stufe) });
   fertig = { stempel, e }; return { ...e, stempel };
 }

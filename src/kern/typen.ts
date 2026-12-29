@@ -73,7 +73,9 @@ export interface Spiel {
 export interface MatchupWert { id: string; spiele: number; siege: number; url?: string }
 export interface Vergleich { schema: 1; rolle: Rolle; quelle: string; abgerufen: string; patch: string | null; paare: Record<string, { id: string; spiele: number; quote: number; url: string }[]> }
 export interface Herkunft { quelle: string; abgerufen: string; patch: string | null; rang: string | null; regionen: string[]; spiele: number; test?: boolean }
-export interface MetaChampion { id: string; spiele: number; siege: number; bans: number | null }
+/** Was ein Patch mit einem Champion gemacht hat. `items`: Nicht er selbst, aber Items, die er oft kauft */
+export type Aenderung = 'staerker' | 'schwaecher' | 'angepasst' | 'items';
+export interface MetaChampion { id: string; spiele: number; siege: number; bans: number | null; /** Aus so vielen Spielen kommen seine Zahlen, wenn es nicht alle sind */ von?: number; /** In diesem Patch geändert, und es gelten noch die Zahlen von davor */ wartet?: Aenderung }
 export interface MetaRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; champions: MetaChampion[]; /** Siehe `gewichtAus` */ gewicht?: number }
 export interface KonterRolle { schema: 1; rolle: Rolle; herkunft: Herkunft; /** champ -> Gegner mit Spielen und Siegen aus Sicht von champ */ paare: Record<string, MatchupWert[]> }
 
