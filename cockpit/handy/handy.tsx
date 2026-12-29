@@ -5,7 +5,7 @@ import { computed, signal } from '@preact/signals';
 import '../seite/werk.css';
 import '../seite/sammler.css';
 import './handy.css';
-import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
+import { COACH_SCORE, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import { bestellt, MINUTEN } from '../handyregeln.ts';
 import { deineListe, gruss, istAufgabe, istFreigabe, istNeues, wegStand, type Art, type Fahrplan, type Notiz, type Punkt, type Quelle, type Schritt } from '../werkregeln.ts';
 import { regelnVeraltet } from '../../src/kern/schulfragen.ts';
@@ -106,10 +106,15 @@ function Nutzer() {
 
 const Mehr = () => <><ul class="liste">{([['fassungen', 'Was du schon hast und deine Tester noch nicht'], ['verlauf', 'Was Claude am Mac gebaut hat'], ['weg', 'App Store und KI abbauen'], ['kann', 'Alle Funktionen, zum Ansehen'], ['stand', 'App, Spiele und Zahlen im Blick'], ['riot', 'Was Riot hergibt und was gesperrt ist']] as [keyof typeof MEHR, string][]).map(([k, t]) => <Zeile key={k} titel={MEHR[k]} was={t} los={() => gehe(k)} />)}</ul>
   <Knopf onClick={() => d.zurApp('start')}>Zur App</Knopf></>;
+function Test() {
+  const c = d.versuche.value?.coachScore, [tut, setze] = useState(false); if (!c) return null;
+  const los = async () => { setze(true); const an = !c.an; sage((await d.schalte(an)) ? (an ? 'Wieder eingeschaltet.' : 'Ausgeschaltet. In der App verschwindet er gleich.') : 'Das hat nicht geklappt. Prüf dein Internet.'); setze(false); };
+  return <section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste"><li><div class="zeile"><h3>{COACH_SCORE.titel}</h3><span class={`marke ${c.an ? 'gut' : ''}`}>{c.an ? 'An' : 'Aus'}</span></div><p class="leise">{COACH_SCORE.text}</p><div class="reihe">{c.an && <Knopf haupt onClick={() => d.zurApp(COACH_SCORE.ziel)}>Ansehen</Knopf>}<Knopf haupt={!c.an} disabled={tut} onClick={() => void los()}>{c.an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li></ul></section>;
+}
 function Fassungen() {
   useEffect(() => { void d.holeNeues(); }, []); const n = d.neues.value, f = d.freigaben.value[0], namen = d.plaetze.value.map((p) => p.name), alle = useState(false);
-  if (!n) return <Laden t="Wird nachgesehen" />; const z = n.neu.length, zeigt = alle[0] ? n.neu : n.neu.slice(0, 8);
-  return <><section class="teil"><h2>{z ? `${z === 1 ? 'Eine Neuerung hast' : `${z} Neuerungen hast`} bisher nur du` : 'Alle haben deine neueste Fassung'}</h2>{z > 0 && <p class="leise">Probier sie in Ruhe aus. Für alle freigeben kannst du nur am Mac, dort laufen vorher alle Tests.</p>}</section>
+  if (!n) return <><Test /><Laden t="Wird nachgesehen" /></>; const z = n.neu.length, zeigt = alle[0] ? n.neu : n.neu.slice(0, 8);
+  return <><Test /><section class="teil"><h2>{z ? `${z === 1 ? 'Eine Neuerung hast' : `${z} Neuerungen hast`} bisher nur du` : 'Alle haben deine neueste Fassung'}</h2>{z > 0 && <p class="leise">Probier sie in Ruhe aus. Für alle freigeben kannst du nur am Mac, dort laufen vorher alle Tests.</p>}</section>
     {z > 0 && <ul class="liste">{zeigt.map((x) => <li key={x.id}><b class="kurz">{x.titel}</b><small class="leise">{wann(x.zeit)}</small></li>)}</ul>}{z > 8 && !alle[0] && <Knopf onClick={() => alle[1](true)}>Alle {z} zeigen</Knopf>}
     <Knopf haupt onClick={() => d.zurApp('start')}>Neue Fassung ausprobieren</Knopf>
     {namen.length > 0 && <section class="teil"><h2>Deine Tester</h2><ul class="karte wer-hat">{namen.map((x) => <li key={x}><b>{x}</b><span class={`marke ${z ? '' : 'gut'}`}>{z ? 'Fassung davor' : 'Neueste Fassung'}</span></li>)}</ul></section>}

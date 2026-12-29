@@ -64,6 +64,8 @@ export interface Spiel {
   /** Sekunden, in denen ich und mein direkter Gegner einen Ward gestellt haben. Fehlt bei Spielen, die vor dieser Funktion geladen wurden. */
   wards?: { ich: number[]; gegner: number[] | null };
   team: { champ: string; rolle: string; wir: boolean; k: number; d: number; a: number }[];
+  /** Rohwerte aller zehn für den Coach Score, gleiche Reihenfolge wie `team`, siehe wertung.ts. null: Riot gibt sie nicht her */
+  roh?: (number | null)[][] | null;
   medien: Medium[];
 }
 

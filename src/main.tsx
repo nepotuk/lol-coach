@@ -8,6 +8,7 @@ import './ui/stil/buehne.css';
 import './ui/stil/lernen.css';
 import './ui/stil/nachspiel.css';
 import './ui/stil/guide.css';
+import './ui/stil/wertung.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
 import { alleSpiele, bereit, cockpit, inStatistik, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zaehleBereich, zurueck } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';

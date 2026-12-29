@@ -14,6 +14,7 @@ import { endItems, eintragAus, erneuereFokus, erneuereItems, zaehle, type Eintra
 import { modusEintrag, zaehleModus, ZAEHL_MODI, type ModusId } from '../src/kern/modus.ts';
 import { leer, zaehleZiele } from '../src/kern/rollenwerte.ts';
 import { leereWerte, macheGrenzen, WERTE_GENUG, zaehleDauer, zaehleWerte } from '../src/kern/werte.ts';
+import { macheWertung, mischeWertung, WERTUNG_ZIEL, wertungAn, zaehleWertung, type Versuche } from '../src/kern/wertung.ts';
 import { EINZELN, letzterRang, STUFE, zaehlung, type RangStand } from '../src/kern/rang.ts';
 import { Ablage } from './dateien.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
@@ -125,6 +126,7 @@ export function liefere(platz: string, von: string): number {
 export function vereine(ordner: string, von: string): number | null {
   const z = liesZustand(ordner), q = liesZustand(von); if (!z || !q) return null; if (z.patch !== q.patch) { if (aelter(z.patch, q.patch)) sichere(ordner, q); return null; } // Der neuere Patch gilt
   erneuereItems(z); erneuereFokus(z); let neu = 0; for (const r of new Set([null, ...Object.keys(q.stufen ?? {}), ...Object.keys(q.fokus ?? {}).filter(Boolean)])) neu += mische(z, q, r);
+  for (const [r, l] of Object.entries(q.wertung ?? {})) mischeWertung(((z.wertung ??= {})[r] ??= {}), l);
   for (const [m, l] of Object.entries(q.modi ?? {}) as [ModusId, Record<string, any>][]) { const ziel: Record<string, any> = ((z.modi ??= {})[m] ??= {}); for (const [id, e] of Object.entries(l)) if (!(id in ziel)) { ziel[id] = e; neu++; } }
   z.grenze = Math.max(z.grenze, q.grenze); if (q.leute?.length && !z.leute?.length) z.leute = q.leute; z.gespielt = { ...q.gespielt, ...z.gespielt }; sichere(ordner, z); return neu;
 }
@@ -171,9 +173,17 @@ export async function zaehleNach(frag: Frag, z: Zustand, gruppe: string, raenge:
     }
   }
 }
+/** Für den Coach Score: Werte aller zehn Spieler aus schon gezählten Spielen, bis genug da sind. */
+export async function zaehleWertungNach(frag: Frag, z: Zustand, gruppe: string, rang: string | null, bis: number, genug = WERTUNG_ZIEL) {
+  const w = ((z.wertung ??= {})[rang ?? ''] ??= {});
+  for (const id of Object.keys(topf(z, rang)).filter((x) => gruppeVon(x) === gruppe && !(x in w)).sort(() => Math.random() - 0.5)) {
+    if (Date.now() >= bis || Object.keys(w).length >= genug) return;
+    const m = await frag<any>(gruppe, `/lol/match/v5/matches/${id}`), v = m && (await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null)); if (v) zaehleWertung(w, m, v);
+  }
+}
 /** Jede zweite Zufallsrunde gehört dem Rang des Besitzers, er steht immer vorn. Die anderen teilen sich den Rest. */
 export const rangDran = (raenge: (string | null)[], n: number) => (raenge.length < 2 || n % 2 === 0 ? raenge[0] : raenge[1 + ((n - 1) / 2) % (raenge.length - 1)]);
-async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], raenge: (string | null)[], modus?: ModusId, klasse?: Klasse, personen: Personen = [], merke: () => void = () => {}) {
+async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, gruppe: string, plattformen: string[], raenge: (string | null)[], modus?: ModusId, klasse?: Klasse, personen: Personen = [], merke: () => void = () => {}, /** Rang, in dem für den Coach Score gezählt wird. Fehlt er, ist der Score aus. */ score?: { rang: string | null }) {
   const queue = modus ? ZAEHL_MODI[modus] : 420;
   let seit = 0, daneben = 0, nr = 0, suche = 0, dran = 0, gezielt = 0, zufall = 0, anfragen = 0;
   const sichern = () => { sichere(ordner, z); merke(); };
@@ -182,7 +192,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
     anfragen++; try { const a = await riot.get<T>(host, pfad); daneben = 0; return a; }
     catch (e) { if (!(e instanceof RiotFehler) || e.status !== 400 || ++daneben >= 20) throw e; console.log(gruppe, 'abgelehnt:', pfad.startsWith('/lol/league') ? pfad : pfad.split('/').slice(0, 5).join('/')); return null; }
   };
-  if (!modus && klasse) { await zaehleNach(frag, z, gruppe, [null, ...raenge], bis); sichern(); anfragen = 0; }
+  if (!modus && klasse) { await zaehleNach(frag, z, gruppe, [null, ...raenge], bis); if (score) await zaehleWertungNach(frag, z, gruppe, score.rang, bis); sichern(); anfragen = 0; }
   while (Date.now() < bis) {
     const vorher = anfragen;
     if (gezielt <= zufall * FOKUS_GEWICHT) { const s = naechste(personen, gruppe); if (s) { await gezielterSchritt(frag, z, s, personen, bis, gruppe, klasse); gezielt += anfragen - vorher; if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); } continue; } }
@@ -207,7 +217,7 @@ async function sammle(riot: Riot, z: Zustand, bis: number, ordner: string, grupp
         if (!modus) {
           zaehleMit(personen, rang, e.eintrag as Eintrag); for (const s of alleSuchen(personen)) if (s.rang === rang && s.n < s.ziel) { const p = spielerVon(m, s); if (p) s.spur.set(gruppe, [...(s.spur.get(gruppe) ?? []), { puuid: p, platte: platteVon(id) }]); }
           const k = rang ?? '', r = ((z.rollen ??= {})[k] ??= leer()), ziele = r.spiele < ROLLEN_BIS && nr++ % ROLLEN_JEDES === 0;
-          if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); if (v) zaehleWerte(((z.werte ??= {})[k] ??= leereWerte()), m, v); }
+          if (ziele || klasse) { const v = await frag<any>(gruppe, `/lol/match/v5/matches/${id}/timeline`).catch(() => null); if (ziele) zaehleZiele(r, m, v); if (klasse) zaehleWeg(wegTopf(z, rang), m, v, klasse, endItems); if (v) zaehleWerte(((z.werte ??= {})[k] ??= leereWerte()), m, v); if (v && score && rang === score.rang) zaehleWertung(((z.wertung ??= {})[k] ??= {}), m, v); }
         }
         if (Date.now() - gesichert >= SICHERN_ALLE) { gesichert = Date.now(); sichern(); }
         if (++seit % 200 === 0) { sichern(); console.log(gruppe, modus ?? rang ?? 'ab Smaragd', Object.keys(ziel).length, 'Spiele'); }
@@ -241,7 +251,7 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const [version] = await dd<string[]>('/api/versions.json'), patch = version.split('.').slice(0, 2).join('.'), ch = championsAus(await dd(`/cdn/${version}/data/de_DE/championFull.json`));
     ab.schreib('meta/champions.json', { ...ch, version }); st.patch = patch;
     z = liesZustand(ordner);
-    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.werte && { werte: z.werte }), ...(z?.gespielt && { gespielt: z.gespielt }), ...(z?.leute && { leute: z.leute }) };
+    if (!z || z.patch !== patch) z = { schema: 1, patch, spiele: {}, grenze: Date.now() - 21 * 864e5, ...(z?.wege && { wege: z.wege }), ...(z?.werte && { werte: z.werte }), ...(z?.wertung && { wertung: z.wertung }), ...(z?.gespielt && { gespielt: z.gespielt }), ...(z?.leute && { leute: z.leute }) };
     if (z.wege) z.wege = Object.fromEntries(Object.entries(z.wege).sort(([a], [b]) => (aelter(a, b) ? 1 : -1)).slice(0, WEGE_PATCHES));
     erneuereItems(z); erneuereFokus(z);
     const stopp = () => { sichere(ordner, z!); process.exit(1); };
@@ -251,8 +261,8 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     // Ein Lauf ohne Zeit wertet nur aus.
     const nachKey = new Map(Object.values(ch.champions).map((c) => [c.key, c.id])), name = (k: number) => nachKey.get(k), f = minuten >= 1 || env.PERSONEN ? await fokusFuer(riot, z, wurzel, env.PERSONEN, name, (id) => ch.champions[id]?.key) : null;
     const merke = () => { if (f) { const p = join(ordner, 'fokus.json'); writeFileSync(p + '.neu', JSON.stringify(f.stand())); renameSync(p + '.neu', p); } }; sichere(ordner, z); merke();
-    const bis = Date.now() + minuten * 6e4;
-    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p, env.PERSONEN || z!.leute?.length ? mitFehlenden(f?.raenge ?? [rang], z!) : f?.raenge ?? [rang], undefined, klasse, f?.personen, merke)));
+    const bis = Date.now() + minuten * 6e4, score = wertungAn(ab.lies<Versuche>('einstellungen/versuche.json'));
+    const erg = await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bis, ordner, g, p, env.PERSONEN || z!.leute?.length ? mitFehlenden(f?.raenge ?? [rang], z!) : f?.raenge ?? [rang], undefined, klasse, f?.personen, merke, score ? { rang } : undefined)));
     // Danach die anderen Modi. Geht dabei etwas schief, bleiben die Ranked-Zahlen davon unberührt.
     for (const m of Object.keys(ZAEHL_MODI) as ModusId[]) { const bisM = Date.now() + modiMinuten * 6e4; if (modiMinuten > 0) (await Promise.allSettled(GRUPPEN.map(([g, p]) => sammle(riot, z!, bisM, ordner, g, p, [null], m)))).forEach((e) => e.status === 'rejected' && console.log(m, 'Fehler:', e.reason instanceof RiotFehler ? e.reason.art : 'unbekannt')); }
     sichere(ordner, z); merke();
@@ -261,6 +271,8 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     for (const [m, s] of Object.entries(z.modi ?? {}) as [ModusId, Record<string, any>][]) { const l = Object.values(s); if (l.length >= 300) ab.schreib(`meta/modus-${m}.json`, zaehleModus(m, l, name, { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: 'Smaragd und höher', regionen: GRUPPEN.map((g) => g[2]) })); }
     const rw = z.rollen?.[rang ?? '']; if (rw && rw.ziele.drache.mal >= 100) ab.schreib('meta/rollen.json', { schema: 1, herkunft: { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]), spiele: rw.spiele }, ziele: rw.ziele });
     const gw = macheGrenzen(z.werte?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); if (gw) ab.schreib('meta/werte.json', gw);
+    // Geht beim Coach Score etwas schief, bleiben alle anderen Zahlen davon unberührt.
+    if (score) try { const w = macheWertung(z.wertung?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); console.log('Coach Score:', Object.keys(z.wertung?.[rang ?? ''] ?? {}).length, 'Spiele', JSON.stringify(w?.probe ?? null)); if (w) ab.schreib('meta/wertung.json', w); } catch (e) { console.log('Coach Score nicht berechnet:', e instanceof Error ? e.message : 'unbekannt'); }
     // Alle Ränge zum Auswählen. Nur im Haupt-Repo, denn ein Testerplatz zählt nur seinen eigenen Rang.
     if (ab.gibt('werkstatt/plaetze.json')) console.log('Ränge geschrieben:', schreibeRaenge(ab, z, ch.champions, name, klasse, GRUPPEN.map((g) => g[2])).join(', ') || 'keiner');
     // Kaufreihenfolge und Tode hängen nicht davon ab, ob ein neuer Patch schon genug Spiele hat.

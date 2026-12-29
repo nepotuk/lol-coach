@@ -5,6 +5,7 @@ import { Speicher, type Datei } from '../../src/abgleich/speicher.ts';
 import { ROLLEN } from '../../src/kern/typen.ts';
 import { bestand, geoeffnet, nutzung, type Nutzer } from '../bestand.ts';
 import { juengste, LEER, neuFuerAlle, vereinePost, type Bestellung, type GhCommit, type HandyAuftrag, type MacStand, type Post, type Wahlen } from '../handyregeln.ts';
+import type { Versuche } from '../../src/kern/wertung.ts';
 import type { Art, Fahrplan, OhneKi, Punkt, Wahl, Wartend, Weiter } from '../werkregeln.ts';
 import type { Freigabestand } from '../freigabe.ts';
 import type { Auftrag } from '../werkstatt.ts';
@@ -14,7 +15,7 @@ export interface Schnitt { id: string; titel: string; stand: string; text: strin
 export interface MetaStand { zeit: number; ok: boolean; fehler: string | null; patch: string | null; gesammelt: number; gezeigterPatch: string | null; gezeigterRang: string | null; pruefung?: { ok: boolean; ergebnis: unknown[] } | null }
 export interface Lauf { zeit: number; mac: boolean; gesammelt: number | null }
 export interface Neu { neu: { id: string; titel: string; zeit: number }[]; oeffentlich: { zeit: number; ok: boolean } | null }
-const KLEIN = /^werkstatt\/(?!privat)[a-z-]+\.json$|^status\/(laden|meta|modi|handy)\.json$|^widget\.json$|^einstellungen\/konto\.json$|^nutzung\/[a-z0-9-]+\.json$/, GROSS = /^(meta\/(bau-)?(TOP|JUNGLE|MIDDLE|BOTTOM|UTILITY)|meta\/champions|(konter|vergleich)\/[A-Z]+|spiele\/[^/]+)\.json$/;
+const KLEIN = /^werkstatt\/(?!privat)[a-z-]+\.json$|^status\/(laden|meta|modi|handy)\.json$|^widget\.json$|^einstellungen\/(konto|versuche)\.json$|^nutzung\/[a-z0-9-]+\.json$/, GROSS = /^(meta\/(bau-)?(TOP|JUNGLE|MIDDLE|BOTTOM|UTILITY)|meta\/champions|(konter|vergleich)\/[A-Z]+|spiele\/[^/]+)\.json$/;
 const sp = new Speicher('lol-cockpit');
 let gh: GitHub | null = null, ich: Zugang | null = null, etag: string | undefined, gross = false, laeuft: Promise<void> | null = null, nochmal = false;
 const dateien = new Map<string, Datei>();
@@ -102,6 +103,13 @@ export const streiche = (id: string) => aendere({ ...post.value, auftraege: post
 export async function sammle(minuten: number): Promise<boolean> {
   const p = 'werkstatt/sammeln.json', x: Bestellung = { zeit: Date.now(), minuten };
   try { const d = await gh!.datei(p), sha = await gh!.schreibe(p, zuBase64(JSON.stringify(x) + '\n'), d?.sha ?? null, 'Cockpit am Handy: sammeln'); dateien.set(p, { pfad: p, sha, inhalt: x }); version.value++; return true; } catch { return false; }
+}
+
+export const versuche = computed(() => lies<Versuche>('einstellungen/versuche.json'));
+/** Schaltet den Coach Score aus oder wieder ein. Die App liest die Datei beim nächsten Abgleich. */
+export async function schalte(an: boolean): Promise<boolean> {
+  const p = 'einstellungen/versuche.json';
+  try { const d = await gh!.datei(p), x: Versuche = { ...(d ? JSON.parse(d.text) : {}), coachScore: { an, zeit: Date.now() } }, sha = await gh!.schreibe(p, zuBase64(JSON.stringify(x, null, 1) + '\n'), d?.sha ?? null, `Coach Score ${an ? 'ein' : 'aus'}`); dateien.set(p, { pfad: p, sha, inhalt: x }); version.value++; return true; } catch { return false; }
 }
 
 // ---- Verbinden

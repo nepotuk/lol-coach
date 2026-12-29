@@ -70,6 +70,7 @@ import { mitClient, type ClientSpiel, type HelferStand } from '../kern/client.ts
 import type { SzenenDatei } from '../kern/szenen.ts';
 import type { RollenDatei } from '../kern/rollenwerte.ts';
 import type { WerteDatei } from '../kern/werte.ts';
+import { wertungAn, type Versuche, type WertungDatei } from '../kern/wertung.ts';
 const echt = () => (zugang.value ? abgleich : lager());
 function aktualisiere() { lage.value = abgleich.lage; version.value++; }
 const lies = <T,>(f: (l: { lies: Abgleich['lies']; alle: Abgleich['alle'] }) => T) => computed(() => { version.value; testmodus.value; return f(lager() as any); });
@@ -133,6 +134,9 @@ export const meta = computed(() => (zahlenHier.value ? jeRolle(zahlenHier.value.
 /** Wer in echten Ranked-Spielen bei Drache, Larven, Herold und Baron dabei ist. Fehlt, bis die Automatik genug gezählt hat. */
 /** Was im eigenen Rang normal ist. Daraus kommen die Grenzen der Hinweise. */
 export const werteDaten = lies((l) => (l.lies as (p: string) => WerteDatei | null | undefined)('meta/werte.json') ?? null);
+/** Coach Score: nur beim Haupt-Repo und nur, solange er im Cockpit eingeschaltet ist. Eingeladene bekommen ihn erst, wenn der Besitzer ihn freigibt. */
+const WERTUNG_BEI_ALLEN = false;
+export const wertungDaten = liesEcht((l) => (!testmodus.value && (WERTUNG_BEI_ALLEN || zugang.value?.repo.endsWith('/lol-coach-daten')) && wertungAn(l.lies<Versuche>('einstellungen/versuche.json')) ? (l.lies as (p: string) => WertungDatei | null | undefined)('meta/wertung.json') ?? null : null));
 export const rollenWerte = lies((l) => (l.lies as (p: string) => RollenDatei | null | undefined)('meta/rollen.json') ?? null);
 /** Szenen aus echten Ranked-Spielen für das Quiz */
 export const echteSzenen = lies((l) => (l.lies as (p: string) => SzenenDatei | null | undefined)('meta/szenen.json') ?? null);

@@ -1,5 +1,6 @@
 // Läuft in der GitHub Action des privaten Repos: holt neue Spiele, Rang und bearbeitet den Ordner „inbox“.
 import { DRACHE } from '../src/kern/gruben.ts';
+import { rohNachtragen, wertungAn, type Versuche } from '../src/kern/wertung.ts';
 import type { ChampionDaten, Spiel } from '../src/kern/typen.ts';
 import type { Ziel } from '../src/kern/muster.ts';
 import { ausschluss, baueSpiel, fertigeItemsAus, gegnerNummer, kaeufeVon, todeNachtragen, wardsVon, type Umfeld } from '../src/kern/spiel.ts';
@@ -12,7 +13,7 @@ import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
 
 export interface LadeStatus { zeit: number; ok: boolean; fehler: FehlerArt | null; letzterErfolg: number | null; neu: number; spiele: number; patch: string | null; claude: boolean; /** Dieser Lauf hat nach einem Tipp auf „Nach dem Spiel“ auf das Spiel gewartet */ gewartet?: boolean; /** Zählung, die zuletzt wegen eines neuen Rangs bestellt wurde */ bestellt?: string }
 interface Konto { name: string; tag: string; region: string }
-const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, VERLAUF_NACHTRAG = 40, NACHHOLEN = 10, GEDULD = 5 * 864e5;
+const ERSTLADUNG = 50, NACHTRAG = 50, MODI_NACHTRAG = 150, VERLAUF_NACHTRAG = 40, NACHHOLEN = 10, WERTUNG_NACHTRAG = 35, GEDULD = 5 * 864e5;
 /** Direkt nach dem Spiel braucht Riot etwas, bis es abrufbar ist. So oft und so lange wird nachgefragt. */
 export const WARTE_TAKT = 20e3, WARTE_MAX = 4 * 6e4;
 export interface Uhr { jetzt: () => number; schlaf: (ms: number) => Promise<void> }
@@ -96,6 +97,11 @@ export async function ladeSpiele(ab: Ablage, riot: Riot, umfeld: Umfeld, konto: 
   for (const s of kurz) {
     const match = await hole(`/lol/match/v5/matches/${s.id}`), t = match && (await hole(`/lol/match/v5/matches/${s.id}/timeline`)), voll = match && t ? baueModusSpiel(match, acc.puuid, umfeld, t) : null;
     if (voll && !brauchtVerlauf(voll)) ab.schreib(`modi/${s.id}.json`, { ...voll, ...(s.medien?.length && { medien: s.medien }) }); else if (Date.now() - s.start > GEDULD) ab.schreib(`modi/${s.id}.json`, { ...s, ohneVerlauf: true });
+  }
+  // Ganz zum Schluss, damit nichts anderes darauf wartet: ältere Spiele bekommen die Werte aller zehn für den Coach Score. Hat Riot sie nicht mehr, steht null da.
+  if (wertungAn(ab.lies<Versuche>('einstellungen/versuche.json')) && !warte) for (const s of [...da].map((id) => ab.lies<Spiel>(`spiele/${id}.json`)).filter((s): s is Spiel => !!s && s.quelle === 'riot' && s.roh === undefined && !wartet[s.id]).sort((a, b) => b.start - a.start).slice(0, WERTUNG_NACHTRAG)) {
+    const match = await hole(`/lol/match/v5/matches/${s.id}`), t = match && (await hole(`/lol/match/v5/matches/${s.id}/timeline`));
+    ab.schreib(`spiele/${s.id}.json`, { ...s, roh: t ? rohNachtragen(s, match, t, acc.puuid) : null });
   }
   return neu;
 }

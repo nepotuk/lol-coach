@@ -12,6 +12,7 @@ import { Linie, SpielKarte } from '../diagramme.tsx';
 import { einRat } from './nachspiel.tsx';
 import { ItemBild, useItems } from './items.tsx';
 import { PlanRueckblick } from './plan.tsx';
+import { CoachScore } from '../wertung.tsx';
 import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
 import { LadeKnopf, LadeStand } from './laden.tsx';
 import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
@@ -76,6 +77,7 @@ export function SpielSeite({ id }: { id: string }) {
   const a = werteSpiel(s), drei = wichtigste(a.befunde), [erster, ...weitere] = drei, rest = a.befunde.filter((b) => !drei.includes(b)), eins = einRat(s);
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? modusName(modusVon(s.queue), s.queue) : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise klein">Kills / Tode / Assists</span><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
+    <CoachScore s={s} />
     <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : eins ? 'Nimm dir eins vor' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : eins ? <T t={eins} /> : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
     {s.tode && <div ref={karte} class="kartenplatz"><Block k="ort" titel="Hier bist du gestorben"><Karte><SpielKarte key={regel ?? 'alle'} tode={s.tode} hervor={regel && todeZu(regel, s)} titel={regel ? REGEL[regel].titel : undefined} zurueck={() => setzeRegel(null)} /></Karte></Block></div>}

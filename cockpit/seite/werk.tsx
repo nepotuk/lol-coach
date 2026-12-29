@@ -3,14 +3,15 @@ import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter, wegStand, type Fahrplan, type Notiz, type OhneKi, type Quelle, type Schritt } from '../werkregeln.ts';
-import { FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
+import { COACH_SCORE, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe, Vergleich } from '../werkstatt.ts';
 import { ChampionStand, SammlerSeite } from './sammler.tsx';
 import { NutzerSeite, ladeStart, startZahlen } from './uebersicht.tsx';
 import type { Ablauf, Freigabestand, Neuerung } from '../freigabe.ts';
 
 interface Schnitt { id: string; titel: string; stand: string; text: string; beleg: string; punkt?: string }
-interface Stand { weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: Fahrplan | null; ohneki: OhneKi | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number; kopf: string }; offen: string | null; schlange: Wartend[]; halt: string; champ: string | null; vorschauDa: boolean; claudeDa: boolean }
+import type { Versuche } from '../../src/kern/wertung.ts';
+interface Stand { versuche: Versuche; weiter: Weiter | null; name: string | null; gesperrt?: string | null; punkte: Punkt[]; wahl: Record<string, { wahl: Wahl }>; schnittstellen: Schnitt[]; fahrplan: Fahrplan | null; ohneki: OhneKi | null; auftrag: Auftrag | null; verlauf: Auftrag[]; git: { zweig: string; geaendert: string[]; unveroeffentlicht: number; nurBeiDir: number; kopf: string }; offen: string | null; schlange: Wartend[]; halt: string; champ: string | null; vorschauDa: boolean; claudeDa: boolean }
 const TABS = { start: 'Start', sammler: 'Sammler', freigeben: 'Freigeben', neues: 'Neues', vorschlaege: 'Vorschläge', pruefen: 'Prüfen', daten: 'Riot-Daten', publishing: 'Publishing', nutzer: 'Nutzer' }; type Tab = keyof typeof TABS;
 const ausAdresse = (): Tab => (location.hash.slice(1) in TABS ? (location.hash.slice(1) as Tab) : 'start');
 const stand = signal<Stand | null>(null), tab = signal<Tab>(ausAdresse()), meldung = signal(''), weg = signal(false), gewaehlt = signal<string[]>([]), art = signal<Art>('bauen'), text = signal(localStorage.getItem('entwurf') ?? ''), bilder = signal<string[]>([]), gross = signal<string | null>(null), entwuerfe = signal<Record<string, string>>({}), bild = signal(0), /** Seite der App, die rechts gezeigt werden soll */ zeig = signal<{ ziel: string } | null>(null), beschaeftigt = signal('');
@@ -118,7 +119,9 @@ const IDEEN: [string, string, string][] = [['neu', 'Neue Funktionen', 'Das gibt 
 /** Alles Neue an einem Ort: was gerade dazukam, was dazukommen könnte und was die App schon kann */
 function Neues({ s }: { s: Stand }) {
   const frisch = FUNKTIONEN.filter((f) => istFrisch(f)), ideen = s.punkte.filter((p) => istNeues(p) && p.status === 'offen'), offen = ideen.filter((p) => !s.wahl[p.id]?.wahl).length, ja = offeneJa(s).filter(istNeues).length, sucht = s.auftrag?.art === 'vorschlaege';
-  return <>{frisch.length > 0 && <section class="teil"><div><h2>Frisch eingebaut</h2><p class="leise">Tippe auf „Ansehen“, dann öffnet es sich rechts in deiner App.</p></div><ul class="kacheln">{frisch.map((f) => <li key={f.ziel}><h3>{f.titel}</h3><p class="leise klein">{f.text}</p><Ansehen f={f} /></li>)}</ul></section>}
+  const an = s.versuche.coachScore?.an === true;
+  return <>{s.versuche.coachScore && <section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste"><li><div class="zeile"><div><h3>{COACH_SCORE.titel}</h3><p class="leise">{COACH_SCORE.text}</p></div><span class={`marke ${an ? 'gut' : ''}`}>{an ? 'An' : 'Aus'}</span></div><div class="reihe">{an && <Knopf onClick={() => (zeig.value = { ziel: COACH_SCORE.ziel })}>Ansehen</Knopf>}<Knopf haupt={!an} disabled={!!beschaeftigt.value} onClick={() => void sende('schalte', { an: !an })}>{an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li></ul></section>}
+    {frisch.length > 0 && <section class="teil"><div><h2>Frisch eingebaut</h2><p class="leise">Tippe auf „Ansehen“, dann öffnet es sich rechts in deiner App.</p></div><ul class="kacheln">{frisch.map((f) => <li key={f.ziel}><h3>{f.titel}</h3><p class="leise klein">{f.text}</p><Ansehen f={f} /></li>)}</ul></section>}
     <section class="teil"><div class="reihe aus"><div><h2>{offen ? `${offen} ${offen === 1 ? 'Idee wartet' : 'Ideen warten'} auf dich` : 'Neue Ideen'}</h2><p class="leise">Ja heißt: Die Idee steht unter „Start“ zum Bauen bereit. Es startet nichts von selbst.</p></div>
       <div class="reihe">{ja > 0 && <Knopf haupt onClick={() => { art.value = 'bauen'; gehe('start'); }}>{`Zum Bauen (${ja})`}</Knopf>}<Knopf disabled={!s.claudeDa || !!s.auftrag || !!beschaeftigt.value} onClick={() => void sende('starte', { art: 'vorschlaege', text: IDEEN_SUCHE })}>Neue Ideen suchen</Knopf></div></div>
       {sucht && <p class="reihe leise"><span class="laeuft" />Claude sucht gerade. Neue Ideen erscheinen von selbst hier.</p>}

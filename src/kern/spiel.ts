@@ -3,6 +3,7 @@ import { DRACHE } from './gruben.ts';
 import type { Gebiet, Objekt, ObjektArt, Rolle, Spiel, Tod, Verlauf, Werte } from './typen.ts';
 import { ROLLEN } from './typen.ts';
 import { todesDetails, todeVon } from './tod.ts';
+import { rohVon } from './wertung.ts';
 
 /** Normale und Ranked-Spiele auf Summoner's Rift: Draft, Solo/Duo, Blind, Flex, Quickplay. Swiftplay (480) ist ein eigener Modus. */
 export const ERLAUBTE_QUEUES = [400, 420, 430, 440, 490];
@@ -121,7 +122,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
   }
 
   const t = info.teams?.find((x: any) => x.teamId === ich.teamId)?.objectives;
-  const c = ich.challenges;
+  const c = ich.challenges, roh = rohVon(match, timeline, [...team, ...p.filter((q) => q.teamId !== ich.teamId)]);
   return {
     schema: 1, id: match.metadata.matchId, quelle: 'riot',
     start: info.gameStartTimestamp ?? info.gameCreation, dauer: info.gameDuration, queue: info.queueId, patch: patchVon(info.gameVersion),
@@ -133,7 +134,7 @@ export function baueSpiel(match: any, timeline: any | null, puuid: string, um: U
     team: [...team, ...p.filter((q) => q.teamId !== ich.teamId)].map((q) => ({
       champ: um.champName(q.championId, q.championName), rolle: q.teamPosition, wir: q.teamId === ich.teamId, k: q.kills, d: q.deaths, a: q.assists,
     })),
-    medien: [],
+    ...(roh && { roh }), medien: [],
   };
 }
 

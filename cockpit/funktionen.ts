@@ -1,6 +1,8 @@
 // Was die App heute kann, mit der Adresse zum Ansehen. Das Cockpit zeigt die Liste unter „Neues“. Kommt eine Funktion dazu, gehört sie hier hinein.
 export interface Funktion { titel: string; text: string; ziel: string; gruppe: 'lernen' | 'vorbereiten' | 'auswerten'; /** Tag, an dem sie dazukam. Zwei Wochen lang steht sie oben unter „Frisch eingebaut“. */ seit?: string }
 export const GRUPPEN: [Funktion['gruppe'], string][] = [['lernen', 'Lernen'], ['vorbereiten', 'Vor dem Spiel'], ['auswerten', 'Nach dem Spiel']];
+/** Neue Funktionen zum Testen. Sie lassen sich im Cockpit ausschalten und wieder einschalten. */
+export const COACH_SCORE = { titel: 'Coach Score', text: 'Eine Note von 0 bis 10 für alle zehn Spieler, in Ranked und Normal. Du findest sie unter „Letzte Spiele“, wenn du ein Spiel öffnest.', ziel: 'spiele' };
 export const FUNKTIONEN: Funktion[] = [
   { titel: 'Quiz mit bewegter Karte', text: 'Acht kurze Fragen, auch aus deinen eigenen Spielen. Danach siehst du, was sitzt.', ziel: 'lernen/quiz', gruppe: 'lernen', seit: '2026-12-27' },
   { titel: 'Spiel verstehen', text: 'Alle Themen von „So gewinnst du“ bis „Teamkampf“ mit deinem Fortschritt.', ziel: 'lernen', gruppe: 'lernen', seit: '2026-12-27' },

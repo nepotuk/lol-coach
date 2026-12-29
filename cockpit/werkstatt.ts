@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { REGELSTAND, regelnVeraltet } from '../src/kern/schulfragen.ts';
 import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Weiter, sperrGrund, type Fahrplan, type OhneKi } from './werkregeln.ts';
+import type { Versuche } from '../src/kern/wertung.ts';
 import { juengste, neueAuftraege, type Post, type Wahlen } from './handyregeln.ts';
 
 export const APP = process.env.LOL_APP ?? join(homedir(), 'lol-coach'), DATEN = process.env.LOL_DATEN ?? join(homedir(), 'lol-coach-daten');
@@ -43,10 +44,11 @@ export async function lageGit() {
   return { zweig: z.aus, geaendert: s.aus ? s.aus.split('\n').map((x) => x.slice(3)) : [], unveroeffentlicht: Number(v.aus) || 0, nurBeiDir: Number(m.aus) || 0, kopf: k.aus };
 }
 /** Die eigenen Antworten und die vom Handy. Es gilt immer die jüngere. */
+const versuche = (): Versuche => { try { return JSON.parse(readFileSync(join(DATEN, 'einstellungen/versuche.json'), 'utf8')); } catch { return {}; } };
 const wahlen = () => juengste(lies<Wahlen>('entscheidungen.json', {}), lies<Partial<Post>>('handy.json', {}).wahl ?? {});
 export async function stand() {
   const g = await lageGit();
-  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: wahlen(), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
+  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: wahlen(), versuche: versuche(), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
 }
 let champ = { stand: 0, id: null as string | null };
 /** Der zuletzt gespielte Champion, für das Bild auf der Startseite */
@@ -244,6 +246,17 @@ export const belegt = () => !!jetzt || sperre;
 /** Sperrt die Werkstatt, solange etwas anderes am Ordner arbeitet. */
 export async function gesperrt<T>(f: () => Promise<T>): Promise<T> { sperre = true; try { return await f(); } finally { sperre = false; if (!halt && CLAUDE) void weiterSchlange(CLAUDE); } }
 export function beende() { prozess?.kill(); }
+/** Schaltet eine Funktion zum Testen aus oder wieder ein. Geht sofort ins private Daten-Repo, weil die App es von dort liest. */
+export async function schalte(an: boolean) {
+  if (holt || sichert) return { ok: false, text: 'Einen Moment, es wird gerade etwas gesichert.' }; sichert = true;
+  try {
+    const p = 'einstellungen/versuche.json', d = (...a: string[]) => ruf('git', a, DATEN), fertig = { ok: true, text: an ? 'Wieder eingeschaltet. In der App erscheint er gleich.' : 'Ausgeschaltet. In der App verschwindet er gleich.' }, setze = () => writeFileSync(join(DATEN, p), JSON.stringify({ ...versuche(), coachScore: { an, zeit: Date.now() } }, null, 1) + '\n');
+    if (PROBE) { setze(); return fertig; }
+    const z = await d('pull', '--rebase', '--autostash', '-q'); if (!z.ok) { await d('rebase', '--abort'); return { ok: false, text: 'GitHub ist gerade nicht erreichbar. Es wurde nichts geändert.' }; }
+    setze(); await d('add', '--', p); await d('commit', '-m', `Coach Score ${an ? 'ein' : 'aus'}`, '--', p);
+    return (await d('push', '-q')).ok ? fertig : { ok: false, text: 'Gemerkt, aber noch nicht hochgeladen. Drück gleich noch einmal.' };
+  } finally { sichert = false; }
+}
 /** Sichert Entscheidungen und Verlauf im privaten Daten-Repo, damit auch andere Sitzungen sie kennen. */
 export async function sichere() {
   if (PROBE) return { ok: true }; if (holt) { sichereBald(); return { ok: true }; }
