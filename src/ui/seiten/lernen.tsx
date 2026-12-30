@@ -18,6 +18,8 @@ import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Level
 import { FreundeKarte } from './freunde.tsx';
 import { ShopKarte } from './shop.tsx';
 import { GLOSSAR } from '../glossar.ts';
+import { fokusVon } from '../../kern/quizbild.ts';
+import type { GrubenId } from '../../kern/gruben.ts';
 import { GRUBEN_BILD, Muster, Legende, ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
 import { Block, Icon, Karte, Knopf, Portrait, Seite, T, gehe, type IconName } from '../teile.tsx';
 import { ItemBild, useItems } from './items.tsx';
@@ -125,19 +127,19 @@ function FragenBild({ b }: { b: NonNullable<Frage['bild']> }) {
   return <span class={`fragebild ${b.art}`}>{b.art === 'champ' ? <Portrait id={b.id} /> : b.art === 'item' ? <ItemBild id={b.id} /> : <Muster e={{ art: 'grube', g: b.id as keyof typeof GRUBEN_BILD }} ich={null} />}</span>;
 }
 function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (richtig: boolean, joker: boolean) => void; weiter: () => void }) {
-  const folge = useMemo(() => { let x = mische(f.antworten.map((_, i) => i)); if (f.reihe) while (x.every((v, i) => v === i)) x = mische(x); return x; }, [f]), szene = useMemo(() => stelle(f.szene, r), [f, r]), gruben = useMemo(() => grubenIn(f), [f]);
+  const folge = useMemo(() => { let x = mische(f.antworten.map((_, i) => i)); if (f.reihe) while (x.every((v, i) => v === i)) x = mische(x); return x; }, [f]), szene = useMemo(() => stelle(f.szene, r), [f, r]), gruben = useMemo(() => (f.bild?.art === 'grube' ? [f.bild.id as GrubenId] : grubenIn(f)), [f]), fokus = useMemo(() => fokusVon(f, szene, r, gruben), [f, szene, r, gruben]), [ganz, setzeGanz] = useState(false);
   const [wahl, setzeWahl] = useState<number[]>([]), karte = !!f.antworten[0].ort, um = f.reihe ? wahl.length === f.antworten.length : wahl.length > 0, richtig = um && (f.reihe ? wahl.every((v, i) => v === i) : wahl[0] === 0), unten = useRef<HTMLButtonElement>(null), [weg, setzeWeg] = useState(-1), coins = kassenstand.value.coins;
   const nimm = (i: number) => { if (um || i === weg || wahl.includes(i)) return; const w = [...wahl, i]; setzeWahl(w); if (!f.reihe) fertig(i === 0, weg >= 0); else if (w.length === f.antworten.length) fertig(w.every((v, k) => v === k), false); };
   const joker = () => { if (um || weg >= 0 || coins < JOKER) return; setzeWeg(mische(f.antworten.map((_, i) => i).slice(1))[0]); void schreibeBuch({ a: 'joker', coins: -JOKER }); };
   useEffect(() => { if (um) unten.current?.focus({ preventScroll: true }); }, [um]);
   useEffect(() => { const h = (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= folge.length && !um) nimm(folge[n - 1]); }; addEventListener('keydown', h); return () => removeEventListener('keydown', h); });
   const zustand = (i: number): 'richtig' | 'falsch' | 'blass' | '' => (!um ? (i === weg ? 'blass' : '') : f.reihe ? (wahl.indexOf(i) === i ? 'richtig' : 'falsch') : i === 0 ? 'richtig' : i === wahl[0] ? 'falsch' : 'blass'), q = QUELLEN[f.quelle];
-  const mitKarte = Object.keys(szene.figuren).length > 0 || szene.ziel || szene.tod || szene.wards || karte;
-  const mitLegende = Object.keys(szene.figuren).length + gruben.length > 0, uhr = szene.uhr && <span class="spieluhr"><Icon n="uhr" />{szene.uhr}</span>, herkunft = (f.spiel || f.echt) && <span class="spieluhr eigen">{f.spiel ? 'Aus deinem Spiel' : 'Echtes Ranked-Spiel'}</span>;
+  const mitKarte = Object.keys(szene.figuren).length > 0 || szene.ziel || szene.tod || szene.wards || karte || fokus;
+  const mitLegende = !f.bild && Object.keys(szene.figuren).length + gruben.length > 0, uhr = szene.uhr && <span class="spieluhr"><Icon n="uhr" />{szene.uhr}</span>, herkunft = (f.spiel || f.echt) && <span class="spieluhr eigen">{f.spiel ? 'Aus deinem Spiel' : 'Echtes Ranked-Spiel'}</span>;
   return <><div class={`frage-karte ${um ? 'offen' : ''}`}>
     {mitKarte && <div class={mitLegende ? 'kartenzeile' : ''}><div><figure class={`buehne-karte ${mitLegende ? 'quadrat' : ''}`}>{!mitLegende && <>{uhr}{herkunft}</>}
-      <TaktikKarte szene={szene} ich={r} fertig={um} gruben={gruben} quadrat={mitLegende} marken={karte ? folge.map((i) => ({ ort: f.antworten[i].ort!, text: f.antworten[i].text, zustand: zustand(i) })) : undefined} tippe={karte ? (n) => nimm(folge[n]) : undefined} /></figure>{mitLegende && (uhr || herkunft) && <div class="unterkarte">{uhr}{herkunft}</div>}</div>{mitLegende && <Legende szene={szene} gruben={gruben} ich={r} fertig={um} />}</div>}
-    {f.bild && <FragenBild b={f.bild} />}
+      <TaktikKarte szene={szene} ich={r} fertig={um} gruben={gruben} fokus={fokus} ganz={ganz} quadrat={mitLegende} marken={karte ? folge.map((i) => ({ ort: f.antworten[i].ort!, text: f.antworten[i].text, zustand: zustand(i) })) : undefined} tippe={karte ? (n) => nimm(folge[n]) : undefined} />{fokus && (um || !fokus.danach) && <button type="button" class="kartenlupe" aria-label={ganz ? 'Näher heran' : 'Ganze Karte zeigen'} onClick={() => setzeGanz(!ganz)}><Icon n={ganz ? 'lupeplus' : 'lupeminus'} /></button>}</figure>{mitLegende && (uhr || herkunft) && <div class="unterkarte">{uhr}{herkunft}</div>}</div>{mitLegende && <Legende szene={szene} gruben={gruben} ich={r} fertig={um} />}</div>}
+    {f.bild && f.bild.art !== 'grube' && <FragenBild b={f.bild} />}
     <h2 class="fragetext"><T t={f.frage} /></h2>{f.satz && <p class="fragesatz">{f.satz}</p>}{f.zitat && <p class="fragesatz" translate={false}>{f.zitat}</p>}
     <div class={`auswahlen ${f.reihe ? 'reihe' : ''}`}>{folge.map((i, n) => { const x = zustand(i), platz = wahl.indexOf(i) + 1; return <button type="button" key={i} aria-disabled={um || i === weg} class={`${x} ${f.reihe && platz ? 'gesetzt' : ''}`} onClick={() => nimm(i)}><i aria-hidden="true">{x === 'richtig' ? <Icon n="haken" /> : x === 'falsch' ? <Icon n="kreuz" /> : f.reihe ? platz || '' : n + 1}</i><span translate={f.roh ? false : undefined}>{f.antworten[i].text}</span></button>; })}</div>
     {!um && !f.reihe && weg < 0 && coins >= JOKER && <button type="button" class="joker" onClick={joker}>Eine falsche Antwort streichen<span><Coin />{JOKER}</span></button>}</div>

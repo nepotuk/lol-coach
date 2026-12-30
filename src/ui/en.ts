@@ -3245,4 +3245,6 @@ export const EN: Record<string, string> = {
   "Du und {0} seid jetzt verbunden": "You and {0} are now connected",
   "Freund hinzufügen, {0}": "Add a friend, {0}",
   "Zum Wochen-Battle": "Go to weekly battle",
+  "Näher heran": "Zoom in",
+  "Ganze Karte zeigen": "Show whole map",
 };

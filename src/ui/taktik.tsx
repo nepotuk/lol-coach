@@ -1,8 +1,10 @@
 // Die Karte im Lernbereich: selbst gezeichnet, mit Figuren, die sich nach der Antwort bewegen. Türme und Gruben stehen dort, wo sie laut Riots Daten sind.
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { FigurId, Ort } from '../kern/schulfragen.ts';
 import { gespiegelt, type Gestellt } from '../kern/schule.ts';
 import { ELEMENTE, GRUBEN_INFO, type GrubenId } from '../kern/gruben.ts';
+import { imKampf, nahAn, TUERME, type Fokus } from '../kern/quizbild.ts';
+import { MotivBild } from './motive.tsx';
 import { ORTE, ROLLENHILFE } from '../kern/schulfragen.ts';
 import { ROLLEN, ROLLEN_NAME, type Rolle } from '../kern/typen.ts';
 import { kenntLegende, legendeBekannt } from './zustand.ts';
@@ -12,7 +14,6 @@ export const ROLLEN_ICON: Record<Rolle, IconName> = { TOP: 'oben', JUNGLE: 'baum
 export const ROLLEN_KURZ: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
 /** Felsen im Dschungel: Mitte, Breite, Höhe, Drehung. Die andere Seite ist gespiegelt. */
 const FELS: [number, number, number, number, number][] = [[20, 34, 5, 9, 20], [18, 51, 4.500, 8, -8], [27, 44, 7, 4.500, 35], [30, 55, 5, 8, 48], [22, 65, 8, 4.500, 8], [38, 47, 4, 7, 50], [33, 67, 6, 4, -40], [46, 65, 5, 8, 44], [41, 76, 8, 4.500, 12], [54, 73, 4.500, 7, -20], [52, 83, 9, 4, 4], [66, 82, 8, 4.500, -10], [58, 66, 3.500, 5, 40], [76, 80, 4, 6, 30], [30, 36, 4, 5, 40]];
-const TUERME: Ort[] = [[6.6, 29.8], [10.2, 55], [7.8, 71.3], [39.3, 57], [33.9, 67.6], [24.6, 75.1], [70.6, 93.1], [46.5, 90], [28.8, 91.6], [11.8, 84.9], [14.6, 87.8]];
 const DRACHENKOPF = 'M12 3.500 10 6.500l.5 3L2.500 5.500 4 10.500l-1.500 4 4.500-1 1.500 2.500 2-1.500L12 21l1.500-6.500 2 1.500 1.500-2.500 4.500 1-1.500-4 1.500-5-8 4 .5-3Z';
 /** Ein Zeichen und eine Farbe je Drachenart und je Bewohner der oberen Grube. Karte und Legende nutzen dieselben. */
 export const GRUBEN_BILD: Record<GrubenId, { bild: string; farbe: string }> = {
@@ -26,12 +27,12 @@ export const GRUBEN_BILD: Record<GrubenId, { bild: string; farbe: string }> = {
 const istOben = (g: GrubenId) => g === 'baron' || g === 'herold' || g === 'larven';
 
 /** Kartenausschnitt, der alles Wichtige zeigt. Seitenverhältnis 4:3, neben der Legende quadratisch. */
-export function ausschnitt(orte: Ort[], ganz: boolean, quadrat = false): [number, number, number, number] {
+export function ausschnitt(orte: Ort[], ganz: boolean, quadrat = false, mindest = quadrat ? 50 : 56): [number, number, number, number] {
   const alles: [number, number, number, number] = quadrat ? [-1.5, -1.5, 103, 103] : [-19, -1.5, 138, 103], form = quadrat ? 1 : 4 / 3;
   if (ganz || !orte.length) return alles;
   const xs = orte.map((o) => o[0]), ys = orte.map((o) => o[1]), rand = 11;
   let b = Math.max(...xs) - Math.min(...xs) + rand * 2, h = Math.max(...ys) - Math.min(...ys) + rand * 2; const mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2;
-  b = Math.max(b, quadrat ? 50 : 56, h * form); h = b / form; if (b >= (quadrat ? 92 : 104)) return alles;
+  b = Math.max(b, mindest, h * form); h = b / form; if (b >= (quadrat ? 92 : 104)) return alles;
   const halte = (m: number, g: number) => Math.max(-1, Math.min(101 - g, m - g / 2)); return [halte(mx, b), halte(my, h), b, h];
 }
 
@@ -54,9 +55,22 @@ function Gelaende({ id }: { id: string }) {
 const an = (o: Ort) => ({ transform: `translate(${o[0]}px, ${o[1]}px)` });
 const Zeichen = ({ d, s }: { d: string; s: number }) => <path class="zeichen" d={d} transform={`scale(${s}) translate(-12 -12)`} />;
 
+type Box = [number, number, number, number];
+/** Fährt von einem Ausschnitt zum nächsten. Beim ersten Bild erst kurz die ganze Karte, damit man weiß, wo man ist. */
+function useFahrt(ziel: Box, von: Box | null): Box {
+  const [box, setze] = useState<Box>(von ?? ziel), jetzt = useRef(box), ruf = ziel.join(' ');
+  useEffect(() => {
+    const a = jetzt.current; if (a.join(' ') === ruf) return; const geh = (b: Box) => { jetzt.current = b; setze(b); };
+    if (!von || matchMedia('(prefers-reduced-motion: reduce)').matches) { geh(ziel); return; }
+    let bild = 0; const ab = performance.now() + (a === von ? 450 : 80), los = (t: number) => { const p = Math.max(0, Math.min(1, (t - ab) / 850)), e = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2; if (p) geh(a.map((x, i) => x + (ziel[i] - x) * e) as Box); if (p < 1) bild = requestAnimationFrame(los); };
+    bild = requestAnimationFrame(los); return () => cancelAnimationFrame(bild);
+  }, [ruf]);
+  return box;
+}
+
 export interface Marke { ort: Ort; text: string; zustand?: 'richtig' | 'falsch' | 'blass' | '' }
 /** `fertig` startet die Bewegung. `marken` macht aus der Karte eine Frage zum Antippen. */
-export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '', ruhig = false, ganz = ruhig, gruben, quadrat = false }: { gruben?: GrubenId[]; quadrat?: boolean; szene: Gestellt; ich: Rolle; fertig?: boolean; marken?: Marke[]; tippe?: (i: number) => void; k?: string; ruhig?: boolean; ganz?: boolean }) {
+export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '', ruhig = false, ganz = ruhig, gruben, quadrat = false, fokus = null }: { /** Hierhin zoomt die Karte */ fokus?: Fokus | null; gruben?: GrubenId[]; quadrat?: boolean; szene: Gestellt; ich: Rolle; fertig?: boolean; marken?: Marke[]; tippe?: (i: number) => void; k?: string; ruhig?: boolean; ganz?: boolean }) {
   const id = useId().replace(/\W/g, ''), s = szene, [los, setze] = useState(fertig);
   // Erst nach dem Zeichnen losschicken, damit die Bewegung vom alten Platz aus beginnt.
   useEffect(() => { if (!fertig) { setze(false); return; } const t = setTimeout(() => setze(true), 60); return () => clearTimeout(t); }, [fertig, szene]);
@@ -64,14 +78,18 @@ export function TaktikKarte({ szene, ich, fertig = false, marken, tippe, k = '',
   // Gegner, die erst durch die Auflösung sichtbar werden
   const ids = [...new Set([...Object.keys(figuren), ...Object.keys(danach)])] as FigurId[], inGruben = (gruben ?? (s.ziel && s.ziel !== 'atakhan' ? [s.ziel] : [])).map((g) => ({ g, ort: istOben(g) ? ORTE.baron : ORTE.drache, haupt: !s.ziel || (s.ziel !== 'drache') === istOben(g) }));
   const orte: Ort[] = [...Object.values(figuren), ...Object.values(danach), ...inGruben.map((x) => x.ort), ...(s.ping ? [s.ping] : []), ...(s.wards ?? []), ...(s.wardsDanach ?? []), ...(s.wellen ?? []).flatMap((w) => [w.ort, ...(w.nach ? [w.nach] : [])]), ...(s.tod ? [s.tod] : []), ...(marken ?? []).map((m) => m.ort)] as Ort[];
-  const box = ausschnitt(orte, ganz, quadrat), dicke = box[2] / 100, nah = Math.min(1, Math.max(0.62, dicke * 0.86));
+  // Vor der Antwort nah am Thema. Danach so weit, dass jede Bewegung zu sehen ist.
+  const zeigt = !!fokus && !ganz && (fertig || !fokus.danach), regt = (Object.keys(danach) as FigurId[]).flatMap((f) => [figuren[f], danach[f]]).concat(s.wardsDanach ?? [], (s.wellen ?? []).flatMap((w) => (w.nach ? [w.ort, w.nach] : []))).filter(Boolean) as Ort[];
+  const ziel = !zeigt ? ausschnitt(orte, ganz, quadrat) : fertig && !fokus.danach && regt.length ? ausschnitt([fokus.ort, [fokus.ort[0], fokus.ort[1] - 8], ...regt], false, quadrat) : fokus.motiv === 'kampf' ? ausschnitt([fokus.ort, ...imKampf(s, ich).map((x) => x[1]), ...(fertig ? regt : [])], false, quadrat, 36) : nahAn(fokus.ort, (fertig && danach[ich]) || figuren[ich], quadrat);
+  const box = useFahrt(ziel, fokus ? ausschnitt([], true, quadrat) : null), dicke = ziel[2] / 100, nah = Math.min(1, Math.max(0.62, dicke * 0.86));
   return <svg class={`taktik ${los ? 'los' : ''} ${ruhig ? 'ruhig' : ''} ${k}`} viewBox={box.map((n) => n.toFixed(1)).join(' ')} role={marken ? 'group' : 'img'} aria-label={marken ? 'Karte zum Antippen' : 'Karte mit der Situation'} preserveAspectRatio={`xMidYMid ${ruhig && !ganz ? 'slice' : 'meet'}`}>
     <Gelaende id={id} />
     {s.busch && <g style={an(s.busch)}><path class="busch" d="M-5 2.500C-7-1-3-4 0-3.500 3-5 7-1.500 5 2.500 3 4.500-3 4.500-5 2.500Z" /></g>}
-    {inGruben.map(({ g, ort, haupt }) => <g key={g} class="grube" style={{ ...an(ort), '--farbe': GRUBEN_BILD[g].farbe } as any}>{haupt && s.ziel && <circle class="zielring" r="5.800" />}<circle class="ziel" r="4.600" /><Zeichen d={GRUBEN_BILD[g].bild} s={0.26} /></g>)}
-    {(s.wellen ?? []).map((w, i) => <g key={i} class={`welle ${w.wir ? 'wir' : 'sie'}`} style={an(los && w.nach ? w.nach : w.ort)}>{[[-1.900, 1.900], [0, 0], [1.900, -1.900], [-2.300, -0.300], [0.300, 2.300]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1" />)}</g>)}
-    {(s.wards ?? []).map((o, i) => <g key={i} style={an(o)}><circle class="sicht" r="8" /><path class="ward" d="M0-2.600 1.700 0 0 2.600-1.700 0Z" /></g>)}
-    {los && (s.wardsDanach ?? []).map((o, i) => <g key={i} style={an(o)}><g class="kommt" style={{ animationDelay: `${0.35 + i * 0.18}s` }}><circle class="sicht" r="8" /><path class="ward" d="M0-2.600 1.700 0 0 2.600-1.700 0Z" /></g></g>)}
+    {inGruben.filter((x) => !zeigt || x.ort !== fokus.ort).map(({ g, ort, haupt }) => <g key={g} class="grube" style={{ ...an(ort), '--farbe': GRUBEN_BILD[g].farbe } as any}>{haupt && s.ziel && <circle class="zielring" r="5.800" />}<circle class="ziel" r="4.600" /><Zeichen d={GRUBEN_BILD[g].bild} s={0.26} /></g>)}
+    {zeigt && <g style={an(fokus.ort)}><MotivBild key={fokus.motiv} m={fokus.motiv} gross={Math.max(1, ziel[2] / 46) * (Object.keys(figuren).length ? 1 : 1.25)} /></g>}
+    {(s.wellen ?? []).map((w, i) => zeigt && w.ort === fokus.ort && !(los && w.nach) ? null : <g key={i} class={`welle ${w.wir ? 'wir' : 'sie'}`} style={an(los && w.nach ? w.nach : w.ort)}>{[[-1.900, 1.900], [0, 0], [1.900, -1.900], [-2.300, -0.300], [0.300, 2.300]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1" />)}</g>)}
+    {(s.wards ?? []).filter((o) => !zeigt || o !== fokus.ort).map((o, i) => <g key={i} style={an(o)}><circle class="sicht" r="8" /><path class="ward" d="M0-2.600 1.700 0 0 2.600-1.700 0Z" /></g>)}
+    {los && (s.wardsDanach ?? []).filter((o) => !zeigt || o !== fokus.ort).map((o, i) => <g key={i} style={an(o)}><g class="kommt" style={{ animationDelay: `${0.35 + i * 0.18}s` }}><circle class="sicht" r="8" /><path class="ward" d="M0-2.600 1.700 0 0 2.600-1.700 0Z" /></g></g>)}
     {ids.map((f) => { const wir = !f.startsWith('g'), r = f.replace(/^g/, '') as Rolle, von = figuren[f], ort = (los && danach[f]) || von || danach[f]!, bin = f === ich;
       return <g key={f} class={`figur ${wir ? 'wir' : 'sie'} ${bin ? 'ich' : ''} ${!von && !los ? 'versteckt' : ''}`} style={an(ort)}><g transform={`scale(${nah * (bin ? 1.18 : 1)})`}>{bin && <circle class="ring" r="5.600" />}{wir ? <circle class="koerper" r="4" /> : <rect class="koerper" x="-3.500" y="-3.500" width="7" height="7" rx="1.600" transform="rotate(45)" />}<Zeichen d={PFADE[ROLLEN_ICON[r]]} s={0.2} />{bin && <><rect class="schild" x="-4" y="-11.200" width="8" height="4.600" rx="1.500" /><text class="du" y="-7.800">Du</text></>}</g></g>; }).sort((a, b) => Number(a.key === ich) - Number(b.key === ich))}
     {s.ping && !los && <g style={an(s.ping)}><circle class="ping" r="4" /><circle class="ping zwei" r="4" /></g>}
