@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { vereine } from '../src/kern/abgleich.ts';
-import { aufgaben, benutzt, geschafft, KAPITEL, kasse, kaufbar, levelVon, naechsteStufe, offen, quizTag, rechneAb, serieAus, startEintrag, sterneFuer, stufe, titelFuer, vereineBuch, WAREN, WEG, xpFuer, type Eintrag, type Quizbuch } from '../src/kern/belohnung.ts';
+import { aufgaben, benutzt, bildWare, geschafft, HELFER, helferKauf, helferStand, KAPITEL, kasse, kaufbar, levelVon, naechsteStufe, offen, quizTag, rechneAb, serieAus, startEintrag, sterneFuer, stufe, titelFuer, vereineBuch, WAREN, WEG, xpFuer, type Eintrag, type Quizbuch } from '../src/kern/belohnung.ts';
 import { championFragen, drachenFragen, itemFragen, woerterFragen, WISSEN, WOERTER } from '../src/kern/quizwissen.ts';
 import { baueLevel, baueRunde, faecher, kernVon } from '../src/kern/schule.ts';
 import { THEMEN, type Frage } from '../src/kern/schulfragen.ts';
@@ -59,6 +59,24 @@ describe('Belohnung', () => {
   it('verkauft nur, was man sich leisten kann, und benutzt nur Gekauftes', () => {
     const rosa = WAREN.find((w) => w.id === 'figur-rosa')!, lila = WAREN.find((w) => w.id === 'figur-lila')!, k = kasse([runde(1, { xp: 100, coins: 50 })]); expect(kaufbar(rosa, k)).toBe('ja'); expect(kaufbar(lila, k)).toBe('level'); expect(kaufbar(rosa, kasse([]))).toBe('coins'); expect(benutzt({ figur: 'figur-rosa' }, k, 'figur')).toBe('figur-gold');
     const nach = kasse([runde(1, { xp: 100, coins: 50 }), { t: 2, g: 'a', a: 'kauf', k: 'kauf-figur-rosa', was: 'figur-rosa', coins: -40 }]); expect(nach.coins).toBe(10); expect(kaufbar(rosa, nach)).toBe('da'); expect(benutzt({ figur: 'figur-rosa' }, nach, 'figur')).toBe('figur-rosa');
+  });
+});
+
+describe('Shop', () => {
+  const [schild, doppel] = HELFER, kauf = (e: ReturnType<typeof helferKauf>, t = jetzt, g = 'a'): Eintrag => ({ t, g, ...e }), tage = (l: number[]) => new Map(l.map((t) => [heute + t, 1]));
+  it('hat eindeutige Waren mit festem Preis und je Sorte genau eine kostenlose', () => { expect(new Set(WAREN.map((w) => w.id)).size).toBe(WAREN.length); for (const f of new Set(WAREN.map((w) => w.fach))) { const l = WAREN.filter((w) => w.fach === f); expect(l.filter((w) => !w.preis)).toHaveLength(1); expect(benutzt({}, kasse([]), f)).toBe(l[0].id); expect(l.map((w) => w.preis)).toEqual(l.map((w) => w.preis).sort((a, b) => a - b)); } });
+  it('verkauft ein Startbild je Champion', () => { const w = bildWare('Ahri', 'Ahri'), k = kasse([runde(1, { coins: 60 })]); expect(kaufbar(w, k)).toBe('ja'); expect(benutzt({ bild: w.id }, k, 'bild')).toBe('bild-ohne'); const nach = kasse([runde(1, { coins: 60 }), { t: 2, g: 'a', a: 'kauf', k: `kauf-${w.id}`, was: w.id, coins: -60 }]); expect(benutzt({ bild: w.id }, nach, 'bild')).toBe('bild-Ahri'); expect(kaufbar(bildWare('Lux', 'Lux'), nach)).toBe('coins'); });
+  it('ein gekaufter Schild rettet die Serie ab seinem Tag, nicht rückwirkend', () => {
+    const weg = [-4, -2, -1]; expect(serieAus(tage(weg), heute + 2)).toMatchObject({ tage: 0 }); expect(serieAus(tage(weg), heute + 1, new Set([heute - 1]))).toMatchObject({ tage: 3, schilde: 0 }); expect(serieAus(tage(weg), heute + 1, new Set([heute]))).toMatchObject({ tage: 3, schilde: 0 });
+    expect(serieAus(tage(weg), heute + 1, new Set([heute + 1]))).toMatchObject({ tage: 0, schilde: 1 }); expect(serieAus(tage([...weg, 0]), heute, new Set([heute]))).toMatchObject({ tage: 4, schilde: 1 }); expect(serieAus(tage([-1, 0]), heute, new Set([heute - 1, heute])).schilde).toBe(2); expect(serieAus(new Map(), heute, new Set([heute])).schilde).toBe(2);
+  });
+  it('ändert ohne Kauf nichts an der Serie', () => { for (let i = 0; i < 400; i++) { const l = Array.from({ length: 14 }, (_, x) => -x).filter((x) => (i * 7919 + x * x * 31 + i * x) % 5 > 1), a = serieAus(tage(l), heute); expect(a.schilde).toBeGreaterThanOrEqual(0); expect(a.schilde).toBeLessThanOrEqual(2); expect(serieAus(tage(l), heute, new Set())).toEqual(a); } });
+  it('verkauft höchstens zwei Schilde und einen am Tag, auch auf zwei Geräten', () => {
+    const b = [runde(jetzt - TAG, { coins: 300 }), runde(jetzt - 3 * TAG)], k = kasse(b), s = serieAus(k.runden, heute, k.schilde); expect(s.schilde).toBe(0); expect(helferStand(schild, k, s, heute)).toBe('ja'); const e = helferKauf(schild, k, heute), nach = kasse([...b, kauf(e), kauf(e, jetzt + 5, 'b')]); expect(nach.coins).toBe(300 + 5 - 60); const s2 = serieAus(nach.runden, heute, nach.schilde); expect(s2.schilde).toBe(1); expect(helferStand(schild, nach, s2, heute)).toBe('morgen'); expect(helferStand(schild, k, { ...s, schilde: 2 }, heute)).toBe('voll'); expect(helferStand(schild, kasse([]), s, heute)).toBe('coins');
+  });
+  it('verdoppelt genau eine Runde', () => {
+    const b = [runde(jetzt - 5, { coins: 100, xp: 0 })], mit = [...b, kauf(helferKauf(doppel, kasse(b), heute))], k = kasse(mit); expect(k).toMatchObject({ doppel: 1, coins: 50 }); expect(helferStand(doppel, k, serieAus(k.runden, heute), heute)).toBe('aktiv');
+    const e = rechneAb(mit, richtig(6), null, jetzt + 5); expect(e.eintrag).toMatchObject({ xp: 140, doppel: true }); const danach = [...mit, { t: jetzt + 5, g: 'a', ...e.eintrag }]; expect(kasse(danach).doppel).toBe(0); const zwei = rechneAb(danach, richtig(6), null, jetzt + 9); expect(zwei.eintrag.xp).toBe(70); expect(zwei.eintrag.doppel).toBeUndefined(); expect(helferKauf(doppel, kasse(danach), heute).k).toBe('doppel-2');
   });
 });
 

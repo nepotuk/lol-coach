@@ -2,12 +2,12 @@
 import { computed, effect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { aufgaben, benutzt, geschafft, KAPITEL, kasse, kaufbar, levelVon, MEISTER, naechsteStufe, naechsterTitel, offen, quizTag, serieAus, startEintrag, stufe, stufenVon, titelFuer, TRUHE, WAREN, type Kapitel, type Sorte, type Stufe, type Ware } from '../kern/belohnung.ts';
+import { aufgaben, benutzt, geschafft, KAPITEL, kasse, levelVon, MEISTER, naechsteStufe, naechsterTitel, offen, quizTag, serieAus, startEintrag, stufe, stufenVon, titelFuer, TRUHE, WAREN, type Kapitel, type Sorte, type Stufe } from '../kern/belohnung.ts';
 import { mehrzahl, ort, zahl } from '../kern/format.ts';
-import { lernen, quizbuch, quizwahl, schreibeBuch, setzeQuizwahl, zeige } from './zustand.ts';
+import { champSzene, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
 import { GRUBEN_BILD } from './taktik.tsx';
 import type { GrubenId } from '../kern/gruben.ts';
-import { Block, Icon, Knopf, Seite } from './teile.tsx';
+import { Icon, Knopf, Seite } from './teile.tsx';
 
 export const versuche = computed(() => [...lernen.value.values()].filter((l) => l.id.startsWith('schule-')).flatMap((l) => l.versuche));
 /** Bis zur ersten Runde mit Belohnung steht vorn, was man früher schon geübt hat. Danach steht es fest im Buch. */
@@ -15,8 +15,8 @@ export const hatStart = computed(() => quizbuch.value.some((e) => e.k === 'start
 export const buch = computed(() => (hatStart.value ? quizbuch.value : [{ t: 0, g: '', ...startEintrag(versuche.value) }, ...quizbuch.value]));
 export const stand = computed(() => kasse(buch.value));
 /** Zählt mit der Uhr, deshalb kein gemerkter Wert */
-export const serie = () => serieAus(stand.value.runden, quizTag(Date.now()));
-const wahl = (f: Sorte) => benutzt(quizwahl.value, stand.value, f);
+export const serie = () => serieAus(stand.value.runden, quizTag(Date.now()), stand.value.schilde);
+export const wahl = (f: Sorte) => benutzt(quizwahl.value, stand.value, f);
 export const feier = computed(() => wahl('feier').replace('feier-', ''));
 // Farbe der eigenen Figur und Aussehen der Karte gelten überall, wo die Taktikkarte steht.
 effect(() => { const h = document.documentElement; h.dataset.figur = wahl('figur').replace('figur-', ''); h.dataset.kluft = wahl('karte').replace('karte-', ''); });
@@ -24,7 +24,7 @@ effect(() => { const h = document.documentElement; h.dataset.figur = wahl('figur
 // ---- Kleine Zeichen, gefüllt statt gezeichnet
 export const Stern = ({ an = true, k = '' }: { an?: boolean; k?: string }) => <svg class={`stern ${an ? 'an' : ''} ${k}`} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600 14.800 8.500 21.300 9.400 16.600 13.900 17.700 20.400 12 17.300 6.300 20.400 7.400 13.900 2.700 9.400 9.200 8.500Z" /></svg>;
 export const Coin = () => <svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><circle class="innen" cx="12" cy="12" r="7" /><path d="M12 7.500 15.500 12 12 16.500 8.500 12Z" /></svg>;
-const Schild = ({ an }: { an: boolean }) => <svg class={`schutz ${an ? 'an' : ''}`} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6Z" /></svg>;
+export const Schild = ({ an }: { an: boolean }) => <svg class={`schutz ${an ? 'an' : ''}`} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6Z" /></svg>;
 const TruhenBild = ({ auf }: { auf: boolean }) => <svg class={`truhe ${auf ? 'auf' : ''}`} viewBox="0 0 64 56" aria-hidden="true"><rect class="holz" x="6" y="26" width="52" height="26" rx="4" /><g class="deckel"><path class="holz" d="M6 26v-6A14 14 0 0 1 20 6h24a14 14 0 0 1 14 14v6Z" /><path class="band" d="M14 7.500h5V26h-5zM45 7.500h5V26h-5z" /></g><path class="band" d="M14 26h5v26h-5zM45 26h5v26h-5zM6 24h52v5H6z" /><rect class="schloss" x="27" y="21" width="10" height="12" rx="2" /></svg>;
 export const GrubenZeichen = ({ g, k = '' }: { g: GrubenId; k?: string }) => <svg class={`legendenzeichen ${k}`} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill={GRUBEN_BILD[g].farbe} /><path class="zeichen" d={GRUBEN_BILD[g].bild} transform="translate(5 5) scale(.583)" /></svg>;
 export const Sterne = ({ n, k = '' }: { n: number; k?: string }) => <span class={`sterne ${k}`} role="img" aria-label={`${n} von 3 Sternen`}>{[1, 2, 3].map((i) => <Stern key={i} an={n >= i} />)}</span>;
@@ -40,7 +40,14 @@ export function Abzeichen({ xp, k = '' }: { xp: number; k?: string }) {
   const l = levelVon(xp), [, , bild] = titelFuer(l.level);
   return <span class={`abzeichen ${k}`} style={{ '--anteil': l.in / l.von, ...(bild && { '--ton': GRUBEN_BILD[bild].farbe }) } as any}><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" /><circle class="an" cx="22" cy="22" r="19" pathLength="1" /></svg><b>{l.level}</b></span>;
 }
-export const CoinStand = ({ n = stand.value.coins }: { n?: number }) => <a class="coinstand" href="#/lernen/laden" aria-label={`${zahl(n)} Coins, zum Laden`}><Coin />{zahl(n)}</a>;
+export const CoinStand = ({ n = stand.value.coins }: { n?: number }) => <a class="coinstand" href="#/lernen/laden" aria-label={`${zahl(n)} Coins, zum Shop`}><Coin />{zahl(n)}</a>;
+
+/** Die Begrüßung mit Bild, Rahmen und Titel. Dieselbe Karte zeigt im Shop, wie etwas vor dem Kauf aussieht. */
+export function Gruss({ champ, vorn, name, unter, bild = wahl('bild'), rahmen = wahl('rahmen'), titel = wahl('titel') }: { champ: string; vorn?: string; name: string; unter?: string; bild?: string; rahmen?: string; titel?: string }) {
+  const id = bild === 'bild-ohne' ? champ : bild.slice(5), t = titel === 'titel-ohne' ? null : WAREN.find((w) => w.id === titel)?.name, [ohne, setze] = useState('');
+  return <section class="gruss" data-rahmen={rahmen.slice(7)}><img key={id} src={champSzene(id)} alt="" hidden={ohne === id} onError={() => setze(id)} />
+    <h2>{vorn && <span>{vorn}</span>} <b translate={vorn ? false : undefined}>{name}</b></h2>{t && <span class="ehrentitel">{t}</span>}{unter && <p>{unter}</p>}</section>;
+}
 
 /** Oben auf der Lernseite: wer man im Quiz ist und wie weit es bis zum nächsten Level ist. */
 export function SpielerKopf() {
@@ -82,15 +89,5 @@ export function Levelkarte() {
   </div></Seite>;
 }
 
-// ---- Laden
-const SORTEN: [Sorte, string, string][] = [['figur', 'Deine Figur', 'Die Farbe von „Du“ auf jeder Quizkarte'], ['karte', 'Deine Karte', 'So sieht die Kluft im Quiz aus'], ['feier', 'Deine Feier', 'Das regnet es, wenn du ein Level schaffst']];
-const Vorschau = ({ w }: { w: Ware }) => <span class={`vorschau ${w.fach}`} data-figur={w.fach === 'figur' ? w.id.slice(6) : undefined} data-kluft={w.fach === 'karte' ? w.id.slice(6) : undefined} aria-hidden="true">{w.fach === 'figur' ? <b>Du</b> : w.fach === 'karte' ? <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice"><rect class="grund" width="60" height="40" /><path class="fluss" d="M0 4 60 38" /><path class="lane" d="M4 38 56 2" /><rect class="fels" x="14" y="24" width="9" height="5" rx="2" transform="rotate(-20 18 26)" /><rect class="fels" x="40" y="12" width="9" height="5" rx="2" transform="rotate(25 44 14)" /></svg> : <span class={`regen ${w.id.slice(6)}`}>{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} />)}</span>}</span>;
-export function Laden() {
-  const s = stand.value;
-  const nimm = async (w: Ware) => { const z = kaufbar(w, s); if (z === 'ja') { await schreibeBuch({ a: 'kauf', k: `kauf-${w.id}`, was: w.id, coins: -w.preis }); zeige(`${w.name} gehört jetzt dir`); } if (z === 'ja' || z === 'da') await setzeQuizwahl({ [w.fach]: w.id }); };
-  return <Seite titel="Laden" zurueck={['lernen', 'Spiel verstehen']} neben={<span class="coinstand"><Coin />{zahl(s.coins)}</span>} unter="Coins gibt es für Runden, neue Sterne, Bosse und die Tagestruhe.">
-    {SORTEN.map(([f, titel, text]) => <Block key={f} titel={titel}><p class="leise ladentext">{text}</p><div class="regal">{WAREN.filter((w) => w.fach === f).map((w) => { const z = kaufbar(w, s), an = wahl(f) === w.id; return <button type="button" key={w.id} class={`ware ${an ? 'an' : ''} ${z === 'level' || z === 'coins' ? 'gesperrt' : ''}`} aria-pressed={an} aria-disabled={z === 'level' || z === 'coins'} onClick={() => void nimm(w)}><Vorschau w={w} /><b>{w.name}</b><span class="preis">{an ? <><Icon n="haken" />Benutzt</> : z === 'da' ? 'Benutzen' : z === 'level' ? `Ab Level ${w.ab}` : <><Coin />{zahl(w.preis)}</>}</span></button>; })}</div></Block>)}
-  </Seite>;
-}
 /** Konfetti und Ähnliches. Reine Zierde, ohne Bewegung bleibt es weg. */
 export const Feier = ({ children }: { children?: ComponentChildren }) => <div class={`regen gross ${feier.value}`} aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': (i * 37) % 100, '--d': (i * 53) % 90, '--w': ((i * 29) % 40) - 20 } as any} />)}{children}</div>;

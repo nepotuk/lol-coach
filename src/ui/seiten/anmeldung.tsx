@@ -1,7 +1,8 @@
 // Begrüßung und Anmeldung auf der Startseite. Ohne Riot-ID allgemein, danach persönlich mit dem Spielernamen.
 import { useState } from 'preact/hooks';
 import { liesRiotId } from '../../kern/riotid.ts';
-import { alleSpiele, champName, champSzene, cockpit, imScriptable, konto, ladeStatus, lage, setzeKonto, verbinde, wartetAufLaden, zugang } from '../zustand.ts';
+import { alleSpiele, champName, cockpit, imScriptable, konto, ladeStatus, lage, setzeKonto, verbinde, wartetAufLaden, zugang } from '../zustand.ts';
+import { Gruss } from '../belohnungen.tsx';
 import { Auswahl, Icon, Knopf } from '../teile.tsx';
 import { REGIONEN } from './mehr.tsx';
 
@@ -27,10 +28,9 @@ export function anmeldungOffen(): boolean {
 }
 
 export function Begruessung() {
-  const k = zugang.value ? konto.value : null, letztes = k ? alleSpiele.value[0] : undefined, [ohneBild, setze] = useState(false);
-  return <section class="gruss"><img key={letztes?.champ ?? ''} src={champSzene(letztes?.champ ?? 'Jinx')} alt="" hidden={ohneBild} onError={() => setze(true)} />
-    {k ? <h2><span>{alleSpiele.value.length ? 'Willkommen zurück,' : 'Willkommen,'}</span> <b translate={false}>{k.name}</b></h2> : <h2><b>Herzlich willkommen</b></h2>}
-    <p>{letztes ? `Zuletzt gespielt: ${champName(letztes.champ)}` : k ? 'Deine Spiele kommen gleich.' : anmeldungOffen() ? 'Trag unten deine Riot-ID ein.' : 'Dein Coach für League of Legends'}</p></section>;
+  const k = zugang.value ? konto.value : null, letztes = k ? alleSpiele.value[0] : undefined;
+  return <Gruss champ={letztes?.champ ?? 'Jinx'} vorn={k ? (alleSpiele.value.length ? 'Willkommen zurück,' : 'Willkommen,') : undefined} name={k ? k.name : 'Herzlich willkommen'}
+    unter={letztes ? `Zuletzt gespielt: ${champName(letztes.champ)}` : k ? 'Deine Spiele kommen gleich.' : anmeldungOffen() ? 'Trag unten deine Riot-ID ein.' : 'Dein Coach für League of Legends'} />;
 }
 
 export function Anmeldung() {

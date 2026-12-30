@@ -6,7 +6,7 @@ import type { Thema } from './schulfragen.ts';
 export interface Eintrag {
   t: number; g: string; a: 'start' | 'runde' | 'truhe' | 'kauf' | 'joker'; k?: string; xp?: number; coins?: number;
   /** Nur bei Runden: gespieltes Level, Zahl der Fragen, richtige, längste Folge richtiger, geholte Sterne */
-  level?: string; n?: number; gut?: number; folge?: number; sterne?: number;
+  level?: string; n?: number; gut?: number; folge?: number; sterne?: number; /** Zählte doppelt, dafür ist ein gekaufter Verdoppler weg */ doppel?: boolean;
   /** Nur beim Start: an welchen Tagen vorher schon geübt wurde */
   tage?: number[]; /** Nur beim Kauf */ was?: string;
 }
@@ -25,18 +25,23 @@ export const SCHILD_ALLE = 5, SCHILDE_HOECHSTENS = 2;
 export interface Serie { tage: number; rekord: number; schilde: number; heute: boolean; gesamt: number; /** Gestern fehlt, zwei Runden heute retten die Serie von so vielen Tagen */ rettbar: number }
 /**
  * Tage am Stück mit mindestens einer Runde. Ein Schild deckt einen verpassten Tag automatisch ab. Man beginnt mit einem und bekommt alle fünf Lerntage eins dazu.
- * Ohne Schild lässt sich genau ein verpasster Tag mit zwei Runden am Tag danach retten.
+ * Ohne Schild lässt sich genau ein verpasster Tag mit zwei Runden am Tag danach retten. Ein gekaufter Schild gilt ab seinem Tag, nie rückwirkend.
  */
-export function serieAus(runden: Map<number, number>, heute: number): Serie {
+export function serieAus(runden: Map<number, number>, heute: number, gekauft: ReadonlySet<number> = new Set()): Serie {
   const tage = [...runden.keys()].filter((t) => t <= heute).sort((a, b) => a - b); let n = 0, rekord = 0, schilde = 1, zuletzt: number | null = null, rettbar = 0;
+  const dazu = (t: number) => { if (gekauft.has(t)) schilde = Math.min(SCHILDE_HOECHSTENS, schilde + 1); };
+  /** Geht die verpassten Tage durch. Reichen die Schilde nicht für alle, bleibt keiner davon verbraucht. */
+  const deckt = (von: number, bis: number) => { let s = schilde, ganz = true; for (let t = von; t <= bis; t++) { if (gekauft.has(t)) s = Math.min(SCHILDE_HOECHSTENS, s + 1); if (s > 0) s--; else ganz = false; } if (ganz) schilde = s; else for (let t = von; t <= bis; t++) dazu(t); return ganz; };
+  for (const t of gekauft) if (!tage.length || t < tage[0]) dazu(t);
   for (const t of tage) {
     const luecke = zuletzt == null ? 0 : t - zuletzt - 1;
-    if (luecke > 0) { if (luecke <= schilde) schilde -= luecke; else if (luecke === 1 && runden.get(t)! >= 2) { /* gerettet */ } else { if (t === heute && luecke === 1) rettbar = n; n = 0; } }
-    n++; rekord = Math.max(rekord, n); zuletzt = t; if ((tage.indexOf(t) + 1) % SCHILD_ALLE === 0) schilde = Math.min(SCHILDE_HOECHSTENS, schilde + 1);
+    if (luecke > 0) { if (deckt(zuletzt! + 1, t - 1)) { /* Schilde haben gereicht */ } else if (luecke === 1 && runden.get(t)! >= 2) { /* gerettet */ } else { if (t === heute && luecke === 1) rettbar = n; n = 0; } }
+    n++; rekord = Math.max(rekord, n); zuletzt = t; if ((tage.indexOf(t) + 1) % SCHILD_ALLE === 0) schilde = Math.min(SCHILDE_HOECHSTENS, schilde + 1); dazu(t);
   }
   const offen = zuletzt == null ? 0 : heute - zuletzt - 1;
   // Heute noch nicht geübt: Die Serie steht, solange die Schilde reichen.
-  if (offen > 0) { if (offen <= schilde) schilde -= offen; else { if (offen === 1) rettbar = n; n = 0; } }
+  if (offen > 0 && !deckt(zuletzt! + 1, heute - 1)) { if (offen === 1) rettbar = n; n = 0; }
+  if (zuletzt != null && zuletzt < heute) dazu(heute);
   return { tage: n, rekord, schilde, heute: zuletzt === heute, gesamt: tage.length, rettbar };
 }
 
@@ -77,16 +82,16 @@ export const sterneFuer = (gut: number, n: number, noetig: number) => (gut >= n 
 export const VERSUCHE = 3;
 
 // ---- Kasse
-export interface Kasse { xp: number; coins: number; sterne: Map<string, number>; mal: Map<string, number>; runden: Map<number, number>; gekauft: Set<string>; truhen: Set<number>; summe: number }
+export interface Kasse { xp: number; coins: number; sterne: Map<string, number>; mal: Map<string, number>; runden: Map<number, number>; gekauft: Set<string>; truhen: Set<number>; summe: number; /** An welchen Tagen ein Schild gekauft wurde */ schilde: Set<number>; /** Gekaufte Verdoppler insgesamt und noch übrige */ doppelt: number; doppel: number }
 export function kasse(buch: Eintrag[]): Kasse {
-  const k: Kasse = { xp: 0, coins: 0, sterne: new Map(), mal: new Map(), runden: new Map(), gekauft: new Set(), truhen: new Set(), summe: 0 };
+  const k: Kasse = { xp: 0, coins: 0, sterne: new Map(), mal: new Map(), runden: new Map(), gekauft: new Set(), truhen: new Set(), summe: 0, schilde: new Set(), doppelt: 0, doppel: 0 };
   for (const e of vereineBuch(buch, [])) {
     k.xp += e.xp ?? 0; k.coins += e.coins ?? 0;
     if (e.a === 'start') for (const t of e.tage ?? []) k.runden.set(t, Math.max(1, k.runden.get(t) ?? 0));
-    if (e.a === 'runde') { const t = quizTag(e.t); k.runden.set(t, (k.runden.get(t) ?? 0) + 1); if (e.level) { k.mal.set(e.level, (k.mal.get(e.level) ?? 0) + 1); k.sterne.set(e.level, Math.max(k.sterne.get(e.level) ?? 0, e.sterne ?? 0)); } }
-    if (e.a === 'kauf' && e.was) k.gekauft.add(e.was); if (e.a === 'truhe') k.truhen.add(quizTag(e.t));
+    if (e.doppel) k.doppel--; if (e.a === 'runde') { const t = quizTag(e.t); k.runden.set(t, (k.runden.get(t) ?? 0) + 1); if (e.level) { k.mal.set(e.level, (k.mal.get(e.level) ?? 0) + 1); k.sterne.set(e.level, Math.max(k.sterne.get(e.level) ?? 0, e.sterne ?? 0)); } }
+    if (e.a === 'kauf' && e.was) { k.gekauft.add(e.was); if (e.was === 'schild') k.schilde.add(quizTag(e.t)); if (e.was === 'doppel') { k.doppelt++; k.doppel++; } } if (e.a === 'truhe') k.truhen.add(quizTag(e.t));
   }
-  k.coins = Math.max(0, k.coins); k.summe = [...k.sterne.values()].reduce((a, b) => a + b, 0); return k;
+  k.coins = Math.max(0, k.coins); k.doppel = Math.max(0, k.doppel); k.summe = [...k.sterne.values()].reduce((a, b) => a + b, 0); return k;
 }
 export const geschafft = (k: Kasse, id: string) => (k.sterne.get(id) ?? 0) > 0 || (k.mal.get(id) ?? 0) >= VERSUCHE;
 /** Das Level, das als Nächstes dran ist */
@@ -113,22 +118,34 @@ export interface Antwort { richtig: boolean; /** Mit Joker gelöst */ joker?: bo
 export interface Abrechnung { eintrag: Omit<Eintrag, 't' | 'g'>; vorher: Kasse; nachher: Kasse; serieVorher: Serie; serie: Serie; neueSterne: number; sterne: number; aufstieg: boolean; gruende: [string, number][] }
 export function rechneAb(buch: Eintrag[], antworten: Antwort[], level: Stufe | null, jetzt: number): Abrechnung {
   const heute = quizTag(jetzt), vorher = kasse(buch), n = antworten.length, gut = antworten.filter((a) => a.richtig).length; let folge = 0, lauf = 0; for (const a of antworten) folge = Math.max(folge, (lauf = a.richtig ? lauf + 1 : 0));
-  const xp = antworten.reduce((s, a) => s + (!a.richtig ? 0 : a.schon ? XP.nochmal : a.joker ? XP.joker : XP.richtig), 0) + XP.runde, sterne = level ? sterneFuer(gut, n, level.noetig) : 0, neueSterne = level ? Math.max(0, sterne - (vorher.sterne.get(level.id) ?? 0)) : 0;
-  const mit = (e: Partial<Eintrag>) => [...buch, { t: jetzt, g: '~', ...e } as Eintrag], roh = kasse(mit({ a: 'runde', xp })), serieVorher = serieAus(vorher.runden, heute), serie = serieAus(roh.runden, heute), auf = levelVon(roh.xp).level - levelVon(vorher.xp).level, erste = !vorher.runden.has(heute);
+  const doppel = vorher.doppel > 0, xp = (doppel ? 2 : 1) * (antworten.reduce((s, a) => s + (!a.richtig ? 0 : a.schon ? XP.nochmal : a.joker ? XP.joker : XP.richtig), 0) + XP.runde), sterne = level ? sterneFuer(gut, n, level.noetig) : 0, neueSterne = level ? Math.max(0, sterne - (vorher.sterne.get(level.id) ?? 0)) : 0;
+  const mit = (e: Partial<Eintrag>) => [...buch, { t: jetzt, g: '~', ...e } as Eintrag], roh = kasse(mit({ a: 'runde', xp })), serieVorher = serieAus(vorher.runden, heute, vorher.schilde), serie = serieAus(roh.runden, heute, roh.schilde), auf = levelVon(roh.xp).level - levelVon(vorher.xp).level, erste = !vorher.runden.has(heute);
   const gruende = ([['Erste Runde heute', erste ? COINS.erste : 0], ['Neue Sterne', neueSterne * COINS.stern], ['Boss besiegt', level?.boss && sterne > 0 && !vorher.sterne.get(level.id) ? COINS.boss : 0], ['Alles richtig', n > 0 && gut === n ? COINS.alles : 0], ['Level aufgestiegen', auf * COINS.aufstieg], ['Sieben Tage am Stück', erste && serie.tage > 0 && serie.tage % 7 === 0 ? COINS.woche : 0]] as [string, number][]).filter((g) => g[1] > 0);
-  const eintrag = { a: 'runde' as const, xp, coins: gruende.reduce((s, g) => s + g[1], 0), n, gut, folge, ...(level && { level: level.id, sterne }) };
+  const eintrag = { a: 'runde' as const, xp, coins: gruende.reduce((s, g) => s + g[1], 0), n, gut, folge, ...(doppel && { doppel }), ...(level && { level: level.id, sterne }) };
   return { eintrag, vorher, nachher: kasse(mit(eintrag)), serieVorher, serie, neueSterne, sterne, aufstieg: auf > 0, gruende };
 }
 
-// ---- Laden: nur Aussehen, feste Preise
-export type Sorte = 'figur' | 'karte' | 'feier';
+// ---- Shop: Aussehen und zwei Helfer, feste Preise
+export type Sorte = 'figur' | 'karte' | 'feier' | 'bild' | 'rahmen' | 'titel';
 export interface Ware { id: string; fach: Sorte; name: string; preis: number; /** Erst ab diesem Spielerlevel zu haben */ ab: number }
 export const WAREN: Ware[] = [
   { id: 'figur-gold', fach: 'figur', name: 'Gold', preis: 0, ab: 1 }, { id: 'figur-rosa', fach: 'figur', name: 'Rosa', preis: 40, ab: 1 }, { id: 'figur-gruen', fach: 'figur', name: 'Gift', preis: 80, ab: 5 }, { id: 'figur-lila', fach: 'figur', name: 'Leere', preis: 120, ab: 8 }, { id: 'figur-weiss', fach: 'figur', name: 'Mondlicht', preis: 200, ab: 12 },
   { id: 'karte-wald', fach: 'karte', name: 'Kluft', preis: 0, ab: 1 }, { id: 'karte-winter', fach: 'karte', name: 'Winter', preis: 100, ab: 4 }, { id: 'karte-vulkan', fach: 'karte', name: 'Vulkan', preis: 180, ab: 9 }, { id: 'karte-nacht', fach: 'karte', name: 'Schatteninseln', preis: 260, ab: 14 },
   { id: 'feier-konfetti', fach: 'feier', name: 'Konfetti', preis: 0, ab: 1 }, { id: 'feier-funken', fach: 'feier', name: 'Funkenregen', preis: 90, ab: 6 }, { id: 'feier-poro', fach: 'feier', name: 'Schneegestöber', preis: 150, ab: 10 },
+  { id: 'rahmen-ohne', fach: 'rahmen', name: 'Kein Rahmen', preis: 0, ab: 1 }, { id: 'rahmen-bronze', fach: 'rahmen', name: 'Bronze', preis: 60, ab: 1 }, { id: 'rahmen-frost', fach: 'rahmen', name: 'Frost', preis: 110, ab: 4 }, { id: 'rahmen-gold', fach: 'rahmen', name: 'Gold', preis: 170, ab: 8 }, { id: 'rahmen-hextech', fach: 'rahmen', name: 'Hextech', preis: 240, ab: 11 }, { id: 'rahmen-feuer', fach: 'rahmen', name: 'Drachenfeuer', preis: 350, ab: 16 },
+  { id: 'titel-ohne', fach: 'titel', name: 'Kein Titel', preis: 0, ab: 1 }, { id: 'titel-vasall', fach: 'titel', name: 'Vasallenschreck', preis: 50, ab: 1 }, { id: 'titel-ward', fach: 'titel', name: 'Wardmeister', preis: 90, ab: 5 }, { id: 'titel-drache', fach: 'titel', name: 'Drachentöter', preis: 150, ab: 8 }, { id: 'titel-baron', fach: 'titel', name: 'Baronjäger', preis: 220, ab: 12 }, { id: 'titel-legende', fach: 'titel', name: 'Kluftlegende', preis: 400, ab: 20 },
 ];
-export const GRUND: Record<Sorte, string> = { figur: 'figur-gold', karte: 'karte-wald', feier: 'feier-konfetti' };
+/** Das Startbild gibt es für jeden Champion einzeln, deshalb steht es nicht in der Liste oben. */
+export const bildWare = (champ: string, name: string): Ware => ({ id: `bild-${champ}`, fach: 'bild', name, preis: 60, ab: 1 });
+/** Helfer verbrauchen sich. `k` sorgt dafür, dass zwei Geräte nie doppelt bezahlen. */
+export interface Helfer { id: 'schild' | 'doppel'; name: string; text: string; preis: number }
+export const HELFER: Helfer[] = [
+  { id: 'schild', name: 'Schild', text: 'Rettet deine Serie, wenn du einen Tag verpasst.', preis: 60 },
+  { id: 'doppel', name: 'Doppelte XP', text: 'Deine nächste Runde zählt doppelt.', preis: 50 },
+];
+export const helferStand = (h: Helfer, k: Kasse, s: Serie, heute: number): 'voll' | 'morgen' | 'aktiv' | 'coins' | 'ja' => (h.id === 'schild' ? (s.schilde >= SCHILDE_HOECHSTENS ? 'voll' : k.schilde.has(heute) ? 'morgen' : null) : k.doppel > 0 ? 'aktiv' : null) ?? (k.coins < h.preis ? 'coins' : 'ja');
+export const helferKauf = (h: Helfer, k: Kasse, heute: number): Omit<Eintrag, 't' | 'g'> => ({ a: 'kauf', k: h.id === 'schild' ? `schild-${heute}` : `doppel-${k.doppelt + 1}`, was: h.id, coins: -h.preis });
+export const GRUND: Record<Sorte, string> = { figur: 'figur-gold', karte: 'karte-wald', feier: 'feier-konfetti', bild: 'bild-ohne', rahmen: 'rahmen-ohne', titel: 'titel-ohne' };
 /** Was gerade benutzt wird. Nur, was auch gekauft ist. */
 export const benutzt = (wahl: Partial<Record<Sorte, string>> | undefined, k: Kasse, f: Sorte) => { const w = wahl?.[f]; return w && k.gekauft.has(w) ? w : GRUND[f]; };
 export const kaufbar = (w: Ware, k: Kasse): 'da' | 'level' | 'coins' | 'ja' => (!w.preis || k.gekauft.has(w.id) ? 'da' : levelVon(k.xp).level < w.ab ? 'level' : k.coins < w.preis ? 'coins' : 'ja');

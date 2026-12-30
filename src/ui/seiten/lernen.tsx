@@ -15,6 +15,7 @@ import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
 import { bildVon, champions, champName, echteSzenen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
 import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Levelkarte, serie, SpielerKopf, stand as kassenstand, Stern, Tagesaufgaben, versuche, Zaehler } from '../belohnungen.tsx';
+import { ShopKarte } from './shop.tsx';
 import { GLOSSAR } from '../glossar.ts';
 import { GRUBEN_BILD, Muster, Legende, ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
 import { Block, Icon, Karte, Knopf, Portrait, Seite, T, gehe, type IconName } from '../teile.tsx';
@@ -43,7 +44,7 @@ export function LernKarte() {
 export function QuizKarte() {
   const s = serie(), k = kassenstand.value, n = naechsteStufe(k), l = levelVon(k.xp);
   return <section class="quizkarte" aria-label="Rift Master"><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
-    <div class="quizkarte-kopf"><h2>Rift Master</h2><CoinStand /></div>
+    <div class="quizkarte-kopf"><h2><a href="#/lernen">Rift Master<Icon n="vor" /></a></h2><CoinStand /></div>
     <div class="quizkarte-stand"><Abzeichen xp={k.xp} /><p><b>{titelFuer(l.level)[1]}</b><span>{`Noch ${zahl(l.fehlt)} XP bis Level ${l.level + 1}`}</span></p><a class={`coinstand serienstand ${s.tage ? 'an' : ''}`} href="#/lernen" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</a></div>
     <div class="quizkarte-fuss"><p><b>{n.kapitel.name}</b><span>{s.tage && !s.heute ? 'Eine Runde, und deine Serie läuft weiter.' : `${nameVon(n)}, ${n.fragen} kurze Fragen`}</span></p><a class="knopf voll" href={`#/lernen/level/${n.id}`}>Los<Icon n="vor" /></a></div></section>;
 }
@@ -54,7 +55,7 @@ export function Lernen() {
   return <Seite titel="Spiel verstehen">
     <SpielerKopf />
     <Block titel="Rift Master"><section class={`quizstart ${n.boss ? 'bossstart' : ''}`} style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><TaktikKarte szene={stelle(BILD, r)} ich={r} ruhig ganz={false} />{n.boss && <GrubenZeichen g={n.kapitel.boss} k="bossbild" />}<div class="quizstart-text"><small>{n.kapitel === MEISTER ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h2>{n.kapitel.name}</h2><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : <>{n.kapitel.text}<br />{`${n.fragen} kurze Fragen`}</>}</p>
-      <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : 'Level spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Levelkarte</a></div></div></section></Block>
+      <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : 'Level spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Levelkarte</a></div></div></section>{kassenstand.value.doppel > 0 && <p class="doppelzeile"><b>2×</b>Deine nächste Runde zählt doppelt</p>}<ShopKarte /></Block>
     <Block titel="Heute"><Tagesaufgaben /></Block>
     <Block titel="Frei üben" neben={<span class="leise zahlen">{gelernt} von {von} gelernt</span>}><a class="karte rollenkarte" href="#/lernen/quiz"><i><Icon n="blitz" /></i><div><b>Gemischte Runde</b><p>{f.length ? <>Auch zu dem, was dir gerade am meisten schadet: {REGEL[f[0]].titel}.</> : <>{RUNDE} Fragen aus allen Themen.</>}</p></div><Icon n="vor" k="pfeil" /></a>
       <nav class="themen" aria-label="Themen">{THEMEN.map((x) => themaFuer(x, r)).map((x) => { const y = t.find((z) => z.thema === x.id)!; return <a key={x.id} href={`#/lernen/quiz/${x.id}`} aria-label={`${x.name}, ${y.gelernt} von ${y.von} gelernt`}><Ring wert={y.gelernt} von={y.von} icon={THEMA_ICON[x.id]} /><b>{x.name}</b><span>{x.text}</span></a>; })}</nav>
@@ -160,8 +161,8 @@ function Auswertung({ antworten, r, thema, level, e, nochmal }: { antworten: Ant
     <div class="belohnung">
       {level ? <div class={`grosseSterne ${sterne ? '' : 'keine'}`} role="img" aria-label={`${sterne} von 3 Sternen, ${gut} von ${n} richtig`}>{[1, 2, 3].map((i) => <Stern key={i} an={sterne >= i} k={`s${i}`} />)}</div> : null}
       <p class="ergebniszahl"><b>{gut} von {n}</b> richtig{sitzen > 0 && <span class="leise">{`${sitzen} davon sitzen jetzt`}</span>}</p>
-      {e && <XpBalken von={e.vorher.xp} bis={e.nachher.xp} />}
-      {e?.aufstieg && <p class="aufstieg"><b>{titelNeu ? `Du bist jetzt ${titel}` : `Du bist jetzt Level ${neu}`}</b>{waren.length > 0 && <span>{`Neu im Laden: ${waren.map((w) => w.name).join(', ')}`}</span>}</p>}
+      {e && <XpBalken von={e.vorher.xp} bis={e.nachher.xp} />}{e?.eintrag.doppel && <p class="doppelzeile"><b>2×</b>Diese Runde zählte doppelt</p>}
+      {e?.aufstieg && <p class="aufstieg"><b>{titelNeu ? `Du bist jetzt ${titel}` : `Du bist jetzt Level ${neu}`}</b>{waren.length > 0 && <span>{`Neu im Shop: ${waren.map((w) => w.name).join(', ')}`}</span>}</p>}
       {e && <ul class="beute">{(e.eintrag.coins ?? 0) > 0 && <li><Coin /><span><b>+<Zaehler bis={e.eintrag.coins ?? 0} warte={600} /> Coins</b>{e.gruende.length > 0 && <small class="leise">{e.gruende.map(([g]) => g).join(', ')}</small>}</span></li>}<li class="glut"><Icon n="flamme" /><span><b>{mehrzahl(e.serie.tage, 'Tag', 'Tage')}</b><small class="leise">{e.serie.schilde > e.serieVorher.schilde ? 'Neuer Schild verdient' : 'am Stück'}</small></span></li></ul>}
     </div>
     <div class="knoepfe">{level ? (da || frei ? <Knopf onClick={() => gehe(`lernen/level/${naechste.id}`)}>{naechste.boss ? 'Weiter zum Boss' : 'Nächstes Level'}</Knopf> : <Knopf onClick={nochmal}>Noch einmal versuchen</Knopf>) : <Knopf onClick={nochmal}>Noch eine Runde</Knopf>}{level ? <Knopf art="sanft" onClick={() => gehe('lernen/karte')}>Levelkarte</Knopf> : !thema && schwach && schwach.gut < schwach.von ? <Knopf art="sanft" onClick={() => gehe(`lernen/quiz/${schwach.id}`)}>{schwach.name} üben</Knopf> : <Knopf art="sanft" onClick={() => gehe('lernen')}>Fertig</Knopf>}</div>
