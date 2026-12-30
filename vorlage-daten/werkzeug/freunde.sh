@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Tauscht den Quizstand mit Freunden über das gemeinsame Archiv. Ohne Schlüssel oder ohne Freundesliste passiert nichts.
+# Tauscht den Quizstand mit Freunden über das gemeinsame Archiv. Ohne Schlüssel passiert nichts.
 set -eu
-[ -n "${FREUNDE_KEY:-}" ] && [ -f lernen/freunde.json ] || exit 0
+[ -n "${FREUNDE_KEY:-}" ] || exit 0
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 (umask 077; printf '%s\n' "$FREUNDE_KEY" > "$T/k")
 echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$T/h"

@@ -3,7 +3,7 @@
 import { benutzt, kasse, levelVon, quizTag, serieAus, type Eintrag, type Sorte } from './belohnung.ts';
 
 /** Liegt beim Spieler selbst. `f:<kennung>` enthält den Namen, solange man befreundet sein will, und ist leer nach dem Entfernen oder Ablehnen. */
-export type Freundesliste = { schema: 1; id: 'freunde'; versuche: []; dabei?: boolean; geaendert: Record<string, number> } & Record<`f:${string}`, string>;
+export type Freundesliste = { schema: 1; id: 'freunde'; versuche: []; /** Fehlt es, hat man sich noch nicht entschieden: Anfragen kommen an, geteilt wird nichts. */ dabei?: boolean; frisch?: number; geaendert: Record<string, number> } & Record<`f:${string}`, string>;
 export interface Stand { id: string; zeit: number; level: number; sterne: number; serie: number; /** XP je Quiztag, nur diese und die letzte Woche */ tage: Record<string, number>; titel?: string; bild?: string }
 /** So liegt ein Spieler im gemeinsamen Archiv */
 export interface Eintragung extends Stand { will: string[] }

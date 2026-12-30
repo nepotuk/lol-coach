@@ -43,10 +43,10 @@ export function Abzeichen({ xp, k = '' }: { xp: number; k?: string }) {
 export const CoinStand = ({ n = stand.value.coins }: { n?: number }) => <a class="coinstand" href="#/lernen/laden" aria-label={`${zahl(n)} Coins, zum Shop`}><Coin />{zahl(n)}</a>;
 
 /** Die Begrüßung mit Bild, Rahmen und Titel. Dieselbe Karte zeigt im Shop, wie etwas vor dem Kauf aussieht. */
-export function Gruss({ champ, vorn, name, unter, rechts, bild = wahl('bild'), rahmen = wahl('rahmen'), titel = wahl('titel') }: { champ: string; vorn?: string; name: string; unter?: string; rechts?: ComponentChildren; bild?: string; rahmen?: string; titel?: string }) {
+export function Gruss({ champ, vorn, name, unter, bild = wahl('bild'), rahmen = wahl('rahmen'), titel = wahl('titel') }: { champ: string; vorn?: string; name: string; unter?: string; bild?: string; rahmen?: string; titel?: string }) {
   const id = bild === 'bild-ohne' ? champ : bild.slice(5), t = titel === 'titel-ohne' ? null : WAREN.find((w) => w.id === titel)?.name, [ohne, setze] = useState('');
   return <section class="gruss" data-rahmen={rahmen.slice(7)}><img key={id} src={champSzene(id)} alt="" hidden={ohne === id} onError={() => setze(id)} />
-    <h2>{vorn && <span>{vorn}</span>} <b translate={vorn ? false : undefined}>{name}</b></h2>{t && <span class="ehrentitel">{t}</span>}{unter && <p>{unter}</p>}{rechts}</section>;
+    <h2>{vorn && <span>{vorn}</span>} <b translate={vorn ? false : undefined}>{name}</b></h2>{t && <span class="ehrentitel">{t}</span>}{unter && <p>{unter}</p>}</section>;
 }
 
 /** Oben auf der Lernseite: wer man im Quiz ist und wie weit es bis zum nächsten Level ist. */

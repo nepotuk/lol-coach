@@ -2,7 +2,7 @@ name: Freunde abgleichen
 on:
   push:
     branches: [main]
-    paths: ['lernen/freunde.json', 'lernen/quiz-*.json']
+    paths: ['lernen/freunde.json']
   workflow_dispatch:
 permissions:
   contents: write

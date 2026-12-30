@@ -76,7 +76,7 @@ function PunktKarte({ p }: { p: Punkt }) {
     <Auswahl name={p.titel} wert={w} werte={istAufgabe(p) ? [['ja', 'Erledigt'], ['nein', 'Hakt'], ['spaeter', 'Später']] : [['ja', 'Ja'], ['nein', 'Nein'], ['spaeter', 'Später']]} setze={(x) => d.waehle(p.id, w === x ? null : x)} />
     {(p.beleg || p.aufwand) && <details><summary>{p.aufwand ? `Aufwand ${p.aufwand}` : 'Mehr dazu'}</summary>{p.beleg && <p class="klein">{p.beleg}</p>}{g && <p class={`klein ${g[1]}`}>{g[0]}</p>}</details>}</li>;
 }
-const BEREICH: [string, string][] = [['freigabe', 'Wartet auf dich'], ['neu', 'Neue Funktionen'], ['werkzeug', 'Kleine Werkzeuge'], ['fehler', 'Fehler beheben'], ['bedienung', 'Einfacher bedienen'], ['daten', 'Mehr aus Riots Daten machen'], ['regeln', 'Riot-Regeln und Sicherheit'], ['wunsch', 'Größere Wünsche']];
+const BEREICH: [string, string][] = [['freigabe', 'Wartet auf dich'], ['name', 'Name wählen'], ['neu', 'Neue Funktionen'], ['werkzeug', 'Kleine Werkzeuge'], ['fehler', 'Fehler beheben'], ['bedienung', 'Einfacher bedienen'], ['daten', 'Mehr aus Riots Daten machen'], ['regeln', 'Riot-Regeln und Sicherheit'], ['wunsch', 'Größere Wünsche']];
 function Entscheiden() {
   const [f, setze] = useState<'offen' | 'ja' | 'alle'>('offen'), eben = useRef(new Set<string>()), l = d.punkte.value.filter((p) => p.status === 'offen' && !istAufgabe(p));
   // Was hier gerade beantwortet wurde, bleibt stehen, bis man den Filter wechselt. Sonst springt die Liste unter dem Finger weg.

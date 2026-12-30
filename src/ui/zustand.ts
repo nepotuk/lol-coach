@@ -229,8 +229,8 @@ export async function schreibeBuch(...zeilen: Omit<Eintrag, 't' | 'g'>[]) {
 export const freundesliste = computed(() => lernen.value.get('freunde') as unknown as Freundesliste | undefined);
 export const freunde = lies((l) => l.lies<Freundesstand>('status/freunde.json'));
 /** `dabei` schaltet das Teilen an und aus. Ein Name fügt hinzu oder nimmt eine Anfrage an, `null` entfernt oder lehnt ab. */
-export async function setzeFreunde(x: { dabei?: boolean; wer?: Record<string, string | null> }) {
-  const t = Date.now(), alt = freundesliste.value ?? { schema: 1, id: 'freunde', versuche: [], geaendert: {} }, neu: Record<string, unknown> = { ...(x.dabei != null && { dabei: x.dabei }), ...Object.fromEntries(Object.entries(x.wer ?? {}).map(([id, name]) => [`f:${kennung(id)}`, name ?? ''])) };
+export async function setzeFreunde(x: { dabei?: boolean; frisch?: number; wer?: Record<string, string | null> }) {
+  const t = Date.now(), alt = freundesliste.value ?? { schema: 1, id: 'freunde', versuche: [], geaendert: {} }, neu: Record<string, unknown> = { ...(x.dabei != null && { dabei: x.dabei }), ...(x.frisch && { frisch: x.frisch }), ...Object.fromEntries(Object.entries(x.wer ?? {}).map(([id, name]) => [`f:${kennung(id)}`, name ?? ''])) };
   await lager().aendere('lernen/freunde.json', { ...alt, ...neu, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(neu).map((f) => [f, t])) } } as any);
 }
 export async function setzeQuizwahl(w: Partial<Record<Sorte, string>>) {
@@ -417,6 +417,8 @@ function uebernimm() {
 export async function trenne() { await speicher.leere(); zugang.value = null; testAus.value = true; await speicher.setzeKv('testAus', true); abgleich = new Abgleich(speicher, null, aktualisiere); wartetAufLaden.value = null; await setzeAnsicht({}); aktualisiere(); }
 export async function testdatenWeg() { testAus.value = true; test = new Testlager(); await speicher.setzeKv('test', undefined); await speicher.setzeKv('testAus', true); version.value++; }
 export async function testdatenAn() { testAus.value = false; await speicher.setzeKv('testAus', undefined); fuelleTest(); }
+/** Ist der Stand der Freunde älter, bittet das die Automatik um einen neuen. Jede Bitte kostet eine Freiminute bei GitHub, deshalb mit Abstand. */
+export const frischeFreunde = async (minuten: number) => { const l = freundesliste.value, jetzt = Date.now(); if (zugang.value && !testmodus.value && l?.dabei && jetzt - Math.max(freunde.value?.zeit ?? 0, l.frisch ?? 0) > minuten * 6e4) await setzeFreunde({ frisch: jetzt }); };
 export const holeFreunde = () => (zugang.value ? abgleich.los() : undefined);
 export const aktualisiereJetzt = () => abgleich.los().then(uebernimm).then(ladeWennAlt);
 

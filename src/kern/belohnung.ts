@@ -18,9 +18,9 @@ export function vereineBuch(a: Eintrag[], b: Eintrag[]): Eintrag[] {
   return [...m.values()];
 }
 
-// ---- Tage. Ein Quiztag endet um 4 Uhr morgens, damit eine lange Nacht noch zählt.
+// ---- Tage. Ein Quiztag endet um 4 Uhr morgens, damit eine lange Nacht noch zählt. Die Nummer des Tages ist überall auf der Welt gleich.
 const TAG = 864e5;
-export const quizTag = (t: number) => { const d = new Date(t - 4 * 36e5); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / TAG); };
+export const quizTag = (t: number) => { const d = new Date(t - 4 * 36e5); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / TAG; };
 export const SCHILD_ALLE = 5, SCHILDE_HOECHSTENS = 2;
 export interface Serie { tage: number; rekord: number; schilde: number; heute: boolean; gesamt: number; /** Gestern fehlt, zwei Runden heute retten die Serie von so vielen Tagen */ rettbar: number }
 /**

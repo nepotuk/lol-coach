@@ -1,4 +1,5 @@
 // Startseite: Symbole wie auf dem iPhone. Antippen lässt das Symbol zum farbigen Fenster aufwachsen.
+import { FreundeKnopf } from './freunde.tsx';
 import { useRef, useState } from 'preact/hooks';
 import { STUFE } from '../../kern/rang.ts';
 import { englisch } from '../uebersetzen.ts';
@@ -70,7 +71,7 @@ const wartetNachspiel = () => !testmodus.value && !!alleSpiele.value[0] && alleS
 export function Start() {
   const en = sprache.value === 'en', neu = anmeldungOffen(), K = (f: Fenster) => <a key={f.id} href={`#/${f.id === 'vorspiel' && wartetNachspiel() ? 'nachspiel' : f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.id === 'vorspiel' && wartetNachspiel() ? (en ? 'Your game is ready' : 'Dein Spiel ist bereit') : f.text}</span></a>, rad = FENSTER.find((f) => f.oben)!;
   return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>LoL Coach</h1>
-    <div class="kopfrechts"><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
+    <div class="kopfrechts"><FreundeKnopf /><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
     <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></div></header>
     <Begruessung />{!neu && <QuizKarte />}
     <nav class="bereiche" aria-label={en ? 'Areas' : 'Bereiche'}>{BEREICHE.map(K)}<div class="kleinere">{FENSTER.filter((f) => !f.gruppe && !f.oben).map(K)}</div></nav>

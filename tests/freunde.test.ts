@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
@@ -24,7 +24,10 @@ describe('Rift Friends', () => {
   it('tauscht über das gemeinsame Archiv und räumt beim Aussteigen auf', async () => {
     const w = mkdtempSync(join(tmpdir(), 'freunde-')), skript = join(w, 'freunde.mjs'), dort = join(w, 'dort'); mkdirSync(dort); await build({ entryPoints: ['aktion/start-freunde.ts'], outfile: skript, bundle: true, platform: 'node', format: 'esm' });
     const lege = (p: string, id: string, freund: string, dabei = true) => { const o = join(w, p); for (const x of ['lernen', 'einstellungen']) mkdirSync(join(o, x), { recursive: true }); const [name, t] = id.split('#'); writeFileSync(join(o, 'einstellungen/konto.json'), JSON.stringify({ konto: { name, tag: t, region: 'EUW' } })); writeFileSync(join(o, 'lernen/quiz-2026-12.json'), JSON.stringify({ buch: [runde(Date.now(), 70)] })); writeFileSync(join(o, 'lernen/freunde.json'), JSON.stringify({ ...liste({ [`f:${kennung(freund)}`]: freund }), dabei })); return () => { execFileSync('node', [skript, dort, p], { cwd: o, env: { ...process.env, TZ: 'Europe/Berlin' } }); return JSON.parse(readFileSync(join(o, 'status/freunde.json'), 'utf8')); }; };
-    const a = lege('a', 'Anna#EUW', 'Ben#EUW'), b = lege('b', 'Ben#EUW', 'Anna#EUW'); expect(a().freunde).toEqual([]); expect(b().freunde[0]).toMatchObject({ id: 'Anna#EUW' }); expect(a().freunde[0]).toMatchObject({ id: 'Ben#EUW', serie: 1 }); expect(Object.values(a().freunde[0].tage)).toEqual([70]);
+    const a = lege('a', 'Anna#EUW', 'Ben#EUW'), neu = lege('b', 'Ben#EUW', 'Anna#EUW'); expect(a().freunde).toEqual([]);
+    // Ben hat die Freunde noch nie geöffnet: Die Anfrage kommt an, von Ben geht nichts hinaus.
+    rmSync(join(w, 'b/lernen/freunde.json')); expect(neu()).toMatchObject({ freunde: [], anfragen: ['Anna#EUW'] }); expect(existsSync(join(dort, 'spieler/b.json'))).toBe(false);
+    const b = lege('b', 'Ben#EUW', 'Anna#EUW'); expect(b().freunde[0]).toMatchObject({ id: 'Anna#EUW' }); expect(a().freunde[0]).toMatchObject({ id: 'Ben#EUW', serie: 1 }); expect(Object.values(a().freunde[0].tage)).toEqual([70]);
     lege('b', 'Ben#EUW', 'Anna#EUW', false)(); expect(existsSync(join(dort, 'spieler/b.json'))).toBe(false); expect(a().freunde).toEqual([]);
   });
 });
