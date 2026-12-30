@@ -10,9 +10,10 @@
 .zahnrad .symbolbild .s-vorn { fill: var(--text); stroke: var(--text); } .zahnrad .symbolbild .s-hinten { fill: var(--text); }
 @media (min-width: 60rem) { .bereiche > a .symbolbild { width: 5.75rem; height: 5.75rem; } }
 @media (max-width: 59.99rem) { .start:has(.anmeldung) .bereiche > a .symbolbild { width: 3.5rem; height: 3.5rem; } }
-@media (max-width: 27rem) { .startkopf { gap: .5rem; } .kopfrechts { gap: .375rem; } .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1.875rem; } }
-@media (max-width: 23rem) { .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1.625rem; } }
-@media (max-width: 22rem) { .kopfrechts { gap: .25rem; } .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1.25rem; } .wahl.sprache button { min-width: 2.75rem; } }
+@media (max-width: 27rem) { .startkopf { gap: .5rem; } .kopfrechts { gap: .375rem; } .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1.75rem; } }
+@media (max-width: 24rem) { .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1.5rem; } }
+@media (max-width: 23rem) { .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1.375rem; } }
+@media (max-width: 22rem) { .kopfrechts { gap: .25rem; } .startkopf h1, [data-design="arena"] .startkopf h1 { font-size: 1rem; } .wahl.sprache button { min-width: 2.75rem; } }
 
 .beisammen { white-space: nowrap; }
 

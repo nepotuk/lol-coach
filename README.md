@@ -1,4 +1,4 @@
-# LoL Coach
+# Gankmaster
 
 Private Lern-App für League of Legends: Analyse **nach** dem Spiel, Ziele, Meta-Übersicht und Konter-Trainer. Hier liegt nur der App-Code. Spiele, Notizen und Schlüssel liegen in einem getrennten, privaten Repo.
 
@@ -12,7 +12,7 @@ Private Lern-App für League of Legends: Analyse **nach** dem Spiel, Ziele, Meta
 
 Browser-Prüfungen gegen `npx vite preview`: `node tests/browser/ansichten.mjs ios hell`
 
-LoL Coach isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+Gankmaster isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## Cockpit für den Mac
 

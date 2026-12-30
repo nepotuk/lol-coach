@@ -1,4 +1,4 @@
-// LoL Coach Cockpit: Mac-Fenster um den Server aus dem App-Paket. Bauen mit cockpit/app/bauen.sh
+// Gankmaster Cockpit: Mac-Fenster um den Server aus dem App-Paket. Bauen mit cockpit/app/bauen.sh
 import Cocoa
 import WebKit
 let basis = Bundle.main.resourcePath!
@@ -22,7 +22,7 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     web.uiDelegate = self; web.navigationDelegate = self
     web.underPageBackgroundColor = NSColor(red: 0.051, green: 0.071, blue: 0.063, alpha: 1)
     fenster = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1360, height: 880), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-    fenster.title = "LoL Coach Cockpit"; fenster.titlebarAppearsTransparent = true; fenster.titleVisibility = .hidden
+    fenster.title = "Gankmaster Cockpit"; fenster.titlebarAppearsTransparent = true; fenster.titleVisibility = .hidden
     fenster.appearance = NSAppearance(named: .darkAqua); fenster.minSize = NSSize(width: 900, height: 620)
     fenster.contentView = web; fenster.center(); fenster.setFrameAutosaveName("LoLCockpit"); fenster.isReleasedWhenClosed = false; fenster.delegate = self
     fenster.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)

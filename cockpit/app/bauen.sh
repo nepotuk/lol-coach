@@ -10,7 +10,7 @@ for n in 16 32 128 256 512; do sips -z $n $n "$P/public/bilder/symbol-512.png" -
 iconutil -c icns "$T/i.iconset" -o "$A/Contents/Resources/symbol.icns"
 cat > "$A/Contents/Info.plist" <<X
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>
-<key>CFBundleDevelopmentRegion</key><string>de</string><key>CFBundleLocalizations</key><array><string>de</string></array><key>CFBundleName</key><string>LoL Coach Cockpit</string><key>CFBundleIdentifier</key><string>de.lolcoach.cockpit</string><key>CFBundleExecutable</key><string>Cockpit</string><key>CFBundleIconFile</key><string>symbol</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string><key>LSMinimumSystemVersion</key><string>13.0</string><key>NSHighResolutionCapable</key><true/>
+<key>CFBundleDevelopmentRegion</key><string>de</string><key>CFBundleLocalizations</key><array><string>de</string></array><key>CFBundleName</key><string>Gankmaster Cockpit</string><key>CFBundleIdentifier</key><string>de.lolcoach.cockpit</string><key>CFBundleExecutable</key><string>Cockpit</string><key>CFBundleIconFile</key><string>symbol</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string><key>LSMinimumSystemVersion</key><string>13.0</string><key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>
 X
 codesign --force --sign - "$A" 2>/dev/null; rsync -a --delete "$A/" "$Z/"; echo "fertig: $Z"

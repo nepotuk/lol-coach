@@ -1,4 +1,4 @@
-# LoL Coach: private Daten
+# Gankmaster: private Daten
 
 Dieses Repo ist privat und bleibt es. Der App-Code liegt in `lol-coach`.
 
@@ -15,4 +15,4 @@ Der Zweig `sammler` enthält nur den Zählstand der Konter-Daten.
 
 **Schlüssel** nur unter Settings → Secrets and variables → Actions: `RIOT_API_KEY`, optional `ANTHROPIC_API_KEY`.
 
-LoL Coach isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+Gankmaster isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

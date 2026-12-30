@@ -118,7 +118,7 @@ function Laufe {
 function Sage([string]$t, [string]$f = 'Gray') { Write-Host "  $t" -ForegroundColor $f }
 function Entferne { foreach ($x in @($Einst, $Autostart, $Fertig, $Protokoll, (Join-Path $Ort 'helfer.ps1'))) { if (Test-Path -LiteralPath $x) { Remove-Item -LiteralPath $x -Force } }; Sage 'Der Helfer ist entfernt. Deine Spiele in der App bleiben.' 'Green' }
 function Richte-Ein {
-  Write-Host ''; Sage 'LoL Coach Helfer' 'Cyan'; Sage 'Holt deine Spiele aus ARAM: Mayhem von selbst in die App.'; Write-Host ''
+  Write-Host ''; Sage 'Gankmaster Helfer' 'Cyan'; Sage 'Holt deine Spiele aus ARAM: Mayhem von selbst in die App.'; Write-Host ''
   if (LiesEinstellung) { $w = Read-Host '  Der Helfer ist schon eingerichtet. Enter = neu einrichten, E = entfernen'; if ($w -match '^[eE]') { Entferne; return } }
   $muster = '^lolcoach:([\w.-]+/[\w.-]+):([\w-]{20,})$'; $t = ''; try { $t = ([string](Get-Clipboard -Raw)).Trim() } catch {}
   $ausAblage = $t -match $muster

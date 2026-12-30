@@ -36,7 +36,7 @@ export function darfFragen(f: Freigabe): boolean {
 /** Gibt genau diesen einen Befehl oder diese eine Internetseite frei, nichts Ähnliches. */
 export const freigabeRegel = (f: Freigabe) => (f.werkzeug === 'WebFetch' ? `WebFetch(domain:${new URL(String(f.eingabe.url)).hostname})` : `Bash(${f.eingabe.command})`);
 
-export const REGELN = (art: Art, daten: string) => `Du arbeitest im „LoL Coach Cockpit“ für einen Nutzer ohne Technikwissen. Antworte immer auf Deutsch, kurz und Schritt für Schritt, ohne Code und ohne Dateinamen.
+export const REGELN = (art: Art, daten: string) => `Du arbeitest im „Gankmaster Cockpit“ für einen Nutzer ohne Technikwissen. Antworte immer auf Deutsch, kurz und Schritt für Schritt, ohne Code und ohne Dateinamen.
 Projekt: dieser Ordner ist die App, private Daten liegen in ${daten} (nur lesen). Lies zuerst oben in ${daten}/doku/NAECHSTES.md und halte dich an ${daten}/doku/BAUSTAND.md.
 Wahrheit: Behaupte nur, was du im Code, in den Daten oder auf einer offiziellen Seite gesehen hast. Schätze nichts. Was du nicht prüfen konntest, nennst du ausdrücklich „nicht geprüft“. Fehlt dir ein Zugang oder eine Schnittstelle, sag genau welche und wofür, und erfinde keinen Ersatz. Rückfragen stellst du nur am Ende deiner Antwort, der Nutzer kann danach weiterschreiben.
 Privat: Namen, Riot-ID und Spieldaten nie in eine Suche oder Adresse im Internet schreiben.

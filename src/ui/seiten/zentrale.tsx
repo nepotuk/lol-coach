@@ -6,7 +6,7 @@ import { Block, Icon, Karte, Klapp, Knopf, Seite, gehe } from '../teile.tsx';
 import { KontoFeld } from './mehr.tsx';
 import { LADE_FEHLER } from './laden.tsx';
 
-const ANTRAG = `LoL Coach is a private, non-commercial learning tool. I use it myself, and one friend will test it. Everyone enters only their own Riot ID. No accounts, ads, payments or advertising.
+const ANTRAG = `Gankmaster is a private, non-commercial learning tool. I use it myself, and one friend will test it. Everyone enters only their own Riot ID. No accounts, ads, payments or advertising.
 
 What it does: after a game has ended, it loads the player's own match history and shows what to improve: CS and gold compared to the lane opponent, deaths, objectives, vision and item timings. The player sets one goal and sees the progress. It also counts pick and win rates per champion and role from ranked games, as aggregate statistics only. Before a game, the player can type in the champions of both teams by hand and sees several fitting items with reasons, based on fixed rules and Data Dragon. The player decides.
 
@@ -72,7 +72,7 @@ export function Zentrale() {
       <Weg icon="pause" titel="Hilfe während des Spiels" marke="Verboten" art="nein"><p>Riot verbietet Programme, die dir im Spiel Entscheidungen abnehmen. Das baue ich nicht.</p></Weg>
     </div></Block>
     <Block titel="Schlüssel, der nicht jeden Tag abläuft"><div class="karte liste"><Klapp kopf={<span class="zeilentext"><span class="zeilentitel">Dauerhaften Schlüssel beantragen</span><span class="leise">Der erste Schlüssel gilt 24 Stunden. Dieser Antrag ersetzt ihn.</span></span>}>
-      <ol class="schritte"><li>Öffne die Antragsseite und wähle <b>Personal API Key</b>.</li><li>Als Name: <b>LoL Coach</b>.</li><li>Kopiere den fertigen Text und füg ihn als Beschreibung ein. Er ist auf Englisch, weil Riot ihn liest.</li><li>Riot prüft den Antrag. Wie lange das dauert, sagt Riot nicht.</li></ol>
+      <ol class="schritte"><li>Öffne die Antragsseite und wähle <b>Personal API Key</b>.</li><li>Als Name: <b>Gankmaster</b>.</li><li>Kopiere den fertigen Text und füg ihn als Beschreibung ein. Er ist auf Englisch, weil Riot ihn liest.</li><li>Riot prüft den Antrag. Wie lange das dauert, sagt Riot nicht.</li></ol>
       <div class="knoepfe"><Knopf onClick={() => void kopiere(ANTRAG)}>Text kopieren</Knopf><Aussen href="https://developer.riotgames.com/app-type">Antragsseite öffnen</Aussen></div>{x.riot === 'gut' && <><hr /><p><b>Neuen Schlüssel bekommen?</b> Füg ihn hier ein, er ersetzt den alten.</p><SchluesselFeld /></>}
     </Klapp></div></Block>
   </Seite>;

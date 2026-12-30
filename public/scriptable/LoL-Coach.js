@@ -2,7 +2,7 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: green; icon-glyph: chart-line;
 
-// LoL Coach fürs iPhone: öffnet die App im Vollbild, macht Fotos und zeigt das Widget.
+// Gankmaster fürs iPhone: öffnet die App im Vollbild, macht Fotos und zeigt das Widget.
 const APP = "https://nepotuk.github.io/lol-coach/";
 const REPO = APP.match(/\/\/([\w-]+)\.github\.io/)[1] + "/lol-coach-daten";
 const SCHLUESSEL = "lol-coach-token";
@@ -14,7 +14,7 @@ async function hinweis(titel, text) { const a = new Alert(); a.title = titel; a.
 async function holeToken() {
   if (Keychain.contains(SCHLUESSEL)) return Keychain.get(SCHLUESSEL);
   const a = new Alert();
-  a.title = "LoL Coach verbinden";
+  a.title = "Gankmaster verbinden";
   a.message = "Füg einmal deinen GitHub-Token ein. Er bleibt im Schlüsselbund dieses iPhones. Oder schau dir die App erst mit Testdaten an.";
   a.addSecureTextField("github_pat_…");
   a.addAction("Speichern"); a.addAction("Token erstellen"); a.addAction("Nur ansehen (Testdaten)"); a.addCancelAction("Abbrechen");
@@ -69,7 +69,7 @@ function baueWidget(d, groesse) {
   w.url = URLScheme.forRunningScript();
   w.refreshAfterDate = new Date(Date.now() + (d.bestellt ? 4 : 30) * 60e3);
   const zeile = (ort, s, font, f, max = 1) => { const t = ort.addText(s); t.font = font; if (!sperre) t.textColor = f; t.lineLimit = max; t.minimumScaleFactor = 0.8; return t; };
-  if (d.fehler) { zeile(w, "LoL Coach", Font.boldSystemFont(15), akzent); w.addSpacer(4); zeile(w, d.fehler, Font.systemFont(13), leise, 3); return w; }
+  if (d.fehler) { zeile(w, "Gankmaster", Font.boldSystemFont(15), akzent); w.addSpacer(4); zeile(w, d.fehler, Font.systemFont(13), leise, 3); return w; }
   const z = d.ziel;
   if (sperre) {
     zeile(w, z ? `Ziel: ${z.treffer} von ${z.gewertet}` : "Kein Ziel", Font.boldSystemFont(14), text);

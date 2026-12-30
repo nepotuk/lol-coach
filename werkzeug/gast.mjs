@@ -31,5 +31,5 @@ ablauf('spiele', '      - id: lauf\n', ["cron: '23 * * * *'", "cron: '47 */6 * *
 ablauf('meta', '      - run: node werkzeug/meta.mjs', ["cron: '40 3 * * 4'", `cron: '40 3 * * ${tag}'`], ["inputs.minuten || '60'", "inputs.minuten || '35'"]);
 ablauf('partie', '      - run: node werkzeug/partie.mjs');
 ablauf('freunde', '      - run: bash werkzeug/freunde.sh');
-writeFileSync(`${ziel}/README.md`, '# LoL Coach, Testzugang\n\nPrivate Daten eines Testers. Automatisch gefüllt.\n');
+writeFileSync(`${ziel}/README.md`, '# Gankmaster, Testzugang\n\nPrivate Daten eines Testers. Automatisch gefüllt.\n');
 console.log('Testzugang liegt in', ziel);

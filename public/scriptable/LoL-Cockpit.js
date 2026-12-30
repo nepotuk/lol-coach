@@ -2,7 +2,7 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: yellow; icon-glyph: tachometer-alt;
 
-// LoL Cockpit fürs iPhone: öffnet das Cockpit im Vollbild und zeigt als Widget, was auf dich wartet. Nutzt denselben Zugang wie das Skript „LoL Coach“.
+// LoL Cockpit fürs iPhone: öffnet das Cockpit im Vollbild und zeigt als Widget, was auf dich wartet. Nutzt denselben Zugang wie das Skript „Gankmaster“.
 const APP = "https://nepotuk.github.io/lol-coach/", COCKPIT = APP + "vorschau/cockpit/";
 const REPO = APP.match(/\/\/([\w-]+)\.github\.io/)[1] + "/lol-coach-daten";
 const SCHLUESSEL = "lol-coach-token";
@@ -12,7 +12,7 @@ async function holeToken() {
   if (Keychain.contains(SCHLUESSEL)) return Keychain.get(SCHLUESSEL);
   const a = new Alert();
   a.title = "LoL Cockpit verbinden";
-  a.message = "Füg einmal deinen GitHub-Token ein, denselben wie beim Skript LoL Coach. Er bleibt im Schlüsselbund dieses iPhones.";
+  a.message = "Füg einmal deinen GitHub-Token ein, denselben wie beim Skript Gankmaster. Er bleibt im Schlüsselbund dieses iPhones.";
   a.addSecureTextField("github_pat_…"); a.addAction("Speichern"); a.addCancelAction("Abbrechen");
   const t = (await a.present()) === 0 ? a.textFieldValue(0).trim() : "";
   if (!t) return null;
@@ -68,7 +68,7 @@ async function oeffne() {
   if (!token) return;
   const w = new WebView();
   w.shouldAllowRequest = (r) => {
-    // Die Kamera gehört zum Skript „LoL Coach“.
+    // Die Kamera gehört zum Skript „Gankmaster“.
     if (r.url.startsWith("lolcoach://foto")) { Safari.open("scriptable:///run/LoL%20Coach?aktion=foto"); return false; }
     if (r.url.startsWith(APP) || r.url.startsWith("about:") || r.url.startsWith("blob:")) return true;
     Safari.open(r.url); return false;

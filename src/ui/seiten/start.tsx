@@ -70,7 +70,7 @@ const wartetNachspiel = () => !testmodus.value && !!alleSpiele.value[0] && alleS
 /** Begrüßung, Quiz, Guide und Coach, darunter der Matchplan für vor und nach dem Spiel. Wer noch nicht angemeldet ist, sieht das Quiz erst unter dem Formular. Die Einstellungen sind das Zahnrad oben. */
 export function Start() {
   const en = sprache.value === 'en', neu = anmeldungOffen(), K = (f: Fenster) => <a key={f.id} href={`#/${f.id === 'vorspiel' && wartetNachspiel() ? 'nachspiel' : f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.id === 'vorspiel' && wartetNachspiel() ? (en ? 'Your game is ready' : 'Dein Spiel ist bereit') : f.text}</span></a>, rad = FENSTER.find((f) => f.oben)!;
-  return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>LoL Coach</h1>
+  return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>Gankmaster</h1>
     <div class="kopfrechts"><FreundeKnopf /><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
     <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></div></header>
     <Begruessung />{!neu && <QuizKarte />}
