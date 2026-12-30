@@ -35,6 +35,7 @@ import { THEMEN, type Thema } from './kern/schulfragen.ts';
 import { stufe } from './kern/belohnung.ts';
 import { Levelkarte } from './ui/belohnungen.tsx';
 import { Laden } from './ui/seiten/shop.tsx';
+import { Freunde } from './ui/seiten/freunde.tsx';
 import { NachSpiel, Durchgang } from './ui/seiten/nachspiel.tsx';
 import { Symbol, SymbolFarben } from './ui/symbole.tsx';
 import { Neu } from './ui/seiten/neu.tsx';
@@ -49,7 +50,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'statistik': case 'infos': return <Statistik />; case 'coach': return <Coach />;
     case 'zentrale': return <Zentrale />;
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
-    case 'lernen': return t[1] === 'karte' ? <Levelkarte /> : t[1] === 'laden' ? <Laden /> : t[1] === 'level' && stufe(t[2] ?? '') ? <Quiz key={t[2]} thema={null} level={stufe(t[2])} /> : t[1] === 'quiz' ? <Quiz key={t[2] ?? ''} thema={(THEMEN.find((x) => x.id === t[2])?.id as Thema | undefined) ?? null} /> : t[1] === 'rolle' && ROLLEN.includes(t[2] as Rolle) ? <RollenSeite r={t[2] as Rolle} /> : <Lernen />;
+    case 'lernen': return t[1] === 'karte' ? <Levelkarte /> : t[1] === 'laden' ? <Laden /> : t[1] === 'freunde' ? <Freunde /> : t[1] === 'level' && stufe(t[2] ?? '') ? <Quiz key={t[2]} thema={null} level={stufe(t[2])} /> : t[1] === 'quiz' ? <Quiz key={t[2] ?? ''} thema={(THEMEN.find((x) => x.id === t[2])?.id as Thema | undefined) ?? null} /> : t[1] === 'rolle' && ROLLEN.includes(t[2] as Rolle) ? <RollenSeite r={t[2] as Rolle} /> : <Lernen />;
     case 'fortschritt': return <Fortschritt />;
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
     case 'meta': case 'champs': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;

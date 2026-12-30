@@ -32,6 +32,11 @@ jobs:
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Freunde abgleichen
+        continue-on-error: true
+        run: bash werkzeug/freunde.sh
+        env:
+          FREUNDE_KEY: ${{ secrets.FREUNDE_KEY }}
       - name: Speichern
         if: always()
         run: bash werkzeug/speichern.sh "Spiele geladen"

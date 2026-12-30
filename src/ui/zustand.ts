@@ -19,10 +19,11 @@ import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import { letzterRang, naechsterRang, rangDatei, rangIdAus, rangIdVon, WAHL_RAENGE, type RangDatei, type RangId, type RangListe } from '../kern/rang.ts';
 import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/abgleich.ts';
 import type { Eintrag, Quizbuch, Sorte } from '../kern/belohnung.ts';
+import { kennung, type Freundesliste, type Freundesstand } from '../kern/freunde.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { istSwift } from '../kern/kennzahlen.ts';
 import { alleKurz, modusVon, NUR_VON_HAND, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
-import { testMeta, testBauten, testWege, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
+import { testFreunde, testMeta, testBauten, testWege, testModi, testModiMeta, testSpiele } from '../kern/testdaten.ts';
 import { Abgleich, type Lage } from '../abgleich/abgleich.ts';
 import { GhFehler, GitHub, setzeBasis } from '../abgleich/github.ts';
 import { Speicher } from '../abgleich/speicher.ts';
@@ -225,6 +226,13 @@ export async function schreibeBuch(...zeilen: Omit<Eintrag, 't' | 'g'>[]) {
   const t = Date.now(), id = `quiz-${new Date(t).toISOString().slice(0, 7)}`, alt = (lernen.value.get(id) as unknown as Quizbuch | undefined) ?? { schema: 1 as const, id, versuche: [], buch: [], geaendert: {} };
   await lager().aendere(`lernen/${id}.json`, { ...alt, buch: [...alt.buch, ...zeilen.map((z, i) => ({ t: t + i, g: geraet, ...z }))], geaendert: { buch: t } });
 }
+export const freundesliste = computed(() => lernen.value.get('freunde') as unknown as Freundesliste | undefined);
+export const freunde = lies((l) => l.lies<Freundesstand>('status/freunde.json'));
+/** `dabei` schaltet das Teilen an und aus. Ein Name fügt hinzu oder nimmt eine Anfrage an, `null` entfernt oder lehnt ab. */
+export async function setzeFreunde(x: { dabei?: boolean; wer?: Record<string, string | null> }) {
+  const t = Date.now(), alt = freundesliste.value ?? { schema: 1, id: 'freunde', versuche: [], geaendert: {} }, neu: Record<string, unknown> = { ...(x.dabei != null && { dabei: x.dabei }), ...Object.fromEntries(Object.entries(x.wer ?? {}).map(([id, name]) => [`f:${kennung(id)}`, name ?? ''])) };
+  await lager().aendere('lernen/freunde.json', { ...alt, ...neu, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(neu).map((f) => [f, t])) } } as any);
+}
 export async function setzeQuizwahl(w: Partial<Record<Sorte, string>>) {
   const t = Date.now(), alt = (lernen.value.get('quiz-wahl') as any) ?? { schema: 1, id: 'quiz-wahl', versuche: [], geaendert: {} };
   await lager().aendere('lernen/quiz-wahl.json', { ...alt, ...w, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(w).map((f) => [f, t])) } });
@@ -409,6 +417,7 @@ function uebernimm() {
 export async function trenne() { await speicher.leere(); zugang.value = null; testAus.value = true; await speicher.setzeKv('testAus', true); abgleich = new Abgleich(speicher, null, aktualisiere); wartetAufLaden.value = null; await setzeAnsicht({}); aktualisiere(); }
 export async function testdatenWeg() { testAus.value = true; test = new Testlager(); await speicher.setzeKv('test', undefined); await speicher.setzeKv('testAus', true); version.value++; }
 export async function testdatenAn() { testAus.value = false; await speicher.setzeKv('testAus', undefined); fuelleTest(); }
+export const holeFreunde = () => (zugang.value ? abgleich.los() : undefined);
 export const aktualisiereJetzt = () => abgleich.los().then(uebernimm).then(ladeWennAlt);
 
 function fuelleTest(gemerkt: [string, any][] = []) {
@@ -416,6 +425,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
   const m = testMeta(champions.value); m.meta.forEach((x) => test.d.set(`meta/${x.rolle}.json`, x)); m.konter.forEach((x) => test.d.set(`konter/${x.rolle}.json`, x)); m.duos.forEach((x) => test.d.set(`meta/${duoDatei(...x.duo, x.gegen)}.json`, x));
   const bau = testBauten(champions.value, m.meta); bau.forEach((x) => test.d.set(`meta/${bauDatei(x.bauRolle)}.json`, x)); testWege(bau).forEach((x) => test.d.set(`meta/${wegDatei(x.wegRolle)}.json`, x));
   test.d.set('status/laden.json', { zeit: Date.now(), ok: true, fehler: null, letzterErfolg: Date.now(), neu: 0, spiele: 27, patch: '16.24', claude: false } satisfies LadeStatus);
+  Object.entries(testFreunde()).forEach(([k, v]) => test.d.set(k, v));
   gemerkt.forEach(([k, v]) => test.d.set(k, v)); version.value++;
 }
 

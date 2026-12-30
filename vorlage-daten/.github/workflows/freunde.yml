@@ -1,0 +1,28 @@
+name: Freunde abgleichen
+on:
+  push:
+    branches: [main]
+    paths: ['lernen/freunde.json', 'lernen/quiz-*.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: freunde
+  cancel-in-progress: false
+jobs:
+  abgleichen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: |
+            werkzeug
+            einstellungen
+            lernen
+            status
+      - run: bash werkzeug/freunde.sh
+        env:
+          FREUNDE_KEY: ${{ secrets.FREUNDE_KEY }}
+      - run: bash werkzeug/speichern.sh "Freunde abgeglichen"

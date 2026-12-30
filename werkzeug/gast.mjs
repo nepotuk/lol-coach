@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 const [ziel, tag, quelle = '../lol-coach-daten'] = process.argv.slice(2);
 if (!ziel || !/^[0-6]$/.test(tag ?? '')) throw new Error('Zielordner oder Wochentag fehlt'); mkdirSync(ziel, { recursive: true });
 if (readdirSync(ziel).some((f) => f !== '.git')) throw new Error('Der Zielordner ist nicht leer');
-const SKRIPTE = ['meta.mjs', 'partie.mjs', 'speichern.sh', 'spiele.mjs'], ABLAEUFE = ['meta', 'partie', 'spiele'];
+const SKRIPTE = ['freunde.mjs', 'freunde.sh', 'meta.mjs', 'partie.mjs', 'speichern.sh', 'spiele.mjs'], ABLAEUFE = ['freunde', 'meta', 'partie', 'spiele'];
 for (const o of [...ABLAEUFE.map((a) => `.github/workflows/${a}.yml`), ...SKRIPTE.map((s) => `werkzeug/${s}`), 'meta', 'konter', 'vergleich']) if (existsSync(`${quelle}/${o}`)) cpSync(`${quelle}/${o}`, `${ziel}/${o}`, { recursive: true });
 // Bis der eigene Rang gezählt ist, gelten die mitgegebenen Zahlen. Die App schreibt dazu, aus welchem Rang sie sind. Nichts über den Besitzer kommt mit.
 const { gezeigterPatch, gezeigterRang, patch, gesammelt, zeit } = JSON.parse(readFileSync(`${quelle}/status/meta.json`, 'utf8')); mkdirSync(`${ziel}/status`, { recursive: true });
@@ -30,5 +30,6 @@ ablauf('spiele', '      - id: lauf\n', ["cron: '23 * * * *'", "cron: '47 */6 * *
 // Jeder Tester zählt für seinen eigenen Rang, jeder an einem anderen Wochentag. So teilen sie sich den Riot-Schlüssel, ohne sich auszubremsen.
 ablauf('meta', '      - run: node werkzeug/meta.mjs', ["cron: '40 3 * * 4'", `cron: '40 3 * * ${tag}'`], ["inputs.minuten || '60'", "inputs.minuten || '35'"]);
 ablauf('partie', '      - run: node werkzeug/partie.mjs');
+ablauf('freunde', '      - run: bash werkzeug/freunde.sh');
 writeFileSync(`${ziel}/README.md`, '# LoL Coach, Testzugang\n\nPrivate Daten eines Testers. Automatisch gefüllt.\n');
 console.log('Testzugang liegt in', ziel);

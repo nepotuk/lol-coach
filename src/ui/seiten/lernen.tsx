@@ -15,6 +15,7 @@ import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
 import { bildVon, champions, champName, echteSzenen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
 import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Levelkarte, serie, SpielerKopf, stand as kassenstand, Stern, Tagesaufgaben, versuche, Zaehler } from '../belohnungen.tsx';
+import { FreundeKarte } from './freunde.tsx';
 import { ShopKarte } from './shop.tsx';
 import { GLOSSAR } from '../glossar.ts';
 import { GRUBEN_BILD, Muster, Legende, ROLLEN_ICON, ROLLEN_KURZ, TaktikKarte } from '../taktik.tsx';
@@ -56,6 +57,7 @@ export function Lernen() {
     <SpielerKopf />
     <Block titel="Rift Master"><section class={`quizstart ${n.boss ? 'bossstart' : ''}`} style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><TaktikKarte szene={stelle(BILD, r)} ich={r} ruhig ganz={false} />{n.boss && <GrubenZeichen g={n.kapitel.boss} k="bossbild" />}<div class="quizstart-text"><small>{n.kapitel === MEISTER ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h2>{n.kapitel.name}</h2><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : <>{n.kapitel.text}<br />{`${n.fragen} kurze Fragen`}</>}</p>
       <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : 'Level spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Levelkarte</a></div></div></section>{kassenstand.value.doppel > 0 && <p class="doppelzeile"><b>2×</b>Deine nächste Runde zählt doppelt</p>}<ShopKarte /></Block>
+    <FreundeKarte />
     <Block titel="Heute"><Tagesaufgaben /></Block>
     <Block titel="Frei üben" neben={<span class="leise zahlen">{gelernt} von {von} gelernt</span>}><a class="karte rollenkarte" href="#/lernen/quiz"><i><Icon n="blitz" /></i><div><b>Gemischte Runde</b><p>{f.length ? <>Auch zu dem, was dir gerade am meisten schadet: {REGEL[f[0]].titel}.</> : <>{RUNDE} Fragen aus allen Themen.</>}</p></div><Icon n="vor" k="pfeil" /></a>
       <nav class="themen" aria-label="Themen">{THEMEN.map((x) => themaFuer(x, r)).map((x) => { const y = t.find((z) => z.thema === x.id)!; return <a key={x.id} href={`#/lernen/quiz/${x.id}`} aria-label={`${x.name}, ${y.gelernt} von ${y.von} gelernt`}><Ring wert={y.gelernt} von={y.von} icon={THEMA_ICON[x.id]} /><b>{x.name}</b><span>{x.text}</span></a>; })}</nav>

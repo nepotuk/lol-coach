@@ -10,6 +10,8 @@ import { brueckeVon } from './aram.ts';
 import { totFuer } from './tod.ts';
 import { leereWegZahl, type WegDatei } from './weg.ts';
 import type { ModusId, ModusMeta, ModusSpiel } from './modus.ts';
+import { quizTag } from './belohnung.ts';
+import type { Freundesstand } from './freunde.ts';
 
 export function zufall(saat: number) {
   let a = saat >>> 0;
@@ -171,4 +173,11 @@ export function testWege(bauten: BauDatei[]): WegDatei[] {
 /** Erfundene Builds, damit der Testmodus alles zeigt */
 export function testBauten(champions: Record<string, Champion>, meta: MetaRolle[]): BauDatei[] {
   return meta.map((m) => { const r = zufall(m.rolle.length * 13 + 5); return { schema: 1, bauRolle: m.rolle, herkunft: m.herkunft, champions: Object.fromEntries(m.champions.map(({ id, spiele }) => [id, denkbar(id, wissen(id)?.typ, champions[id].schaden, m.rolle).map((b, i) => { const n = Math.round(spiele * [0.7, 0.2, 0.08][i]), [items, schuh] = TEST_ITEMS[b]; return { b, spiele: n, siege: Math.round(n * (0.45 + r() * 0.1)), items: items.map((x, j): [number, number] => [x, Math.round(n * (0.8 - j * 0.13))]), schuhe: [[schuh, Math.round(n * 0.6)]] as [number, number][] }; })])) }; });
+}
+export const TEST_ID = 'Ahri#EUW';
+/** Zwei erfundene Freunde, eine Anfrage und jemand, der noch nicht geantwortet hat */
+export function testFreunde(): Record<string, any> {
+  const h = quizTag(Date.now()), zeit = Date.now();
+  return { 'status/freunde.json': { zeit, anfragen: ['Pix#EUW'], freunde: [{ id: 'Lulu#EUW', zeit, level: 9, sterne: 21, serie: 6, tage: { [h]: 140, [h - 7]: 210 }, titel: 'titel-ward', bild: 'Lulu' }, { id: 'Teemo#EUW', zeit, level: 4, sterne: 8, serie: 0, tage: { [h - 7]: 90 } }] } satisfies Freundesstand,
+    'lernen/freunde.json': { schema: 1, id: 'freunde', versuche: [], dabei: true, 'f:lulu#euw': 'Lulu#EUW', 'f:teemo#euw': 'Teemo#EUW', 'f:braum#euw': 'Braum#EUW', geaendert: {} } };
 }
