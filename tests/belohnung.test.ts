@@ -6,7 +6,9 @@ import { championFragen, drachenFragen, itemFragen, woerterFragen, WISSEN, WOERT
 import { baueLevel, baueRunde, faecher, kernVon } from '../src/kern/schule.ts';
 import { THEMEN, type Frage } from '../src/kern/schulfragen.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
+import { EN } from '../src/ui/en.ts';
 import { GLOSSAR } from '../src/ui/glossar.ts';
+import { englisch } from '../src/ui/uebersetzen.ts';
 
 const TAG = 864e5, jetzt = new Date(2026, 11, 29, 18).getTime(), heute = quizTag(jetzt);
 const runde = (t: number, mehr: Partial<Eintrag> = {}): Eintrag => ({ t, g: 'a', a: 'runde', xp: 50, coins: 5, n: 6, gut: 4, folge: 2, ...mehr });
@@ -68,6 +70,7 @@ describe('Wissensfragen', () => {
   });
   it('verraten die Antwort nicht', () => { for (const w of WOERTER) expect(w.text.toLowerCase(), w.id).not.toContain(w.name.toLowerCase()); for (const f of l) if (f.zitat) expect(f.zitat.toLowerCase(), f.id).not.toContain(f.antworten[0].text.replace(/^\w+: /, '').toLowerCase()); });
   it('nennen bei Items nur Werte, die das Item wirklich hat', () => { for (const f of l) if (f.id.startsWith('i-wert-')) { const w: string[] = items.items[f.bild!.id].werte; expect(w.some((x) => x.endsWith(f.antworten[0].text)), f.id).toBe(true); for (const a of f.antworten.slice(1)) expect(w.some((x) => x.endsWith(` ${a.text}`)), `${f.id} ${a.text}`).toBe(false); } });
+  it('erklären Fachwörter auch auf Englisch in ganzen Sätzen', () => { for (const f of woerterFragen(GLOSSAR)) if (EN[f.satz!]) expect(englisch(f.warum), f.id).toContain(EN[f.satz!].replace(/„([^“]*)“/g, '“$1”')); });
   it('stimmen auch mit englischen Itemdaten', () => { expect(itemFragen(JSON.parse(readFileSync('public/daten/items-en.json', 'utf8'))).length).toBe(itemFragen(items).length); });
 });
 

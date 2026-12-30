@@ -31,7 +31,9 @@ function suche(roh: string): string | null {
   const vorn = /^\s*/.exec(roh)![0], hinten = /\s*$/.exec(roh)![0], t = roh.trim().replace(/\s+/g, ' ');
   // Mehrere Sätze, die alle einzeln im Wörterbuch stehen, gehen vor. Sonst greift ein Muster über Satzenden hinweg.
   const saetze = Object.hasOwn(EN, t) ? [t] : t.split(SATZENDE), je = saetze.length > 1 ? saetze.map((x) => eines(x)) : [null];
-  let e = je.every((x) => x != null && /[.!?]$/.test(x)) ? je.join(' ') : eines(t);
+  // „KDA: Kills, Tode …“: Steht der Teil nach dem Doppelpunkt ganz im Wörterbuch, bleibt er zusammen.
+  const doppelt = Object.hasOwn(EN, t) ? null : /^([^:.!?]+): (.+[.!?])$/su.exec(t), ganz = doppelt && Object.hasOwn(EN, doppelt[2]) ? `${suche(doppelt[1]) ?? doppelt[1]}: ${EN[doppelt[2]]}` : null;
+  let e = ganz ?? (je.every((x) => x != null && /[.!?]$/.test(x)) ? je.join(' ') : eines(t));
   if (e == null && /^\p{Lu}/u.test(t)) { const x = eines(klein(t)); if (x != null) e = gross(x); }
   if (e == null && /^\p{Ll}/u.test(t)) { const x = eines(gross(t)); if (x != null) e = klein(x); }
   // Ein ganzer Satz mit Punkt am Ende, bevor er am Doppelpunkt zerlegt wird
