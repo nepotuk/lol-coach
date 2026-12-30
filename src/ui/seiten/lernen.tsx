@@ -39,11 +39,12 @@ export function LernKarte() {
   return <a class="karte lernkarte" href={`#/lernen/level/${n.id}`}><div><b class="gross">{n.kapitel.name}</b><span>{s.heute ? 'Für heute hast du schon geübt. Weiter geht es trotzdem.' : s.tage ? 'Eine Runde, und deine Serie läuft weiter.' : `${n.fragen} kurze Fragen, dann hast du dein erstes Ziel für heute.`}</span><span class="knopf voll" aria-hidden="true">{n.boss ? 'Zum Boss' : `Level ${n.nr} spielen`}</span></div>{s.tage > 0 && <em role="img" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</em>}<TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} /></a>;
 }
 
-/** Das Quiz auf der Startseite: Serie und Coins oben, ein Tipp startet das nächste Level. */
+/** Das Quiz auf der Startseite: Coins oben, dann Spielerlevel und Serie, ein Tipp startet das nächste Level. */
 export function QuizKarte() {
-  const s = serie(), n = naechsteStufe(kassenstand.value);
-  return <section class="quizkarte" aria-label="Kluftmeister"><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
-    <div class="quizkarte-kopf"><h2>Kluftmeister</h2><a class={`coinstand serienstand ${s.tage ? 'an' : ''}`} href="#/lernen" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</a><CoinStand /></div>
+  const s = serie(), k = kassenstand.value, n = naechsteStufe(k), l = levelVon(k.xp);
+  return <section class="quizkarte" aria-label="Rift Master"><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
+    <div class="quizkarte-kopf"><h2>Rift Master</h2><CoinStand /></div>
+    <div class="quizkarte-stand"><Abzeichen xp={k.xp} /><p><b>{titelFuer(l.level)[1]}</b><span>{`Noch ${zahl(l.fehlt)} XP bis Level ${l.level + 1}`}</span></p><a class={`coinstand serienstand ${s.tage ? 'an' : ''}`} href="#/lernen" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</a></div>
     <div class="quizkarte-fuss"><p><b>{n.kapitel.name}</b><span>{s.tage && !s.heute ? 'Eine Runde, und deine Serie läuft weiter.' : `${nameVon(n)}, ${n.fragen} kurze Fragen`}</span></p><a class="knopf voll" href={`#/lernen/level/${n.id}`}>Los<Icon n="vor" /></a></div></section>;
 }
 
@@ -52,7 +53,7 @@ export function Lernen() {
   const r = lernRolle.value, s = stand.value, t = themenStand(r, s), gelernt = t.reduce((n, x) => n + x.gelernt, 0), von = t.reduce((n, x) => n + x.von, 0), f = fehlerVon(r), h = ROLLENHILFE[r], n = naechsteStufe(kassenstand.value), mal = kassenstand.value.mal.get(n.id) ?? 0;
   return <Seite titel="Spiel verstehen">
     <SpielerKopf />
-    <Block titel="Kluftmeister"><section class={`quizstart ${n.boss ? 'bossstart' : ''}`} style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><TaktikKarte szene={stelle(BILD, r)} ich={r} ruhig ganz={false} />{n.boss && <GrubenZeichen g={n.kapitel.boss} k="bossbild" />}<div class="quizstart-text"><small>{n.kapitel === MEISTER ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h2>{n.kapitel.name}</h2><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : <>{n.kapitel.text}<br />{`${n.fragen} kurze Fragen`}</>}</p>
+    <Block titel="Rift Master"><section class={`quizstart ${n.boss ? 'bossstart' : ''}`} style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><TaktikKarte szene={stelle(BILD, r)} ich={r} ruhig ganz={false} />{n.boss && <GrubenZeichen g={n.kapitel.boss} k="bossbild" />}<div class="quizstart-text"><small>{n.kapitel === MEISTER ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h2>{n.kapitel.name}</h2><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : <>{n.kapitel.text}<br />{`${n.fragen} kurze Fragen`}</>}</p>
       <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : 'Level spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Levelkarte</a></div></div></section></Block>
     <Block titel="Heute"><Tagesaufgaben /></Block>
     <Block titel="Frei üben" neben={<span class="leise zahlen">{gelernt} von {von} gelernt</span>}><a class="karte rollenkarte" href="#/lernen/quiz"><i><Icon n="blitz" /></i><div><b>Gemischte Runde</b><p>{f.length ? <>Auch zu dem, was dir gerade am meisten schadet: {REGEL[f[0]].titel}.</> : <>{RUNDE} Fragen aus allen Themen.</>}</p></div><Icon n="vor" k="pfeil" /></a>

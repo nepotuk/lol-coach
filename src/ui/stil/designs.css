@@ -129,14 +129,14 @@ main.main, main[data-seite] { margin-inline: auto; max-width: 46rem; padding-bot
 .lob .naechstes { margin-top: .625rem; }
 
 /* ---------- Begrüßung und Anmeldung ---------- */
-.gruss { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: .25rem; min-height: 9rem; padding: 1.125rem; border-radius: var(--radius); background: #10160f; color: #f4f8f4; }
+.gruss { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; gap: .125rem; min-height: 6.25rem; padding: .75rem 1.125rem; border-radius: var(--radius); background: #10160f; color: #f4f8f4; }
 .gruss img { position: absolute; z-index: -2; inset: 0 0 0 auto; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; } .gruss img[hidden] { display: none; }
 .gruss::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #1a2520, rgb(20 29 25 / .7) 48%, rgb(20 29 25 / .06)), linear-gradient(transparent 35%, rgb(20 29 25 / .6)); }
-.gruss h2 { display: grid; gap: .125rem; text-transform: none; letter-spacing: 0; } .gruss h2 span { font: 600 1.0625rem/1.3 var(--schrift); } .gruss h2 b { font: var(--gewicht-titel) 2.125rem/1.05 var(--schrift-titel); letter-spacing: var(--spur-titel); overflow-wrap: anywhere; text-wrap: balance; } .gruss p { font-size: .9375rem; color: #d5dfd7; }
+.gruss h2 { display: grid; gap: .125rem; text-transform: none; letter-spacing: 0; } .gruss h2 span { font: 600 .9375rem/1.25 var(--schrift); } .gruss h2 b { font: var(--gewicht-titel) 1.75rem/1.05 var(--schrift-titel); letter-spacing: var(--spur-titel); overflow-wrap: anywhere; text-wrap: balance; } .gruss p { font-size: .9375rem; color: #d5dfd7; }
 .anmeldung h2 { margin-bottom: .25rem; } .anmeldung .auswahl { width: 100%; } .anmeldung > p { text-align: center; }
 .angemeldet { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .875rem; min-height: 3.75rem; padding: .75rem 1rem; border-radius: var(--radius); background: var(--flaeche); color: var(--text); transition: transform .14s var(--raus); } .angemeldet:active { transform: scale(.98); }
 .angemeldet > span { display: grid; min-width: 0; line-height: 1.3; } .angemeldet b { overflow-wrap: anywhere; } .angemeldet span span { color: var(--leise); font-size: .9375rem; } .angemeldet .icon { width: 1.375rem; height: 1.375rem; } .angemeldet > .icon:first-child { color: var(--akzent); } .angemeldet > .icon:last-child { color: var(--leise); }
-@media (min-width: 60rem) { .gruss { min-height: 13rem; padding: 1.75rem; } .gruss h2 b { font-size: 3rem; } }
+@media (min-width: 60rem) { .gruss { min-height: 9rem; padding: 1.25rem 1.75rem; } .gruss h2 b { font-size: 2.5rem; } }
 @media (prefers-reduced-motion: reduce) { .angemeldet { transition: none; } }
 
 /* ---------- Feinschliff nach der Design-Prüfung ---------- */
@@ -144,7 +144,7 @@ main.main, main[data-seite] { margin-inline: auto; max-width: 46rem; padding-bot
 .gruss h2 b { max-width: 13rem; } @media (min-width: 60rem) { .gruss h2 b { max-width: 19rem; } } .gruss p { max-width: 14rem; }
 .gruss::after { background: linear-gradient(90deg, #141d19 12%, rgb(20 29 25 / .88) 42%, rgb(20 29 25 / .5) 62%, transparent 88%), linear-gradient(transparent 45%, rgb(20 29 25 / .45)); }
 /* 2 Anmeldung weiter oben, Fehlerfeld sichtbar */
-.start:has(.anmeldung) { gap: 1.25rem; } .start:has(.anmeldung) .gruss { min-height: 8.25rem; }
+.start:has(.anmeldung) { gap: 1.25rem; } .start:has(.anmeldung) .gruss { min-height: 6.25rem; }
 .bereiche > a .icon { margin-left: -.625rem; }
 @media (max-width: 59.99rem) { .start:has(.anmeldung) .bereiche > a { min-height: 8.75rem; } .start:has(.anmeldung) .bereiche > a i { padding-bottom: .5rem; } .start:has(.anmeldung) .bereiche > a .icon { width: 3rem; height: 3rem; margin-left: -.5rem; } }
 input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--schlecht); }

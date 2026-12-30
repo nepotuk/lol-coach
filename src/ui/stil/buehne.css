@@ -22,7 +22,7 @@
 [data-design="arena"] .bereiche > a::after { content: ""; position: absolute; z-index: -1; right: -2.75rem; top: -2.75rem; width: 10rem; aspect-ratio: 1; border-radius: 50%; border: 1.375rem solid rgb(16 22 15 / .07); }
 [data-design="arena"] .kleinere a, [data-design="arena"] .kacheln a { border: var(--kante); box-shadow: var(--schatten); background: linear-gradient(150deg, color-mix(in srgb, var(--farbe, transparent) 13%, var(--flaeche)), var(--flaeche) 60%); }
 [data-design="arena"] :is(.kleinere, .kacheln) i { border-radius: 1.0625rem; box-shadow: 0 1px 0 rgb(255 255 255 / .45) inset, 0 8px 18px -10px currentColor; }
-[data-design="arena"] .gruss { min-height: 10.5rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .07); }
+[data-design="arena"] .gruss { min-height: 6.25rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .07); }
 [data-design="arena"] .startkopf h1 { font-size: 2.25rem; }
 
 /* Bedienteile */
