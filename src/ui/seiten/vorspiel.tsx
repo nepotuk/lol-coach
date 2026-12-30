@@ -67,8 +67,14 @@ function Schnell() {
     <p class="leise" role="status">{e.unklar.length ? `Nicht erkannt: ${e.unklar.slice(0, 3).join(', ')}` : e.wir.length + e.sie.length ? `Erkannt: ${e.wir.length} bei dir, ${e.sie.length} beim Gegner` : 'Erst dein Team, dann „gegen“ und die anderen. Die Reihenfolge ist egal, Kürzel wie mf oder yi gehen auch.'}</p></Karte>;
 }
 
+type Schritt = 'bann' | 'teams' | 'danach';
+/** Die drei Schritte im Matchplan. Der letzte ist eine eigene Seite, damit man ihn direkt öffnen kann. */
+export function Schritte({ jetzt }: { jetzt: Schritt }) {
+  const nimm = (x: Schritt) => { if (x === jetzt) return; if (x === 'danach') return location.replace('#/nachspiel'); teil.value = x; if (jetzt === 'danach') location.replace('#/vorspiel'); };
+  return <Wahl<Schritt> name="Was brauchst du?" wert={jetzt} setze={nimm} werte={[['bann', 'Banns'], ['teams', 'Teams'], ['danach', 'Auswertung']]} />;
+}
 export function VorSpiel() {
-  return <Seite titel="Vor dem Spiel"><Wahl name="Was brauchst du?" wert={teil.value} setze={(x) => (teil.value = x)} werte={[['bann', 'Banns'], ['teams', 'Teams']]} />{teil.value === 'bann' ? <Banns /> : <Aufstellung />}</Seite>;
+  return <Seite titel="Matchplan"><Schritte jetzt={teil.value} />{teil.value === 'bann' ? <Banns /> : <Aufstellung />}</Seite>;
 }
 /** Der offene Reiter gehört zu einem Spiel. Beim Zurückgehen ist er noch da, ein neues Spiel fängt wieder vorn an. */
 const offen = signal<{ nr: number | undefined; r: Rolle; x: Reiter } | null>(null);

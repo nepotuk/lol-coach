@@ -17,6 +17,7 @@ import { AlleImModus, AlleZehn, GegenGegner } from '../spielwerte.tsx';
 import { Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { PlanRueckblick } from './plan.tsx';
 import { SpielZeile } from './spiele.tsx';
+import { Schritte } from './vorspiel.tsx';
 
 /** Name einer Fähigkeit samt Taste, zum Beispiel „Orb der Täuschung“ (Q). null bei Items und Unbekanntem. */
 export function womitName(q: Pick<Schadensquelle, 'champ' | 'womit'>): string | null {
@@ -28,8 +29,8 @@ export function womitName(q: Pick<Schadensquelle, 'champ' | 'womit'>): string | 
 export function NachSpiel() {
   useEffect(() => { void holeNachSpiel(); }, []);
   const hand = offeneHand(), [s, ...rest] = alleSpiele.value, laedt = !!wartetAufLaden.value, fehlt = !testmodus.value && fehltSpiel(), neu = !!s && s.start > (durchgegangen.value ?? 0), geladen = ladeStatus.value?.letzterErfolg;
-  if (!s && !laedt && !hand) return <Seite titel="Nach dem Spiel"><Leer titel="Noch kein Spiel da" icon="spiele"><p>Spiel eine Runde. Danach gehen wir sie hier zusammen durch.</p>{zugang.value ? <Knopf onClick={() => void jetztLaden(false, true)}>Spiel holen</Knopf> : <Knopf onClick={() => gehe('start')}>App verbinden</Knopf>}</Leer></Seite>;
-  return <Seite titel="Nach dem Spiel">
+  if (!s && !laedt && !hand) return <Seite titel="Matchplan"><Schritte jetzt="danach" /><Leer titel="Noch kein Spiel da" icon="spiele"><p>Spiel eine Runde. Danach gehen wir sie hier zusammen durch.</p>{zugang.value ? <Knopf onClick={() => void jetztLaden(false, true)}>Spiel holen</Knopf> : <Knopf onClick={() => gehe('start')}>App verbinden</Knopf>}</Leer></Seite>;
+  return <Seite titel="Matchplan"><Schritte jetzt="danach" />
     {hand && <Karte k="handkarte"><div class="handzeile">{hand.champ && <Portrait id={hand.champ} k="gross" />}<div><b>{`Dein Spiel in ${MODUS_NAME[modusVon(hand.queue)]}`}</b><p class="leise">{helfer.value ? 'Es kommt von selbst, sobald der Helfer am PC es gefunden hat. Lass League dafür kurz offen.' : 'Riot zeigt diesen Modus keiner App. Mit dem Helfer am Windows-PC kommt das Spiel trotzdem von selbst.'}</p></div></div>{!helfer.value && <Knopf onClick={() => gehe('mayhem')}>Einmal einrichten</Knopf>}</Karte>}
     {laedt ? <Karte k="wache"><span class="dreht"><Icon n="laden" /></span><div role="status"><b>Ich hole dein Spiel</b><p>Riot gibt es meist kurz nach dem Ende frei. Du kannst die App offen lassen.</p></div></Karte>
       : fehlt && <Karte><p><b>Dein letztes Spiel ist noch nicht da.</b></p><Knopf onClick={() => void jetztLaden(false, true)}>Noch einmal nachsehen</Knopf></Karte>}
@@ -47,7 +48,7 @@ export function Durchgang({ id }: { id: string }) {
   const tode = mitToden ? lehren(mitToden, s ? wichtigste(werteSpiel(s).befunde, 1)[0]?.regel : aram!.befunde[0]?.regel, champName, womitName) : [], liste: Schritt[] = [{ art: 'ergebnis' }, ...tode.map((lehre): Schritt => ({ art: 'tod', lehre })), ...(s && planZu(s, plaene.value) ? [{ art: 'plan' } as Schritt] : []), { art: 'punkt' }], n = Math.min(nr, liste.length - 1), jetzt = liste[n], letzter = n === liste.length - 1;
   useEffect(() => { if (erster.current) { erster.current = false; return; } scrollTo(0, 0); kopf.current?.focus({ preventScroll: true }); }, [n]);
   useEffect(() => { if (k && letzter) void merkeDurchgegangen(k.start); }, [letzter, k?.start]);
-  if (!k) return <Seite titel="Nach dem Spiel"><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
+  if (!k) return <Seite titel="Matchplan"><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
   const titel = { ergebnis: k.sieg ? 'Gewonnen!' : 'Verloren, aber nicht umsonst', tod: 'Daraus lernst du', plan: 'Dein Plan und was daraus wurde', punkt: 'Fürs nächste Spiel' }[jetzt.art];
   return <div class="seite quizseite durchgang">
     <div class="rundenkopf"><a href="#/nachspiel" class="rund" aria-label="Schließen"><Icon n="kreuz" /></a><div class="rundenbalken" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={liste.length} aria-valuenow={n + 1}><i style={{ '--anteil': (n + 1) / liste.length } as any} /></div><span class="zahlen leise">{`${n + 1} von ${liste.length}`}</span></div>

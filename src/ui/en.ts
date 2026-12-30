@@ -3161,4 +3161,9 @@ export const EN: Record<string, string> = {
   "Wards gestellt": "Wards placed",
   "Wards zerstört": "Wards destroyed",
   "Du bist Platz {0} von {1}": "You are number {0} of {1}",
+  "Kluftmeister": "Rift Master",
+  "Matchplan": "Game plan",
+  "Auswertung": "Review",
+  "Vorher planen, danach auswerten": "Plan before, review after",
+  "{0}, {1} kurze Fragen": "{0}, {1} short questions",
 };

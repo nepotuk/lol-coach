@@ -39,13 +39,21 @@ export function LernKarte() {
   return <a class="karte lernkarte" href={`#/lernen/level/${n.id}`}><div><b class="gross">{n.kapitel.name}</b><span>{s.heute ? 'Für heute hast du schon geübt. Weiter geht es trotzdem.' : s.tage ? 'Eine Runde, und deine Serie läuft weiter.' : `${n.fragen} kurze Fragen, dann hast du dein erstes Ziel für heute.`}</span><span class="knopf voll" aria-hidden="true">{n.boss ? 'Zum Boss' : `Level ${n.nr} spielen`}</span></div>{s.tage > 0 && <em role="img" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</em>}<TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} /></a>;
 }
 
+/** Das Quiz auf der Startseite: Serie und Coins oben, ein Tipp startet das nächste Level. */
+export function QuizKarte() {
+  const s = serie(), n = naechsteStufe(kassenstand.value);
+  return <section class="quizkarte" aria-label="Kluftmeister"><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
+    <div class="quizkarte-kopf"><h2>Kluftmeister</h2><a class={`coinstand serienstand ${s.tage ? 'an' : ''}`} href="#/lernen" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</a><CoinStand /></div>
+    <div class="quizkarte-fuss"><p><b>{n.kapitel.name}</b><span>{s.tage && !s.heute ? 'Eine Runde, und deine Serie läuft weiter.' : `${nameVon(n)}, ${n.fragen} kurze Fragen`}</span></p><a class="knopf voll" href={`#/lernen/level/${n.id}`}>Los<Icon n="vor" /></a></div></section>;
+}
+
 export function Lernen() {
   useItems(); // lädt schon einmal, damit die Bilder im Quiz sofort da sind
   const r = lernRolle.value, s = stand.value, t = themenStand(r, s), gelernt = t.reduce((n, x) => n + x.gelernt, 0), von = t.reduce((n, x) => n + x.von, 0), f = fehlerVon(r), h = ROLLENHILFE[r], n = naechsteStufe(kassenstand.value), mal = kassenstand.value.mal.get(n.id) ?? 0;
   return <Seite titel="Spiel verstehen">
     <SpielerKopf />
-    <section class={`quizstart ${n.boss ? 'bossstart' : ''}`} style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><TaktikKarte szene={stelle(BILD, r)} ich={r} ruhig ganz={false} />{n.boss && <GrubenZeichen g={n.kapitel.boss} k="bossbild" />}<div class="quizstart-text"><small>{n.kapitel === MEISTER ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h2>{n.kapitel.name}</h2><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : <>{n.kapitel.text}<br />{`${n.fragen} kurze Fragen`}</>}</p>
-      <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : 'Level spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Levelkarte</a></div></div></section>
+    <Block titel="Kluftmeister"><section class={`quizstart ${n.boss ? 'bossstart' : ''}`} style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><TaktikKarte szene={stelle(BILD, r)} ich={r} ruhig ganz={false} />{n.boss && <GrubenZeichen g={n.kapitel.boss} k="bossbild" />}<div class="quizstart-text"><small>{n.kapitel === MEISTER ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h2>{n.kapitel.name}</h2><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : <>{n.kapitel.text}<br />{`${n.fragen} kurze Fragen`}</>}</p>
+      <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : 'Level spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Levelkarte</a></div></div></section></Block>
     <Block titel="Heute"><Tagesaufgaben /></Block>
     <Block titel="Frei üben" neben={<span class="leise zahlen">{gelernt} von {von} gelernt</span>}><a class="karte rollenkarte" href="#/lernen/quiz"><i><Icon n="blitz" /></i><div><b>Gemischte Runde</b><p>{f.length ? <>Auch zu dem, was dir gerade am meisten schadet: {REGEL[f[0]].titel}.</> : <>{RUNDE} Fragen aus allen Themen.</>}</p></div><Icon n="vor" k="pfeil" /></a>
       <nav class="themen" aria-label="Themen">{THEMEN.map((x) => themaFuer(x, r)).map((x) => { const y = t.find((z) => z.thema === x.id)!; return <a key={x.id} href={`#/lernen/quiz/${x.id}`} aria-label={`${x.name}, ${y.gelernt} von ${y.von} gelernt`}><Ring wert={y.gelernt} von={y.von} icon={THEMA_ICON[x.id]} /><b>{x.name}</b><span>{x.text}</span></a>; })}</nav>

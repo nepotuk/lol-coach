@@ -5,10 +5,10 @@ import { englisch } from '../uebersetzen.ts';
 import { nurModi, alleSpiele, cockpit, durchgegangen, gesehen, konto, lage, meinRang, ordnung, setzeOrdnung, testmodus, rolle, setzeSprache, spiele, sprache, wartetAufLaden, zugang } from '../zustand.ts';
 import { Symbol, type SymbolName } from '../symbole.tsx';
 import { NurModi, Block, Leer, Seite, Zeile } from '../teile.tsx';
-import { serie } from '../belohnungen.tsx';
 import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { RollenBalken, ZielKarte } from './heute.tsx';
+import { QuizKarte } from './lernen.tsx';
 
 export type Gruppe = 'statistik' | 'coach' | 'mehr';
 export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet. Ohne Angabe liegt es auf der Startseite */ gruppe?: Gruppe; de: string; en: string; icon: SymbolName; farbe: string; mit: string[]; /** Kein eigenes Symbol auf der Startseite, nur das Zahnrad oben */ oben?: true; /** Ein Satz dazu, was man hier findet */ text?: string }
@@ -20,8 +20,7 @@ export const FENSTER: Fenster[] = [
   { id: 'lernen', gruppe: 'coach', de: 'Spiel verstehen', en: 'Learn the game', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Rollen, Drache, Quiz' },
   { id: 'training', gruppe: 'coach', de: 'Training', en: 'Training', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Fehler, Ziele, Konter' },
   { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'], text: 'Wirst du besser?' },
-  { id: 'vorspiel', de: 'Vor dem Spiel', en: 'Before the game', icon: 'blitz', farbe: '#ffe45c', mit: [], text: 'Banns, Teams, Items' },
-  { id: 'nachspiel', de: 'Nach dem Spiel', en: 'After the game', icon: 'flagge', farbe: '#ffa3d1', mit: [], text: 'Schritt für Schritt' },
+  { id: 'vorspiel', de: 'Matchplan', en: 'Game plan', icon: 'flagge', farbe: '#ffe45c', mit: ['nachspiel'], text: 'Vorher planen, danach auswerten' },
   { id: 'mehr', de: 'Einstellungen', en: 'Settings', icon: 'regler', oben: true, farbe: '#c3cec8', mit: ['einrichtung', 'iphone', 'hilfe', 'glossar', 'feedback'], text: 'Hilfe, Konto, Design' },
 ];
 /** Die beiden großen Bereiche auf der Startseite */
@@ -63,21 +62,19 @@ function coachText(en: boolean) {
   if (!testmodus.value && !konto.value) return zugang.value && !lage.value.fehler && lage.value.zustand !== 'offline' ? (en ? 'Loading …' : 'Wird geladen …') : en ? 'Connect once' : 'Einmal verbinden';
   if (wartetAufLaden.value) return en ? 'Loading …' : 'Wird geladen …';
   if (n) return en ? `${n} new` : `${n} neu`;
-  // Kleiner Anstoß für jeden Tag: Läuft eine Serie und heute fehlt die Runde noch, steht das hier.
-  const s = serie(); if (s.tage && !s.heute) return en ? `Quiz: ${s.tage}-day streak` : `Quiz: Serie von ${s.tage} ${s.tage === 1 ? 'Tag' : 'Tagen'}`;
   return ich ? (en ? `Set up for ${englisch(STUFE[ich])}` : `Passend zu ${STUFE[ich]}`) : en ? 'Made for you' : 'Auf dich abgestimmt';
 }
 /** Liegt ein Spiel bereit, das noch nicht durchgegangen wurde? Beim ersten Mal zählt nur, ob überhaupt eins da ist. */
 const wartetNachspiel = () => !testmodus.value && !!alleSpiele.value[0] && alleSpiele.value[0].start > (durchgegangen.value ?? 0);
-/** Oben die Begrüßung, unten die Anmeldung. Dazwischen vier Symbole: zwei große Bereiche, darunter vor und nach dem Spiel. Die Einstellungen sind das Zahnrad oben. */
+/** Begrüßung, Quiz, Guide und Coach, darunter der Matchplan für vor und nach dem Spiel. Wer noch nicht angemeldet ist, sieht das Quiz erst unter dem Formular. Die Einstellungen sind das Zahnrad oben. */
 export function Start() {
-  const en = sprache.value === 'en', K = (f: Fenster) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.id === 'nachspiel' && wartetNachspiel() ? (en ? 'Your game is ready' : 'Dein Spiel ist bereit') : f.text}</span></a>, rad = FENSTER.find((f) => f.oben)!;
+  const en = sprache.value === 'en', neu = anmeldungOffen(), K = (f: Fenster) => <a key={f.id} href={`#/${f.id === 'vorspiel' && wartetNachspiel() ? 'nachspiel' : f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.id === 'vorspiel' && wartetNachspiel() ? (en ? 'Your game is ready' : 'Dein Spiel ist bereit') : f.text}</span></a>, rad = FENSTER.find((f) => f.oben)!;
   return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>LoL Coach</h1>
     <div class="kopfrechts"><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
     <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></div></header>
-    <Begruessung />
+    <Begruessung />{!neu && <QuizKarte />}
     <nav class="bereiche" aria-label={en ? 'Areas' : 'Bereiche'}>{BEREICHE.map(K)}<div class="kleinere">{FENSTER.filter((f) => !f.gruppe && !f.oben).map(K)}</div></nav>
-    <Anmeldung />
+    <Anmeldung />{neu && <QuizKarte />}
   </div>;
 }
 /** Fehler, Ziel und Übungen an einem Ort: sehen, was falsch läuft, und direkt daran arbeiten. */

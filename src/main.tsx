@@ -73,9 +73,9 @@ function App() {
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
   useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
   useEffect(() => { if (bereit.value && t[0] === 'spiele') void merkeGesehen(); }, [w, bereit.value, alleSpiele.value.length]);
-  useEffect(() => { if (bereit.value) void zaehleBereich(f?.id ?? 'start'); }, [w, bereit.value]);
+  useEffect(() => { if (bereit.value) void zaehleBereich(t[0] === 'nachspiel' ? t[0] : f?.id ?? 'start'); }, [w, bereit.value]);
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent || 'Start'} · LoL Coach`; }, [w, bereit.value]);
-  const oben = !!f && t.length === 1 && t[0] === f.id;
+  const oben = !!f && t.length === 1 && (t[0] === f.id || t[0] === 'nachspiel');
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}
     <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-stufe={!f ? 0 : f.gruppe ? 2 : 1} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
       {f && <div class="fensterkopf"><i><Symbol n={f.icon} /></i><b>{name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
