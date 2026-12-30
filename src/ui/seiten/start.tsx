@@ -18,7 +18,7 @@ export const FENSTER: Fenster[] = [
   { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Wer wen schlägt' },
   { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Was sie können und kosten' },
   { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu', 'mayhem', 'augments'], text: 'Jede Partie ausgewertet' },
-  { id: 'lernen', gruppe: 'coach', de: 'Spiel verstehen', en: 'Learn the game', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Rollen, Drache, Quiz' },
+  { id: 'lernen', gruppe: 'coach', de: 'Gankmaster', en: 'Gankmaster', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Baron Trail und Training' },
   { id: 'training', gruppe: 'coach', de: 'Training', en: 'Training', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Fehler, Ziele, Konter' },
   { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'], text: 'Wirst du besser?' },
   { id: 'vorspiel', de: 'Matchplan', en: 'Game plan', icon: 'flagge', farbe: '#ffe45c', mit: ['nachspiel'], text: 'Vorher planen, danach auswerten' },
@@ -82,5 +82,5 @@ export function Start() {
 export function Training() {
   const r = rolle.value;
   return <Seite titel="Training">{r ? <><RollenBalken /><ZielKarte /><FehlerListe r={r} /></> : <Leer titel={nurModi.value ? 'Noch nichts zum Auswerten' : 'Noch keine Spiele'} icon="warnung">{nurModi.value ? <NurModi /> : <p>Sobald Spiele da sind, stehen hier deine häufigsten Fehler.</p>}</Leer>}
-    <Block titel="Kopftraining"><div class="karte liste"><Zeile href="#/lernen" titel="Spiel verstehen" unter="Was deine Rolle wann tun muss" /><Zeile href="#/trainer/runde" titel="Schnelle Konter-Runde" unter="10 Fragen, gemischt" /><Zeile href="#/trainer/karten" titel="Karteikarten" unter="Erst überlegen, dann umdrehen" /></div></Block></Seite>;
+    <Block titel="Kopftraining"><div class="karte liste"><Zeile href="#/lernen" titel="Gankmaster" unter="Baron Trail und Training" /><Zeile href="#/trainer/runde" titel="Schnelle Konter-Runde" unter="10 Fragen, gemischt" /><Zeile href="#/trainer/karten" titel="Karteikarten" unter="Erst überlegen, dann umdrehen" /></div></Block></Seite>;
 }

@@ -10,6 +10,14 @@ import { KAPITEL, type Stufe } from './belohnung.ts';
 import { FRAGEN, LANE, ORTE, THEMEN, type FigurId, type Frage, type Ort, type Szene, type Thema } from './schulfragen.ts';
 
 export const RUNDE = 8;
+/** Vier Trainings neben dem Baron Trail. Jedes mischt Fragen aus seinen Themen. */
+export interface Training { id: 'champs' | 'taktik' | 'items' | 'woerter'; name: string; text: string; themen: Thema[] }
+export const TRAINING: Training[] = [
+  { id: 'champs', name: 'Champion-Wissen', text: 'Fähigkeiten und Schaden', themen: ['champs'] },
+  { id: 'taktik', name: 'Spieltaktik', text: 'Drache, Lane, Teamkampf', themen: ['basis', 'rolle', 'ziele', 'lane', 'sicht', 'kampf'] },
+  { id: 'items', name: 'Items', text: 'Was du wann kaufst', themen: ['items'] },
+  { id: 'woerter', name: 'Fachwörter', text: 'Gank, Peel und Poke', themen: ['woerter'] },
+];
 /** So viele Fragen einer Runde dürfen aus eigenen Spielen kommen */
 export const AUS_SPIELEN = 1;
 /** Und so viele aus echten Ranked-Spielen anderer */
@@ -58,8 +66,8 @@ export function gewicht(f: Frage, fach: Fach | undefined, fehler: RegelId[], jet
 export function mische<X>(l: X[], zufall = Math.random): X[] { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /** Eine Runde. Ohne Thema mischt sie alles, dann sind bis zu zwei Fragen aus eigenen Spielen dabei. */
-export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = [], echte = [], wissen = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; echte?: Frage[]; wissen?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
-  const alle = [...fragenFuer(rolle, thema), ...[...eigene, ...echte, ...wissen].filter((f) => !thema || f.thema === thema)], runde: Frage[] = [], kerne = new Set<string>();
+export function baueRunde({ rolle, thema = null, themen = thema ? [thema] : null, fehler = [], stand, eigene = [], echte = [], wissen = [], jetzt = Date.now(), zufall = Math.random, anzahl = RUNDE }: { rolle: Rolle; thema?: Thema | null; /** Mehrere Themen zusammen, wie im Training */ themen?: Thema[] | null; fehler?: RegelId[]; stand: Map<string, Fach>; eigene?: Frage[]; echte?: Frage[]; wissen?: Frage[]; jetzt?: number; zufall?: () => number; anzahl?: number }): Frage[] {
+  const alle = [...fragenFuer(rolle), ...eigene, ...echte, ...wissen].filter((f) => !themen || themen.includes(f.thema)), eins = themen?.length === 1, runde: Frage[] = [], kerne = new Set<string>();
   const nimm = (l: Frage[], n: number, streng = true) => { for (const f of l) { if (n <= 0 || runde.length >= anzahl) return; if (runde.includes(f) || (streng && kerne.has(kernVon(f)))) continue; runde.push(f); kerne.add(kernVon(f)); n--; } };
   // Gibt es zu einer Sache noch viele neue Fragen, kommt sie eher dran. Sonst bleiben am Ende nur ähnliche übrig, und eine Runde fragt fast dasselbe zweimal.
   const uebrig = new Map<string, number>(); for (const f of alle) if (!stand.has(f.id)) uebrig.set(kernVon(f), (uebrig.get(kernVon(f)) ?? 0) + 1);
@@ -70,7 +78,7 @@ export function baueRunde({ rolle, thema = null, fehler = [], stand, eigene = []
   // Bei Fragen aus Spielen wechseln sich die Arten ab: Was am längsten nicht dran war, kommt zuerst.
   const zuletzt = new Map<string, number>(); for (const f of alt) zuletzt.set(kernVon(f), Math.max(zuletzt.get(kernVon(f)) ?? 0, alter(f)));
   const reihum = (l: Frage[]) => [...l].sort((a, b) => (zuletzt.get(kernVon(a)) ?? 0) - (zuletzt.get(kernVon(b)) ?? 0));
-  nimm(reihum(neu.filter((f) => f.spiel)), AUS_SPIELEN); nimm(reihum(neu.filter((f) => f.echt)), AUS_ECHTEN); if (!thema) nimm(jeThema(neu.filter((f) => f.wissen), zufall), AUS_WISSEN); nimm(neu.filter((f) => !f.spiel && !f.echt && (thema || !f.wissen)), anzahl); nimm(reihum(neu.filter((f) => !f.wissen)), anzahl);
+  nimm(reihum(neu.filter((f) => f.spiel)), AUS_SPIELEN); nimm(reihum(neu.filter((f) => f.echt)), AUS_ECHTEN); if (!eins) nimm(jeThema(neu.filter((f) => f.wissen), zufall), AUS_WISSEN); nimm(neu.filter((f) => !f.spiel && !f.echt && (eins || !f.wissen)), anzahl); nimm(reihum(neu.filter((f) => !f.wissen)), anzahl);
   // Alles Neue gesehen: erst fällige, die ältesten zuerst. Lieber eine kürzere Runde, als etwas von heute noch einmal zu fragen.
   nimm(faellig, anzahl); if (runde.length < MINDESTENS) nimm([...neu, ...faellig, ...alt], MINDESTENS - runde.length, false);
   return abwechselnd(runde, zufall);

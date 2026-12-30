@@ -83,7 +83,7 @@ export function Levelkarte() {
   useEffect(() => { const t = setTimeout(() => ref.current?.querySelector('.dran')?.scrollIntoView({ block: 'center' })); return () => clearTimeout(t); }, []);
   const ab = m ? Math.max(1, Math.floor((n.nr - 1) / 4) * 4 + 1) : 1, meister = Array.from({ length: 4 }, (_, i) => stufe(`m-${ab + i}`)!);
   const Kopf = ({ k, nr, zu, sterne, von }: { k: Kapitel; nr: number; zu: boolean; sterne: number; von?: number }) => <header style={{ '--ton': GRUBEN_BILD[k.boss].farbe } as any} class={zu ? 'gesperrt' : ''}><div><small>{k === MEISTER ? 'Zum Schluss' : `Kapitel ${nr}`}</small><h2>{k.name}</h2><p>{k.text}</p></div><span class="sternzahl"><Stern an={sterne > 0} />{von ? `${sterne} von ${von}` : zahl(sterne)}</span></header>;
-  return <Seite titel="Levelkarte" zurueck={['lernen', 'Spiel verstehen']} neben={<CoinStand />}><div class="levelkarte" ref={ref}>
+  return <Seite titel="Baron Trail" zurueck={['lernen', 'Gankmaster']} neben={<CoinStand />}><div class="levelkarte" ref={ref}>
     {KAPITEL.map((k, i) => { const l = stufenVon(k), fertig = l.filter((x) => geschafft(s, x.id)).length; return <section key={k.id}><Kopf k={k} nr={i + 1} zu={!offen(s, l[0].id)} sterne={l.reduce((a, x) => a + (s.sterne.get(x.id) ?? 0), 0)} von={12} /><Weg k={k} stufen={l} fertig={fertig} /></section>; })}
     <section><Kopf k={MEISTER} nr={10} zu={!m} sterne={[...s.sterne].filter(([id]) => id.startsWith('m-')).reduce((a, [, x]) => a + x, 0)} />{m ? <Weg k={MEISTER} stufen={meister} fertig={meister.filter((x) => geschafft(s, x.id)).length} /> : <p class="leise mitte-text">Öffnet sich, wenn du Baron Nashor besiegt hast.</p>}</section>
   </div></Seite>;

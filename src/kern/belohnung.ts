@@ -104,7 +104,7 @@ type Heute = { runden: number; gut: number; folge: number; level: number; xp: nu
 const AUFGABEN: { id: string; text: string; ziel: number; wert: (h: Heute) => number }[][] = [
   [{ id: 'runde', text: 'Spiel eine Runde', ziel: 1, wert: (h) => h.runden }],
   [{ id: 'gut5', text: 'Beantworte 5 Fragen richtig', ziel: 5, wert: (h) => h.gut }, { id: 'folge3', text: 'Hab 3 richtige Antworten in Folge', ziel: 3, wert: (h) => h.folge }, { id: 'gut6', text: 'Beantworte 6 Fragen richtig', ziel: 6, wert: (h) => h.gut }, { id: 'folge4', text: 'Hab 4 richtige Antworten in Folge', ziel: 4, wert: (h) => h.folge }],
-  [{ id: 'level', text: 'Spiel ein Level auf der Levelkarte', ziel: 1, wert: (h) => h.level }, { id: 'xp50', text: 'Sammle 50 XP', ziel: 50, wert: (h) => h.xp }, { id: 'xp60', text: 'Sammle 60 XP', ziel: 60, wert: (h) => h.xp }],
+  [{ id: 'level', text: 'Spiel ein Level im Baron Trail', ziel: 1, wert: (h) => h.level }, { id: 'xp50', text: 'Sammle 50 XP', ziel: 50, wert: (h) => h.xp }, { id: 'xp60', text: 'Sammle 60 XP', ziel: 60, wert: (h) => h.xp }],
 ];
 export function aufgaben(buch: Eintrag[], tag: number): Aufgabe[] {
   const l = buch.filter((e) => e.a === 'runde' && quizTag(e.t) === tag), h: Heute = { runden: l.length, gut: l.reduce((n, e) => n + (e.gut ?? 0), 0), folge: Math.max(0, ...l.map((e) => e.folge ?? 0)), level: l.filter((e) => e.level).length, xp: l.reduce((n, e) => n + (e.xp ?? 0), 0) };
@@ -113,14 +113,16 @@ export function aufgaben(buch: Eintrag[], tag: number): Aufgabe[] {
 export const TRUHE = { coins: 30, xp: 20 };
 
 // ---- Eine Runde abrechnen
-export const XP = { richtig: 10, joker: 5, nochmal: 2, runde: 10 }, COINS = { erste: 10, stern: 5, boss: 20, alles: 5, aufstieg: 20, woche: 50 }, JOKER = 10;
+export const XP = { richtig: 10, joker: 5, nochmal: 2, runde: 10 }, COINS = { erste: 10, stern: 5, boss: 20, alles: 5, aufstieg: 20, woche: 50, /** Im Training: eine Coin für je zwei neue richtige Antworten, dazu eine, wenn alles stimmt */ je: 2, trainingAlles: 1, trainingAufstieg: 5 }, JOKER = 10;
+/** So viel bringt eine Runde höchstens, ohne die Extras für den ersten Tag, Aufstiege und die Woche. Ein Training bringt immer deutlich weniger als der Baron Trail. */
+export const hoechstens = (s: Stufe | null, fragen = 8) => (s ? 3 * COINS.stern + COINS.alles + (s.boss ? COINS.boss : 0) : Math.floor(fragen / COINS.je) + COINS.trainingAlles);
 export interface Antwort { richtig: boolean; /** Mit Joker gelöst */ joker?: boolean; /** Heute schon einmal richtig gehabt */ schon?: boolean }
 export interface Abrechnung { eintrag: Omit<Eintrag, 't' | 'g'>; vorher: Kasse; nachher: Kasse; serieVorher: Serie; serie: Serie; neueSterne: number; sterne: number; aufstieg: boolean; gruende: [string, number][] }
 export function rechneAb(buch: Eintrag[], antworten: Antwort[], level: Stufe | null, jetzt: number): Abrechnung {
   const heute = quizTag(jetzt), vorher = kasse(buch), n = antworten.length, gut = antworten.filter((a) => a.richtig).length; let folge = 0, lauf = 0; for (const a of antworten) folge = Math.max(folge, (lauf = a.richtig ? lauf + 1 : 0));
   const doppel = vorher.doppel > 0, xp = (doppel ? 2 : 1) * (antworten.reduce((s, a) => s + (!a.richtig ? 0 : a.schon ? XP.nochmal : a.joker ? XP.joker : XP.richtig), 0) + XP.runde), sterne = level ? sterneFuer(gut, n, level.noetig) : 0, neueSterne = level ? Math.max(0, sterne - (vorher.sterne.get(level.id) ?? 0)) : 0;
   const mit = (e: Partial<Eintrag>) => [...buch, { t: jetzt, g: '~', ...e } as Eintrag], roh = kasse(mit({ a: 'runde', xp })), serieVorher = serieAus(vorher.runden, heute, vorher.schilde), serie = serieAus(roh.runden, heute, roh.schilde), auf = levelVon(roh.xp).level - levelVon(vorher.xp).level, erste = !vorher.runden.has(heute);
-  const gruende = ([['Erste Runde heute', erste ? COINS.erste : 0], ['Neue Sterne', neueSterne * COINS.stern], ['Boss besiegt', level?.boss && sterne > 0 && !vorher.sterne.get(level.id) ? COINS.boss : 0], ['Alles richtig', n > 0 && gut === n ? COINS.alles : 0], ['Level aufgestiegen', auf * COINS.aufstieg], ['Sieben Tage am Stück', erste && serie.tage > 0 && serie.tage % 7 === 0 ? COINS.woche : 0]] as [string, number][]).filter((g) => g[1] > 0);
+  const gruende = ([['Erste Runde heute', erste ? COINS.erste : 0], ['Neue Sterne', neueSterne * COINS.stern], ['Boss besiegt', level?.boss && sterne > 0 && !vorher.sterne.get(level.id) ? COINS.boss : 0], ['Training', level ? 0 : Math.floor(antworten.filter((a) => a.richtig && !a.schon && !a.joker).length / COINS.je)], ['Alles richtig', n > 0 && gut === n && (level || antworten.some((a) => !a.schon)) ? (level ? COINS.alles : COINS.trainingAlles) : 0], ['Level aufgestiegen', auf * (level ? COINS.aufstieg : COINS.trainingAufstieg)], ['Sieben Tage am Stück', erste && serie.tage > 0 && serie.tage % 7 === 0 ? COINS.woche : 0]] as [string, number][]).filter((g) => g[1] > 0);
   const eintrag = { a: 'runde' as const, xp, coins: gruende.reduce((s, g) => s + g[1], 0), n, gut, folge, ...(doppel && { doppel }), ...(level && { level: level.id, sterne }) };
   return { eintrag, vorher, nachher: kasse(mit(eintrag)), serieVorher, serie, neueSterne, sterne, aufstieg: auf > 0, gruende };
 }

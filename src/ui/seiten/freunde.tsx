@@ -27,7 +27,7 @@ export function Wochenliste({ tippe }: { tippe?: (s: Stand) => void }) {
   return <div class="karte battle"><ol>{l.map((p) => <Reihe key={p.stand.id} p={p} hoch={l[0].xp} tippe={p.ich || !tippe ? undefined : () => tippe(p.stand)} />)}</ol>
     {alt.length === 1 && l.length > 1 && <p class="leise"><Icon n="krone" />{alt[0].ich ? 'Letzte Woche hast du gewonnen' : `Letzte Woche hat ${kurz(alt[0].stand.id)} gewonnen`}</p>}</div>;
 }
-/** Kleiner Eingang auf der Seite von Rift Master */
+/** Kleiner Eingang auf der Seite von Gankmaster */
 export function FreundeKarte() {
   const n = offeneAnfragen().length, dabei = !!freundesliste.value?.dabei, da = dabei && meineFreunde().length > 0;
   useEffect(() => { void frischeFreunde(45); }, []);
@@ -56,10 +56,10 @@ export function Freunde() {
   // Der Abgleich läuft bei GitHub und braucht einen Moment. Solange die Seite offen ist, wird ein paar Minuten lang nachgesehen.
   useEffect(() => { void frischeFreunde(10); }, []);
   useEffect(() => { let n = 0; const t = setInterval(() => { if (n++ > 9) clearInterval(t); else if (document.visibilityState === 'visible') void holeFreunde(); }, 20000); return () => clearInterval(t); }, [freundesliste.value]);
-  if (!id) return <Seite titel="Rift Friends" zurueck={['lernen', 'Spiel verstehen']}><Leer titel="Erst verbinden"><p>Trag auf der Startseite deine Riot-ID ein, dann kannst du Freunde hinzufügen.</p></Leer></Seite>;
-  if (!dabei) return <Seite titel="Rift Friends" zurueck={['lernen', 'Spiel verstehen']}><Anfragen /><div class="karte mitmachen"><Icon n="krone" /><h2>Wer holt die meisten XP?</h2><p>Jede Woche von Montag bis Sonntag. Jede Runde in Rift Master zählt.</p><Geteilt /><Knopf onClick={() => void setzeFreunde({ dabei: true })}>Mitmachen</Knopf></div></Seite>;
+  if (!id) return <Seite titel="Rift Friends" zurueck={['lernen', 'Gankmaster']}><Leer titel="Erst verbinden"><p>Trag auf der Startseite deine Riot-ID ein, dann kannst du Freunde hinzufügen.</p></Leer></Seite>;
+  if (!dabei) return <Seite titel="Rift Friends" zurueck={['lernen', 'Gankmaster']}><Anfragen /><div class="karte mitmachen"><Icon n="krone" /><h2>Wer holt die meisten XP?</h2><p>Jede Woche von Montag bis Sonntag. Jede Runde in Gankmaster zählt.</p><Geteilt /><Knopf onClick={() => void setzeFreunde({ dabei: true })}>Mitmachen</Knopf></div></Seite>;
   const da = new Set(meineFreunde().map((x) => kennung(x.id))), wartet = gewollt(freundesliste.value).filter((x) => !da.has(kennung(x))), tage = restTage(quizTag(Date.now()));
-  return <Seite titel="Rift Friends" zurueck={['lernen', 'Spiel verstehen']}>
+  return <Seite titel="Rift Friends" zurueck={['lernen', 'Gankmaster']}>
     <Anfragen />
     <Block titel="Wochen-Battle" neben={<span class="leise">{tage === 1 ? 'Endet heute' : `Noch ${tage} Tage`}</span>}><Wochenliste tippe={setzeWer} /></Block>
     <Block titel="Freund hinzufügen"><Hinzufuegen /></Block>

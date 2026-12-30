@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { vereine } from '../src/kern/abgleich.ts';
-import { aufgaben, benutzt, bildWare, geschafft, HELFER, helferKauf, helferStand, KAPITEL, kasse, kaufbar, levelVon, naechsteStufe, offen, quizTag, rechneAb, serieAus, startEintrag, sterneFuer, stufe, titelFuer, vereineBuch, WAREN, WEG, xpFuer, type Eintrag, type Quizbuch } from '../src/kern/belohnung.ts';
+import { aufgaben, benutzt, bildWare, geschafft, HELFER, helferKauf, helferStand, hoechstens, KAPITEL, kasse, kaufbar, levelVon, naechsteStufe, offen, quizTag, rechneAb, serieAus, startEintrag, sterneFuer, stufe, titelFuer, vereineBuch, WAREN, WEG, xpFuer, type Eintrag, type Quizbuch } from '../src/kern/belohnung.ts';
 import { championFragen, drachenFragen, itemFragen, woerterFragen, WISSEN, WOERTER } from '../src/kern/quizwissen.ts';
-import { baueLevel, baueRunde, faecher, kernVon } from '../src/kern/schule.ts';
+import { baueLevel, baueRunde, faecher, kernVon, RUNDE, TRAINING } from '../src/kern/schule.ts';
 import { THEMEN, type Frage } from '../src/kern/schulfragen.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
 import { EN } from '../src/ui/en.ts';
@@ -54,6 +54,12 @@ describe('Belohnung', () => {
     const zwei = rechneAb([{ ...e.eintrag, t: jetzt, g: 'a' }], richtig(6), stufe('k1-1'), jetzt + 1e5); expect(zwei.neueSterne).toBe(0); expect(zwei.gruende.map((g) => g[0])).toEqual(['Alles richtig', 'Level aufgestiegen']);
   });
   it('gibt für Joker und schon Gewusstes weniger, für Falsches nichts', () => { expect(rechneAb([], [{ richtig: true, joker: true }, { richtig: true, schon: true }, { richtig: false }], null, jetzt).eintrag.xp).toBe(5 + 2 + 10); });
+  it('gibt im Training Coins, aber deutlich weniger als im Baron Trail', () => {
+    const alt = [runde(jetzt - 5, { xp: 0 })], coins = (a: { richtig: boolean; schon?: boolean; joker?: boolean }[], s: ReturnType<typeof stufe>) => rechneAb(alt, a, s, jetzt).gruende.filter(([g]) => g !== 'Level aufgestiegen').reduce((n, g) => n + g[1], 0);
+    expect(coins(richtig(8), null)).toBe(5); expect(coins(richtig(8), null)).toBe(hoechstens(null)); expect(coins(richtig(4, 4), null)).toBe(2); expect(coins(richtig(0, 8), null)).toBe(0); expect(coins(richtig(8).map((a) => ({ ...a, schon: true })), null)).toBe(0);
+    expect(coins(richtig(6), stufe('k1-1'))).toBe(hoechstens(stufe('k1-1'))); expect(hoechstens(stufe('k1-1'))).toBe(20); expect(coins(richtig(8), stufe('k1-4'))).toBe(hoechstens(stufe('k1-4'))); expect(hoechstens(null) * 4).toBeLessThanOrEqual(hoechstens(stufe('k1-1')));
+  });
+  it('gibt auch für einen Aufstieg im Training weniger', () => { const nah = [runde(jetzt - 5, { xp: 75 })]; expect(rechneAb(nah, richtig(8), null, jetzt).gruende).toContainEqual(['Level aufgestiegen', 5]); expect(rechneAb(nah, richtig(6), stufe('k1-1'), jetzt).gruende).toContainEqual(['Level aufgestiegen', 20]); });
   it('zählt den Boss nur einmal', () => { const e = rechneAb([], richtig(5, 3), stufe('k1-4'), jetzt); expect(e.gruende).toContainEqual(['Boss besiegt', 20]); expect(rechneAb([{ ...e.eintrag, t: 1, g: 'a' }], richtig(8), stufe('k1-4'), jetzt).gruende.some((g) => g[0] === 'Boss besiegt')).toBe(false); expect(rechneAb([], richtig(4, 4), stufe('k1-4'), jetzt).sterne).toBe(0); });
   it('lässt sich alle drei Tagesaufgaben an jedem Tag mit einer guten Runde schaffen', () => { for (let t = heute; t < heute + 24; t++) { const l = aufgaben([runde(t * TAG, { level: 'k1-1', gut: 6, folge: 6, xp: 70 })], quizTag(t * TAG)); expect(l).toHaveLength(3); expect(l.every((a) => a.wert === a.ziel), JSON.stringify(l)).toBe(true); expect(aufgaben([], t).every((a) => a.wert === 0)).toBe(true); } });
   it('verkauft nur, was man sich leisten kann, und benutzt nur Gekauftes', () => {
@@ -99,5 +105,6 @@ describe('Level-Runden', () => {
       expect(doppelt, r).toBeLessThanOrEqual(6); }
   });
   it('mischt in der Meisterschaft viele Themen', () => { const l = baueLevel(stufe('m-5')!, { rolle: 'MIDDLE', stand: new Map(), mehr: alles() }); expect(new Set(l.map((f) => f.thema)).size).toBeGreaterThanOrEqual(6); });
+  it('hat in jedem Training volle Runden nur aus seinen Themen, auch mehrmals hintereinander', () => { for (const t of TRAINING) for (const rolle of ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'] as const) { const v: any[] = []; for (let i = 0; i < 2; i++) { const l = baueRunde({ rolle, themen: t.themen, stand: faecher(v), wissen: alles(), jetzt: 1e12 + i }); expect(l, `${t.id} ${rolle}`).toHaveLength(RUNDE); expect(l.every((f) => t.themen.includes(f.thema))).toBe(true); expect(new Set(l.map((f) => f.id)).size).toBe(RUNDE); expect(l.some((f) => v.some((x) => x.f === f.id))).toBe(false); v.push(...l.map((f) => ({ t: 1e12 + i, r: true, art: 'schule', f: f.id }))); } } });
   it('nimmt in die freie Runde höchstens zwei Wissensfragen', () => { for (let i = 0; i < 20; i++) expect(baueRunde({ rolle: 'TOP', stand: new Map(), wissen: alles() }).filter((f) => f.wissen).length).toBe(2); });
 });

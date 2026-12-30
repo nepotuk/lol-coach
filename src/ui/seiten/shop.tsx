@@ -1,4 +1,4 @@
-// Der Shop in Rift Master: Coins gegen Aussehen und Helfer. Preise und Regeln stehen in kern/belohnung.ts.
+// Der Shop in Gankmaster: Coins gegen Aussehen und Helfer. Preise und Regeln stehen in kern/belohnung.ts.
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { bildWare, HELFER, helferKauf, helferStand, kaufbar, quizTag, WAREN, type Helfer, type Sorte, type Ware } from '../../kern/belohnung.ts';
@@ -26,7 +26,7 @@ const HelferBild = ({ h }: { h: Helfer }) => <span class={`helferbild ${h.id}`} 
 
 /** Was man sich gerade leisten kann. Champions zählen einmal, sonst stünde dort immer eine riesige Zahl. */
 function leistbar() { const s = stand.value, heute = quizTag(Date.now()); return WAREN.filter((w) => kaufbar(w, s) === 'ja').length + HELFER.filter((h) => helferStand(h, s, serie(), heute) === 'ja').length + (s.coins >= bildWare('', '').preis ? 1 : 0); }
-/** Der Eingang zum Shop auf der Seite von Rift Master */
+/** Der Eingang zum Shop auf der Seite von Gankmaster */
 export function ShopKarte() {
   const n = leistbar(), s = stand.value, zeig = ['rahmen-gold', 'karte-winter', 'figur-rosa'].map((id) => WAREN.find((w) => w.id === id)!);
   return <a class="karte shopkarte" href="#/lernen/laden"><div class="shopkopf"><b class="gross">Shop</b><span class="coinstand"><Coin />{zahl(s.coins)}</span></div><div class="auslage"><Vorschau w={bildWare(meineChampions(spiele.value)[0]?.id ?? letzter(), '')} />{zeig.map((w) => <Vorschau key={w.id} w={w} />)}</div>
@@ -40,7 +40,7 @@ export function Laden() {
   const kaufe = async (w: Ware) => { setzeSicht(null); if (kaufbar(w, stand.peek()) !== 'ja') return; await schreibeBuch({ a: 'kauf', k: `kauf-${w.id}`, was: w.id, coins: -w.preis }); await benutze(w); zeige(`${w.name} gehört jetzt dir`); };
   const hilf = async (h: Helfer) => { if (helferStand(h, stand.peek(), serie(), heute) !== 'ja') return; await schreibeBuch(helferKauf(h, stand.peek(), heute)); zeige(h.id === 'schild' ? 'Dein Schild ist bereit' : 'Deine nächste Runde zählt doppelt'); };
   const z = sicht ? kaufbar(sicht, s) : 'da';
-  return <Seite titel="Shop" zurueck={['lernen', 'Spiel verstehen']} neben={<span class="coinstand"><Coin />{zahl(s.coins)}</span>} unter="Coins gibt es für Runden, neue Sterne, Bosse und die Tagestruhe.">
+  return <Seite titel="Shop" zurueck={['lernen', 'Gankmaster']} neben={<span class="coinstand"><Coin />{zahl(s.coins)}</span>} unter="Coins gibt es für Runden, neue Sterne, Bosse und die Tagestruhe.">
     <Wahl<Abteilung> name="Abteilung" wert={a} setze={(x) => (abteilung.value = x)} werte={[['profil', 'Dein Profil'], ['quiz', 'Dein Quiz'], ['helfer', 'Helfer']]} />
     {a === 'profil' && <Gruss champ={letzter()} vorn={konto.value ? 'Willkommen zurück,' : undefined} name={konto.value?.name ?? 'Herzlich willkommen'} />}
     {a === 'helfer' ? <ul class="helferliste">{HELFER.map((h) => { const x = helferStand(h, s, serie(), heute); return <li key={h.id} class="karte helferkarte"><HelferBild h={h} /><div><b>{h.name}</b><p>{h.text}</p><span class="leise">{h.id === 'schild' ? `Du hast ${serie().schilde} von 2` : x === 'aktiv' ? 'Bereit für deine nächste Runde' : 'Gilt für eine Runde'}</span></div>
