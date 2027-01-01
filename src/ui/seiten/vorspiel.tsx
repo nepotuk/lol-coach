@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ROLLEN, type Champion, type MatchupWert, type Rolle } from '../../kern/typen.ts';
 import { alsGegner } from '../../kern/konter.ts';
-import { achteAuf, LANE_TIPPS, PARTNER } from '../../kern/team.ts';
+import { laneTipps } from '../../kern/tipps.ts';
+import { achteAuf, PARTNER } from '../../kern/team.ts';
 import { ARAM_REGEL } from '../../kern/aram.ts';
 import { modusVon, MODUS_NAME, NUR_VON_HAND } from '../../kern/modus.ts';
 import { zielText } from '../../kern/muster.ts';
@@ -16,7 +17,7 @@ import { planSatz, REITER, REITER_NAME, type Reiter } from '../../kern/lane.ts';
 import { tipp } from '../../kern/erklaerung.ts';
 import { duellMit } from '../../kern/wissen.ts';
 import { Kaufliste } from './kaufliste.tsx';
-import { bauFuer, champLade, champName, champions, duos, istGast, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
+import { koennen, bauFuer, champLade, champName, champions, duos, istGast, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl, gehe } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
@@ -108,7 +109,7 @@ function Aufstellung() {
         {t.ich === 'MIDDLE' && <JunglerInfo t={t} />}
         {partner && <IhrPaar t={t} />}
         {g2 && <Klapp k="mehrdazu" kopf={`Mehr zu ${g2.name}`}>{!achteAuf(g2).length && <p><T t={tipp(ich, g2)} /></p>}<AchteAuf g={g2} /></Klapp>}
-        <Block titel="So spielst du die Lane"><Karte><ul class="punkte">{LANE_TIPPS[t.ich].filter((x) => !/im großen Kampf/.test(x)).map((x) => <li key={x}><T t={x} /></li>)}</ul></Karte></Block>
+        <Block titel="So spielst du die Lane"><Karte><ul class="punkte">{laneTipps(t.ich, koennen.value).filter((x) => !/im großen Kampf/.test(x)).map((x) => <li key={x}><T t={x} /></li>)}</ul></Karte></Block>
         {t.ich !== 'MIDDLE' && <JunglerInfo t={t} />}
         {ziel && <Block titel="Dein Ziel"><Karte><p class="ziel"><T t={zielText(ziel)} /></p></Karte></Block>}</>}
       {sicht === 'kombo' && <EuerPaar t={t} bau={bau} />}

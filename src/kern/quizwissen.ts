@@ -7,7 +7,7 @@ import type { Frage, Thema } from './schulfragen.ts';
 
 export const WISSEN: { id: Thema; name: string }[] = [{ id: 'woerter', name: 'Fachwörter' }, { id: 'items', name: 'Items' }, { id: 'champs', name: 'Champions' }];
 /** Fachwörter, die Spieler im Chat und in Videos ständig benutzen */
-export const WOERTER: { id: string; name: string; text: string }[] = [
+export const WOERTER: { id: string; name: string; text: string; stufe?: 1 | 2 | 3 }[] = [
   { id: 'gank', name: 'Gank', text: 'Ein Überraschungsangriff auf eine Lane, meistens vom Jungler.' },
   { id: 'roam', name: 'Roaming', text: 'Du verlässt deine Lane, um woanders auf der Karte zu helfen.' },
   { id: 'freeze', name: 'Freeze', text: 'Du hältst die Vasallenwelle nah vor deinem Turm fest, damit dein Gegner weit vorkommen muss.' },
@@ -32,6 +32,18 @@ export const WOERTER: { id: string; name: string; text: string }[] = [
   { id: 'cd', name: 'Cooldown', text: 'Die Zeit, bis du eine Fähigkeit wieder benutzen kannst.' },
   { id: 'scale', name: 'Skalieren', text: 'Ein Champion ist am Anfang schwach und wird mit Items und Level immer stärker.' },
   { id: 'flank', name: 'Flanke', text: 'Du kommst im Kampf von der Seite oder von hinten statt von vorn.' },
+  { id: 'slowpush', name: 'Slow Push', stufe: 3, text: 'Du baust über mehrere Wellen eine immer größere Gruppe Vasallen auf.' },
+  { id: 'crash', name: 'Crash', stufe: 3, text: 'Deine ganze Welle läuft in den gegnerischen Turm und stirbt dort.' },
+  { id: 'bounce', name: 'Bounce', stufe: 3, text: 'Nachdem deine Welle am Gegner-Turm gestorben ist, schiebt die nächste von selbst zurück zu dir.' },
+  { id: 'prio', name: 'Prio', stufe: 3, text: 'Deine Welle ist vorn, deshalb kannst du die Lane vor deinem Gegner verlassen.' },
+  { id: 'tempo', name: 'Tempo', stufe: 3, text: 'Du bist früher fertig als dein Gegner und nutzt diese Sekunden für den nächsten Schritt.' },
+  { id: 'cross', name: 'Cross-Map', stufe: 3, text: 'Der Gegner holt etwas auf der einen Seite der Karte, ihr nehmt euch gleichzeitig etwas auf der anderen.' },
+  { id: 'zoning', name: 'Zoning', stufe: 3, text: 'Du stehst so, dass sich der Gegner nicht mehr an seine Vasallen herantraut.' },
+  { id: 'proxy', name: 'Proxy', stufe: 3, text: 'Du besiegst die Vasallen schon hinter dem gegnerischen Turm.' },
+  { id: 'spike', name: 'Power Spike', stufe: 3, text: 'Ein Moment, ab dem ein Champion plötzlich viel stärker ist, etwa durch ein Item oder Level 6.' },
+  { id: 'weak', name: 'Weakside', stufe: 3, text: 'Die Seite der Karte, auf der euer Jungler nicht hilft. Wer dort steht, spielt vorsichtig.' },
+  { id: 'disengage', name: 'Disengage', stufe: 2, text: 'Du beendest einen Kampf, bevor er richtig anfängt, und ziehst dein Team heraus.' },
+  { id: 'invade', name: 'Invade', stufe: 2, text: 'Ihr geht früh in den Dschungel der Gegner, um dort Lager oder Kills zu holen.' },
 ];
 const LEER = { figuren: {} };
 /** Fragen zu Items. Zahlen aus dem Wiki, Stand siehe REGELSTAND. */
@@ -54,6 +66,14 @@ const ITEMFRAGEN: Frage[] = [
   { id: 'i-stiefel', thema: 'items', wissen: true, bild: { art: 'item', id: '3158' }, frage: 'Warum kauft fast jeder Stiefel?', antworten: [{ text: 'Man läuft schneller und weicht leichter aus' }, { text: 'Man bekommt mehr XP' }, { text: 'Man macht doppelten Schaden' }], warum: 'Schneller sein hilft beim Fliehen, beim Jagen und auf dem Weg zum Drachen. Du kannst nur ein Paar tragen.', art: 'rat', quelle: 'wiki', szene: LEER },
   { id: 'i-solari', thema: 'items', wissen: true, bild: { art: 'item', id: '3190' }, frage: 'Was macht das Amulett der eisernen Solari?', antworten: [{ text: 'Es gibt Verbündeten in deiner Nähe einen Schild' }, { text: 'Es macht nur dich stärker' }, { text: 'Es stellt einen Ward auf' }], warum: 'Benutz es, bevor der große Schaden kommt. Vor allem Supports und Tanks bauen es.', art: 'regel', quelle: 'wiki', szene: LEER },
   { id: 'i-build', thema: 'items', wissen: true, bild: { art: 'item', id: '3078' }, frage: 'Wann änderst du deinen gewohnten Bau?', antworten: [{ text: 'Wenn die Gegner etwas haben, gegen das er nicht hilft' }, { text: 'Nie, der Plan steht fest' }, { text: 'In jedem Spiel zufällig' }], warum: 'Viel Heilung, viel Rüstung oder drei Magier sind gute Gründe. Schau dafür kurz in die Punktetafel.', art: 'rat', quelle: 'wiki', szene: LEER },
+  { id: 'i3-schilde', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '6695' }, frage: 'Die Gegner haben zwei Supports mit starken Schilden. Welches Item hilft einem Assassinen dagegen?', antworten: [{ text: 'Giftzahn der Schlange' }, { text: 'Saum der Nacht' }, { text: 'Seryldas Bitterkeit' }], warum: 'Er schwächt alle Schilde der Gegner, die du triffst. Saum der Nacht schützt nur dich selbst.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-befreien', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3139' }, frage: 'Du bist ADC und wirst in jedem Kampf betäubt. Mit welchem Item befreist du dich selbst?', antworten: [{ text: 'Flinker Krummsäbel' }, { text: 'Schutzengel' }, { text: 'Sterbliche Mahnung' }], warum: 'Du löst ihn selbst aus, und er entfernt Betäubungen sofort. Nur gegen Hochschleudern hilft er nicht.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-mikael', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3222' }, frage: 'Mit welchem Item befreist du einen Mitspieler aus einer Betäubung?', antworten: [{ text: 'Mikaels Segen' }, { text: 'Thymiaterion' }, { text: 'Amulett der eisernen Solari' }], warum: 'Es wirkt auf einen Verbündeten und heilt ihn dazu. Gegen Hochschleudern und Unterdrückung hilft es nicht.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-leben', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3153' }, frage: 'Ein Tank hat sehr viel Leben, aber kaum Rüstung. Welches Item trifft ihn als ADC am härtesten?', antworten: [{ text: 'Klinge des gestürzten Königs' }, { text: 'Sterbliche Mahnung' }, { text: 'Flinker Krummsäbel' }], warum: 'Jeder Angriff zieht einen Anteil seines aktuellen Lebens ab. Rüstungsdurchdringung bringt wenig, wenn er kaum Rüstung hat.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-beil', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3071' }, frage: 'Euer Team macht fast nur normalen Schaden. Welches Item senkt die Rüstung eines Gegners für euch alle?', antworten: [{ text: 'Schwarzes Beil' }, { text: 'Lord Dominiks Grüße' }, { text: 'Seryldas Bitterkeit' }], warum: 'Es verringert die Rüstung selbst, bis zu fünfmal um 6 %. Die anderen beiden wirken nur auf deinen eigenen Schaden.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-tempo', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3110' }, frage: 'Drei Gegner leben von schnellen normalen Angriffen. Welches Item bremst ihr Angriffstempo?', antworten: [{ text: 'Gefrorenes Herz' }, { text: 'Randuins Omen' }, { text: 'Dornenpanzer' }], warum: 'Alle Gegner in deiner Nähe greifen 20 % langsamer an. Randuins Omen hilft gegen kritische Treffer, der Dornenpanzer gegen Heilung.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-schlund', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3156' }, frage: 'Ein Magier besiegt dich als Kämpfer immer mit einer Combo. Welches Item gibt dir einen Schild nur gegen magischen Schaden?', antworten: [{ text: 'Schlund von Malmortius' }, { text: 'Steraks Pegel' }, { text: 'Tanz des Todes' }], warum: 'Der Schild kommt, sobald magischer Schaden dein Leben unter 30 % drückt. Dazu gibt es Magieresistenz.', art: 'regel', quelle: 'wiki', szene: LEER },
+  { id: 'i3-liandry', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '6653' }, frage: 'Zwei Gegner sind Tanks mit sehr viel Leben. Welches Item passt als Magier?', antworten: [{ text: 'Liandrys Qual' }, { text: 'Sturmblitz' }, { text: 'Schattenflamme' }], warum: 'Es brennt mit einem Anteil des maximalen Lebens. Sturmblitz und Schattenflamme sind für Ziele mit wenig Leben gemacht.', art: 'regel', quelle: 'wiki', szene: LEER },
 ];
 /** Was ein Wert bringt. Erkannt wird er am Namen in den Itemdaten, deutsch oder englisch. */
 const WERTE: { de: string; en: string; nutzen: string }[] = [
@@ -76,8 +96,8 @@ const zieh = <X>(l: X[], n: number, r: Zufall): X[] => { const a = [...l], aus: 
 
 export function woerterFragen(glossar: { id: string; name: string; text: string }[], r: Zufall = Math.random): Frage[] {
   // Begriffe, deren Erklärung den Namen schon verrät, taugen nicht als Frage.
-  const alle = [...WOERTER, ...glossar.filter((b) => !['unsicher', 'ward', 'cs', 'kb', 'cc', 'objectives', 'seite', 'lane'].includes(b.id) && !b.text.toLowerCase().includes(b.name.toLowerCase()))];
-  return alle.map((w) => ({ id: `w-${w.id}`, thema: 'woerter', wissen: true, frage: 'Welches Wort passt dazu?', satz: w.text, antworten: [w, ...zieh(alle.filter((x) => x !== w), 2, r)].map((x) => ({ text: x.name })), warum: `${w.name}: ${w.text}`, art: 'regel', quelle: 'wiki', szene: LEER }));
+  const alle: typeof WOERTER = [...WOERTER, ...glossar.filter((b) => !['unsicher', 'ward', 'cs', 'kb', 'cc', 'objectives', 'seite', 'lane'].includes(b.id) && !b.text.toLowerCase().includes(b.name.toLowerCase()))];
+  return alle.map((w) => ({ id: `w-${w.id}`, thema: 'woerter', wissen: true, frage: 'Welches Wort passt dazu?', satz: w.text, ...(w.stufe && { stufe: w.stufe }), antworten: [w, ...zieh(alle.filter((x) => x !== w && (w.stufe !== 3 || x.stufe === 3)), 2, r)].map((x) => ({ text: x.name })), warum: `${w.name}: ${w.text}`, art: 'regel', quelle: 'wiki', szene: LEER }));
 }
 export function itemFragen(d: ItemDaten | null, r: Zufall = Math.random): Frage[] {
   const aus = d ? ITEMFRAGEN.filter((f) => d.items[f.bild!.id]) : ITEMFRAGEN.map((f) => ({ ...f, bild: undefined }));
@@ -98,6 +118,11 @@ export function championFragen(champions: Record<string, Champion>, ids: string[
     // Nur Fähigkeiten, deren Beschreibung weder den Namen noch die Taste verrät
     const klar = c.faehigkeiten.length >= 4 ? c.faehigkeiten.filter((f) => { const t = satz(id, f); return !!t && !t.toLowerCase().includes(f.name.toLowerCase()) && !new RegExp(`\\b${f.taste}\\b`).test(t); }) : [];
     for (const f of klar) { const sek = f.abklingzeit[0]; aus.push({ ...gemein, id: `c-kann-${id}-${f.taste}`, kern: `c-kann-${id}`, roh: true, frage: `Welche Fähigkeit von ${c.name} ist das?`, zitat: satz(id, f), antworten: [f, ...zieh(c.faehigkeiten.filter((x) => x.taste !== f.taste), 2, r)].map(taste), warum: f.taste === 'P' ? 'Eine passive Fähigkeit wirkt von selbst, ohne dass du eine Taste drückst.' : sek > 1 ? `Am Anfang ist sie ${Math.round(sek)} Sekunden lang weg, wenn sie benutzt wurde.` : 'Merk dir das Bild, dann erkennst du sie im Kampf sofort.' }); }
+    // Schwere Fragen für alle, denen Namen und Schadensarten zu leicht sind. Die Zeiten stehen in den Spieldaten.
+    const ult = c.faehigkeiten.find((f) => f.taste === 'R'), sek = ult?.abklingzeit[0] ?? 0;
+    if (ult && ult.abklingzeit.length === 3 && sek >= 60) { const rund = (n: number) => Math.round(n / 5) * 5; aus.push({ ...gemein, id: `c-ult-${id}`, kern: 'c-ult', stufe: 3, frage: `Wie lange ist die Ultimate von ${c.name} auf Level 6 weg?`, antworten: [sek, ...zieh([rund(sek * 0.55), rund(sek * 0.75), rund(sek * 1.3), rund(sek * 1.55)], 2, r)].map((n) => ({ text: `${zahl(n)} Sekunden` })), warum: `Auf Level 16 sind es nur noch ${zahl(ult.abklingzeit[2])} Sekunden. Merk dir nach dem Kampf die Uhrzeit, dann weißt du, wann sie wieder droht.` }); }
+    const grund = c.faehigkeiten.filter((f) => ['Q', 'W', 'E'].includes(f.taste) && f.abklingzeit[0] > 1), lang = [...grund].sort((a, b) => b.abklingzeit[0] - a.abklingzeit[0]);
+    if (grund.length === 3 && lang[0].abklingzeit[0] - lang[1].abklingzeit[0] >= 3) aus.push({ ...gemein, id: `c-lang-${id}`, kern: 'c-lang', roh: true, stufe: 3, frage: `Welche Fähigkeit von ${c.name} ist auf der Lane am längsten weg, wenn sie benutzt wurde?`, antworten: lang.map(taste), warum: `Am Anfang ${zahl(Math.round(lang[0].abklingzeit[0]))} Sekunden lang. Das ist dein Zeitfenster für einen Angriff.` });
     return aus;
   });
 }

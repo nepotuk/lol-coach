@@ -11,7 +11,7 @@ import { REGEL, wichtigste } from '../../kern/regeln.ts';
 import { zielFuer, zielStand, zielText } from '../../kern/muster.ts';
 import { planZu } from '../../kern/plan.ts';
 import { minute, prozent, vorWieLange } from '../../kern/format.ts';
-import { alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, helfer, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
+import { tipp, alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, helfer, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
 import { TodesFeld } from '../diagramme.tsx';
 import { AlleImModus, AlleZehn, GegenGegner } from '../spielwerte.tsx';
 import { Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
@@ -84,7 +84,7 @@ function PunktSchritt({ s }: { s: Spiel }) {
   // Ziele zählen nur in Ranked und Normal, deshalb gibt es hier in Swiftplay keins.
   const swift = istSwift(s), b = wichtigste(werteSpiel(s).befunde, 1)[0], eins = einRat(s), z = swift ? null : zielAuf(s.rolle), st = z && zielStand(z, spiele.value), hier = st?.spiele.find((x) => x.id === s.id)?.geschafft, neu = b && !swift && (!z || z.regel !== b.regel) ? zielFuer(b.regel, s.rolle, spiele.value) : null;
   return <>{b ? <><section class="merksatz"><h2>{REGEL[b.regel].titel}</h2><p><T t={b.was} /></p></section>
-      <Karte k="rat merkkarte"><b>So geht es besser</b><p><T t={b.naechstes} /></p>{neu && <Knopf art={z ? 'sanft' : 'voll'} onClick={() => void nimmZiel(neu)}>Als Ziel nehmen</Knopf>}</Karte></>
+      <Karte k="rat merkkarte"><b>So geht es besser</b><p><T t={tipp(b.regel).naechstes} /></p>{neu && <Knopf art={z ? 'sanft' : 'voll'} onClick={() => void nimmZiel(neu)}>Als Ziel nehmen</Knopf>}</Karte></>
       : eins ? <section class="merksatz"><h2>Nimm dir eins vor</h2><p><T t={eins} /></p></section>
       : <section class="merksatz"><h2>Kein auffälliger Fehler</h2><p>In diesem Spiel ist nichts aufgefallen, das dich viel gekostet hat. Spiel genau so weiter.</p></section>}
     {z && st && <Block titel={`Dein Ziel als ${ROLLEN_NAME[s.rolle]}`}><Karte><p><b><T t={zielText(z)} /></b></p>

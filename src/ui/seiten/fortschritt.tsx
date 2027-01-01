@@ -7,7 +7,7 @@ import { KENNZAHLEN, sag, schnitt, wertVon, type KennzahlId } from '../../kern/k
 import { meineChampions } from '../../kern/konter.ts';
 import { datum, mehrzahl, prozent } from '../../kern/format.ts';
 import { rangGenau, rangPunkte, STUFE } from '../../kern/rang.ts';
-import { nurModi, bildVon, champName, nimmZiel, raenge, rolle, spiele, ziel, zugang } from '../zustand.ts';
+import { tipp, nurModi, bildVon, champName, nimmZiel, raenge, rolle, spiele, ziel, zugang } from '../zustand.ts';
 import { NurModi, Auswahl, Bilanz, Balken, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Zeile } from '../teile.tsx';
 import { Linie, SammelKarte } from '../diagramme.tsx';
 import { Saeulen, Siege, SiegeLegende, Vergleich } from '../balken.tsx';
@@ -19,7 +19,7 @@ const ZUERST = 3;
 /** Häufigste und abgestellte Fehler einer Rolle. */
 export function FehlerListe({ r }: { r: Rolle }) {
   const ziele = new Map(vorschlaege(bildVon(r), spiele.value).map((v) => [v.ziel.regel, v.ziel])), b = bildVon(r), muster = b.muster.filter((m) => m.istMuster), rest = b.muster.filter((m) => !m.istMuster);
-  const Fehler = ({ m, offen }: { m: (typeof muster)[number]; offen?: boolean }) => <Klapp offen={offen} kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={REGEL[m.regel].warum} /></p><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p>{ziele.has(m.regel) && ziel.value?.regel !== m.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(ziele.get(m.regel)!); scrollTo({ top: 0, behavior: 'smooth' }); }}>Daran arbeiten</Knopf>}</Klapp>;
+  const Fehler = ({ m, offen }: { m: (typeof muster)[number]; offen?: boolean }) => <Klapp offen={offen} kopf={<span class="muster"><span class="zeilentitel">{REGEL[m.regel].titel}</span><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><span class="leise">{m.anzahl} von {m.von} Spielen</span></span>}><p><T t={tipp(m.regel).warum} /></p><p class="naechstes"><T t={tipp(m.regel).naechstes} /></p>{ziele.has(m.regel) && ziel.value?.regel !== m.regel && <Knopf art="sanft" onClick={async () => { await nimmZiel(ziele.get(m.regel)!); scrollTo({ top: 0, behavior: 'smooth' }); }}>Daran arbeiten</Knopf>}</Klapp>;
   return <>
     <Block titel="Deine häufigsten Fehler">
       <p class="leise">Aus deinen letzten Spielen als {ROLLEN_NAME[r]} in Ranked und Normal. Tippe auf einen Fehler.</p>

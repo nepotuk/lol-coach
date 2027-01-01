@@ -5,7 +5,7 @@ import { mehrzahl, vorWieLange } from '../../kern/format.ts';
 import type { Notiz } from '../../kern/abgleich.ts';
 import type { Spiel } from '../../kern/typen.ts';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
-import { beendeZiel, bildVon, champName, nimmZiel, rolle, setzeLane, setzeNotiz, spiele, ziel } from '../zustand.ts';
+import { tipp, beendeZiel, bildVon, champName, nimmZiel, rolle, setzeLane, setzeNotiz, spiele, ziel } from '../zustand.ts';
 import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T } from '../teile.tsx';
 import { ROLLEN_ICON } from '../taktik.tsx';
 
@@ -13,8 +13,8 @@ export const kda = (s: Spiel) => [s.ich.k, s.ich.d, s.ich.a].map((n) => n ?? '�
 export function DreiFragen({ b }: { b: Befund }) {
   return <dl class="fragen">
     <dt>Was ist passiert?</dt><dd><T t={b.was} />{b.vermutung && <span class="vermutung"><b>Unsicher:</b> {b.vermutung}</span>}</dd>
-    <dt>Warum kostet mich das Spiele?</dt><dd><T t={b.warum} /></dd>
-    <dt>Was mache ich nächstes Mal?</dt><dd class="naechstes"><T t={b.naechstes} /></dd>
+    <dt>Warum kostet mich das Spiele?</dt><dd><T t={tipp(b.regel).warum} /></dd>
+    <dt>Was mache ich nächstes Mal?</dt><dd class="naechstes"><T t={tipp(b.regel).naechstes} /></dd>
   </dl>;
 }
 

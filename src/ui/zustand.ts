@@ -69,6 +69,9 @@ const lager = () => (testmodus.value ? test : abgleich);
 /** Einstellungen und Ladestand gelten auch dann, wenn das Cockpit gerade Testdaten zeigt. */
 import { tagVon, zaehle, type Zaehltage } from '../kern/nutzung.ts';
 import { mitClient, type ClientSpiel, type HelferStand } from '../kern/client.ts';
+import type { RegelId } from '../kern/regeln.ts';
+import { hoechsterRang, koennenVon, type Koennen } from '../kern/koennen.ts';
+import { tippFuer } from '../kern/tipps.ts';
 import type { SzenenDatei } from '../kern/szenen.ts';
 import type { RollenDatei } from '../kern/rollenwerte.ts';
 import type { WerteDatei } from '../kern/werte.ts';
@@ -111,6 +114,11 @@ export const entwuerfe = lies((l) => l.alle<Entwurf>('entwuerfe').filter((e) => 
 export const feedback = liesEcht((l) => l.alle<Feedback>('feedback'));
 export const kiAntwort = (id: string) => (lager() as Abgleich).lies<any>(`ki/${id}.json`);
 export const meinRang = computed(() => letzterRang(raenge.value));
+// ---- Können: Tipps und Quiz richten sich nach dem höchsten bekannten Rang, oder nach dem, was man in den Einstellungen wählt.
+export const koennenWahl = signal<Koennen | null>(null);
+export async function setzeKoennen(k: Koennen | null) { koennenWahl.value = k; await speicher.setzeKv('koennen', k); }
+export const koennen = computed<Koennen>(() => koennenWahl.value ?? koennenVon(hoechsterRang(raenge.value)));
+export const tipp = (id: RegelId) => tippFuer(id, koennen.value);
 type JeRolle<T> = Partial<Record<Rolle, T>>;
 const platzMeta = lies((l) => Object.fromEntries(l.alle<MetaRolle>('meta').filter((m) => m.rolle).map((m) => [m.rolle, m])) as JeRolle<MetaRolle>);
 
@@ -434,6 +442,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   rangWahl.value = (await speicher.kv<RangId>('rangwahl')) ?? null;
+  const kw = await speicher.kv<Koennen>('koennen'); koennenWahl.value = kw === 1 || kw === 2 || kw === 3 ? kw : null;
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
   laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.

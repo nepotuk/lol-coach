@@ -15,7 +15,7 @@ const drin = ([x, y]: readonly number[]) => x >= 0 && x <= 100 && y >= 0 && y <=
 describe('Fragen', () => {
   it('haben eindeutige Kennungen, drei verschiedene Antworten und eine Quelle', () => {
     expect(new Set(FRAGEN.map((f) => f.id)).size).toBe(FRAGEN.length);
-    for (const f of FRAGEN) { expect(new Set(f.antworten.map((a) => a.text)).size, f.id).toBe(f.antworten.length); expect(f.antworten.length, f.id).toBeGreaterThanOrEqual(3); expect(QUELLEN[f.quelle]?.url, f.id).toMatch(/^https:/); expect(THEMEN.some((t) => t.id === f.thema), f.id).toBe(true); for (const h of f.hilft ?? []) expect(REGEL[h], `${f.id} ${h}`).toBeTruthy(); }
+    for (const f of FRAGEN) { expect(new Set(f.antworten.map((a) => a.text)).size, f.id).toBe(f.antworten.length); expect(f.antworten.length, f.id).toBeGreaterThanOrEqual(3); if (f.quelle === 'erfahrung') expect(f.art, f.id).toBe('rat'); else expect(QUELLEN[f.quelle]?.url, f.id).toMatch(/^https:/); expect(THEMEN.some((t) => t.id === f.thema), f.id).toBe(true); for (const h of f.hilft ?? []) expect(REGEL[h], `${f.id} ${h}`).toBeTruthy(); }
   });
   it('sind bei Kartenfragen für jede Antwort antippbar', () => { for (const f of FRAGEN) { const n = f.antworten.filter((a) => a.ort).length; expect([0, f.antworten.length], f.id).toContain(n); } });
   it('geben jeder Rolle genug Stoff in jedem Thema', () => { for (const r of ROLLEN) { expect(fragenFuer(r).length, r).toBeGreaterThan(30); for (const t of THEMEN) expect(fragenFuer(r, t.id).length, `${r} ${t.id}`).toBeGreaterThanOrEqual(5); } });

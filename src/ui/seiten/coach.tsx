@@ -6,7 +6,7 @@ import { KENNZAHLEN, sag } from '../../kern/kennzahlen.ts';
 import { trend } from '../../kern/woche.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
 import { STUFE, zaehlung } from '../../kern/rang.ts';
-import { nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { koennen, setzeKoennen, tipp, zeige, nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
 import { Balken, Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { Vergleich } from '../balken.tsx';
 import { Letztes, RollenBalken, ZielKarte } from './heute.tsx';
@@ -42,7 +42,7 @@ function Zuletzt() {
   return <Block titel="Das fällt mir auf"><p class="leise">Aus Ranked und Normal als {ROLLEN_NAME[r]}</p>
     {t ? <Karte k="lob"><Icon n="haken" /><div><b>Besser geworden: {KENNZAHLEN[t.id].name}</b><Vergleich ich="Letzte 5 Spiele" andere="Davor" reihen={[{ name: 'Im Schnitt', ich: t.jetzt, andere: t.vorher, zeige: (n) => sag(KENNZAHLEN[t.id], n), besser: KENNZAHLEN[t.id].besser }]} /></div></Karte>
       : weg && <Karte k="lob"><Icon n="haken" /><div><b>Abgestellt: {REGEL[weg.regel].titel}</b><Vergleich ich="Letzte 10 Spiele" andere="Davor" reihen={[{ name: 'So oft kam er vor', ich: weg.jetzt / 10, andere: weg.vorher / weg.vorherVon, voll: 1, zeige: (n) => prozent(n), texte: [`${weg.jetzt} von 10`, `${weg.vorher} von ${weg.vorherVon}`], besser: 'tief' }]} /></div></Karte>}
-    {m ? <Karte k="lob mies"><Icon n="warnung" /><div><b>Dein häufigster Fehler: {REGEL[m.regel].titel}</b><div class="fehlerbalken"><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><p>In {m.anzahl} von {m.von} Spielen.</p></div><p class="naechstes"><T t={REGEL[m.regel].naechstes} /></p></div></Karte>
+    {m ? <Karte k="lob mies"><Icon n="warnung" /><div><b>Dein häufigster Fehler: {REGEL[m.regel].titel}</b><div class="fehlerbalken"><Balken teile={m.von} wert={m.anzahl / m.von} name={REGEL[m.regel].titel} /><p>In {m.anzahl} von {m.von} Spielen.</p></div><p class="naechstes"><T t={tipp(m.regel).naechstes} /></p>{koennen.value < 3 && <button type="button" class="textknopf" onClick={() => { void setzeKoennen((koennen.value + 1) as 2 | 3); zeige('Ab jetzt bekommst du anspruchsvollere Tipps'); }}>Zu einfach? Schwerere Tipps</button>}</div></Karte>
       : <Karte><p>Kein Fehler kam in {AB_MUSTER} oder mehr der letzten 10 Spiele vor. Stark!</p></Karte>}
   </Block>;
 }

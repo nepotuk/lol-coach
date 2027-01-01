@@ -2,14 +2,17 @@
 import { computed, effect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { aufgaben, benutzt, geschafft, KAPITEL, kasse, levelVon, MEISTER, naechsteStufe, naechsterTitel, offen, quizTag, serieAus, startEintrag, stufe, stufenVon, titelFuer, TRUHE, WAREN, type Kapitel, type Sorte, type Stufe } from '../kern/belohnung.ts';
+import { aufgaben, benutzt, geschafft, KAPITEL, kasse, levelVon, MEISTER, naechsteStufe, naechsterTitel, offen, quizTag, sprungOffen, sprungVon, uebersprungen, serieAus, startEintrag, stufe, stufenVon, titelFuer, TRUHE, WAREN, type Kapitel, type Sorte, type Stufe } from '../kern/belohnung.ts';
 import { mehrzahl, ort, zahl } from '../kern/format.ts';
-import { champSzene, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
+import { quizKoennen } from '../kern/koennen.ts';
+import { champSzene, koennen, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
 import { GRUBEN_BILD } from './taktik.tsx';
 import type { GrubenId } from '../kern/gruben.ts';
 import { Icon, Knopf, Seite } from './teile.tsx';
 
 export const versuche = computed(() => [...lernen.value.values()].filter((l) => l.id.startsWith('schule-')).flatMap((l) => l.versuche));
+/** Wie schwer die Fragen gerade sind: beginnt beim Rang, folgt dann den Antworten */
+export const niveau = computed(() => quizKoennen(versuche.value, koennen.value));
 /** Bis zur ersten Runde mit Belohnung steht vorn, was man früher schon geübt hat. Danach steht es fest im Buch. */
 export const hatStart = computed(() => quizbuch.value.some((e) => e.k === 'start'));
 export const buch = computed(() => (hatStart.value ? quizbuch.value : [{ t: 0, g: '', ...startEintrag(versuche.value) }, ...quizbuch.value]));
@@ -75,8 +78,14 @@ function Weg({ k, stufen, fertig }: { k: Kapitel; stufen: Stufe[]; fertig: numbe
   const dreh = KAPITEL.indexOf(k) % 2 === 1, x = (i: number) => { const p = PLATZ[i % 4]; return dreh ? 100 - p : p; }, linie = (n: number) => stufen.slice(0, n).map((_, i) => (i ? `C${x(i - 1)} ${i * 100} ${x(i)} ${i * 100} ${x(i)} ${i * 100 + 50}` : `M${x(0)} 50`)).join('');
   const s = stand.value, jetzt = naechsteStufe(s).id;
   return <ol class="weg" style={{ '--n': stufen.length } as any}><svg viewBox={`0 0 100 ${stufen.length * 100}`} preserveAspectRatio="none" aria-hidden="true"><path d={linie(stufen.length)} /><path class="an" d={linie(Math.min(stufen.length, fertig + 1))} /></svg>
-    {stufen.map((l, i) => { const auf = offen(s, l.id), da = geschafft(s, l.id), dran = l.id === jetzt, n = s.sterne.get(l.id) ?? 0, name = l.boss ? `Boss: ${l.kapitel.bossName}` : `Level ${l.nr}`, innen = <><span class="stein">{l.boss ? <GrubenZeichen g={l.kapitel.boss} /> : auf ? <b>{l.nr}</b> : <svg class="riegel" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.500 11h13v9h-13z" /></svg>}</span>{da ? <Sterne n={n} /> : l.boss ? <small>{l.kapitel.bossName}</small> : null}</>;
-      return <li key={l.id} style={{ '--x': x(i) } as any} class={`${l.boss ? 'boss' : ''} ${dran ? 'dran' : da ? 'da' : auf ? '' : 'gesperrt'}`}>{dran && <span class="losfahne" aria-hidden="true">Los</span>}{auf ? <a href={`#/lernen/level/${l.id}`} aria-label={`${name}${da ? `, ${n} von 3 Sternen` : ', als Nächstes dran'}`} aria-current={dran ? 'step' : undefined}>{innen}</a> : <span class="knoten" role="img" aria-label={`${name}, noch zu`}>{innen}</span>}</li>; })}</ol>;
+    {stufen.map((l, i) => { const auf = offen(s, l.id), da = geschafft(s, l.id), dran = l.id === jetzt, n = s.sterne.get(l.id) ?? 0, name = l.boss ? `Boss: ${l.kapitel.bossName}` : `Level ${l.nr}`, innen = <><span class="stein">{l.boss ? <GrubenZeichen g={l.kapitel.boss} /> : auf ? <b>{l.nr}</b> : <svg class="riegel" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.500 11h13v9h-13z" /></svg>}</span>{da && uebersprungen(s, l.id) ? <small>übersprungen</small> : da ? <Sterne n={n} /> : l.boss ? <small>{l.kapitel.bossName}</small> : null}</>;
+      return <li key={l.id} style={{ '--x': x(i) } as any} class={`${l.boss ? 'boss' : ''} ${da && uebersprungen(s, l.id) ? 'uebersprungen' : ''} ${dran ? 'dran' : da ? 'da' : auf ? '' : 'gesperrt'}`}>{dran && <span class="losfahne" aria-hidden="true">Los</span>}{auf ? <a href={`#/lernen/level/${l.id}`} aria-label={`${name}${da && uebersprungen(s, l.id) ? ', übersprungen' : da ? `, ${n} von 3 Sternen` : ', als Nächstes dran'}`} aria-current={dran ? 'step' : undefined}>{innen}</a> : <span class="knoten" role="img" aria-label={`${name}, noch zu`}>{innen}</span>}</li>; })}</ol>;
+}
+/** Die Abkürzung zum nächsten Kapitel. Nichts zu sehen, wenn es keins mehr zu überspringen gibt. */
+export function SprungZeile({ nochmal }: { /** Direkt nach einem Fehlversuch */ nochmal?: boolean }) {
+  const s = stand.value, von = sprungVon(s); if (!von) return null; const noch = sprungOffen(s, von, quizTag(Date.now())), ziel = KAPITEL[KAPITEL.indexOf(von) + 1];
+  const innen = <><GrubenZeichen g={ziel.boss} /><span><b>{noch ? (nochmal ? 'Noch einmal versuchen' : 'Zu leicht? Spring weiter') : 'Sprungtest ab morgen wieder'}</b><span class="leise">{noch && nochmal ? 'Mit anderen Fragen, heute noch einmal möglich' : noch ? `5 schwere Fragen bis zu Kapitel ${KAPITEL.indexOf(ziel) + 1}` : 'Bis dahin kannst du die Level normal spielen.'}</span></span>{noch > 0 && <Icon n="vor" />}</>;
+  return noch ? <a class="sprungzeile" href="#/lernen/sprung">{innen}</a> : <div class="sprungzeile">{innen}</div>;
 }
 export function Levelkarte() {
   const s = stand.value, n = naechsteStufe(s), m = n.kapitel === MEISTER, ref = useRef<HTMLDivElement>(null);
@@ -84,7 +93,7 @@ export function Levelkarte() {
   const ab = m ? Math.max(1, Math.floor((n.nr - 1) / 4) * 4 + 1) : 1, meister = Array.from({ length: 4 }, (_, i) => stufe(`m-${ab + i}`)!);
   const Kopf = ({ k, nr, zu, sterne, von }: { k: Kapitel; nr: number; zu: boolean; sterne: number; von?: number }) => <header style={{ '--ton': GRUBEN_BILD[k.boss].farbe } as any} class={zu ? 'gesperrt' : ''}><div><small>{k === MEISTER ? 'Zum Schluss' : `Kapitel ${nr}`}</small><h2>{k.name}</h2><p>{k.text}</p></div><span class="sternzahl"><Stern an={sterne > 0} />{von ? `${sterne} von ${von}` : zahl(sterne)}</span></header>;
   return <Seite titel="Baron Trail" zurueck={['lernen', 'Gankmaster']} neben={<CoinStand />}><div class="levelkarte" ref={ref}>
-    {KAPITEL.map((k, i) => { const l = stufenVon(k), fertig = l.filter((x) => geschafft(s, x.id)).length; return <section key={k.id}><Kopf k={k} nr={i + 1} zu={!offen(s, l[0].id)} sterne={l.reduce((a, x) => a + (s.sterne.get(x.id) ?? 0), 0)} von={12} /><Weg k={k} stufen={l} fertig={fertig} /></section>; })}
+    {KAPITEL.map((k, i) => { const l = stufenVon(k), fertig = l.filter((x) => geschafft(s, x.id)).length; return <section key={k.id}><Kopf k={k} nr={i + 1} zu={!offen(s, l[0].id)} sterne={l.reduce((a, x) => a + (s.sterne.get(x.id) ?? 0), 0)} von={12} />{sprungVon(s) === k && <SprungZeile />}<Weg k={k} stufen={l} fertig={fertig} /></section>; })}
     <section><Kopf k={MEISTER} nr={10} zu={!m} sterne={[...s.sterne].filter(([id]) => id.startsWith('m-')).reduce((a, [, x]) => a + x, 0)} />{m ? <Weg k={MEISTER} stufen={meister} fertig={meister.filter((x) => geschafft(s, x.id)).length} /> : <p class="leise mitte-text">Öffnet sich, wenn du Baron Nashor besiegt hast.</p>}</section>
   </div></Seite>;
 }

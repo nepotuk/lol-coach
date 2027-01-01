@@ -3,9 +3,9 @@ import { computed, signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ROLLEN, ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
 import { ausEchten } from '../../kern/szenen.ts';
-import { ausSpielen, baueLevel, baueRunde, dabei, faecher, grubenIn, mische, RUNDE, schulId, sitzt, stelle, themenStand, TRAINING, type Training } from '../../kern/schule.ts';
+import { ausSpielen, baueLevel, baueRunde, baueSprung, dabei, faecher, grubenIn, mische, RUNDE, schulId, schwere, sitzt, stelle, themenStand, TRAINING, type Training } from '../../kern/schule.ts';
 import { championFragen, drachenFragen, itemFragen, woerterFragen, WISSEN } from '../../kern/quizwissen.ts';
-import { geschafft, hoechstens, JOKER, KAPITEL, levelVon, MEISTER, naechsteStufe, offen, quizTag, rechneAb, startEintrag, sterneFuer, titelFuer, WAREN, WEG, type Abrechnung, type Stufe } from '../../kern/belohnung.ts';
+import { geschafft, hoechstens, JOKER, KAPITEL, levelVon, MEISTER, naechsteStufe, offen, quizTag, rechneAb, SPRUNG, sprungOffen, sprungVon, startEintrag, sterneFuer, titelFuer, WAREN, WEG, type Abrechnung, type Kapitel, type Stufe } from '../../kern/belohnung.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { sauber } from '../../kern/merkmale.ts';
 import { wissen } from '../../kern/wissen.ts';
@@ -13,8 +13,8 @@ import { LANE, QUELLEN, ROLLENHILFE, THEMEN, themaFuer, type Frage, type Thema }
 import { anteil, ZIELE, type ZielName } from '../../kern/rollenwerte.ts';
 import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bildVon, champions, champName, champSzene, echteSzenen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
-import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Levelkarte, serie, SpielerKopf, stand as kassenstand, Stern, Tagesaufgaben, versuche, Zaehler } from '../belohnungen.tsx';
+import { bildVon, champions, champName, champSzene, echteSzenen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, tipp, zeigtHerkunft } from '../zustand.ts';
+import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Levelkarte, niveau, serie, SpielerKopf, SprungZeile, stand as kassenstand, Stern, Tagesaufgaben, versuche, Zaehler } from '../belohnungen.tsx';
 import { FreundeKarte } from './freunde.tsx';
 import { ShopKarte } from './shop.tsx';
 import { GLOSSAR } from '../glossar.ts';
@@ -76,7 +76,7 @@ function BaronTrail() {
   return <section class="trail" style={{ '--ton': GRUBEN_BILD[n.kapitel.boss].farbe } as any}><img src="./bilder/riot/baron.jpg" alt="" /><Lohn n={hoechstens(n)} />
     <div class="trailtext"><small>{m ? nameVon(n) : `Kapitel ${KAPITEL.indexOf(n.kapitel) + 1}, ${nameVon(n)}`}</small><h3>Baron Trail</h3><p>{n.boss ? `Triff fünfmal richtig, dann ist er besiegt. Du hast ${n.fragen} Fragen.` : mal ? 'Diesmal kommen andere Fragen. Du schaffst das.' : `${n.kapitel.name}: ${n.kapitel.text}`}</p>
       {!m && <div class="trailstand"><div class="rundenbalken" aria-hidden="true"><i style={{ '--anteil': da / WEG.length } as any} /></div><span class="zahlen">{`${da} von ${WEG.length} Leveln bis zum Baron`}</span></div>}
-      <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : da || m ? 'Weiter spielen' : 'Los geht’s'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Alle Level</a></div></div></section>;
+      <div class="quizzeile"><a class="knopf voll" href={`#/lernen/level/${n.id}`}>{n.boss ? 'Boss angreifen' : da || m ? 'Weiter spielen' : 'Los geht’s'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/karte">Alle Level</a></div><SprungZeile /></div></section>;
 }
 /** Oben in jeder Kachel ein Bild, das sofort zeigt, worum es geht */
 function TrainingsBild({ t, r }: { t: Training; r: Rolle }) {
@@ -121,9 +121,20 @@ export function Quiz({ thema, level = null, training = null }: { thema: Thema | 
   if (level && !offen(kassenstand.peek(), level.id)) return <Levelkarte />;
   return d || lang ? <Spielrunde thema={thema} level={level} training={training} items={d} /> : <div class="seite quizseite" />;
 }
-function Spielrunde({ thema, level, training, items }: { thema: Thema | null; level: Stufe | null; training: Training | null; items: ReturnType<typeof useItems> }) {
+/** Die Abkürzung: fünf schwere Fragen statt eines ganzen Kapitels. Vorher steht da, was passiert, und dass nichts verloren geht. */
+export function Sprungtest() {
+  const d = useItems(), [von, setze] = useState<Kapitel | null>(null), k = kassenstand.value, jetzt = sprungVon(k), noch = jetzt ? sprungOffen(k, jetzt, quizTag(Date.now())) : 0;
+  if (von) return <Spielrunde key={von.id} thema={null} level={null} training={null} items={d} sprung={von} />;
+  if (!jetzt || !noch) return <Seite titel="Sprungtest" zurueck={['lernen/karte', 'Baron Trail']}><Leer titel={jetzt ? 'Morgen kannst du es wieder versuchen' : 'Hier gibt es nichts mehr zu überspringen'} icon="drache"><p>{jetzt ? 'Bis dahin hilft dir jedes normale Level.' : 'Den Baron musst du selbst besiegen.'}</p><Knopf onClick={() => gehe(`lernen/level/${naechsteStufe(k).id}`)}>Weiter spielen</Knopf></Leer></Seite>;
+  const i = KAPITEL.indexOf(jetzt), eins = KAPITEL[i + 1], zwei = KAPITEL[i + 2];
+  return <Seite titel="Sprungtest" zurueck={['lernen/karte', 'Baron Trail']} unter={`${SPRUNG.fragen} schwere Fragen, ohne Joker.`}>
+    <ul class="karte sprungziele"><li><GrubenZeichen g={eins.boss} /><span><b>{`${SPRUNG.noetig} richtig`}</b><span class="leise">{`Weiter bei Kapitel ${i + 2}, ${eins.name}`}</span></span></li>{zwei && <li><GrubenZeichen g={zwei.boss} /><span><b>Alle richtig</b><span class="leise">{`Gleich zwei Kapitel weiter: ${zwei.name}`}</span></span></li>}</ul>
+    <p class="leise">Klappt es nicht, verlierst du nichts. Übersprungene Level bleiben offen, falls du dir die Sterne noch holen willst.</p>
+    <Knopf onClick={() => { setze(jetzt); scrollTo(0, 0); }}>Test starten</Knopf></Seite>;
+}
+function Spielrunde({ thema, level, training, items, sprung = null }: { sprung?: Kapitel | null;  thema: Thema | null; level: Stufe | null; training: Training | null; items: ReturnType<typeof useItems> }) {
   const r = lernRolle.value;
-  const neu = () => { const w = [...woerterFragen(GLOSSAR), ...itemFragen(items), ...championFragen(champions.peek(), championsFuer(r), satzVon), ...drachenFragen()], s = stand.peek(), eigene = ausSpielen(spiele.peek(), r, champName), echte = ausEchten(echteSzenen.peek(), r, champName); return level ? baueLevel(level, { rolle: r, stand: s, mehr: [...w, ...eigene, ...echte] }) : baueRunde({ rolle: r, thema, themen: training?.themen ?? (thema ? [thema] : null), fehler: fehlerVon(r), stand: s, eigene, echte, wissen: w }); };
+  const neu = () => { const w = [...woerterFragen(GLOSSAR), ...itemFragen(items), ...championFragen(champions.peek(), championsFuer(r), satzVon), ...drachenFragen()], s = stand.peek(), eigene = ausSpielen(spiele.peek(), r, champName), echte = ausEchten(echteSzenen.peek(), r, champName); return sprung ? baueSprung(sprung, { rolle: r, stand: s, mehr: [...w, ...echte] }) : level ? baueLevel(level, { rolle: r, stand: s, mehr: [...w, ...eigene, ...echte], koennen: niveau.peek() }) : baueRunde({ rolle: r, thema, themen: training?.themen ?? (thema ? [thema] : null), fehler: fehlerVon(r), stand: s, eigene, echte, wissen: w, koennen: niveau.peek() }); };
   const [liste, setzeListe] = useState<Frage[]>(neu), [nr, setzeNr] = useState(0), [antworten, setzeA] = useState<Antwortet[]>([]), [ergebnis, setzeE] = useState<Abrechnung | null>(null), f = liste[nr];
   // Was vor den Belohnungen geübt wurde, zählt einmal mit. Festgehalten wird der Stand vor dieser Runde.
   const start = useRef(hatStart.peek() ? null : startEintrag(versuche.peek()));
@@ -132,21 +143,22 @@ function Spielrunde({ thema, level, training, items }: { thema: Thema | null; le
     const alt = stand.peek().get(f.id), alle = [...antworten, { f, richtig, joker, schon: !!alt && !alt.falsch && quizTag(alt.zuletzt) === quizTag(Date.now()) }]; setzeA(alle);
     void setzeLernen(schulId(f.spiel ? 'eigene' : f.echt ? 'echt' : f.thema), {}, { r: richtig, art: 'schule', f: f.id });
     // Mit der letzten Antwort steht das Ergebnis fest. Auch wer jetzt die App schließt, behält alles.
-    if (alle.length === liste.length) { const vor = start.current, b = vor ? [{ t: 0, g: '', ...vor }, ...buch.peek().filter((e) => e.k !== 'start')] : buch.peek(), e = rechneAb(b, alle, level, Date.now()); setzeE(e); void schreibeBuch(...(vor ? [vor] : []), e.eintrag); start.current = null; }
+    if (alle.length === liste.length) { const vor = start.current, b = vor ? [{ t: 0, g: '', ...vor }, ...buch.peek().filter((e) => e.k !== 'start')] : buch.peek(), e = rechneAb(b, alle, level, Date.now(), sprung); setzeE(e); void schreibeBuch(...(vor ? [vor] : []), e.eintrag); start.current = null; }
   };
   const nochmal = () => { setzeListe(neu()); setzeNr(0); setzeA([]); setzeE(null); scrollTo(0, 0); };
   if (!liste.length) return <Seite titel={training?.name ?? 'Quiz'} zurueck={['lernen', 'Gankmaster']}><Leer titel="Gerade sind keine Fragen da"><p>Schau kurz, ob du Internet hast, und versuch es noch einmal.</p></Leer></Seite>;
+  if (!f && sprung) return <SprungErgebnis antworten={antworten} von={sprung} e={ergebnis} />;
   if (!f) return <Auswertung antworten={antworten} r={r} thema={thema} level={level} training={training} e={ergebnis} nochmal={nochmal} />;
   const gut = antworten.filter((a) => a.richtig).length;
   return <div class="seite quizseite"><header class="kopf nurlesen"><h1 tabIndex={-1}>Quiz</h1></header>
-    <div class="rundenkopf"><a href={level ? '#/lernen/karte' : '#/lernen'} class="rund" aria-label="Quiz beenden"><Icon n="kreuz" /></a><div class="rundenbalken" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={liste.length} aria-valuenow={antworten.length}><i style={{ '--anteil': antworten.length / liste.length } as any} /></div><span class="zahlen leise">{`${nr + 1} von ${liste.length}`}</span></div>
+    <div class="rundenkopf"><a href={level || sprung ? '#/lernen/karte' : '#/lernen'} class="rund" aria-label="Quiz beenden"><Icon n="kreuz" /></a>{sprung ? <div class="sprungstand" role="img" aria-label={`${gut} von ${SPRUNG.noetig} nötigen Antworten richtig`}>{liste.map((_, i) => <i key={i} class={antworten[i] ? (antworten[i].richtig ? 'gut' : 'schlecht') : ''} />)}</div> : <div class="rundenbalken" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={liste.length} aria-valuenow={antworten.length}><i style={{ '--anteil': antworten.length / liste.length } as any} /></div>}<span class="zahlen leise">{`${nr + 1} von ${liste.length}`}</span></div>
     {level?.boss && <div class={`bossleiste ${gut >= level.noetig ? 'besiegt' : ''}`} style={{ '--ton': GRUBEN_BILD[level.kapitel.boss].farbe } as any}><span key={gut} class={gut ? 'treffer' : ''}><GrubenZeichen g={level.kapitel.boss} /></span><div><b>{level.kapitel.bossName}</b><span class="bossleben" role="img" aria-label={gut >= level.noetig ? 'Besiegt' : `Noch ${level.noetig - gut} richtige Antworten`}>{Array.from({ length: level.noetig }, (_, i) => <i key={i} class={i < level.noetig - gut ? 'voll' : ''} />)}</span></div></div>}
-    <FrageKarte key={`${f.id}${nr}`} f={f} r={r} fertig={fertig} weiter={() => { setzeNr((n) => n + 1); if (nr + 1 >= liste.length) scrollTo(0, 0); }} /></div>;
+    <FrageKarte key={`${f.id}${nr}`} ohneJoker={!!sprung} f={f} r={r} fertig={fertig} weiter={() => { setzeNr((n) => n + 1); if (nr + 1 >= liste.length) scrollTo(0, 0); }} /></div>;
 }
 function FragenBild({ b }: { b: NonNullable<Frage['bild']> }) {
   return <span class={`fragebild ${b.art}`}>{b.art === 'champ' ? <Portrait id={b.id} /> : b.art === 'item' ? <ItemBild id={b.id} /> : <Muster e={{ art: 'grube', g: b.id as keyof typeof GRUBEN_BILD }} ich={null} />}</span>;
 }
-function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (richtig: boolean, joker: boolean) => void; weiter: () => void }) {
+function FrageKarte({ f, r, fertig, weiter, ohneJoker }: { ohneJoker?: boolean;  f: Frage; r: Rolle; fertig: (richtig: boolean, joker: boolean) => void; weiter: () => void }) {
   const folge = useMemo(() => { let x = mische(f.antworten.map((_, i) => i)); if (f.reihe) while (x.every((v, i) => v === i)) x = mische(x); return x; }, [f]), szene = useMemo(() => stelle(f.szene, r), [f, r]), gruben = useMemo(() => (f.bild?.art === 'grube' ? [f.bild.id as GrubenId] : grubenIn(f)), [f]), fokus = useMemo(() => fokusVon(f, szene, r, gruben), [f, szene, r, gruben]), [ganz, setzeGanz] = useState(false);
   const [wahl, setzeWahl] = useState<number[]>([]), karte = !!f.antworten[0].ort, um = f.reihe ? wahl.length === f.antworten.length : wahl.length > 0, richtig = um && (f.reihe ? wahl.every((v, i) => v === i) : wahl[0] === 0), unten = useRef<HTMLButtonElement>(null), [weg, setzeWeg] = useState(-1), coins = kassenstand.value.coins;
   const nimm = (i: number) => { if (um || i === weg || wahl.includes(i)) return; const w = [...wahl, i]; setzeWahl(w); if (!f.reihe) fertig(i === 0, weg >= 0); else if (w.length === f.antworten.length) fertig(w.every((v, k) => v === k), false); };
@@ -160,11 +172,11 @@ function FrageKarte({ f, r, fertig, weiter }: { f: Frage; r: Rolle; fertig: (ric
     {mitKarte && <div class={mitLegende ? 'kartenzeile' : ''}><div><figure class={`buehne-karte ${mitLegende ? 'quadrat' : ''}`}>{!mitLegende && <>{uhr}{herkunft}</>}
       <TaktikKarte szene={szene} ich={r} fertig={um} gruben={gruben} fokus={fokus} ganz={ganz} quadrat={mitLegende} marken={karte ? folge.map((i) => ({ ort: f.antworten[i].ort!, text: f.antworten[i].text, zustand: zustand(i) })) : undefined} tippe={karte ? (n) => nimm(folge[n]) : undefined} />{fokus && (um || !fokus.danach) && <button type="button" class="kartenlupe" aria-label={ganz ? 'Näher heran' : 'Ganze Karte zeigen'} onClick={() => setzeGanz(!ganz)}><Icon n={ganz ? 'lupeplus' : 'lupeminus'} /></button>}</figure>{mitLegende && (uhr || herkunft) && <div class="unterkarte">{uhr}{herkunft}</div>}</div>{mitLegende && <Legende szene={szene} gruben={gruben} ich={r} fertig={um} />}</div>}
     {f.bild && f.bild.art !== 'grube' && <FragenBild b={f.bild} />}
-    <h2 class="fragetext"><T t={f.frage} /></h2>{f.satz && <p class="fragesatz">{f.satz}</p>}{f.zitat && <p class="fragesatz" translate={false}>{f.zitat}</p>}
+    {schwere(f) === 3 && <span class="schwerzeichen">Schwere Frage</span>}<h2 class="fragetext"><T t={f.frage} /></h2>{f.satz && <p class="fragesatz">{f.satz}</p>}{f.zitat && <p class="fragesatz" translate={false}>{f.zitat}</p>}
     <div class={`auswahlen ${f.reihe ? 'reihe' : ''}`}>{folge.map((i, n) => { const x = zustand(i), platz = wahl.indexOf(i) + 1; return <button type="button" key={i} aria-disabled={um || i === weg} class={`${x} ${f.reihe && platz ? 'gesetzt' : ''}`} onClick={() => nimm(i)}><i aria-hidden="true">{x === 'richtig' ? <Icon n="haken" /> : x === 'falsch' ? <Icon n="kreuz" /> : f.reihe ? platz || '' : n + 1}</i><span translate={f.roh ? false : undefined}>{f.antworten[i].text}</span></button>; })}</div>
-    {!um && !f.reihe && weg < 0 && coins >= JOKER && <button type="button" class="joker" onClick={joker}>Eine falsche Antwort streichen<span><Coin />{JOKER}</span></button>}</div>
+    {!um && !ohneJoker && !f.reihe && weg < 0 && coins >= JOKER && <button type="button" class="joker" onClick={joker}>Eine falsche Antwort streichen<span><Coin />{JOKER}</span></button>}</div>
     {um && <div class={`loesung ${richtig ? 'gut' : 'schlecht'}`} role="status"><div class="loesung-innen"><b class="loesung-titel"><Icon n={richtig ? 'haken' : 'kreuz'} />{richtig ? 'Richtig!' : 'Nicht ganz.'}</b>{!richtig && !f.reihe && <p><b>Richtig ist: </b><span translate={f.roh ? false : undefined}>{f.antworten[0].text}</span></p>}<p><T t={f.warum} /></p>
-      {zeigtHerkunft.value ? <p class="herkunft">{f.echt ? <>Gemessen in einem echten Ranked-Spiel. Daten von Riot, Patch {echteSzenen.value?.herkunft.patch}, {echteSzenen.value?.herkunft.rang}</> : f.spiel ? 'Zeit und Ort aus Riots Daten, der Rat ist nicht gemessen' : f.art === 'regel' ? 'Spielregel' : 'Tipp, nicht gemessen'}{!f.spiel && !f.echt && <> · <a href={q.url} target="_blank" rel="noreferrer">{q.name}</a></>}{f.spiel && <> · <a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></>}</p> : f.spiel && <p class="herkunft"><a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></p>}
+      {zeigtHerkunft.value ? <p class="herkunft">{f.echt ? <>Gemessen in einem echten Ranked-Spiel. Daten von Riot, Patch {echteSzenen.value?.herkunft.patch}, {echteSzenen.value?.herkunft.rang}</> : f.spiel ? 'Zeit und Ort aus Riots Daten, der Rat ist nicht gemessen' : f.art === 'regel' ? 'Spielregel' : 'Tipp, nicht gemessen'}{!f.spiel && !f.echt && <> · {q.url ? <a href={q.url} target="_blank" rel="noreferrer">{q.name}</a> : q.name}</>}{f.spiel && <> · <a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></>}</p> : f.spiel && <p class="herkunft"><a href={`#/spiele/${f.spiel}`}>Spiel ansehen</a></p>}
       <button type="button" class="knopf voll" ref={unten} onClick={weiter}>Weiter</button></div></div>}</>;
 }
 /** XP-Balken: füllt sich vom alten Stand. Bei einem Aufstieg läuft er erst voll und beginnt dann neu. */
@@ -173,6 +185,16 @@ function XpBalken({ von, bis }: { von: number; bis: number }) {
   useEffect(() => { if (ruhig) return; const l = [setTimeout(() => setze(auf ? 1 : 3), 500), ...(auf ? [setTimeout(() => setze(2), 1200), setTimeout(() => setze(3), 1280)] : [])]; return () => l.forEach(clearTimeout); }, []);
   const level = schritt < 2 ? a.level : z.level, voll = schritt === 0 ? a.in / a.von : schritt === 1 ? 1 : schritt === 2 ? 0 : z.in / z.von;
   return <div class="xpzeile"><Abzeichen xp={schritt < 2 ? von : bis} /><div><div class="xpkopf"><b>{`Level ${level}`}</b><span class="xpplus">+<Zaehler bis={bis - von} warte={300} /> XP</span></div><div class={`rundenbalken xp ${schritt === 2 ? 'sofort' : ''}`} aria-hidden="true"><i style={{ '--anteil': voll } as any} /></div><small class="leise">{`Noch ${zahl(z.fehlt)} XP bis Level ${z.level + 1}`}</small></div></div>;
+}
+/** Nach dem Sprungtest: wie weit es ging, und was beim nächsten Mal hilft. */
+function SprungErgebnis({ antworten, von, e }: { antworten: Antwortet[]; von: Kapitel; e: Abrechnung | null }) {
+  const gut = antworten.filter((a) => a.richtig).length, ziel = e?.ziel ?? null, falsch = antworten.filter((a) => !a.richtig), k = kassenstand.value, weiter = sprungVon(k), noch = weiter ? sprungOffen(k, weiter, quizTag(Date.now())) : 0, weite = ziel ? KAPITEL.indexOf(ziel) - KAPITEL.indexOf(von) : 0;
+  return <div class="seite auswertung">{ziel && <Feier />}<header class="kopf"><h1 tabIndex={-1}>{weite === 2 ? 'Zwei Kapitel übersprungen!' : ziel ? 'Kapitel übersprungen!' : 'Diesmal noch nicht'}</h1><p>{ziel ? `Weiter geht es bei Kapitel ${KAPITEL.indexOf(ziel) + 1}: ${ziel.name}.` : `Du brauchst ${SPRUNG.noetig} richtige. Du bleibst bei ${von.name} und hast nichts verloren.`}</p></header>
+    <div class="belohnung"><p class="ergebniszahl"><b>{gut} von {antworten.length}</b> richtig</p>{ziel && <div class="sprungweg">{KAPITEL.slice(KAPITEL.indexOf(von), KAPITEL.indexOf(ziel) + 1).map((x) => <span key={x.id} class={x === ziel ? 'da' : ''}><GrubenZeichen g={x.boss} /></span>)}</div>}
+      {e && <XpBalken von={e.vorher.xp} bis={e.nachher.xp} />}{e && (e.eintrag.coins ?? 0) > 0 && <ul class="beute"><li><Coin /><span><b>+<Zaehler bis={e.eintrag.coins ?? 0} warte={600} /> Coins</b>{e.gruende.length > 0 && <small class="leise">{e.gruende.map(([g]) => g).join(', ')}</small>}</span></li></ul>}</div>
+    <div class="knoepfe"><Knopf onClick={() => gehe(`lernen/level/${naechsteStufe(k).id}`)}>{ziel ? 'Hier weiterspielen' : 'Level normal spielen'}</Knopf><Knopf art="sanft" onClick={() => gehe('lernen/karte')}>Alle Level</Knopf></div>
+    {noch > 0 ? <SprungZeile nochmal={!ziel} /> : null}
+    {falsch.length > 0 && <Block titel="Das merkst du dir"><ul class="merkliste">{falsch.map((a) => <li key={a.f.id}>{a.f.thema !== 'woerter' && <p class="leise">{a.f.frage}</p>}<b translate={a.f.roh ? false : undefined}>{a.f.reihe ? a.f.antworten.map((x) => x.text).join(', ') : a.f.antworten[0].text}</b>{a.f.zitat ? <p translate={false}>{a.f.zitat}</p> : <p>{a.f.warum}</p>}</li>)}</ul></Block>}</div>;
 }
 function Auswertung({ antworten, r, thema, level, training, e, nochmal }: { antworten: Antwortet[]; r: Rolle; thema: Thema | null; level: Stufe | null; training: Training | null; e: Abrechnung | null; nochmal: () => void }) {
   const gut = antworten.filter((a) => a.richtig).length, n = antworten.length, s = stand.value, falsch = antworten.filter((a) => !a.richtig), fehler = fehlerVon(r), quote = n ? gut / n : 0, sterne = level ? sterneFuer(gut, n, level.noetig) : 0, da = !level || sterne > 0, k = kassenstand.value, naechste = naechsteStufe(k);
@@ -190,8 +212,9 @@ function Auswertung({ antworten, r, thema, level, training, e, nochmal }: { antw
       {e && <ul class="beute">{(e.eintrag.coins ?? 0) > 0 && <li><Coin /><span><b>+<Zaehler bis={e.eintrag.coins ?? 0} warte={600} /> Coins</b>{e.gruende.length > 0 && <small class="leise">{e.gruende.map(([g]) => g).join(', ')}</small>}</span></li>}<li class="glut"><Icon n="flamme" /><span><b>{mehrzahl(e.serie.tage, 'Tag', 'Tage')}</b><small class="leise">{e.serie.schilde > e.serieVorher.schilde ? 'Neuer Schild verdient' : 'am Stück'}</small></span></li></ul>}
     </div>
     <div class="knoepfe">{level ? (da || frei ? <Knopf onClick={() => gehe(`lernen/level/${naechste.id}`)}>{naechste.boss ? 'Weiter zum Boss' : 'Nächstes Level'}</Knopf> : <Knopf onClick={nochmal}>Noch einmal versuchen</Knopf>) : <Knopf onClick={nochmal}>Noch eine Runde</Knopf>}{level ? <Knopf art="sanft" onClick={() => gehe('lernen/karte')}>Alle Level</Knopf> : !thema && !training && schwach && schwach.gut < schwach.von ? <Knopf art="sanft" onClick={() => gehe(`lernen/quiz/${schwach.id}`)}>{schwach.name} üben</Knopf> : <Knopf art="sanft" onClick={() => gehe('lernen')}>Zur Auswahl</Knopf>}</div>
+    {level && quote === 1 && <SprungZeile />}
     <Block titel="Heute" neben={<CoinStand />}><Tagesaufgaben kurz /></Block>
-    {passend && <Karte k="lob mies"><Icon n="warnung" /><div><b>Das passt zu deinen Spielen</b><p>„{REGEL[passend].titel}“ ist einer deiner häufigsten Fehler, und dazu war hier etwas falsch. Die Frage kommt frühestens morgen wieder.</p><p class="naechstes"><T t={REGEL[passend].naechstes} /></p></div></Karte>}
+    {passend && <Karte k="lob mies"><Icon n="warnung" /><div><b>Das passt zu deinen Spielen</b><p>„{REGEL[passend].titel}“ ist einer deiner häufigsten Fehler, und dazu war hier etwas falsch. Die Frage kommt frühestens morgen wieder.</p><p class="naechstes"><T t={tipp(passend).naechstes} /></p></div></Karte>}
     {falsch.length > 0 && <Block titel="Das merkst du dir"><ul class="merkliste">{falsch.map((a) => <li key={a.f.id}><b translate={a.f.roh ? false : undefined}>{a.f.reihe ? a.f.antworten.map((x) => x.text).join(', ') : a.f.antworten[0].text}</b>{a.f.zitat ? <p translate={false}>{a.f.zitat}</p> : <p>{a.f.warum}</p>}</li>)}</ul></Block>}
     {!level && themen.length > 1 && <Block titel="Nach Themen"><div class="karte themenbalken">{themen.map((t) => <div key={t.id}><span>{t.name}</span><b class="zahlen">{t.gut} von {t.von}</b><div class="rundenbalken" aria-hidden="true"><i style={{ '--anteil': t.gut / t.von } as any} /></div></div>)}</div></Block>}</div>;
 }

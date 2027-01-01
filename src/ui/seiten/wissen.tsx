@@ -6,12 +6,13 @@ import { anleitung, merksatz, PHASE, phaseMit, SCHWER, schwer, wissen } from '..
 import { ROLLEN_NAME, type Champion, type Rolle } from '../../kern/typen.ts';
 import { meineChampions, metaZeilen, passend } from '../../kern/konter.ts';
 import { besteDuos, duoWert } from '../../kern/duo.ts';
-import { combosVon, fuerDenJungler, LANE_TIPPS, PARTNER_WAHL } from '../../kern/team.ts';
+import { laneTipps } from '../../kern/tipps.ts';
+import { combosVon, fuerDenJungler, PARTNER_WAHL } from '../../kern/team.ts';
 import { OBEN, rangNameVon, STUFE, WAHL_RAENGE, type RangId } from '../../kern/rang.ts';
 import { REGEL } from '../../kern/regeln.ts';
 import { sauber } from '../../kern/merkmale.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bauFuer, bildVon, champName, champions, duos, eigenerRang, gewaehlterRang, inStatistik, meinRang, meta, rangDa, rangLaedt, setzeRang, sollRang, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
+import { koennen, tipp, bauFuer, bildVon, champName, champions, duos, eigenerRang, gewaehlterRang, inStatistik, meinRang, meta, rangDa, rangLaedt, setzeRang, sollRang, spiele, sprache, testmodus, ladeStatus } from '../zustand.ts';
 import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Liste, Portrait, T, Unsicher, Wahl, Zeile } from '../teile.tsx';
 import { ComboKarte, Gemessen, Keine } from './zusammenspiel.tsx';
 import { Schnellstart } from './schnellstart.tsx';
@@ -57,7 +58,7 @@ export function Spielen({ c, r }: { c: Champion; r: Rolle }) {
     <BauItems c={c} r={r} titel={`Items für ${BAU[b].name}`} />
     <Block titel="Was deine Fähigkeiten können"><Karte><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><p translate={false}>{en || !w ? sauber(f.text) : w.kann[f.taste as 'Q']}</p></li>)}</ul></Karte>
       <div class="karte liste"><Klapp kopf={<span class="zeilentext"><span class="zeilentitel">Genauer nachlesen</span><span class="leise">Riots Beschreibung und Abklingzeiten</span></span>}><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><div><b>{f.name}</b><p>{sauber(f.text)}</p>{f.abklingzeit[0] > 0 && <p class="leise">Abklingzeit: {[...new Set(f.abklingzeit)].map((n) => zahl(n, Number.isInteger(n) ? 0 : 1)).join(' / ')} Sekunden</p>}</div></li>)}</ul></Klapp></div></Block>
-    <Block titel={`Als ${ROLLEN_NAME[r]} achtest du auf`}><Karte><ul class="punkte">{LANE_TIPPS[r].map((t) => <li key={t}><T t={t} /></li>)}</ul>{haupt && <p class="naechstes"><b>Dein häufigster Fehler hier: {REGEL[haupt.regel].titel}.</b> <T t={REGEL[haupt.regel].naechstes} /></p>}</Karte></Block>
+    <Block titel={`Als ${ROLLEN_NAME[r]} achtest du auf`}><Karte><ul class="punkte">{laneTipps(r, koennen.value).map((t) => <li key={t}><T t={t} /></li>)}</ul>{haupt && <p class="naechstes"><b>Dein häufigster Fehler hier: {REGEL[haupt.regel].titel}.</b> <T t={tipp(haupt.regel).naechstes} /></p>}</Karte></Block>
     <p class="leise">Einstufung, Siegquote, Items und die Reihenfolge der Fähigkeiten sind gezählt. Combos und Tipps hat die App zusammengestellt. Probier Combos zuerst im Trainingsmodus.</p></>;
 }
 

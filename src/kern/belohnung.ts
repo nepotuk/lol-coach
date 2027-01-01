@@ -9,6 +9,8 @@ export interface Eintrag {
   level?: string; n?: number; gut?: number; folge?: number; sterne?: number; /** Zählte doppelt, dafür ist ein gekaufter Verdoppler weg */ doppel?: boolean;
   /** Nur beim Start: an welchen Tagen vorher schon geübt wurde */
   tage?: number[]; /** Nur beim Kauf */ was?: string;
+  /** Nur beim Sprungtest: das Kapitel, in dem er begann, und wohin es ging. Ohne `bis` hat es nicht gereicht. Ältere Fassungen der App zählen ihn als gewöhnliche Runde. */
+  von?: string; bis?: string;
 }
 export interface Quizbuch { schema: 1; id: string; versuche: []; buch: Eintrag[]; geaendert: Record<string, number> }
 const schluessel = (e: Eintrag) => e.k ?? `${e.t}|${e.g}`;
@@ -82,21 +84,32 @@ export const sterneFuer = (gut: number, n: number, noetig: number) => (gut >= n 
 export const VERSUCHE = 3;
 
 // ---- Kasse
-export interface Kasse { xp: number; coins: number; sterne: Map<string, number>; mal: Map<string, number>; runden: Map<number, number>; gekauft: Set<string>; truhen: Set<number>; summe: number; /** An welchen Tagen ein Schild gekauft wurde */ schilde: Set<number>; /** Gekaufte Verdoppler insgesamt und noch übrige */ doppelt: number; doppel: number }
+export interface Kasse { xp: number; coins: number; sterne: Map<string, number>; mal: Map<string, number>; runden: Map<number, number>; gekauft: Set<string>; truhen: Set<number>; summe: number; /** An welchen Tagen ein Schild gekauft wurde */ schilde: Set<number>; /** Gekaufte Verdoppler insgesamt und noch übrige */ doppelt: number; doppel: number; /** Kapitel, die jemand mit dem Sprungtest übersprungen hat */ frei: Set<string>; /** Nicht bestandene Sprungtests je Tag und Kapitel */ daneben: Map<string, number> }
 export function kasse(buch: Eintrag[]): Kasse {
-  const k: Kasse = { xp: 0, coins: 0, sterne: new Map(), mal: new Map(), runden: new Map(), gekauft: new Set(), truhen: new Set(), summe: 0, schilde: new Set(), doppelt: 0, doppel: 0 };
+  const k: Kasse = { xp: 0, coins: 0, sterne: new Map(), mal: new Map(), runden: new Map(), gekauft: new Set(), truhen: new Set(), summe: 0, schilde: new Set(), doppelt: 0, doppel: 0, frei: new Set(), daneben: new Map() };
   for (const e of vereineBuch(buch, [])) {
     k.xp += e.xp ?? 0; k.coins += e.coins ?? 0;
     if (e.a === 'start') for (const t of e.tage ?? []) k.runden.set(t, Math.max(1, k.runden.get(t) ?? 0));
+    if (e.von) { const a = KAPITEL.findIndex((x) => x.id === e.von), z = KAPITEL.findIndex((x) => x.id === e.bis), s = `${quizTag(e.t)}|${e.von}`; if (a >= 0 && z > a) KAPITEL.slice(a, z).forEach((x) => k.frei.add(x.id)); else k.daneben.set(s, (k.daneben.get(s) ?? 0) + 1); }
     if (e.doppel) k.doppel--; if (e.a === 'runde') { const t = quizTag(e.t); k.runden.set(t, (k.runden.get(t) ?? 0) + 1); if (e.level) { k.mal.set(e.level, (k.mal.get(e.level) ?? 0) + 1); k.sterne.set(e.level, Math.max(k.sterne.get(e.level) ?? 0, e.sterne ?? 0)); } }
     if (e.a === 'kauf' && e.was) { k.gekauft.add(e.was); if (e.was === 'schild') k.schilde.add(quizTag(e.t)); if (e.was === 'doppel') { k.doppelt++; k.doppel++; } } if (e.a === 'truhe') k.truhen.add(quizTag(e.t));
   }
   k.coins = Math.max(0, k.coins); k.doppel = Math.max(0, k.doppel); k.summe = [...k.sterne.values()].reduce((a, b) => a + b, 0); return k;
 }
-export const geschafft = (k: Kasse, id: string) => (k.sterne.get(id) ?? 0) > 0 || (k.mal.get(id) ?? 0) >= VERSUCHE;
+export const geschafft = (k: Kasse, id: string) => (k.sterne.get(id) ?? 0) > 0 || (k.mal.get(id) ?? 0) >= VERSUCHE || uebersprungen(k, id);
+/** Mit dem Sprungtest übergangen und noch nicht gespielt */
+export const uebersprungen = (k: Kasse, id: string) => k.frei.has(id.split('-')[0]) && !k.sterne.get(id);
 /** Das Level, das als Nächstes dran ist */
 export function naechsteStufe(k: Kasse): Stufe { const s = WEG.find((x) => !geschafft(k, x.id)); if (s) return s; let n = 1; while (geschafft(k, `m-${n}`)) n++; return stufe(`m-${n}`)!; }
 export const offen = (k: Kasse, id: string) => geschafft(k, id) || naechsteStufe(k).id === id;
+
+// ---- Sprungtest: wer mehr kann, überspringt ein Kapitel samt Boss. Den Baron muss jeder selbst besiegen.
+export const SPRUNG = { fragen: 5, noetig: 4, /** So oft am Tag lässt sich ein verpasster Test wiederholen */ amTag: 2 };
+/** Das Kapitel, aus dem man gerade springen kann. Null im letzten Kapitel und danach. */
+export function sprungVon(k: Kasse): Kapitel | null { const x = naechsteStufe(k).kapitel, i = KAPITEL.indexOf(x); return i >= 0 && i < KAPITEL.length - 1 ? x : null; }
+export const sprungOffen = (k: Kasse, von: Kapitel, tag: number) => Math.max(0, SPRUNG.amTag - (k.daneben.get(`${tag}|${von.id}`) ?? 0));
+/** Vier von fünf bringen ein Kapitel weiter, alle fünf gleich zwei. */
+export function sprungZiel(von: Kapitel, gut: number): Kapitel | null { const weite = gut >= SPRUNG.fragen ? 2 : gut >= SPRUNG.noetig ? 1 : 0; return weite ? KAPITEL[Math.min(KAPITEL.length - 1, KAPITEL.indexOf(von) + weite)] : null; }
 
 // ---- Tagesaufgaben: drei am Tag, für alle gleich und zusammen in einer Runde zu schaffen
 export interface Aufgabe { id: string; text: string; ziel: number; wert: number }
@@ -107,24 +120,25 @@ const AUFGABEN: { id: string; text: string; ziel: number; wert: (h: Heute) => nu
   [{ id: 'level', text: 'Spiel ein Level im Baron Trail', ziel: 1, wert: (h) => h.level }, { id: 'xp50', text: 'Sammle 50 XP', ziel: 50, wert: (h) => h.xp }, { id: 'xp60', text: 'Sammle 60 XP', ziel: 60, wert: (h) => h.xp }],
 ];
 export function aufgaben(buch: Eintrag[], tag: number): Aufgabe[] {
-  const l = buch.filter((e) => e.a === 'runde' && quizTag(e.t) === tag), h: Heute = { runden: l.length, gut: l.reduce((n, e) => n + (e.gut ?? 0), 0), folge: Math.max(0, ...l.map((e) => e.folge ?? 0)), level: l.filter((e) => e.level).length, xp: l.reduce((n, e) => n + (e.xp ?? 0), 0) };
+  const l = buch.filter((e) => e.a === 'runde' && quizTag(e.t) === tag), h: Heute = { runden: l.length, gut: l.reduce((n, e) => n + (e.gut ?? 0), 0), folge: Math.max(0, ...l.map((e) => e.folge ?? 0)), level: l.filter((e) => e.level || e.von).length, xp: l.reduce((n, e) => n + (e.xp ?? 0), 0) };
   return AUFGABEN.map((a) => { const x = a[tag % a.length]; return { id: x.id, text: x.text, ziel: x.ziel, wert: Math.min(x.ziel, x.wert(h)) }; });
 }
 export const TRUHE = { coins: 30, xp: 20 };
 
 // ---- Eine Runde abrechnen
-export const XP = { richtig: 10, joker: 5, nochmal: 2, runde: 10 }, COINS = { erste: 10, stern: 5, boss: 20, alles: 5, aufstieg: 20, woche: 50, /** Im Training: eine Coin für je zwei neue richtige Antworten, dazu eine, wenn alles stimmt */ je: 2, trainingAlles: 1, trainingAufstieg: 5 }, JOKER = 10;
+export const XP = { richtig: 10, joker: 5, nochmal: 2, runde: 10 }, COINS = { erste: 10, stern: 5, boss: 20, alles: 5, aufstieg: 20, woche: 50, /** Im Training: eine Coin für je zwei neue richtige Antworten, dazu eine, wenn alles stimmt */ je: 2, trainingAlles: 1, trainingAufstieg: 5, /** Je übersprungenes Kapitel */ sprung: 10 }, JOKER = 10;
 /** So viel bringt eine Runde höchstens, ohne die Extras für den ersten Tag, Aufstiege und die Woche. Ein Training bringt immer deutlich weniger als der Baron Trail. */
 export const hoechstens = (s: Stufe | null, fragen = 8) => (s ? 3 * COINS.stern + COINS.alles + (s.boss ? COINS.boss : 0) : Math.floor(fragen / COINS.je) + COINS.trainingAlles);
 export interface Antwort { richtig: boolean; /** Mit Joker gelöst */ joker?: boolean; /** Heute schon einmal richtig gehabt */ schon?: boolean }
-export interface Abrechnung { eintrag: Omit<Eintrag, 't' | 'g'>; vorher: Kasse; nachher: Kasse; serieVorher: Serie; serie: Serie; neueSterne: number; sterne: number; aufstieg: boolean; gruende: [string, number][] }
-export function rechneAb(buch: Eintrag[], antworten: Antwort[], level: Stufe | null, jetzt: number): Abrechnung {
+export interface Abrechnung { eintrag: Omit<Eintrag, 't' | 'g'>; vorher: Kasse; nachher: Kasse; serieVorher: Serie; serie: Serie; neueSterne: number; sterne: number; aufstieg: boolean; gruende: [string, number][]; /** Nur beim Sprungtest: das Kapitel, in dem es weitergeht */ ziel: Kapitel | null }
+export function rechneAb(buch: Eintrag[], antworten: Antwort[], level: Stufe | null, jetzt: number, sprung: Kapitel | null = null): Abrechnung {
   const heute = quizTag(jetzt), vorher = kasse(buch), n = antworten.length, gut = antworten.filter((a) => a.richtig).length; let folge = 0, lauf = 0; for (const a of antworten) folge = Math.max(folge, (lauf = a.richtig ? lauf + 1 : 0));
   const doppel = vorher.doppel > 0, xp = (doppel ? 2 : 1) * (antworten.reduce((s, a) => s + (!a.richtig ? 0 : a.schon ? XP.nochmal : a.joker ? XP.joker : XP.richtig), 0) + XP.runde), sterne = level ? sterneFuer(gut, n, level.noetig) : 0, neueSterne = level ? Math.max(0, sterne - (vorher.sterne.get(level.id) ?? 0)) : 0;
   const mit = (e: Partial<Eintrag>) => [...buch, { t: jetzt, g: '~', ...e } as Eintrag], roh = kasse(mit({ a: 'runde', xp })), serieVorher = serieAus(vorher.runden, heute, vorher.schilde), serie = serieAus(roh.runden, heute, roh.schilde), auf = levelVon(roh.xp).level - levelVon(vorher.xp).level, erste = !vorher.runden.has(heute);
-  const gruende = ([['Erste Runde heute', erste ? COINS.erste : 0], ['Neue Sterne', neueSterne * COINS.stern], ['Boss besiegt', level?.boss && sterne > 0 && !vorher.sterne.get(level.id) ? COINS.boss : 0], ['Training', level ? 0 : Math.floor(antworten.filter((a) => a.richtig && !a.schon && !a.joker).length / COINS.je)], ['Alles richtig', n > 0 && gut === n && (level || antworten.some((a) => !a.schon)) ? (level ? COINS.alles : COINS.trainingAlles) : 0], ['Level aufgestiegen', auf * (level ? COINS.aufstieg : COINS.trainingAufstieg)], ['Sieben Tage am Stück', erste && serie.tage > 0 && serie.tage % 7 === 0 ? COINS.woche : 0]] as [string, number][]).filter((g) => g[1] > 0);
-  const eintrag = { a: 'runde' as const, xp, coins: gruende.reduce((s, g) => s + g[1], 0), n, gut, folge, ...(doppel && { doppel }), ...(level && { level: level.id, sterne }) };
-  return { eintrag, vorher, nachher: kasse(mit(eintrag)), serieVorher, serie, neueSterne, sterne, aufstieg: auf > 0, gruende };
+  const ziel = sprung && sprungZiel(sprung, gut), weite = ziel ? KAPITEL.indexOf(ziel) - KAPITEL.indexOf(sprung) : 0, trail = !!level || !!sprung;
+  const gruende = ([['Erste Runde heute', erste ? COINS.erste : 0], ['Neue Sterne', neueSterne * COINS.stern], ['Boss besiegt', level?.boss && sterne > 0 && !vorher.sterne.get(level.id) ? COINS.boss : 0], ['Sprung geschafft', weite * COINS.sprung], ['Training', trail ? 0 : Math.floor(antworten.filter((a) => a.richtig && !a.schon && !a.joker).length / COINS.je)], ['Alles richtig', n > 0 && gut === n && (trail || antworten.some((a) => !a.schon)) ? (trail ? COINS.alles : COINS.trainingAlles) : 0], ['Level aufgestiegen', auf * (trail ? COINS.aufstieg : COINS.trainingAufstieg)], ['Sieben Tage am Stück', erste && serie.tage > 0 && serie.tage % 7 === 0 ? COINS.woche : 0]] as [string, number][]).filter((g) => g[1] > 0);
+  const eintrag = { a: 'runde' as const, xp, coins: gruende.reduce((s, g) => s + g[1], 0), n, gut, folge, ...(doppel && { doppel }), ...(level && { level: level.id, sterne }), ...(sprung && { von: sprung.id, ...(ziel && { bis: ziel.id }) }) };
+  return { eintrag, vorher, nachher: kasse(mit(eintrag)), serieVorher, serie, neueSterne, sterne, aufstieg: auf > 0, gruende, ziel };
 }
 
 // ---- Shop: Aussehen und zwei Helfer, feste Preise

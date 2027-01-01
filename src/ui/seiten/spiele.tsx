@@ -6,7 +6,7 @@ import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../
 import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
 import { todeZu } from '../../kern/orte.ts';
 import { istSwift, type KennzahlId } from '../../kern/kennzahlen.ts';
-import { alleSpiele, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAuf, wartetAufLaden, werteSpiel } from '../zustand.ts';
+import { tipp, alleSpiele, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAuf, wartetAufLaden, werteSpiel } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
 import { Siege, Vergleich } from '../balken.tsx';
@@ -81,7 +81,7 @@ export function SpielSeite({ id }: { id: string }) {
   return <Seite titel={champName(s.ich.champ)} zurueck={['spiele', 'Spiele']} unter={`${ROLLEN_NAME[s.rolle]} · ${s.queue ? modusName(modusVon(s.queue), s.queue) : 'Von Hand eingetragen'} · ${datum(s.start)}, ${uhrzeit(s.start)}`}>
     <div class={`karte duell ${s.sieg ? 'gut' : 'schlecht'}`}><Portrait id={s.ich.champ} k="gross" /><div class="mitte"><Ergebnis sieg={s.sieg} /><b class="gross zahlen">{kda(s)}</b><span class="leise klein">Kills / Tode / Assists</span><span class="leise">{minute(s.dauer)} Min.</span></div>{s.gegner ? <Portrait id={s.gegner.champ} k="gross" /> : <span class="portrait gross ohne">?</span>}</div>
     <CoachScore s={s} />
-    <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : eins ? 'Nimm dir eins vor' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : eins ? <T t={eins} /> : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={erster.naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
+    <Karte k="antwort"><div><span class="leise">{erster ? 'Dein wichtigster Punkt' : eins ? 'Nimm dir eins vor' : 'Kein auffälliger Fehler'}</span><b>{erster ? REGEL[erster.regel].titel : eins ? <T t={eins} /> : 'Spiel genau so weiter'}</b>{erster && <p><T t={erster.was} /></p>}</div>{erster && <p class="naechstes"><T t={tipp(erster.regel).naechstes} /></p>}<Knopf art={erster ? 'voll' : 'sanft'} onClick={() => gehe(`nachspiel/${s.id}`)}>Schritt für Schritt ansehen</Knopf></Karte>
     <GegenGegner s={s} />
     <AlleZehn s={s} ersatz={anderer?.team} />
     {a.matchup && <p class="leise mitte-text">{a.matchup.schwer ? 'Schweres' : 'Kein besonders schweres'} Matchup: {champName(s.ich.champ)} gewinnt {prozent(a.matchup.quote, 1)} gegen {champName(s.gegner!.champ)} ({mehrzahl(a.matchup.spiele, 'Spiel', 'Spiele')}).</p>}
@@ -99,7 +99,7 @@ export function SpielSeite({ id }: { id: string }) {
     <Notizfeld s={s} />
     {!anderer && <Erklaerung id={s.id} />}
     <Block><div class="karte liste">{mehr.length > 0 && <Klapp kopf={<span class="zeilentitel">Weitere Werte</span>}><Vergleich andere={s.gegner ? champName(s.gegner.champ) : undefined} reihen={mehr} /></Klapp>}
-      {rest.length > 0 && <Klapp kopf={<span class="zeilentitel">{mehrzahl(rest.length, 'weiterer Hinweis', 'weitere Hinweise')}</span>}>{rest.map((b) => <div key={b.regel} class="rest"><h3>{REGEL[b.regel].titel}</h3><p><T t={b.was} /></p><p class="naechstes">{b.naechstes}</p></div>)}</Klapp>}</div></Block>
+      {rest.length > 0 && <Klapp kopf={<span class="zeilentitel">{mehrzahl(rest.length, 'weiterer Hinweis', 'weitere Hinweise')}</span>}>{rest.map((b) => <div key={b.regel} class="rest"><h3>{REGEL[b.regel].titel}</h3><p><T t={b.was} /></p><p class="naechstes"><T t={tipp(b.regel).naechstes} /></p></div>)}</Klapp>}</div></Block>
     {istSwift(s) && <p class="leise">Verglichen wird nur mit deinen Spielen in Swiftplay. Zu deinen Zielen zählt der Modus nicht.</p>}
   </Seite>;
 }
