@@ -1,13 +1,16 @@
 // Wissensfragen neben der Taktikkarte: Fachwörter, Items, Champions und Drachenarten. Vieles entsteht aus den Spieldaten, damit es nach einem Patch weiter stimmt.
 import { GRUBEN_INFO, ELEMENTE } from './gruben.ts';
-import { ort, zahl } from './format.ts';
+import { minute, ort, zahl } from './format.ts';
 import type { ItemDaten } from './items.ts';
-import type { Champion, Faehigkeit } from './typen.ts';
+import type { Schwere } from './koennen.ts';
+import { PROFI_ITEMS } from './profifragen.ts';
+import { totFuer } from './tod.ts';
+import type { Champion, DrachenArt, Faehigkeit } from './typen.ts';
 import type { Frage, Thema } from './schulfragen.ts';
 
 export const WISSEN: { id: Thema; name: string }[] = [{ id: 'woerter', name: 'Fachwörter' }, { id: 'items', name: 'Items' }, { id: 'champs', name: 'Champions' }];
 /** Fachwörter, die Spieler im Chat und in Videos ständig benutzen */
-export const WOERTER: { id: string; name: string; text: string; stufe?: 1 | 2 | 3 }[] = [
+export const WOERTER: { id: string; name: string; text: string; stufe?: Schwere }[] = [
   { id: 'gank', name: 'Gank', text: 'Ein Überraschungsangriff auf eine Lane, meistens vom Jungler.' },
   { id: 'roam', name: 'Roaming', text: 'Du verlässt deine Lane, um woanders auf der Karte zu helfen.' },
   { id: 'freeze', name: 'Freeze', text: 'Du hältst die Vasallenwelle nah vor deinem Turm fest, damit dein Gegner weit vorkommen muss.' },
@@ -74,6 +77,7 @@ const ITEMFRAGEN: Frage[] = [
   { id: 'i3-tempo', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3110' }, frage: 'Drei Gegner leben von schnellen normalen Angriffen. Welches Item bremst ihr Angriffstempo?', antworten: [{ text: 'Gefrorenes Herz' }, { text: 'Randuins Omen' }, { text: 'Dornenpanzer' }], warum: 'Alle Gegner in deiner Nähe greifen 20 % langsamer an. Randuins Omen hilft gegen kritische Treffer, der Dornenpanzer gegen Heilung.', art: 'regel', quelle: 'wiki', szene: LEER },
   { id: 'i3-schlund', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '3156' }, frage: 'Ein Magier besiegt dich als Kämpfer immer mit einer Combo. Welches Item gibt dir einen Schild nur gegen magischen Schaden?', antworten: [{ text: 'Schlund von Malmortius' }, { text: 'Steraks Pegel' }, { text: 'Tanz des Todes' }], warum: 'Der Schild kommt, sobald magischer Schaden dein Leben unter 30 % drückt. Dazu gibt es Magieresistenz.', art: 'regel', quelle: 'wiki', szene: LEER },
   { id: 'i3-liandry', thema: 'items', stufe: 3, wissen: true, bild: { art: 'item', id: '6653' }, frage: 'Zwei Gegner sind Tanks mit sehr viel Leben. Welches Item passt als Magier?', antworten: [{ text: 'Liandrys Qual' }, { text: 'Sturmblitz' }, { text: 'Schattenflamme' }], warum: 'Es brennt mit einem Anteil des maximalen Lebens. Sturmblitz und Schattenflamme sind für Ziele mit wenig Leben gemacht.', art: 'regel', quelle: 'wiki', szene: LEER },
+  ...PROFI_ITEMS,
 ];
 /** Was ein Wert bringt. Erkannt wird er am Namen in den Itemdaten, deutsch oder englisch. */
 const WERTE: { de: string; en: string; nutzen: string }[] = [
@@ -107,7 +111,11 @@ export function itemFragen(d: ItemDaten | null, r: Zufall = Math.random): Frage[
   }
   return aus;
 }
-/** Zu jedem Champion bis zu drei Fragen: Name, Schadensart und eine Fähigkeit. `satz` liefert die Beschreibung in der Sprache der App. */
+/** Abklingzeit der Ultimate auf Level 6. 0, wenn sie aus der Reihe fällt, zum Beispiel bei Verwandlungen. */
+const ult6 = (c: Champion) => { const a = c.faehigkeiten.find((f) => f.taste === 'R')?.abklingzeit ?? []; return a.length === 3 && a[0] >= 60 ? a[0] : 0; };
+/** Ihre Reichweite wechselt oder wächst im Spiel, dazu gibt es keine Frage. */
+const WECHSELT = new Set('jinx,tristana,twitch,kogmaw,aphelios,kayle,jayce,senna,smolder,kindred,zeri,twistedfate,azir'.split(','));
+/** Zu jedem Champion mehrere Fragen, von Name und Schadensart bis zum Rechnen mit Abklingzeiten. `satz` liefert die Beschreibung in der Sprache der App. */
 export function championFragen(champions: Record<string, Champion>, ids: string[], satz: (id: string, f: Faehigkeit) => string, r: Zufall = Math.random): Frage[] {
   const alle = Object.values(champions), taste = (f: Faehigkeit) => ({ text: `${f.taste === 'P' ? (ort.en ? 'Passive' : 'Passiv') : f.taste}: ${f.name}` });
   return ids.flatMap((id): Frage[] => {
@@ -119,17 +127,62 @@ export function championFragen(champions: Record<string, Champion>, ids: string[
     const klar = c.faehigkeiten.length >= 4 ? c.faehigkeiten.filter((f) => { const t = satz(id, f); return !!t && !t.toLowerCase().includes(f.name.toLowerCase()) && !new RegExp(`\\b${f.taste}\\b`).test(t); }) : [];
     for (const f of klar) { const sek = f.abklingzeit[0]; aus.push({ ...gemein, id: `c-kann-${id}-${f.taste}`, kern: `c-kann-${id}`, roh: true, frage: `Welche Fähigkeit von ${c.name} ist das?`, zitat: satz(id, f), antworten: [f, ...zieh(c.faehigkeiten.filter((x) => x.taste !== f.taste), 2, r)].map(taste), warum: f.taste === 'P' ? 'Eine passive Fähigkeit wirkt von selbst, ohne dass du eine Taste drückst.' : sek > 1 ? `Am Anfang ist sie ${Math.round(sek)} Sekunden lang weg, wenn sie benutzt wurde.` : 'Merk dir das Bild, dann erkennst du sie im Kampf sofort.' }); }
     // Schwere Fragen für alle, denen Namen und Schadensarten zu leicht sind. Die Zeiten stehen in den Spieldaten.
-    const ult = c.faehigkeiten.find((f) => f.taste === 'R'), sek = ult?.abklingzeit[0] ?? 0;
-    if (ult && ult.abklingzeit.length === 3 && sek >= 60) { const rund = (n: number) => Math.round(n / 5) * 5; aus.push({ ...gemein, id: `c-ult-${id}`, kern: 'c-ult', stufe: 3, frage: `Wie lange ist die Ultimate von ${c.name} auf Level 6 weg?`, antworten: [sek, ...zieh([rund(sek * 0.55), rund(sek * 0.75), rund(sek * 1.3), rund(sek * 1.55)], 2, r)].map((n) => ({ text: `${zahl(n)} Sekunden` })), warum: `Auf Level 16 sind es nur noch ${zahl(ult.abklingzeit[2])} Sekunden. Merk dir nach dem Kampf die Uhrzeit, dann weißt du, wann sie wieder droht.` }); }
+    const sek = ult6(c), auf5 = (n: number) => Math.round(n / 5) * 5;
+    if (sek) {
+      const ult = c.faehigkeiten.find((f) => f.taste === 'R')!;
+      aus.push({ ...gemein, id: `c-ult-${id}`, kern: 'c-ult', stufe: 4, frage: `Wie lange ist die Ultimate von ${c.name} auf Level 6 weg?`, antworten: [sek, ...zieh([auf5(sek * 0.55), auf5(sek * 0.75), auf5(sek * 1.3), auf5(sek * 1.55)], 3, r)].map((n) => ({ text: `${zahl(n)} Sekunden` })), warum: `Auf Level 16 sind es nur noch ${zahl(ult.abklingzeit[2])} Sekunden. Merk dir nach dem Kampf die Uhrzeit, dann weißt du, wann sie wieder droht.` });
+      const t = 420 + Math.floor(r() * 24) * 10;
+      aus.push({ ...gemein, id: `c-uhr-${id}`, kern: 'c-uhr', stufe: 5, frage: `${c.name} benutzt bei ${minute(t)} auf Level 6 die Ultimate. Ab wann rechnest du wieder mit ihr?`, antworten: [sek, ...zieh([auf5(sek * 0.5), auf5(sek * 0.72), auf5(sek * 1.35), auf5(sek * 1.65)], 3, r)].map((n) => ({ text: `Ab ${minute(t + n)}` })), warum: `Sie ist ${zahl(sek)} Sekunden lang weg. Bis dahin könnt ihr einen Kampf suchen, den ${c.name} sonst entscheidet.` });
+      const tempo = [20, 25, 30, 40, 50, 60][Math.floor(r() * 6)], mit = (h: number) => Math.round((sek * 100) / (100 + h)), falsch = [...new Set([Math.round(sek * (1 - tempo / 100)), sek - tempo, mit(tempo / 2), mit(tempo * 2.2), mit(tempo * 3.5)])].filter((n) => Math.abs(n - mit(tempo)) >= 3);
+      const eng = falsch.filter((n, i) => falsch.slice(0, i).every((x) => Math.abs(x - n) >= 2)); if (eng.length >= 3) aus.push({ ...gemein, id: `c-tempo-${id}`, kern: 'c-tempo', stufe: 4, frage: `Die Ultimate von ${c.name} braucht auf Level 6 normal ${zahl(sek)} Sekunden. Wie lange sind es mit ${tempo} Fähigkeitstempo?`, antworten: [mit(tempo), ...eng.slice(0, 3)].map((n) => ({ text: `Rund ${zahl(n)} Sekunden` })), warum: `Teile die Zeit durch ${zahl(1 + tempo / 100, tempo % 10 ? 2 : 1)}. Fähigkeitstempo ist also kein Prozentwert, den man einfach abzieht.` });
+      const spaeter = alle.filter((x) => x.id !== id && ult6(x) >= sek + 20); if (spaeter.length >= 3 && sek <= 110) aus.push({ ...gemein, bild: undefined, id: `c-erst-${id}`, kern: 'c-erst', roh: true, stufe: 4, frage: 'Alle vier haben auf Level 6 gerade ihre Ultimate benutzt. Wer hat sie zuerst wieder?', antworten: [c, ...zieh(spaeter, 3, r)].map((x) => ({ text: x.name })), warum: `${c.name} braucht nur ${zahl(sek)} Sekunden, die anderen mindestens 20 mehr. Solche Champions kämpfen gern früh ein zweites Mal.` });
+    }
+    const weit = (x: Champion) => x.klassen[0] === 'Marksman' && x.reichweite >= 400 && !WECHSELT.has(x.id.toLowerCase()), kurz = weit(c) ? alle.filter((x) => weit(x) && x.reichweite <= c.reichweite - 50) : [];
+    if (kurz.length >= 3) aus.push({ ...gemein, bild: undefined, id: `c-weit-${id}`, kern: 'c-weit', roh: true, stufe: 4, frage: 'Wer trifft mit normalen Angriffen aus der größten Entfernung?', antworten: [c, ...zieh(kurz, 3, r)].map((x) => ({ text: x.name })), warum: `${c.name} trifft aus ${zahl(c.reichweite)} Einheiten. Gegen so jemanden gewinnst du auf der Lane keinen langen Schlagabtausch aus der Ferne.` });
     const grund = c.faehigkeiten.filter((f) => ['Q', 'W', 'E'].includes(f.taste) && f.abklingzeit[0] > 1), lang = [...grund].sort((a, b) => b.abklingzeit[0] - a.abklingzeit[0]);
-    if (grund.length === 3 && lang[0].abklingzeit[0] - lang[1].abklingzeit[0] >= 3) aus.push({ ...gemein, id: `c-lang-${id}`, kern: 'c-lang', roh: true, stufe: 3, frage: `Welche Fähigkeit von ${c.name} ist auf der Lane am längsten weg, wenn sie benutzt wurde?`, antworten: lang.map(taste), warum: `Am Anfang ${zahl(Math.round(lang[0].abklingzeit[0]))} Sekunden lang. Das ist dein Zeitfenster für einen Angriff.` });
+    if (grund.length === 3 && lang[0].abklingzeit[0] - lang[1].abklingzeit[0] >= 3) aus.push({ ...gemein, id: `c-lang-${id}`, kern: 'c-lang', roh: true, stufe: 4, frage: `Welche Fähigkeit von ${c.name} ist auf der Lane am längsten weg, wenn sie benutzt wurde?`, antworten: lang.map(taste), warum: `Am Anfang ${zahl(Math.round(lang[0].abklingzeit[0]))} Sekunden lang. Das ist dein Zeitfenster für einen Angriff.` });
     return aus;
   });
 }
-/** Was die sechs Drachenarten bringen. Texte und Zahlen aus gruben.ts. */
+/** Was sich auf der Karte ändert, sobald die Drachenart feststeht */
+const KARTE: Partial<Record<DrachenArt, string>> = {
+  feuer: 'Am Eingang zum Drachen verschwinden Mauern.', berg: 'Im Dschungel und am Drachen stehen neue Felsen.', ozean: 'Im Dschungel wachsen größere und neue Büsche.',
+  wolke: 'Im Dschungel gibt es Zonen, in denen du schneller läufst.', hextech: 'Tore bringen dich schnell quer über die Karte.', chemtech: 'Die Pflanzen im Dschungel wirken stärker.' };
+/** Zu welchem Team welcher Drache am besten passt */
+const PASST: Partial<Record<DrachenArt, [string, string]>> = {
+  feuer: ['Euer Team lebt davon, Gegner mit viel Schaden auf einmal zu besiegen.', 'Er erhöht direkt euren Schaden. Wer schnell besiegt, will genau das.'],
+  berg: ['Bei euch spielen drei Tanks mit viel Rüstung und Magieresistenz.', 'Der Bonus rechnet mit dem, was ihr schon habt. Je mehr Rüstung, desto mehr kommt dazu.'],
+  ozean: ['Ihr trefft lange aus der Ferne und werdet dabei selbst getroffen.', 'Ihr bekommt zwischen den Treffern Leben zurück und könnt länger bleiben als die Gegner.'],
+  wolke: ['Ihr wollt ständig auf einer anderen Seite der Karte in Überzahl sein.', 'Mit mehr Lauftempo seid ihr zuerst da. Im Kampf selbst hilft er am wenigsten.'],
+  hextech: ['Euer ADC und euer Magier wollen schneller angreifen und öfter Fähigkeiten benutzen.', 'Er gibt beides zusammen: Angriffstempo und Fähigkeitstempo.'],
+  chemtech: ['Euer Support heilt viel, und die Gegner haben viele Betäubungen.', 'Heilungen werden stärker, und Betäubungen halten kürzer.'] };
+/** Was die sechs Drachenarten bringen und was ein Team daraus macht. Texte und Zahlen aus gruben.ts. */
 export function drachenFragen(r: Zufall = Math.random): Frage[] {
-  return ELEMENTE.flatMap((e): Frage[] => { const i = GRUBEN_INFO[e], andere = ELEMENTE.filter((x) => x !== e), gemein = { thema: 'ziele' as const, wissen: true as const, bild: { art: 'grube' as const, id: e }, art: 'regel' as const, quelle: 'wiki' as const, szene: LEER }; return [
-    { ...gemein, id: `d-name-${e}`, kern: 'd-name', frage: 'Welcher Drache hat dieses Zeichen?', antworten: [e, ...zieh(andere, 2, r)].map((x) => ({ text: GRUBEN_INFO[x].name })), warum: i.bringt },
-    { ...gemein, id: `d-bonus-${e}`, kern: 'd-bonus', frage: `Was bekommt dein Team, wenn ihr diesen Drachen besiegt: ${i.name}?`, antworten: [e, ...zieh(andere, 2, r)].map((x) => ({ text: GRUBEN_INFO[x].bringt })), warum: 'Der Bonus gilt für alle fünf und bleibt bis zum Ende des Spiels.' },
-    { ...gemein, id: `d-seele-${e}`, kern: 'd-seele', frage: `Ihr habt vier Drachen. Was bringt euch diese Drachenseele: ${i.name}?`, antworten: [e, ...zieh(andere, 2, r)].map((x) => ({ text: GRUBEN_INFO[x].mehr! })), warum: 'Die Drachenseele bekommt nur das Team, das zuerst vier Drachen besiegt. Oft entscheidet sie das Spiel.' }]; });
+  return ELEMENTE.flatMap((e): Frage[] => { const i = GRUBEN_INFO[e], andere = ELEMENTE.filter((x) => x !== e), ohne = { thema: 'ziele' as const, wissen: true as const, art: 'regel' as const, quelle: 'wiki' as const, szene: LEER }, gemein = { ...ohne, bild: { art: 'grube' as const, id: e } }; return [
+    { ...gemein, id: `d-bonus-${e}`, kern: 'd-bonus', stufe: 2, frage: `Was bekommt dein Team, wenn ihr diesen Drachen besiegt: ${i.name}?`, antworten: [e, ...zieh(andere, 2, r)].map((x) => ({ text: GRUBEN_INFO[x].bringt })), warum: 'Der Bonus gilt für alle fünf und bleibt bis zum Ende des Spiels.' },
+    { ...gemein, id: `d-seele-${e}`, kern: 'd-seele', stufe: 3, frage: `Ihr habt vier Drachen. Was bringt euch diese Drachenseele: ${i.name}?`, antworten: [e, ...zieh(andere, 3, r)].map((x) => ({ text: GRUBEN_INFO[x].mehr! })), warum: 'Die Drachenseele bekommt nur das Team, das zuerst vier Drachen besiegt. Oft entscheidet sie das Spiel.' },
+    { ...gemein, id: `d-karte-${e}`, kern: 'd-karte', stufe: 4, frage: `Ab dem dritten Drachen steht die Art fest: ${i.name}. Was ändert sich auf der Karte?`, antworten: [e, ...zieh(andere, 3, r)].map((x) => ({ text: KARTE[x]! })), warum: 'Das gilt bis zum Ende des Spiels. Schau dir die neuen Wege an, bevor ihr das nächste Mal dort kämpft.' },
+    { ...ohne, id: `d-passt-${e}`, kern: 'd-passt', stufe: 3, art: 'rat', frage: 'Welcher Drache hilft diesem Team am meisten?', satz: PASST[e]![0], antworten: [e, ...zieh(andere, 3, r)].map((x) => ({ text: GRUBEN_INFO[x].name })), warum: PASST[e]![1] }]; });
+}
+/** Fragen zum Rechnen, jedes Mal mit anderen Zahlen. So gehen die schweren Fragen nie aus. */
+export function rechenFragen(r: Zufall = Math.random): Frage[] {
+  const aus: Frage[] = [], gemein = { wissen: true as const, art: 'regel' as const, quelle: 'wiki' as const, szene: LEER }, eins = <X>(l: X[]) => l[Math.floor(r() * l.length)];
+  for (const min of [16, 20, 24, 28, 32, 36, 40]) for (const level of [11, 13, 15, 17]) {
+    if (level < min / 2.6 || level > min * 0.8) continue; const auf5 = (n: number) => Math.round(n / 5) * 5, tot = auf5(totFuer(level, min * 60)); aus.push({ ...gemein, thema: 'kampf', id: `g-tod-${min}-${level}`, kern: 'g-tod', stufe: 4, frage: `Minute ${min}: Ein Gegner auf Level ${level} stirbt. Wie lange ist er ungefähr weg?`, antworten: [tot, ...zieh([auf5(tot * 0.45), auf5(tot * 0.7), auf5(tot * 1.35), auf5(tot * 1.7)], 3, r)].map((n) => ({ text: `Rund ${zahl(n)} Sekunden` })), warum: 'So lange seid ihr in Überzahl. Entscheide sofort, ob das für einen Turm, den Drachen oder den Baron reicht.' }); }
+  for (const a of [480, 615, 750, 890, 1025, 1170]) for (const schuh of [false, true]) {
+    const t = a + Math.floor(r() * 9) * 5, d = schuh ? 273 : 300; aus.push({ ...gemein, thema: 'lane', id: `g-blitz-${a}-${schuh ? 1 : 0}`, kern: 'g-blitz', stufe: schuh ? 5 : 3, frage: schuh ? `Dein Gegner trägt Ionische Stiefel und benutzt bei ${minute(t)} „Blitz“. Ab wann hat er ihn wieder?` : `Dein Gegner benutzt bei ${minute(t)} „Blitz“. Ab wann hat er ihn wieder?`,
+      antworten: [d, ...(schuh ? [300, 240, 200] : [240, 360, 180])].map((n) => ({ text: `Ab ${minute(t + n)}` })), warum: schuh ? 'Die Schuhe geben 10 Tempo für Beschwörerzauber. Aus 300 Sekunden werden so 273.' : 'Blitz braucht 5 Minuten. Schreib dir die Zeit kurz in den Chat, dann weiß auch dein Jungler Bescheid.' }); }
+  for (const ruest of [50, 60, 80, 100, 120, 150, 200, 250, 300]) {
+    const an = (x: number) => Math.round(100000 / (100 + x)), auf10 = (n: number) => Math.round(n / 10) * 10, w = auf10(an(ruest)), falsch = [...new Set([auf10(Math.max(80, 1000 - ruest * 2)), auf10(w * 0.7), auf10(w * 1.3), auf10(w * 0.5)])].filter((n) => Math.abs(n - w) >= 40);
+    aus.push({ ...gemein, thema: 'items', id: `g-ruest-${ruest}`, kern: 'g-ruest', stufe: 5, frage: `Ein Gegner hat ${ruest} Rüstung. Du machst 1.000 normalen Schaden ohne Durchdringung. Wie viel kommt an?`, antworten: [w, ...falsch.slice(0, 3)].map((n) => ({ text: `Rund ${zahl(n)}` })), warum: '100 Rüstung halbieren den Schaden, bei 300 kommt nur noch ein Viertel an. Deshalb lohnt sich Durchdringung gegen Tanks so sehr.' }); }
+  for (const ruest of [120, 150, 200, 250, 300]) {
+    const mit = (x: number) => Math.round(1000 / (1 + x / 100) / 10) * 10, w = mit(ruest * 0.65), vor = mit(ruest), l = [...new Set([mit(ruest * 0.82), mit(ruest * 0.4), Math.round(vor * 1.02 / 10) * 10])].filter((n) => Math.abs(n - w) >= 30); if (l.length < 3) continue;
+    aus.push({ ...gemein, thema: 'items', bild: { art: 'item', id: '3036' }, id: `g-durch-${ruest}`, kern: 'g-durch', stufe: 5, frage: `Ein Tank hat ${ruest} Rüstung. Von 1.000 Schaden kommen rund ${zahl(vor)} an. Wie viel sind es mit 35 % Rüstungsdurchdringung?`, antworten: [w, ...l].map((n) => ({ text: `Rund ${zahl(n)}` })), warum: `Für dich zählt er dann nur noch als Ziel mit ${zahl(Math.round(ruest * 0.65))} Rüstung. Je mehr Rüstung er kauft, desto mehr bringt dir das Item.` }); }
+  for (const [min, level] of [[22, 12], [24, 14], [27, 15], [29, 14], [31, 16], [34, 17], [37, 18]]) {
+    const t = min * 60 + Math.floor(r() * 10) * 5, d = Math.round(totFuer(level, t) / 5) * 5, m = (x: number) => minute(t + Math.round((d * x) / 5) * 5); aus.push({ ...gemein, thema: 'kampf', id: `g-zurueck-${min}`, kern: 'g-zurueck', stufe: 5, frage: `Ein Gegner auf Level ${level} stirbt bei ${minute(t)}. Bis wann fehlt er ungefähr?`, antworten: [1, 0.5, 1.4, 1.8].map((x) => ({ text: `Bis ${m(x)}` })), warum: `Er ist rund ${zahl(d)} Sekunden weg. Zieh die Zeit für den Weg ab, dann weißt du, was ihr bis dahin noch schafft.` }); }
+  for (const a of [600, 780, 960, 1140, 1290]) {
+    const t = a + Math.floor(r() * 6) * 10, weg = eins([20, 25, 30]), d = 8 + weg + 30; aus.push({ ...gemein, art: 'rat', quelle: 'erfahrung', thema: 'ziele', id: `g-rueck-${a}`, kern: 'g-rueck', stufe: 5, frage: `Der Drache kommt bei ${minute(t)}. Dein Weg aus der Basis dauert ${weg} Sekunden, und du willst 30 Sekunden vorher dort sein. Wann startest du spätestens den Rückruf?`, antworten: [d, d - 30, d - 8, d + 30].map((n) => ({ text: `Bei ${minute(t - n)}` })), warum: `8 Sekunden Rückruf, ${weg} Sekunden Weg und 30 Sekunden Vorsprung. Fürs Einkaufen brauchst du noch ein paar Sekunden mehr.` }); }
+  for (const a of [330, 365, 410, 455, 500, 560, 615]) {
+    const t = a + Math.floor(r() * 5) * 5, m = eins([2, 3]); aus.push({ ...gemein, thema: 'ziele', id: `g-drache-${a}`, kern: 'g-drache', stufe: 4, frage: `Der erste Drache fällt bei ${minute(t)}. Jeder weitere fällt, sobald er erscheint. Wann kommt frühestens Nummer ${m + 1}?`, antworten: [m, m - 0.5, m + 0.5, m + 1].map((n) => ({ text: `Bei ${minute(t + n * 300)}` })), warum: 'Zwischen zwei Drachen liegen immer 5 Minuten. Plane Rückruf und Wellen danach, nicht erst, wenn er da ist.' }); }
+  return aus;
 }

@@ -442,7 +442,7 @@ function fuelleTest(gemerkt: [string, any][] = []) {
 export async function starte() {
   const scriptable = new URLSearchParams(location.search).has('scriptable');
   rangWahl.value = (await speicher.kv<RangId>('rangwahl')) ?? null;
-  const kw = await speicher.kv<Koennen>('koennen'); koennenWahl.value = kw === 1 || kw === 2 || kw === 3 ? kw : null;
+  const kw = await speicher.kv<Koennen>('koennen'); koennenWahl.value = kw === 1 || kw === 2 || kw === 3 || kw === 4 ? kw : null;
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
   laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.

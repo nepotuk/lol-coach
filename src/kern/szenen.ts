@@ -1,9 +1,9 @@
 // Quizfragen aus echten Ranked-Spielen anderer. Was richtig ist, steht im Spielverlauf von Riot, nichts davon ist geschätzt.
 // Gespeichert werden nur Champion, Rolle, Zeit und Ort, keine Namen und keine Kennungen von Spielern.
 import { ROLLEN, type Herkunft, type Rolle } from './typen.ts';
-import { mehrzahl, minute, zahl } from './format.ts';
+import { mehrzahl, zahl } from './format.ts';
 import { KARTE } from './spiel.ts';
-import type { FigurId, Frage, Ort } from './schulfragen.ts';
+import type { Frage, Ort } from './schulfragen.ts';
 import { grubenAus, type Gruben } from './gruben.ts';
 
 export type Beute = 'drache' | 'larven' | 'herold' | 'baron' | 'turm' | 'inhib';
@@ -82,11 +82,6 @@ export function ziehe(id: string, match: any, verlauf: any): EchteSzene[] {
   return aus;
 }
 
-const WAS: Record<Beute, string> = { drache: 'den Drachen', larven: 'die Larven', herold: 'den Herold', baron: 'den Baron', turm: 'einen Turm', inhib: 'einen Inhibitor' };
-const WAHL: Record<Beute, string> = { drache: 'Den Drachen', larven: 'Die Larven', herold: 'Den Herold', baron: 'Den Baron', turm: 'Einen Turm', inhib: 'Einen Inhibitor' };
-const WER: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Der Jungler', MIDDLE: 'Mid', BOTTOM: 'Der ADC', UTILITY: 'Der Support' };
-const figuren = (s: Stand): Partial<Record<FigurId, Ort>> => Object.fromEntries(s.flatMap((o, i) => (o ? [[i < 5 ? ROLLEN[i] : `g${ROLLEN[i - 5]}`, o]] : [])));
-
 /** Die richtige Antwort einer Szene. null bei Gold-Vergleichen, dort stehen nur die zwei Champions zur Wahl. */
 export const loesung = (s: EchteSzene): string | null => (s.art === 'gold' ? null : s.art === 'hilft' ? s.rolle : s.beute);
 /** Damit man nicht mit immer derselben Antwort richtig liegt: Die häufigste Lösung einer Art kommt nie öfter vor als die zweithäufigste. */
@@ -96,17 +91,11 @@ export function ausgeglichen(l: EchteSzene[]): EchteSzene[] {
   return l.filter((s) => { const a = loesung(s); if (!a) return true; const grenze = [...zahl.get(s.art)!.values()].sort((x, y) => y - x)[1] ?? Infinity, k = `${s.art} ${a}`, n = (bisher.get(k) ?? 0) + 1; bisher.set(k, n); return n <= grenze; });
 }
 
-/** Macht aus den gesammelten Szenen Fragen für eine Rolle */
-export function ausEchten(d: SzenenDatei | null | undefined, rolle: Rolle, name: (id: string) => string): Frage[] {
-  return ausgeglichen((d?.szenen ?? []).filter(passt)).flatMap((s): Frage[] => {
-    const fest = { id: `x-${s.id}`, art: 'regel' as const, quelle: 'spiel' as const, echt: true as const, kern: `x-${s.art}` };
-    if (s.art === 'gold') return s.rolle !== rolle ? [] : [{ ...fest, thema: 'lane', frage: 'Zwei Gegner mit derselben Rolle nach genau 10 Minuten. Wer hat mehr Gold bekommen?',
-      antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${mehrzahl(x.kills, 'Kill', 'Kills')}, ${x.farm} Vasallen und Monster` })),
-      warum: `${name(s.mehr.champ)} hatte ${zahl(s.mehr.gold)} Gold, ${name(s.weniger.champ)} nur ${zahl(s.weniger.gold)}. Weniger Kills, aber mehr gefarmt, und trotzdem vorn.`, szene: { figuren: {} } }];
-    // Wer gerade besiegt ist, steht nicht auf der Karte. Fehlt die eigene Figur, zeigt die Karte kein „Du“.
-    const vor = figuren(s.vorher), szene = { uhr: minute(s.uhr * 60), figuren: vor, danach: Object.fromEntries(Object.entries(figuren(s.nachher)).filter(([k]) => k in vor)), ohneDu: !vor[rolle], ...(s.gruben && { gruben: s.gruben }) };
-    if (s.art === 'holt') return [{ ...fest, thema: 'kampf', frage: `${s.kills} Gegner sind bei ${minute(s.sek)} besiegt. Was hat dein Team danach zuerst geholt?`, antworten: [s.beute, ...s.falsch].map((b) => ({ text: WAHL[b] })), warum: `${s.nach} Sekunden nach dem Kampf holte das Team ${WAS[s.beute]}. Besiegte Gegner können nichts verteidigen, bis sie wieder da sind.`, szene }];
-    if (s.art === 'tausch') return [{ ...fest, thema: 'ziele', frage: `Bei ${minute(s.sek)} holt der Gegner ${WAS[s.ziel]}. Was hat dein Team zur selben Zeit geholt?`, antworten: [s.beute, ...s.falsch].map((b) => ({ text: WAHL[b] })), warum: `Das Team holte ${WAS[s.beute]}, während der Gegner beschäftigt war. So bekam der Gegner sein Ziel nicht umsonst.`, szene: { ...szene, ziel: s.ziel } }];
-    return [{ ...fest, thema: 'ziele', frage: `Dein Team holt bei ${minute(s.sek)} ${WAS[s.ziel]}. Nur eine Rolle half dem Jungler. Welche?`, antworten: [s.rolle, ...s.falsch].map((r) => ({ text: WER[r] })), warum: `${WER[s.rolle]} war dabei, die anderen drei nicht. Die Karte zeigt jetzt, wo alle kurz vorher standen.`, szene: { ...szene, ziel: s.ziel } }];
-  });
-}
+/**
+ * Macht aus den gesammelten Szenen Fragen für eine Rolle. Gefragt wird nur nach dem, was sich überlegen lässt: Kills gegen Vasallen.
+ * Wer in einem fremden Spiel wobei geholfen hat oder was danach kam, kann niemand wissen. Diese Szenen bleiben gesammelt, werden aber nicht mehr gefragt.
+ */
+export const ausEchten = (d: SzenenDatei | null | undefined, rolle: Rolle, name: (id: string) => string): Frage[] => (d?.szenen ?? []).flatMap((s): Frage[] => (s.art !== 'gold' || s.rolle !== rolle ? [] : [{
+  id: `x-${s.id}`, art: 'regel', quelle: 'spiel', echt: true, kern: 'x-gold', stufe: 2, thema: 'lane', frage: 'Zwei Gegner mit derselben Rolle nach genau 10 Minuten. Wer hat mehr Gold bekommen?',
+  antworten: [s.mehr, s.weniger].map((x) => ({ text: `${name(x.champ)}: ${mehrzahl(x.kills, 'Kill', 'Kills')}, ${x.farm} Vasallen und Monster` })),
+  warum: `${name(s.mehr.champ)} hatte ${zahl(s.mehr.gold)} Gold, ${name(s.weniger.champ)} nur ${zahl(s.weniger.gold)}. Weniger Kills, aber mehr gefarmt, und trotzdem vorn.`, szene: { figuren: {} } }]));

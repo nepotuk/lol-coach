@@ -1,6 +1,8 @@
 // Inhalt des Lernbereichs: Quellen, Karte, Fragen und was jede Rolle tut. Die Auswahl der Fragen steht in schule.ts.
 // Jede Frage nennt ihre Quelle. „regel“ ist eine feste Spielregel, „rat“ ein Tipp aus einem Ratgeber, den niemand hier nachgemessen hat.
 import type { Gruben } from './gruben.ts';
+import type { Schwere } from './koennen.ts';
+import { PROFIFRAGEN } from './profifragen.ts';
 import type { RegelId } from './regeln.ts';
 import type { ObjektArt, Rolle } from './typen.ts';
 
@@ -62,7 +64,7 @@ export interface Frage {
   id: string; thema: Thema; rollen?: Rolle[]; /** Fehler aus der eigenen Auswertung, gegen die diese Frage hilft */ hilft?: RegelId[];
   frage: string; /** Die erste ist richtig. Bei `reihe` stehen alle in der richtigen Reihenfolge */ antworten: Antwort[]; reihe?: boolean;
   warum: string; art: 'regel' | 'rat'; quelle: QuelleId; szene: Szene;
-  /** Wie schwer sie ist: 1 Grundwissen, 2 mittel, 3 schwer. Fehlt es, rechnet `schwere` in schule.ts es aus. */ stufe?: 1 | 2 | 3;
+  /** Wie schwer sie ist: 1 Grundwissen, 2 mittel, 3 schwer, 4 für Erfahrene, 5 sehr schwer. Fehlt es, rechnet `schwere` in schule.ts es aus. */ stufe?: Schwere;
   /** Nur bei Fragen aus eigenen Spielen */
   spiel?: string;
   /** Aus einem echten Ranked-Spiel anderer Spieler */
@@ -277,6 +279,7 @@ export const FRAGEN: Frage[] = [
   { id: 'k3-enge', thema: 'kampf', stufe: 3, hilft: ['todeSerie'], frage: 'Die Gegner haben mehrere große Flächen-Ultimates. Wo wollt ihr auf keinen Fall kämpfen?', antworten: [{ text: 'In engen Gängen im Dschungel' }, { text: 'Auf der offenen Lane' }, { text: 'Vor eurem eigenen Turm' }], warum: 'Im engen Gang steht ihr zwangsläufig beieinander. Auf der Lane könnt ihr euch verteilen.', art: 'rat', quelle: 'erfahrung', szene: { figuren: {} } },
   { id: 'k3-fuenfvier', thema: 'kampf', stufe: 3, hilft: ['killBeteiligung'], frage: 'Ihr seid zu fünft gegen vier. Der fehlende Gegner hat Teleport bereit. Was tut ihr?', antworten: [{ text: 'Jetzt kämpfen, bevor er ankommt' }, { text: 'Warten, bis er sich zeigt' }, { text: 'Einen von euch zu ihm schicken' }], warum: 'Die Überzahl hält nur wenige Sekunden. Zögert ihr, kämpft ihr fünf gegen fünf, und er kommt womöglich von hinten.', art: 'rat', quelle: 'erfahrung', szene: { figuren: {} } },
   { id: 'k3-schutz', thema: 'kampf', stufe: 3, hilft: ['killBeteiligung'], frage: 'Euer ADC hat zwölf Kills, alle anderen liegen zurück. Wie spielt ihr den Teamkampf?', antworten: [{ text: 'Alle bleiben bei ihm und schützen ihn' }, { text: 'Er geht voran, weil er am stärksten ist' }, { text: 'Jeder sucht sich einen eigenen Gegner' }], warum: 'Solange er lebt und trifft, gewinnt ihr. Hebt eure Betäubungen für die auf, die auf ihn zuspringen.', art: 'rat', quelle: 'erfahrung', szene: { ohneDu: true, figuren: kampfUnten } },
+  ...PROFIFRAGEN,
 ];
 
 /** Was eine Rolle tut: kurz genug, um es sich vor einem Spiel zu merken. */
