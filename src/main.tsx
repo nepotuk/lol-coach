@@ -60,7 +60,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'meta': case 'champs': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
     case 'mehr': case 'hilfe': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'mayhem': return <MayhemSeite />; case 'augments': return <Augments />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
-    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return t[1] === 'banns' ? <Banns /> : <VorSpiel />; case 'nachspiel': return t[1] ? <Durchgang key={t[1]} id={decodeURIComponent(t[1])} /> : <NachSpiel />; case 'fehler': case 'training': return <Training />;
+    case 'woche': return <WochenSeite />; case 'items': return <Items teil={t[1]} id={t[2]} />; case 'vorspiel': return t[1] === 'banns' ? <Banns /> : <VorSpiel />; case 'nachspiel': return t[1] ? <Durchgang key={t[1]} id={decodeURIComponent(t[1])} /> : <NachSpiel />; case 'fehler': case 'training': return <Training />;
     default: return <Start />;
   }
 }
@@ -77,7 +77,7 @@ function App() {
     document.querySelector('meta[name="theme-color"]')!.setAttribute('content', (d !== 'arena' && f?.farbe) || getComputedStyle(h).getPropertyValue('--grund').trim() || '#0d1210');
   }, [d, s, w, cockpit.value]);
   // Beim Zurückgehen steht die Liste wieder dort, wo sie war.
-  useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, t.length === 1 && vorher.startsWith(`${w}/`) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
+  useLayoutEffect(() => { if (vorher && vorher !== w) { scrollTo(0, (t.length === 1 && vorher.startsWith(`${w}/`)) || (t[0] === 'items' && vorher.startsWith('items/i/')) ? lage.get(w) ?? 0 : 0); (document.querySelector('.kopf h1') as HTMLElement | null)?.focus({ preventScroll: true }); } vorher = w; const f = () => lage.set(w, scrollY); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [w]);
   useEffect(() => { if (bereit.value && t[0] === 'spiele') void merkeGesehen(); }, [w, bereit.value, alleSpiele.value.length]);
   useEffect(() => { if (bereit.value) void zaehleBereich(t[0] === 'nachspiel' ? t[0] : f?.id ?? 'start'); }, [w, bereit.value]);
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent || 'Start'} · Gankmaster`; }, [w, bereit.value]);

@@ -1,0 +1,9 @@
+/* Item-Laden: Kacheln zu zweit, Fächer zu viert, Suche fest am unteren Rand */
+.itemladen { padding-bottom: 4rem; }
+.meinechampions { display: flex; gap: .375rem; flex: none; } .meinechampions .portrait { width: 2.25rem; height: 2.25rem; }
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.kachel { display: grid; justify-items: center; gap: .5rem; padding: 1rem .5rem; border-radius: var(--radius-klein); background: var(--flaeche); color: var(--text); font-weight: 700; text-align: center; text-decoration: none; overflow-wrap: anywhere; } .kachel .portrait { width: 3.5rem; height: 3.5rem; }
+.faecher { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .875rem .5rem; align-items: start; }
+.fach { display: grid; justify-items: center; gap: .25rem; color: var(--text); text-align: center; text-decoration: none; font-size: .75rem; line-height: 1.25; } .fach .portrait { width: 3.5rem; height: 3.5rem; } .fach span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--leise); hyphens: auto; }
+.itemeins { grid-template-columns: auto 1fr; align-items: center; } .itemeins .portrait { width: 5rem; height: 5rem; } .itempreis { font: 800 1.75rem/1.2 var(--schrift-titel); }
+.itemsuche { position: fixed; z-index: 4; left: var(--rand); right: var(--rand); bottom: calc(.75rem + env(safe-area-inset-bottom)); max-width: 40rem; margin: 0 auto; } .itemsuche input { background: var(--flaeche2); box-shadow: 0 6px 24px rgb(0 0 0 / .45); }

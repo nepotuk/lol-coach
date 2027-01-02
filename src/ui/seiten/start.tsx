@@ -17,7 +17,7 @@ export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet.
 export const FENSTER: Fenster[] = [
   { id: 'meta', gruppe: 'statistik', de: 'Meta', en: 'Meta', icon: 'meta', farbe: '#5fd9e8', mit: ['champs'], text: 'Starke Champions und wie du sie baust und spielst' },
   { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Gegen wen du gewinnst und verlierst', alt: { de: 'Konter', en: 'Counters', text: 'Wer wen schlägt' } },
-  { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Deine ersten Items und die Suche', alt: { de: 'Items', en: 'Items', text: 'Was sie können und kosten' } },
+  { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Alle Items, Preise und wer sie baut', alt: { de: 'Items', en: 'Items', text: 'Was sie können und kosten' } },
   { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu', 'mayhem', 'augments'], text: 'Jede Partie ausgewertet' },
   { id: 'lernen', gruppe: 'coach', de: 'Quiz', en: 'Quiz', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Baron Trail, Ranked, Übungen', alt: { de: 'Gankmaster', en: 'Gankmaster', text: 'Baron Trail und Training' } },
   { id: 'training', gruppe: 'coach', de: 'Fehler & Ziele', en: 'Mistakes & goals', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Was dich Spiele kostet', alt: { de: 'Training', en: 'Training', text: 'Fehler, Ziele, Konter' } },
