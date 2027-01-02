@@ -5,7 +5,7 @@ import type { PartieStand } from '../src/kern/partie.ts';
 import type { Ablage } from './dateien.ts';
 import { REGIONEN, RiotFehler, type Riot } from './riot.ts';
 
-export const HOECHSTENS = 14 * 6e4, TAKT = 4000, ZU_SPAET = 150;
+export const HOECHSTENS = 14 * 6e4, TAKT = 10000, ZU_SPAET = 150;
 export async function wartePartie(ab: Ablage, riot: Riot, uhr = () => Date.now(), warte = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<PartieStand | null> {
   const a = ab.lies<{ id: string; stopp?: boolean }>('wache/auftrag.json'); if (!a?.id || a.stopp) return null;
   const stand = (x: Omit<PartieStand, 'schema' | 'auftrag' | 'zeit'>): PartieStand => ({ schema: 1, auftrag: a.id, zeit: uhr(), ...x });
