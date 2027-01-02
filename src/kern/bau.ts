@@ -72,10 +72,10 @@ export const BAU_ZEIGEN = 8;
 export interface BauWahl { b: Bau; /** Anteil an allen erkannten Builds dieses Champions */ anteil: number | null; zahl: BauZahl | null }
 /** Ab so vielen gezählten Builds eines Champions zählt nur noch, was wirklich gespielt wird */
 export const BAU_GENUG = 30;
-/** Was zur Auswahl steht: die gezählten Builds. Die denkbaren kommen nur dazu, solange zu wenig gezählt ist. Seltene Ausreißer unter 6 % fallen weg, außer man spielt sie selbst. */
+/** Was zur Auswahl steht: die gezählten Builds. Die denkbaren kommen nur dazu, solange zu wenig gezählt ist. Seltenes unter 6 % steht zur Wahl, sobald genug Spiele gezählt sind (AP-Twitch), oder wenn man es selbst spielt. */
 export function bauten(d: BauDatei | undefined, id: string, moeglich: Bau[], eigener?: Bau | null): BauWahl[] {
   const l = d?.champions[id] ?? [], n = l.reduce((a, x) => a + x.spiele, 0), zu = (b: Bau): BauWahl => { const z = l.find((x) => x.b === b && x.spiele >= BAU_ZEIGEN) ?? null; return { b, anteil: z ? z.spiele / n : null, zahl: z }; };
-  const oft = l.filter((x) => x.spiele >= BAU_ZEIGEN && x.spiele / n >= 0.06).map((x) => x.b), aus = [...new Set([...oft, ...(n >= BAU_GENUG && oft.length ? [] : moeglich), ...(eigener ? [eigener] : [])])];
+  const oft = l.filter((x) => x.spiele >= BAU_GENUG || (x.spiele >= BAU_ZEIGEN && x.spiele / n >= 0.06)).map((x) => x.b), aus = [...new Set([...oft, ...(n >= BAU_GENUG && oft.length ? [] : moeglich), ...(eigener ? [eigener] : [])])];
   // Mehr als vier passen nicht nebeneinander. Der eigene Build bleibt immer dabei.
   const vier = aus.slice(0, 4); if (eigener && !vier.includes(eigener)) vier[3] = eigener; return vier.map(zu);
 }

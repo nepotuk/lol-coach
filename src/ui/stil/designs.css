@@ -182,7 +182,7 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--schlecht); }
 .anmeldung .auswahl select { background: var(--flaeche2); border-color: transparent; }
 /* 12 Plan in Kurzform, alles Weitere hinter „Mehr dazu“ */
 .mitbild { display: flex; align-items: flex-start; gap: .75rem; } .mitbild > .portrait { flex: none; width: 2.5rem; height: 2.5rem; } .mitbild > p { flex: 1; min-width: 0; margin: 0; } .karte > * + .mitbild { margin-top: .75rem; }
-.kaufplatz { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; font-size: .875rem; font-weight: 600; color: var(--akzent); } .kaufplatz .leise { font-weight: 500; } .kaufbilder { flex: none; display: grid; gap: .25rem; } .kaufliste .klappinhalt > div + div { margin-top: .75rem; } .karte > .combo:first-child, .karte > .mitstufe:first-child > .combo { margin-top: 0; padding-top: 0; }
+.kaufbilder { flex: none; display: grid; gap: .25rem; } .kaufschritte .klappinhalt > div + div { margin-top: .75rem; } .karte > .combo:first-child, .karte > .mitstufe:first-child > .combo { margin-top: 0; padding-top: 0; }
 .tastenweg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .625rem; } .tastenreihe, .tastenreihe > span { display: flex; align-items: center; gap: .5rem; }
 .mehrdazu > summary { border-radius: var(--radius-klein); background: var(--flaeche); font-weight: 600; } .mehrdazu > .klappinhalt { padding: 1rem 0 0; gap: var(--luft); } .klappinhalt > * { min-width: 0; }
 .antworten button { align-content: center; } .antworten button > span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }

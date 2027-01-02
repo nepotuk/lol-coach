@@ -1,7 +1,7 @@
 // Sammelt Ranked-Spiele aus dem eigenen Rang (ohne Rang: ab Smaragd) über die Riot-API und zählt daraus Meta und Konter. Setzt nach einem Abbruch an derselben Stelle fort.
 import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { ROLLEN, type MetaRolle } from '../src/kern/typen.ts';
 import { FOKUS_WENIG, FOKUS_ZIEL, FOKUS_ZIEL_ICH, fokusAus, gespieltAus, type FokusStand, type FokusZiel, type Gespielt } from '../src/kern/fokus.ts';
@@ -21,7 +21,8 @@ import { Ablage } from './dateien.ts';
 import { frischeKader, imKader, pruefeReset } from './kader.ts';
 import { vergleichePatches } from './patch.ts';
 import { ddragon, REGIONEN, Riot, RiotFehler, type FehlerArt } from './riot.ts';
-import { mitFehlenden, schreibeRaenge } from './raenge.ts';
+import { grundformen, variantenName, verwandelte } from '../src/kern/gegner.ts';
+import { itemRechner, mitFehlenden, schreibeRaenge } from './raenge.ts';
 
 export const GRUPPEN: [string, string[], string][] = [['europe', ['euw1'], 'EUW'], ['americas', ['na1'], 'NA'], ['asia', ['kr'], 'KR'], ['sea', ['oc1', 'sg2', 'tw2', 'vn2'], 'SEA']];
 /** Diese Liste gibt es bei Riot nur bis Diamant, für Meister kommt immer 400. Spiele mit Meistern kommen trotzdem dazu, über ihre Mitspieler. */
@@ -161,7 +162,9 @@ export function liefere(platz: string, von: string): number {
   const z: Zustand = alt?.patch === quelle.patch ? alt : { ...neuerPatch(alt, quelle.patch), grenze: quelle.grenze };
   erneuereItems(z); erneuereFokus(z); const neu = mische(z, quelle, rang), k = rang ?? '';
   if (quelle.kader?.[k]) { z.kader = { [k]: quelle.kader[k] }; z.kaderZeit = quelle.kaderZeit; z.reset = quelle.reset; z.raengeVorher = { '': stufe }; }
-  if (neu) sichere(platz, z); return neu;
+  // Wie Items gegen Gegner gekauft werden, ist für alle gleich. Gezählt wird es nur beim Besitzer.
+  if (neu) { sichere(platz, z); if (existsSync('meta/gegner.json')) { mkdirSync(join(platz, 'meta'), { recursive: true }); copyFileSync('meta/gegner.json', join(platz, 'meta/gegner.json')); } }
+  return neu;
 }
 
 const altRaenge = (z: Pick<Zustand, 'alt'>): (string | null)[] => [...new Set([null, ...(z.alt ?? []).flatMap((a) => [...Object.keys(a.stufen ?? {}), ...Object.keys(a.fokus ?? {}).filter(Boolean)])])];
@@ -343,11 +346,17 @@ export async function lauf(wurzel: string, ordner: string, env: Record<string, s
     const gw = macheGrenzen(z.werte?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); if (gw) ab.schreib('meta/werte.json', gw);
     // Geht beim Coach Score etwas schief, bleiben alle anderen Zahlen davon unberührt.
     if (score) try { const w = macheWertung(z.wertung?.[rang ?? ''], { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) }); console.log('Coach Score:', Object.keys(z.wertung?.[rang ?? ''] ?? {}).length, 'Spiele', JSON.stringify(w?.probe ?? null)); if (w && wertungGut(w)) ab.schreib('meta/coachscore.json', w); } catch (e) { console.log('Coach Score nicht berechnet:', e instanceof Error ? e.message : 'unbekannt'); }
+    const rechner = klasse && itemRechner(z, name, klasse, grundformen(it.data), verwandelte(it.data));
     // Alle Ränge zum Auswählen. Nur im Haupt-Repo, denn ein Testerplatz zählt nur seinen eigenen Rang.
-    if (haupt) console.log('Ränge geschrieben:', schreibeRaenge(ab, z, ch.champions, name, klasse, GRUPPEN.map((g) => g[2])).join(', ') || 'keiner');
+    if (haupt) console.log('Ränge geschrieben:', schreibeRaenge(ab, z, ch.champions, name, klasse, GRUPPEN.map((g) => g[2]), undefined, rechner).join(', ') || 'keiner');
     // Kaufreihenfolge und Tode hängen nicht davon ab, ob ein neuer Patch schon genug Spiele hat.
     const topfe = Object.values(z.wege ?? {}), eigen = topfe.flatMap((t) => t[rang ?? ''] ?? []), hoch = rang ? topfe.flatMap((t) => t[''] ?? []) : [], hw = { quelle: 'Riot-API, eigene Zählung', abgerufen: new Date().toISOString(), patch, rang: rangName, regionen: GRUPPEN.map((g) => g[2]) };
     if (eigen.length) { macheWege(eigen, hoch, name, hw).forEach((d) => Object.keys(d.champions).length && ab.schreib(`meta/${wegDatei(d.wegRolle)}.json`, d)); ab.schreib('meta/tode.json', { schema: 1, herkunft: { ...hw, spiele: eigen.reduce((n, w) => n + w.spiele, 0) }, patches: eigen.map((w) => w.tode), hoch: hoch.map((w) => w.tode) }); }
+    // Wege je Champion für den eigenen Rang. Was Gegner ändern, nur beim Besitzer und erst mit genug Spielen ab Smaragd, sonst bleibt der alte Stand. Geht etwas schief, bleiben die anderen Zahlen davon unberührt.
+    if (rechner) try {
+      rechner.varianten(rang, hw).forEach((d) => Object.keys(d.champions).length && ab.schreib(`meta/${variantenName(d.varRolle)}.json`, d));
+      if (haupt) { const g = rechner.gegner({ ...hw, rang: zaehlung(null) }); if (g.herkunft.spiele >= genug) ab.schreib('meta/gegner.json', g); }
+    } catch (e) { console.log('Item-Zahlen nicht berechnet:', e instanceof Error ? e.message : 'unbekannt'); }
     // Fällt eine Region aus, zählen die anderen trotzdem. Fallen alle aus, ist es ein Fehler.
     const faul = erg.filter((e): e is PromiseRejectedResult => e.status === 'rejected');
     if (faul.length === erg.length) throw faul[0].reason;

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { planAus, PLAN_ALT, teamsVorbei } from '../src/kern/plan.ts';
-import { artVon, beispielTeams, gruendeVon, naechsterPlatz, TABELLE, teamHinweis, vorschlaegeFuer } from '../src/kern/vorspiel.ts';
+import { artVon, beispielTeams, gruendeVon, naechsterPlatz, TABELLE, teamHinweis } from '../src/kern/vorspiel.ts';
 const lies = (n: string) => JSON.parse(readFileSync(new URL(`../public/daten/${n}.json`, import.meta.url), 'utf8')), ch = lies('champions').champions, items = lies('items').items;
 const l = (...ids: string[]) => ids.map((i) => { if (!ch[i]) throw Error(i); return ch[i]; });
 describe('Vor dem Spiel', () => {
@@ -12,12 +12,11 @@ describe('Vor dem Spiel', () => {
     expect(falsch).toEqual([]);
   });
   it('erkennt Arten', () => expect(l('Smolder', 'Annie', 'Garen', 'Zed', 'Malphite', 'Lulu').map(artVon)).toEqual(['schuetze', 'magier', 'kaempfer', 'assassine', 'tank', 'verzauberer']));
-  it('nennt nur Gegner als Grund, die eingetragen sind, und höchstens fünf Items', () => {
-    const g = l('Aatrox', 'Zed', 'Jhin', 'Vi', 'Pyke'), v = vorschlaegeFuer(ch.Annie, g, ch.Zed); expect(v.length).toBeGreaterThan(0); expect(v.length).toBeLessThanOrEqual(5); expect(v[0].id).toBe(3157);
-    for (const x of v) for (const y of x.gruende) { expect(y.wer.length).toBeGreaterThan(0); y.wer.forEach((w) => expect(g.map((c) => c.id)).toContain(w)); }
+  it('nennt nur Gegner als Grund, die eingetragen sind', () => {
+    const g = l('Aatrox', 'Zed', 'Jhin', 'Vi', 'Pyke'), v = gruendeVon(g, ch.Zed); expect(v.length).toBeGreaterThan(0);
+    for (const y of v) { expect(y.wer.length).toBeGreaterThan(0); y.wer.forEach((w) => expect(g.map((c) => c.id)).toContain(w)); }
   });
-  it('ohne Gegner gibt es nichts', () => { expect(vorschlaegeFuer(ch.Annie, [])).toEqual([]); expect(gruendeVon(l('Jhin'), ch.Jhin)).toEqual([]); });
-  it('kein Champion bekommt doppelte Vorschläge', () => { for (const c of Object.values<any>(ch)) { const v = vorschlaegeFuer(c, l('Aatrox', 'Soraka', 'Malphite', 'Leona', 'Zed'), ch.Zed).map((x) => x.id); expect(new Set(v).size).toBe(v.length); } });
+  it('ohne Gegner gibt es keinen Grund', () => { expect(gruendeVon([], undefined)).toEqual([]); expect(gruendeVon(l('Jhin'), ch.Jhin)).toEqual([]); });
   it('Hinweis zum Team und Reihenfolge der Plätze', () => {
     expect(teamHinweis(l('Jhin', 'Zed', 'Garen'))).toBeNull(); expect(teamHinweis(l('Annie', 'Lux', 'Brand', 'Ahri'))).toMatch(/magischen/);
     expect(naechsterPlatz({ ich: 'BOTTOM', wir: {}, sie: {} })).toEqual(['wir', 'TOP']); expect(naechsterPlatz({ ich: 'BOTTOM', wir: { TOP: 'Garen', JUNGLE: 'Vi', MIDDLE: 'Ahri', BOTTOM: 'Jinx', UTILITY: 'Lulu' }, sie: {} })).toEqual(['sie', 'TOP']);

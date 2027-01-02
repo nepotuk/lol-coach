@@ -8,8 +8,9 @@ import { achteAuf, PARTNER } from '../../kern/team.ts';
 import { ARAM_REGEL } from '../../kern/aram.ts';
 import { modusVon, MODUS_NAME, NUR_VON_HAND } from '../../kern/modus.ts';
 import { zielText } from '../../kern/muster.ts';
-import { mitBau, naechsterPlatz, teamHinweis, vorschlaegeFuer, type Teams } from '../../kern/vorspiel.ts';
-import { planAus, PLAN_ALT } from '../../kern/plan.ts';
+import { mitBau, naechsterPlatz, teamHinweis, type Teams } from '../../kern/vorspiel.ts';
+import { planAus, planItems, PLAN_ALT } from '../../kern/plan.ts';
+import { useEmpfehlung } from './build.tsx';
 import { bannTipps, macheSuche, tausche, verteile, type Bann } from '../../kern/aufstellung.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
@@ -18,7 +19,7 @@ import { planSatz, REITER, REITER_NAME, type Reiter } from '../../kern/lane.ts';
 import { tipp } from '../../kern/erklaerung.ts';
 import { duellMit } from '../../kern/wissen.ts';
 import { Kaufliste } from './kaufliste.tsx';
-import { neueWege, neuOderAlt, rolle, teamsDa, koennen, bauFuer, champLade, champName, champions, duos, istGast, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf, zeigeBeispiel, alleSpiele, alteTeams, legeAlteTeamsWeg } from '../zustand.ts';
+import { champDaten, neueWege, neuOderAlt, rolle, teamsDa, koennen, bauFuer, champLade, champName, champions, duos, istGast, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf, zeigeBeispiel, alleSpiele, alteTeams, legeAlteTeamsWeg } from '../zustand.ts';
 import { Blatt, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl, gehe } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
@@ -112,9 +113,10 @@ function Duell({ ich, bau, g, r, wert }: { ich: Champion; bau: Bau | null; g: Ch
 /** Mit `alt` nur zum Ansehen: die Karten und der Plan vom letzten Spiel */
 function Aufstellung({ alt }: { alt?: Teams }) {
   const t = alt ?? teams.value, [platz, setze] = useState<Platz | null>(null), ch = (id?: string) => (id ? champions.value[id] : undefined), da = (x: Teams['wir']) => ROLLEN.flatMap((r) => ch(x[r]) ?? []) as Champion[];
-  const ich = ch(t.wir[t.ich]), bau = ich ? bauFuer(ich.id, t.ich).b : null, sie = da(t.sie), wir = da(t.wir).map((c) => (c === ich ? mitBau(c, bau) : c)), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, v = ich ? vorschlaegeFuer(ich, sie, lane, bau) : [], hinweis = teamHinweis(wir), ziel = zielAuf(t.ich);
+  const ich = ch(t.wir[t.ich]), bau = ich ? bauFuer(ich.id, t.ich).b : null, sie = da(t.sie), wir = da(t.wir).map((c) => (c === ich ? mitBau(c, bau) : c)), lane = ch(t.sie[t.ich]), voll = sie.length + wir.length, hinweis = teamHinweis(wir), ziel = zielAuf(t.ich);
   const wert = ich && lane && konter.value[t.ich]?.paare[ich.id]?.find((x) => x.id === lane.id);
-  const plan = alt || testmodus.value ? null : planAus(t, v, wert ? { quote: wert.siege / wert.spiele, spiele: wert.spiele } : null), planText = JSON.stringify(plan);
+  const gegner = ROLLEN.flatMap((r) => { const c = champDaten.value?.champions[t.sie[r] ?? '']; return c ? [{ c, rolle: r }] : []; }), e = useEmpfehlung(ich?.id, t.ich, gegner);
+  const plan = alt || testmodus.value || !e ? null : planAus(t, planItems(e, champName), wert ? { quote: wert.siege / wert.spiele, spiele: wert.spiele } : null), planText = JSON.stringify(plan);
   useEffect(() => { if (plan) merkePlan(plan); }, [planText]);
   const reiter = REITER[t.ich], gemerkt = offen.value, sicht = gemerkt && gemerkt.nr === t.nr && gemerkt.r === t.ich && reiter.includes(gemerkt.x) ? gemerkt.x : reiter[0], partner = PARTNER[t.ich], g2 = partner && ch(t.sie[partner]);
   const trage = (id: string) => { if (!platz) return; const neu: Teams = { ...t, [platz[0]]: { ...t[platz[0]], [platz[1]]: id } }, warVoll = !!t[platz[0]][platz[1]]; void setzeTeams(neu); setze(warVoll ? null : naechsterPlatz(neu)); }, wechsle = (r: Rolle) => { if (platz) void setzeTeams(tausche(t, platz[0], platz[1], r)); setze(null); };
@@ -142,7 +144,7 @@ function Aufstellung({ alt }: { alt?: Teams }) {
       {sicht === 'weg' && <Laufweg t={t} />}
       {sicht === 'ganks' && <Ganks t={t} bau={bau} />}
       {sicht === 'kampf' && <><NichtAllein ich={ich} r={t.ich} bau={bau} sie={sie} /><Teamkampf wir={wir} sie={sie} hinweis={hinweis} bau={{ [ich.id]: bau }} /></>}
-      {sicht === 'bau' && <Kaufliste c={ich} r={t.ich} v={v} />}</>;
+      {sicht === 'bau' && <Kaufliste c={ich} r={t.ich} e={e} lane={lane?.id} />}</>;
   if (alt) return <>{karten}{planTeil}</>;
   const neuesSpiel = () => { wache.value = null; void leereTeams({ ...t, seite: 'blau', wir: {}, sie: {}, beispiel: undefined }); if (!testmodus.value) void startePartie(); };
   return <>

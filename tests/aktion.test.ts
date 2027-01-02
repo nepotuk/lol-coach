@@ -177,6 +177,9 @@ describe('Meta sammeln', () => {
     const altZ = structuredClone(liesZustand(sam)!); delete altZ.items; altZ.stufen = { IRON: { x: [[1], [], 1, [[3115]]] as any } }; const zahl = Object.keys(altZ.spiele).length; erneuereItems(altZ); expect(altZ.stufen.IRON.x.length).toBe(3); expect(Object.keys(altZ.spiele).length).toBe(zahl); expect(Object.values(altZ.spiele).every((e) => e.length === 3)).toBe(true);
     const fertig = liesZustand(sam)!; (fertig.werte ??= {})[''] = { ...leereWerte(), spiele: WERTE_GENUG }; sichere(sam, fertig); // Das einmalige Nachzählen holt bekannte Spiele mit Absicht noch einmal
     const vor = Object.keys(fertig.spiele), s = metaServer(), b = await metaLauf(ordner, sam, {}, 0.004, s.riot, ddMeta as any, 20); expect(b.gesammelt).toBeGreaterThanOrEqual(vor.length); expect(b.pruefung.ok).toBe(true); expect(ab.lies<any>('meta/bau-MIDDLE.json').herkunft.spiele).toBe(b.gesammelt - alte); expect(s.geholt.slice(0, -40).filter((id, i, l) => l.indexOf(id) === i && vor.includes(id)).length).toBe(0);
+    // Wege je Champion schreibt jeder Platz. Was Gegner ändern, nur der Besitzer mit seinen Testerplätzen.
+    expect(ab.lies<any>('meta/varianten-MIDDLE.json').champions).toBeTruthy(); expect(ab.gibt('meta/gegner.json')).toBe(false);
+    ab.schreib('werkstatt/plaetze.json', []); await metaLauf(ordner, sam, {}, 0.002, metaServer().riot, ddMeta as any, 20); expect(ab.lies<any>('meta/gegner.json')).toMatchObject({ schema: 1, herkunft: { rang: 'Smaragd und höher' } }); expect(ab.lies<any>('meta/gegner.json').herkunft.spiele).toBeGreaterThanOrEqual(20);
   });
   it('zählt nur Spiele aus dem eigenen Rang und löst die alten Zahlen erst ab, wenn es genug sind', async () => {
     ab.schreib('rang/2026-12-26.json', { stand: [{ queue: 'flex', stufe: 'GOLD' }, { queue: 'solo', stufe: 'IRON' }] }); ab.schreib('meta/MIDDLE.json', { alt: true }); ab.schreib('status/meta.json', { gezeigterPatch: '16.24' });

@@ -11,6 +11,7 @@ import type { PartieStand } from '../kern/partie.ts';
 import { teamsAus } from '../kern/partie.ts';
 import { macheWeg, wegAusEigenen, wegDatei, type Weg, type WegDatei } from '../kern/weg.ts';
 import { duoDatei, type DuoDatei } from '../kern/duo.ts';
+import { variantenName, type GegnerDatei, type VariantenDatei } from '../kern/gegner.ts';
 import { ort } from '../kern/format.ts';
 import { spricht } from './uebersetzen.ts';
 import type { Champion, ChampionDaten, KonterRolle, MetaRolle, Rolle, Spiel, Vergleich } from '../kern/typen.ts';
@@ -178,6 +179,15 @@ export function wegFuer(id: string, r: Rolle, b: Bau): Weg | null {
 /** Gezählte Builds (AP, AD, Tank …) je Rolle */
 const platzBauten = lies((l) => l.alle<BauDatei>('meta').filter((m) => m.bauRolle));
 export const bauZahlen = computed(() => Object.fromEntries((zahlenHier.value?.bauten ?? platzBauten.value).map((m) => [m.bauRolle, m])) as JeRolle<BauDatei>);
+/** Für die Empfehlung vor dem Spiel (kern/empfehlung.ts): was Gegner am Einkauf ändern, für alle Ränge gleich, und die Wege je Champion */
+export const gegnerDaten = lies((l) => (l.lies as (p: string) => GegnerDatei | null | undefined)('meta/gegner.json') ?? null);
+export function variantenFuer(r: Rolle): VariantenDatei | null {
+  if (zahlenHier.value) return zahlenHier.value.varianten?.find((d) => d.varRolle === r) ?? null;
+  const pfad = `meta/${variantenName(r)}.json`; version.value;
+  // Nicht mitten im Zeichnen der Seite: Das Laden meldet selbst Änderungen
+  if (zugang.value && !testmodus.value) queueMicrotask(() => abgleich.brauche(pfad));
+  return (lager() as Abgleich).lies<VariantenDatei>(pfad) ?? null;
+}
 /** Item-Daten, die die Automatik nach einem Patch erneuert. Fehlen sie, gelten die mitgelieferten. */
 export const itemDaten = liesEcht((l) => l.lies<ItemDaten>('meta/items.json')), itemDatenEn = liesEcht((l) => l.lies<ItemDaten>('meta/items-en.json'));
 export const itemArt = (id: number): ItemKlasse | undefined => itemDaten.value?.klassen?.[id] ?? (KLASSEN as Record<string, ItemKlasse>)[id];

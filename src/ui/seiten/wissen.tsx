@@ -1,7 +1,6 @@
 // Wie man einen Champion spielt: erst der Schnellstart, dann Fähigkeiten, Combos allein und mit einem Partner, dazu Tipps für die Lane.
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { BAU } from '../../kern/bau.ts';
 import { anleitung, merksatz, PHASE, phaseMit, SCHWER, schwer, wissen } from '../../kern/wissen.ts';
 import { ROLLEN_NAME, type Champion, type Rolle } from '../../kern/typen.ts';
 import { meineChampions, metaZeilen, passend } from '../../kern/konter.ts';
@@ -17,7 +16,6 @@ import { Auswahl, Blatt, Block, Icon, Karte, Klapp, Liste, Portrait, T, Unsicher
 import { ComboKarte, Gemessen, Keine } from './zusammenspiel.tsx';
 import { Schnellstart } from './schnellstart.tsx';
 import { Picker } from './konter.tsx';
-import { BauItems } from './bau.tsx';
 
 const LANE: Record<Rolle, string> = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' };
 
@@ -51,14 +49,12 @@ export function Spielen({ c, r }: { c: Champion; r: Rolle }) {
   const b = bauFuer(c.id, r).b, w = wissen(c.id), a = anleitung(c.id, r, b, c), satz = merksatz(c.id, r, b), en = sprache.value === 'en', haupt = bildVon(r).muster.find((m) => m.istMuster), z = metaZeilen(meta.value[r]).find((x) => x.id === c.id);
   return <>
     <Schnellstart c={c} r={r} />
-    {w && <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z?.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{z ? prozent(z.quote, 1) : '–'}</dd></div><div><dt>Zu lernen</dt><dd>{SCHWER[w.schwer]}</dd></div><div><dt>Beste Zeit</dt><dd>{PHASE[phaseMit(c.id, r, b, c.schaden)]}</dd></div></dl>}
-    <RangZeile r={r} />
     {satz && <Karte k="merke"><Icon n="ziel" /><div><b>Das Wichtigste</b><p translate={false}>{en ? satz.en : satz.de}</p></div></Karte>}
     {a && <Block titel={`So spielst du ${c.name}`}><Karte><dl class="anleitung">{([['Deine Aufgabe', a.job], ['Am Anfang', a.anfang], ['Im Teamkampf', a.team], ['Pass auf', a.pass]] as const).map(([k, t]) => <div key={k}><dt>{k}</dt><dd><T t={t} /></dd></div>)}</dl></Karte></Block>}
-    <BauItems c={c} r={r} titel={`Items für ${BAU[b].name}`} />
-    <Block titel="Was deine Fähigkeiten können"><Karte><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><p translate={false}>{en || !w ? sauber(f.text) : w.kann[f.taste as 'Q']}</p></li>)}</ul></Karte>
-      <div class="karte liste"><Klapp kopf={<span class="zeilentext"><span class="zeilentitel">Genauer nachlesen</span><span class="leise">Riots Beschreibung und Abklingzeiten</span></span>}><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><div><b>{f.name}</b><p>{sauber(f.text)}</p>{f.abklingzeit[0] > 0 && <p class="leise">Abklingzeit: {[...new Set(f.abklingzeit)].map((n) => zahl(n, Number.isInteger(n) ? 0 : 1)).join(' / ')} Sekunden</p>}</div></li>)}</ul></Klapp></div></Block>
-    <Block titel={`Als ${ROLLEN_NAME[r]} achtest du auf`}><Karte><ul class="punkte">{laneTipps(r, koennen.value).map((t) => <li key={t}><T t={t} /></li>)}</ul>{haupt && <p class="naechstes"><b>Dein häufigster Fehler hier: {REGEL[haupt.regel].titel}.</b> <T t={tipp(haupt.regel).naechstes} /></p>}</Karte></Block>
+    {w && <dl class="karte kennzahlen"><div><dt>Einstufung</dt><dd>{z?.stufe ?? '?'}</dd></div><div><dt><T t="Siegquote" /></dt><dd>{z ? prozent(z.quote, 1) : '–'}</dd></div><div><dt>Zu lernen</dt><dd>{SCHWER[w.schwer]}</dd></div><div><dt>Beste Zeit</dt><dd>{PHASE[phaseMit(c.id, r, b, c.schaden)]}</dd></div></dl>}
+    <RangZeile r={r} />
+    <Klapp k="mehrdazu" kopf="Was deine Fähigkeiten können"><Karte><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><p translate={false}>{en || !w ? sauber(f.text) : w.kann[f.taste as 'Q']}</p></li>)}</ul></Karte><div class="karte liste"><Klapp kopf={<span class="zeilentext"><span class="zeilentitel">Genauer nachlesen</span><span class="leise">Riots Beschreibung und Abklingzeiten</span></span>}><ul class="koennen">{c.faehigkeiten.map((f) => <li key={f.taste}><span class="taste">{f.taste === 'P' ? 'Passiv' : f.taste}</span><div><b>{f.name}</b><p>{sauber(f.text)}</p>{f.abklingzeit[0] > 0 && <p class="leise">Abklingzeit: {[...new Set(f.abklingzeit)].map((n) => zahl(n, Number.isInteger(n) ? 0 : 1)).join(' / ')} Sekunden</p>}</div></li>)}</ul></Klapp></div></Klapp>
+    <Klapp k="mehrdazu" kopf={`Als ${ROLLEN_NAME[r]} achtest du auf`}><Karte><ul class="punkte">{laneTipps(r, koennen.value).map((t) => <li key={t}><T t={t} /></li>)}</ul>{haupt && <p class="naechstes"><b>Dein häufigster Fehler hier: {REGEL[haupt.regel].titel}.</b> <T t={tipp(haupt.regel).naechstes} /></p>}</Karte></Klapp>
     <p class="leise">Einstufung, Siegquote, Items und die Reihenfolge der Fähigkeiten sind gezählt. Combos und Tipps hat die App zusammengestellt. Probier Combos zuerst im Trainingsmodus.</p></>;
 }
 

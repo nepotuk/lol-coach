@@ -28,10 +28,10 @@ async function klone(repo: string, ordner: string) {
   return { repo, d, g, vorher: (await g('rev-parse', 'HEAD')).aus };
 }
 type Platz = Awaited<ReturnType<typeof klone>>;
-/** Was für alle Tester gleich ist: die Quizszenen und die Zahlen jedes Rangs zum Auswählen */
-const GLEICH = ['meta/szenen.json', 'meta/raenge.json', 'meta/rang'];
+/** Was für alle Tester gleich ist: die Quizszenen, die Zahlen jedes Rangs zum Auswählen und was Gegner am Einkauf ändern */
+const GLEICH = ['meta/szenen.json', 'meta/raenge.json', 'meta/rang', 'meta/gegner.json'];
 const sichere = async (p: Platz, text: string) => { await p.g('add', '-A', '--', 'werkzeug', '.github', ...GLEICH.filter((o) => existsSync(join(p.d, o)))); if ((await p.g('diff', '--cached', '--quiet')).ok) return false; await muss(p.g('commit', '-qm', text), 'Ein Testerplatz ließ sich nicht vorbereiten. Es wurde nichts verändert.'); return true; };
-/** Der Platz bekommt nur die neue Automatik, die Quizszenen und die Zahlen aller Ränge. Seine eigenen Zahlen und Spiele bleiben, wie sie sind. */
+/** Der Platz bekommt nur die neue Automatik und was für alle gleich ist. Seine eigenen Zahlen und Spiele bleiben, wie sie sind. */
 async function fuelle(p: Platz, ordner: string) {
   const tag = /cron: '40 3 \* \* ([0-6])'/.exec(readFileSync(join(p.d, '.github/workflows/meta.yml'), 'utf8'))?.[1] ?? '2'; // Fehlt der Tag, gilt Dienstag. Den hat sonst niemand, und daran soll keine Freigabe scheitern.
   const neu = join(ordner, `neu-${p.repo}`); await muss(ruf('node', ['werkzeug/gast.mjs', neu, tag, DATEN], APP), 'Die Automatik für die Tester ließ sich nicht bauen. Es wurde nichts verändert.');

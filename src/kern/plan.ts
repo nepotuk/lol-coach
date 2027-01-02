@@ -1,12 +1,21 @@
 // Der Plan vor dem Spiel, damit die App danach zeigen kann, was daraus geworden ist. Sie stellt nur gegenüber und behauptet keine Ursachen.
 import type { Rolle, Spiel } from './typen.ts';
-import type { Teams, Vorschlag } from './vorspiel.ts';
+import type { Teams } from './vorspiel.ts';
+import { STAERKE, type Empfehlung } from './empfehlung.ts';
 
 export interface Plan { schema: 1; id: string; zeit: number; rolle: Rolle; champ: string; gegner: string | null; duell: { quote: number; spiele: number } | null; items: { id: number; gruende: string[] }[] }
 export const PLAN_ALT = 45 * 6e4, PLAN_SPAET = 5 * 6e4;
 
+/** Was im Plan steht: die ersten fünf Items mit Gegnergrund, so wie die Liste sie zeigt. Als Grund dient die angezeigte Stärke, sonst der Name des Gegners. */
+export function planItems(e: Empfehlung, name: (id: string) => string): { id: number; gruende: { text: string }[] }[] {
+  const l = [...e.plaetze.flat(), ...e.schuhe, ...e.danach].flatMap((x) => {
+    const g = x.grund; if (!g) return []; const s = g.eigenschaft ? e.check.staerken.find((p) => p.thema === STAERKE[g.eigenschaft!] && p.wer.some((w) => g.wer.includes(w))) : undefined;
+    return [{ id: x.id, gruende: g.eigenschaft ? [{ text: s?.text ?? name(g.wer[0]) }] : [] }];
+  });
+  return l.slice(0, 5);
+}
 /** null, solange Champion oder Gegner fehlen. */
-export function planAus(t: Teams, items: Vorschlag[], duell: Plan['duell']): Plan | null {
+export function planAus(t: Teams, items: { id: number; gruende: { text: string }[] }[], duell: Plan['duell']): Plan | null {
   const champ = t.wir[t.ich]; if (!champ || !Object.keys(t.sie).length || !t.nr || !t.zeit || t.beispiel) return null;
   return { schema: 1, id: String(t.nr), zeit: t.zeit, rolle: t.ich, champ, gegner: t.sie[t.ich] ?? null, duell, items: items.map((v) => ({ id: v.id, gruende: v.gruende.map((g) => g.text) })) };
 }

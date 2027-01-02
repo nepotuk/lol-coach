@@ -38,7 +38,6 @@ export const TABELLE: Record<Bedarf, Partial<Record<Art, number[]>>> = {
   kontrolle: { schuetze: [3111, 3139], magier: [3111], kaempfer: [3111, 3053], assassine: [3111], tank: [3111], verzauberer: [3222, 3111], treffer: [3111, 3091] },
 };
 export interface Grund { bedarf: Bedarf; text: string; wer: string[] }
-export interface Vorschlag { id: number; gruende: Grund[] }
 
 /** Tanks und Beschützer machen wenig Schaden. Ob ein Team eher physisch oder magisch trifft, entscheiden die anderen. */
 const macher = (l: Champion[]) => l.filter((c) => c.klassen[0] !== 'Tank' && (c.klassen[0] !== 'Support' || c.schaden === 'physisch'));
@@ -53,12 +52,6 @@ export function gruendeVon(gegner: Champion[], lane: Champion | undefined): Grun
   const burst = mit((c) => c.klassen[0] === 'Assassin'); if (burst.length >= 2 || (lane && burst.includes(lane.id))) dazu('burst', 'Können dich sehr schnell töten', burst);
   const cc = mit((c) => !!c.merkmale.kontrolle); if (cc.length >= 4) dazu('kontrolle', 'Viele Betäubungen und Stopps', cc);
   return g;
-}
-/** Höchstens fünf Vorschläge. Items, die zu mehreren Gründen passen, stehen oben. */
-export function vorschlaegeFuer(ich: Champion, gegner: Champion[], lane?: Champion, bau?: Bau | null): Vorschlag[] {
-  const art = bau ? ART_BAU[bau] : artVon(ich), l = new Map<number, Vorschlag & { rang: number }>();
-  gruendeVon(gegner, lane).forEach((g, i) => (TABELLE[g.bedarf][art] ?? []).forEach((id, j) => { const v = l.get(id) ?? { id, gruende: [], rang: i + j * 10 }; v.gruende.push(g); l.set(id, v); }));
-  return [...l.values()].sort((a, b) => b.gruende.length - a.gruende.length || a.rang - b.rang).slice(0, 5).map(({ id, gruende }) => ({ id, gruende }));
 }
 /** Hinweis zum eigenen Team, erst ab vier bekannten Champions. */
 export function teamHinweis(wir: Champion[]): string | null {

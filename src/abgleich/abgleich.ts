@@ -4,6 +4,8 @@ import { GhFehler, zuBase64, type Fernlager, type GhArt } from './github.ts';
 import type { Datei, Offen, Speicher } from './speicher.ts';
 
 export const LADEN = /^(spiele|modi|client|notizen|ziele|lernen|einstellungen|meta|konter|vergleich|feedback|rang|ki|entwuerfe|plaene)\/[^/]+\.json$|^status\/(laden|meta|partie|helfer)\.json$/;
+/** Die Wege je Champion sind groß. Geladen wird nur die Rolle, die gerade gebraucht wird, und einmal Geladenes bleibt aktuell. */
+export const AUF_WUNSCH = /^meta\/varianten-/;
 export interface Lage { zustand: 'bereit' | 'laedt' | 'offline' | 'fehler'; fehler: GhArt | null; offen: number; zuletzt: number | null }
 
 export class Abgleich {
@@ -11,6 +13,8 @@ export class Abgleich {
   offen = new Map<string, Offen>();
   /** Dateien, die nur auf Wunsch geladen werden, etwa die Zahlen eines gewählten Rangs */
   private bedarf = new Set<string>();
+  /** Gewünscht, aber im Archiv nicht vorhanden. Sonst kostete jeder Abgleich den ganzen Dateibaum. */
+  private fehltDort = new Set<string>();
   lage: Lage = { zustand: 'bereit', fehler: null, offen: 0, zuletzt: null };
   private laeuft: Promise<void> | null = null; private nochmal = false; private nr = 0; private etag: string | undefined;
   constructor(private sp: Speicher, private fern: Fernlager | null, private melde: () => void = () => {}, private warte = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))) {}
@@ -82,8 +86,9 @@ export class Abgleich {
   }
 
   private async lade() {
-    const fehlt = [...this.bedarf].some((p) => !this.server.has(p)), b = await this.fern!.baum(fehlt ? undefined : this.etag); if (!b) return;
-    const da = b.dateien.filter((d) => LADEN.test(d.pfad) || this.bedarf.has(d.pfad)), pfade = new Set(da.map((d) => d.pfad)), neu = da.filter((d) => this.server.get(d.pfad)?.sha !== d.sha);
+    const fehlt = [...this.bedarf].some((p) => !this.server.has(p) && !this.fehltDort.has(p)), b = await this.fern!.baum(fehlt ? undefined : this.etag); if (!b) return;
+    const dort = new Set(b.dateien.map((d) => d.pfad)); this.fehltDort = new Set([...this.bedarf].filter((p) => !dort.has(p)));
+    const da = b.dateien.filter((d) => (LADEN.test(d.pfad) && (!AUF_WUNSCH.test(d.pfad) || this.server.has(d.pfad))) || this.bedarf.has(d.pfad)), pfade = new Set(da.map((d) => d.pfad)), neu = da.filter((d) => this.server.get(d.pfad)?.sha !== d.sha);
     const texte = await this.fern!.texte(neu), dateien: Datei[] = [];
     for (const d of neu) { const t = texte.get(d.sha); if (t == null) continue; try { dateien.push({ pfad: d.pfad, sha: d.sha, inhalt: JSON.parse(t) }); } catch { console.warn('Unlesbar:', d.pfad); } }
     const fort = [...this.server.keys()].filter((p) => !pfade.has(p) && p !== 'widget.json');
