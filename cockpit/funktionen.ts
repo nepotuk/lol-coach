@@ -7,7 +7,7 @@ export const GRUPPEN: [Funktion['gruppe'], string][] = [['lernen', 'Lernen'], ['
 export const COACH_SCORE = { titel: 'Coach Score', text: 'Eine Note von 0 bis 10 für alle zehn Spieler, in Ranked und Normal. Du findest sie unter „Letzte Spiele“, wenn du ein Spiel öffnest.', ziel: 'spiele' };
 /** Lässt sich im Cockpit mit einem Tipp zurücknehmen und wieder einschalten, am Mac und am Handy. `sonst` gilt, solange niemand geschaltet hat. */
 export const VERSUCHE: { id: VersuchId; titel: string; text: string; ziel: string; sonst: boolean; an: string; aus: string }[] = [
-  { id: 'neueWege', titel: 'Neue Wege und Namen', text: 'Der Quizbereich heißt „Quiz“, „Training“ heißt „Fehler & Ziele“. Das Kreuz führt dahin zurück, wo du warst, und zu jedem Fehler gibt es passende Fragen. „Spiel holen“ steht ganz oben, und viele Stellen erklären sich selbst. Rückgängig stellt alles wieder so, wie es davor war.', ziel: 'start', sonst: true, an: 'Wieder eingeschaltet. In der App gilt es gleich.', aus: 'Zurückgenommen. In der App ist gleich alles wie vorher.' },
+  { id: 'neueWege', titel: 'Neue Wege und Namen', text: 'Der Quizbereich heißt „Quiz“, „Training“ heißt „Fehler & Ziele“. Das Kreuz führt dahin zurück, wo du warst, und zu jedem Fehler gibt es passende Fragen. „Spiel holen“ steht ganz oben, und viele Stellen erklären sich selbst. Rückgängig stellt alles wieder so, wie es davor war, nur der neue Matchplan bleibt.', ziel: 'start', sonst: true, an: 'Wieder eingeschaltet. In der App gilt es gleich.', aus: 'Zurückgenommen. In der App ist gleich alles wie vorher.' },
   { id: 'coachScore', ...COACH_SCORE, sonst: false, an: 'Wieder eingeschaltet. In der App erscheint er gleich.', aus: 'Ausgeschaltet. In der App verschwindet er gleich.' },
 ];
 export const versuchAn = (v: Versuche | null | undefined, id: VersuchId) => v?.[id]?.an ?? VERSUCHE.find((x) => x.id === id)!.sonst;
@@ -21,7 +21,7 @@ export const FUNKTIONEN: Funktion[] = [
   { titel: 'Konter-Trainer', text: 'Üben, welcher Champion gegen welchen gut ist.', ziel: 'trainer/runde', gruppe: 'lernen' },
   { titel: 'Glossar', text: 'Alle Fachbegriffe in einfachen Worten.', ziel: 'glossar', gruppe: 'lernen' },
   { titel: 'Drache und Baron im Quiz', text: 'Karte links, Legende rechts. Ein Tipp zeigt, was Rolle, Drache, Larven, Herold oder Baron bringen.', ziel: 'lernen/quiz/ziele', gruppe: 'lernen', seit: '2026-12-27' },
-  { titel: 'Banns und Teams', text: 'Wen du bannst und worauf du bei beiden Teams achtest.', ziel: 'vorspiel', gruppe: 'vorbereiten' },
+  { titel: 'Matchplan', text: 'Mit dem Spiel verbinden, Banns ansehen und den Plan gegen beide Teams lesen.', ziel: 'vorspiel', gruppe: 'vorbereiten' },
   { titel: 'Meta', text: 'Wer in deinem Rang gerade am meisten gewinnt.', ziel: 'meta', gruppe: 'vorbereiten' },
   { titel: 'Champions', text: 'Wie man sie spielt und welche Items passen.', ziel: 'champs', gruppe: 'vorbereiten' },
   { titel: 'Konter', text: 'Wer wen schlägt, je Rolle.', ziel: 'champions', gruppe: 'vorbereiten' },
