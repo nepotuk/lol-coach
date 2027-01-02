@@ -39,7 +39,7 @@ export const RollenLeiste = ({ wert, setze }: { wert: Rolle; setze: (r: Rolle) =
 const BILD = { figuren: { MIDDLE: [55, 57] as const, JUNGLE: [59, 73] as const, gJUNGLE: [76, 63] as const, gMIDDLE: [64, 46] as const }, ziel: 'drache' as const, danach: {} };
 
 /** Wohin es weitergeht: zum nächsten Level oder nach dem Baron ins Ranked */
-const weiterZu = (k: Parameters<typeof naechsteStufe>[0]) => { const n = naechsteStufe(k); return n ? `lernen/level/${n.id}` : 'lernen/rang'; };
+export const weiterZu = (k: Parameters<typeof naechsteStufe>[0]) => { const n = naechsteStufe(k); return n ? `lernen/level/${n.id}` : 'lernen/rang'; };
 const nameVon = (s: Stufe) => (s.boss ? `Boss: ${s.kapitel.bossName}` : `Level ${s.nr}`);
 /** Kleine Karte mit dem nächsten Schritt, zum Beispiel oben in „Mein Coach“. */
 export function LernKarte() {

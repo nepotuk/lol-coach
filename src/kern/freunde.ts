@@ -5,7 +5,7 @@ import { benutzt, kasse, levelVon, quizTag, serieAus, type Eintrag, type Sorte }
 
 /** Liegt beim Spieler selbst. `f:<kennung>` enthält den Namen, solange man befreundet sein will, und ist leer nach dem Entfernen oder Ablehnen. */
 export type Freundesliste = { schema: 1; id: 'freunde'; versuche: []; /** Fehlt es, hat man sich noch nicht entschieden: Anfragen kommen an, geteilt wird nichts. */ dabei?: boolean; frisch?: number; /** Diese App kann Duelle. Alte Fassungen setzen das nie. */ duellfaehig?: boolean; geaendert: Record<string, number> } & Record<`f:${string}`, string> & Record<`d:${string}`, Duell> & /** `b:<woche>:<partnerkennung>:<zeit>`: richtige Antworten einer Angriffsrunde */ Record<`b:${string}`, number>;
-export interface Stand { id: string; zeit: number; level: number; sterne: number; serie: number; /** XP je Quiztag, nur diese und die letzte Woche */ tage: Record<string, number>; titel?: string; bild?: string; duell?: boolean }
+export interface Stand { id: string; zeit: number; level: number; sterne: number; serie: number; /** XP je Quiztag, nur diese und die letzte Woche */ tage: Record<string, number>; /** Die letzten 60 Quiztage mit mindestens einer Runde. Fehlt bei alten Fassungen. */ spieltage?: number[]; titel?: string; bild?: string; duell?: boolean }
 /** So liegt ein Spieler im gemeinsamen Archiv */
 export interface Eintragung extends Stand { will: string[]; duelle?: (Duell & { id: string })[]; baron?: Treffer[] }
 export interface Freundesstand { zeit: number; freunde: Stand[]; /** Möchte mit mir befreundet sein, ich habe noch nicht geantwortet */ anfragen: string[]; /** Die Seite der anderen. Fehlt beides, ist das eigene Skript noch alt. */ duelle?: Gegenduell[]; baron?: Treffer[] }
@@ -45,13 +45,15 @@ export function mitLauf(liste: Freundesliste | null | undefined, lauf: unknown):
 export const meineDuelle = (l: Freundesliste | null | undefined) => Object.entries(l ?? {}).flatMap(([k, v]) => { const d = k.startsWith('d:') ? gueltigesDuell(v) : null; return d ? [{ id: k.slice(2), ...d }] : []; });
 export const meineRunden = (l: Freundesliste | null | undefined): Treffer[] => Object.entries(l ?? {}).flatMap(([k, v]) => { const m = /^b:(\d+):(.+):(\d+)$/.exec(k); return m && Number.isInteger(v) && (v as number) >= 0 && (v as number) <= DUELL_FRAGEN ? [{ woche: Number(m[1]), mit: m[2], zeit: Number(m[3]), gut: v as number }] : []; });
 
+export const SPIELTAGE = 60;
+const tagListe = (x: unknown): number[] => (Array.isArray(x) ? x.slice(-SPIELTAGE).filter((t): t is number => Number.isInteger(t)) : []);
 /** Eine Datei aus dem gemeinsamen Archiv. Was nicht passt, fällt weg. */
 function gelesen(x: unknown): Eintragung | null {
   if (!objekt(x) || !text(x.id)) return null;
   const n = (v: unknown, sonst = 0) => (zahlOk(v) ? v : sonst);
   return {
     id: x.id, zeit: n(x.zeit), level: n(x.level, 1), sterne: n(x.sterne), serie: n(x.serie), tage: Object.fromEntries(Object.entries(objekt(x.tage) ? x.tage : {}).filter(([, v]) => zahlOk(v)).slice(0, 20)) as Record<string, number>,
-    ...(text(x.titel, 40) && { titel: x.titel }), ...(typeof x.bild === 'string' && /^[A-Za-z0-9]{1,30}$/.test(x.bild) && { bild: x.bild }), ...(x.duell === true && { duell: true }),
+    ...(text(x.titel, 40) && { titel: x.titel }), ...(typeof x.bild === 'string' && /^[A-Za-z0-9]{1,30}$/.test(x.bild) && { bild: x.bild }), ...(x.duell === true && { duell: true }), ...(tagListe(x.spieltage).length && { spieltage: tagListe(x.spieltage) }),
     will: reihe(x.will, 200).filter((w) => text(w)),
     duelle: reihe(x.duelle, 200).flatMap((d) => { const g = gueltigesDuell(d); return g && text(d.id, 120) ? [{ id: d.id, ...g }] : []; }),
     baron: reihe(x.baron, 200).flatMap((r) => (objekt(r) && text(r.mit) && zahlOk(r.woche) && zahlOk(r.zeit) && Number.isInteger(r.gut) && r.gut >= 0 && r.gut <= DUELL_FRAGEN ? [{ mit: r.mit, woche: r.woche, zeit: r.zeit, gut: r.gut }] : [])),
@@ -67,7 +69,8 @@ export const xpIn = (tage: Record<string, number>, woche: number) => Object.entr
 export function meinStand(id: string, buch: Eintrag[], wahl: Partial<Record<Sorte, string>> | undefined, jetzt: number): Stand {
   const k = kasse(buch), heute = quizTag(jetzt), woche = wocheVon(heute), tage: Record<string, number> = {}, titel = benutzt(wahl, k, 'titel'), bild = benutzt(wahl, k, 'bild');
   for (const e of buch) if (e.a === 'runde') { const t = quizTag(e.t); if (t <= heute && wocheVon(t) >= woche - 1) tage[t] = (tage[t] ?? 0) + (e.xp ?? 0); }
-  return { id, zeit: jetzt, level: levelVon(k.xp).level, sterne: k.summe, serie: serieAus(k.runden, heute, k.schilde).tage, tage, ...(titel !== 'titel-ohne' && { titel }), ...(bild !== 'bild-ohne' && { bild: bild.slice(5) }) };
+  const spieltage = [...k.runden.keys()].filter((t) => t <= heute).sort((a, b) => a - b).slice(-SPIELTAGE);
+  return { id, zeit: jetzt, level: levelVon(k.xp).level, sterne: k.summe, serie: serieAus(k.runden, heute, k.schilde).tage, tage, ...(spieltage.length && { spieltage }), ...(titel !== 'titel-ohne' && { titel }), ...(bild !== 'bild-ohne' && { bild: bild.slice(5) }) };
 }
 /** Nur wer mich auch will, kommt mit seinem Stand zurück. Von allen anderen erfahre ich höchstens, dass sie anfragen. */
 export function freundesstand(meine: Eintragung, liste: Freundesliste, alle: unknown[], jetzt: number): Freundesstand {
@@ -99,4 +102,33 @@ export interface Platz { stand: Stand; ich: boolean; xp: number; platz: number }
 export function rangliste(ich: Stand, freunde: Stand[], woche: number): Platz[] {
   const l = [{ stand: ich, ich: true }, ...freunde.map((stand) => ({ stand, ich: false }))].map((x) => ({ ...x, xp: xpIn(x.stand.tage, woche) })).sort((a, b) => b.xp - a.xp || +b.ich - +a.ich || a.stand.id.localeCompare(b.stand.id));
   return l.map((x) => ({ ...x, platz: 1 + l.filter((y) => y.xp > x.xp).length }));
+}
+
+/** An welchen Quiztagen jemand gespielt hat. Alte Fassungen teilen nur die XP dieser und der letzten Woche. */
+export function spieltageVon(s: Stand): number[] {
+  if (Array.isArray(s.spieltage)) return tagListe(s.spieltage);
+  return Object.entries(s.tage ?? {}).flatMap(([t, xp]) => (xp > 0 && Number.isInteger(Number(t)) ? [Number(t)] : []));
+}
+/** Quiztage am Stück, an denen beide gespielt haben, ab dem Tag der Freundschaft. Heute darf noch fehlen. */
+export function zusammenSerie(meine: number[], seine: number[], seit: number, heute: number) {
+  const ich = new Set(meine), er = new Set(seine), beide = (t: number) => t >= seit && ich.has(t) && er.has(t);
+  let tage = 0; for (let t = beide(heute) ? heute : heute - 1; beide(t); t--) tage++;
+  return { tage, ichFehle: !ich.has(heute), erFehlt: !er.has(heute) };
+}
+/** Seit wann jemand auf meiner Liste steht, als Quiztag. Null: unbekannt. */
+export const freundSeit = (l: Freundesliste | null | undefined, id: string) => { const t = l?.geaendert?.[`f:${kennung(id)}`]; return t ? quizTag(t) : null; };
+/** Wer die Woche allein gewonnen hat und XP hatte. Er trägt in der Woche danach die Krone. */
+export function wochenSieger(ich: Stand, freunde: Stand[], woche: number): string | null {
+  const erste = rangliste(ich, freunde, woche).filter((p) => p.platz === 1 && p.xp > 0);
+  return freunde.length && erste.length === 1 ? erste[0].stand.id : null;
+}
+/** Wie es um Platz 1 steht: allein vorn mit so viel Vorsprung, gleichauf an der Spitze, oder so viel XP bis zur alleinigen Führung. */
+export function abstand(l: Platz[]): { art: 'vorn' | 'gleich' | 'zurueck'; xp: number } {
+  const ich = l.find((p) => p.ich)!, andere = Math.max(0, ...l.filter((p) => !p.ich).map((p) => p.xp));
+  return ich.xp > andere ? { art: 'vorn', xp: ich.xp - andere } : ich.xp === andere ? { art: 'gleich', xp: ich.xp } : { art: 'zurueck', xp: andere - ich.xp + 1 };
+}
+/** Wen ich angenommen habe, dessen Stand aber noch nicht da ist. Er steht so lange weiter in den Anfragen. */
+export function verbindet(l: Freundesliste | null | undefined, s: Freundesstand | null | undefined): string[] {
+  const will = new Set(gewollt(l).map(kennung)), da = new Set((s?.freunde ?? []).map((x) => kennung(x.id)));
+  return (s?.anfragen ?? []).filter((id) => will.has(kennung(id)) && !da.has(kennung(id)));
 }

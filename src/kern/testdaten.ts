@@ -183,8 +183,10 @@ export function testFreunde(): Record<string, any> {
   const fragen = ['b-nexus', 'b-turm1', 'z-drache-ort', 'l-treffer', 's-control', 'z-baron-ort', 'b-inhib'], nein = (l: number[]) => fragen.map((_, i) => !l.includes(i));
   const meins: Duell = { gegen: 'Teemo#EUW', von: TEST_ID, beginn: alt, fragen, antworten: nein([2]), fertig: alt + STD / 10 };
   const treffer = (woche: number, gut: number, i: number) => ({ mit: 'Lulu#EUW', woche, zeit: zeit - i * 60e3, gut });
-  return { 'status/freunde.json': { zeit, anfragen: ['Pix#EUW'], freunde: [{ id: 'Lulu#EUW', zeit, level: 9, sterne: 21, serie: 6, tage: { [h]: 140, [h - 7]: 210 }, titel: 'titel-ward', bild: 'Lulu', duell: true }, { id: 'Teemo#EUW', zeit, level: 4, sterne: 8, serie: 0, tage: { [h - 7]: 90 }, duell: true }],
+  // Vier Tage mit Runden, damit man die gemeinsame Serie sieht
+  const geuebt = [1, 2, 3, 4].map((i) => ({ t: zeit - i * 24 * STD, g: 'test', a: 'runde' as const, k: `test-${i}`, xp: 20 }));
+  return { 'lernen/quiz-beispiel.json': { schema: 1, id: 'quiz-beispiel', versuche: [], buch: geuebt, geaendert: {} }, 'status/freunde.json': { zeit, anfragen: ['Pix#EUW'], freunde: [{ id: 'Lulu#EUW', zeit, level: 9, sterne: 21, serie: 6, tage: { [h]: 140, [h - 7]: 210 }, titel: 'titel-ward', bild: 'Lulu', duell: true, spieltage: [h - 4, h - 3, h - 2, h - 1] }, { id: 'Teemo#EUW', zeit, level: 4, sterne: 8, serie: 0, tage: { [h - 7]: 90 }, duell: true }],
     duelle: [{ id: lulu, mit: 'Lulu#EUW', von: 'Lulu#EUW', beginn: neu, fragen, fertig: neu, antworten: nein([1, 4, 5]) }, { id: teemo, mit: 'Teemo#EUW', von: TEST_ID, beginn: alt, fragen, fertig: alt + STD, antworten: nein([1, 3, 5]) }],
     baron: [treffer(wocheVon(h), 6, 1), treffer(wocheVon(h), 7, 2)] } satisfies Freundesstand,
-    'lernen/freunde.json': { schema: 1, id: 'freunde', versuche: [], dabei: true, duellfaehig: true, 'f:lulu#euw': 'Lulu#EUW', 'f:teemo#euw': 'Teemo#EUW', 'f:braum#euw': 'Braum#EUW', [`d:${teemo}`]: meins, [`b:${wocheVon(h)}:lulu#euw:${zeit - 3 * STD}`]: 5, geaendert: {} } };
+    'lernen/freunde.json': { schema: 1, id: 'freunde', versuche: [], dabei: true, duellfaehig: true, 'f:lulu#euw': 'Lulu#EUW', 'f:teemo#euw': 'Teemo#EUW', 'f:braum#euw': 'Braum#EUW', [`d:${teemo}`]: meins, [`b:${wocheVon(h)}:lulu#euw:${zeit - 3 * STD}`]: 5, geaendert: { 'f:lulu#euw': zeit - 240 * STD, 'f:teemo#euw': zeit - 240 * STD } } };
 }

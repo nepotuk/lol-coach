@@ -8,8 +8,8 @@ import { schulId } from '../../kern/schule.ts';
 import type { Frage } from '../../kern/schulfragen.ts';
 import { ersterAbgleich, freunde, freundesliste, meinSpiel, schreibeBuch, setzeFreunde, setzeLernen } from '../zustand.ts';
 import { buch, Feier, hatStart, versuche } from '../belohnungen.tsx';
-import { Block, Icon, Knopf, Leer, Seite } from '../teile.tsx';
-import { Bild, ich, kurz, meineFreunde, meineId, useNachsehen } from './freunde.tsx';
+import { Icon, Knopf, Leer, Seite } from '../teile.tsx';
+import { Bild, ich, knapp, kurz, meineFreunde, meineId, useNachsehen } from './freunde.tsx';
 import { FrageKarte, lernRolle, Merkliste } from './lernen.tsx';
 
 const gehe = (x: string) => (location.hash = `#/${x}`);
@@ -19,10 +19,10 @@ const standVon = (id: string): Stand => meineFreunde().find((s) => kennung(s.id)
 /** Erst wenn das eigene Skript die Duelle der anderen liefert, geht auch das eigene hinaus. */
 const merkeLauf = (felder: Record<string, unknown>) => setzeLernen('duell-lauf', felder as object);
 const speichere = (feld: string, wert: unknown, fertig: boolean) => void sichere(feld, wert, fertig, Date.now(), { lauf: merkeLauf, freunde: setzeFreunde });
-const skriptBereit = () => !!freunde.value?.duelle;
-const duellWeg = (id: string) => `lernen/duell/${encodeURIComponent(id)}`, baronWeg = (id: string) => `lernen/baron/${encodeURIComponent(kennung(id))}`;
+export const skriptBereit = () => !!freunde.value?.duelle;
+export const duellWeg = (id: string) => `lernen/duell/${encodeURIComponent(id)}`, baronWeg = (id: string) => `lernen/baron/${encodeURIComponent(kennung(id))}`;
 const Name = ({ id }: { id: string }) => <span translate={false}>{kurz(id)}</span>;
-const nochZeit = (frist: number) => { const rest = frist - Date.now(); return rest > 36e5 ? `noch ${mehrzahl(Math.floor(rest / 36e5), 'Stunde', 'Stunden')}` : 'noch weniger als eine Stunde'; };
+export const nochZeit = (frist: number) => { const rest = frist - Date.now(); return rest > 36e5 ? `noch ${mehrzahl(Math.floor(rest / 36e5), 'Stunde', 'Stunden')}` : 'noch weniger als eine Stunde'; };
 
 async function herausfordern(gegen: string) {
   const von = meineId(); if (!von || alle().some((p) => p.lage !== 'vorbei' && kennung(p.mit) === kennung(gegen))) return;
@@ -37,23 +37,22 @@ export function OffeneDuelle() {
   return <div class="duellkarten">{l.map((p) => <div class="karte duellkarte" key={p.id}><div><Bild s={standVon(p.mit)} /><span><b>{p.vonMir ? `Dein Duell gegen ${kurz(p.mit)}` : `${kurz(p.mit)} fordert dich heraus`}</b><span class="leise">{`${DUELL_FRAGEN} Fragen, ${nochZeit(p.frist)}`}</span></span></div>
     <a class="knopf voll" href={`#/${duellWeg(p.id)}`}>{p.ich ? 'Weiterspielen' : 'Duell annehmen'}</a></div>)}</div>;
 }
-export function DuellListe() {
-  const l = meineFreunde(), p = alle(); if (!l.length) return null;
-  return <Block titel="Gegeneinander">{!skriptBereit() && <p class="leise">Duelle sind bei dir noch nicht bereit. Schau in ein paar Minuten wieder rein.</p>}<ul class="duellliste">{l.map((s) => {
-    const mit = p.filter((x) => kennung(x.mit) === kennung(s.id)), offen = mit.find((x) => x.lage === 'dran') ?? mit.find((x) => x.lage === 'wartet'), zuletzt = mit.find((x) => x.lage === 'vorbei'), b = bilanz(buch.value, s.id);
-    const satz = offen ? (offen.lage === 'dran' ? 'Du bist dran' : offen.vonMir && offen.er?.fertig == null && Date.now() < offen.frist ? `${kurz(s.id)} ist dran` : 'Ergebnis kommt bald') : !s.duell ? `${kurz(s.id)} muss zuerst die App aktualisieren.` : b.n ? `Stand ${b.siege} zu ${b.niederlagen}` : 'Noch kein Duell';
-    return <li class="karte duellzeile" key={s.id}><Bild s={s} /><span class="freundtext"><b><Name id={s.id} /></b><span class="leise duellsatz">{satz}</span></span>
-      {offen ? <a class={`knopf ${offen.lage === 'dran' ? 'voll' : 'sanft'}`} href={`#/${duellWeg(offen.id)}`}>{offen.lage === 'dran' ? 'Jetzt spielen' : 'Ansehen'}</a> : s.duell && skriptBereit() ? <Knopf onClick={() => void herausfordern(s.id)}>Herausfordern</Knopf> : null}
-      {!offen && zuletzt && <a class="mehr-link" href={`#/${duellWeg(zuletzt.id)}`}>Letztes Duell ansehen</a>}</li>;
-  })}</ul></Block>;
+/** Alles zum Duell mit einem Freund: der Satz zur Lage, der passende Knopf und das letzte Ergebnis. */
+export function duellMit(s: Stand) {
+  const mit = alle().filter((x) => kennung(x.mit) === kennung(s.id)), offen = mit.find((x) => x.lage === 'dran') ?? mit.find((x) => x.lage === 'wartet'), zuletzt = mit.find((x) => x.lage === 'vorbei'), b = bilanz(buch.value, s.id);
+  const wartetAufIhn = !!offen && offen.lage === 'wartet' && offen.vonMir && offen.er?.fertig == null && Date.now() < offen.frist;
+  const satz = offen ? (offen.lage === 'dran' ? 'Du bist dran' : wartetAufIhn ? `${knapp(s.id)} ist dran` : 'Ergebnis kommt bald') : !s.duell ? `${knapp(s.id)} muss zuerst die App aktualisieren.` : b.n ? `Stand ${b.siege} zu ${b.niederlagen}` : 'Noch kein Duell';
+  const knopf = offen ? <a class={`knopf ${offen.lage === 'dran' ? 'voll' : 'sanft'}`} href={`#/${duellWeg(offen.id)}`}>{offen.lage === 'dran' ? 'Jetzt spielen' : 'Ansehen'}</a> : s.duell && skriptBereit() ? <Knopf onClick={() => void herausfordern(s.id)}>Herausfordern</Knopf> : null;
+  return { satz, knopf, wartetAufIhn, letztes: !offen && zuletzt ? duellWeg(zuletzt.id) : null };
 }
 const Leben = ({ leben }: { leben: number }) => <div class="rundenbalken baron" role="img" aria-label={`Baron hat noch ${leben} von ${BARON_LEBEN} Leben`}><i style={{ '--anteil': leben / BARON_LEBEN } as any} /></div>;
-const bisEnde = () => { const t = restTage(quizTag(Date.now())); return t === 1 ? 'endet heute' : `noch ${t} Tage`; };
-export function Baeren() {
-  const l = meineFreunde().filter((s) => s.duell); if (!l.length || !skriptBereit()) return null;
-  return <Block titel="Zusammen"><div class="duellliste">{l.map((s) => { const b = baronStand(meinSpiel.value, freunde.value, s.id, wocheVon(quizTag(Date.now())));
-    return <a class="karte baronzeile" key={s.id} href={`#/${baronWeg(s.id)}`}><img src="./bilder/riot/baron.jpg" alt="" /><span><b>Baron zu zweit</b><span class="leise">{b.besiegt ? `Mit ${kurz(s.id)} besiegt!` : `Mit ${kurz(s.id)}, ${bisEnde()}`}</span><Leben leben={b.leben} /></span><Icon n="vor" k="pfeil" /></a>; })}</div></Block>;
+/** Der Baron dieser Woche mit einem Freund. Null, solange einer von beiden ihn noch nicht spielen kann. */
+export const baronMit = (s: Stand) => (s.duell && skriptBereit() ? { ...baronStand(meinSpiel.value, freunde.value, s.id, wocheVon(quizTag(Date.now()))), frei: baronRundenFrei(meinSpiel.value, s.id, Date.now()), weg: baronWeg(s.id) } : null);
+export function BaronZeile({ s }: { s: Stand }) {
+  const b = baronMit(s); if (!b) return null;
+  return <a class="baronzeile" href={`#/${b.weg}`}><img src="./bilder/riot/baron.jpg" alt="" /><span><b>{b.besiegt ? 'Baron besiegt!' : 'Baron zu zweit'}</b><span class="leise">{`${b.leben} von ${BARON_LEBEN} Leben, ${bisEnde()}`}</span><Leben leben={b.leben} /></span><Icon n="vor" k="pfeil" /></a>;
 }
+const bisEnde = () => { const t = restTage(quizTag(Date.now())); return t === 1 ? 'endet heute' : `noch ${t} Tage`; };
 
 /** Feste Fragen nacheinander, dieselbe Frage-Karte wie im Quiz. Wie weit man ist, steht im gespeicherten Stand. */
 function Fragerunde({ ids, schon, kopf, zurueck, hinweis, antworte, ende }: { ids: string[]; schon: number; kopf: string; zurueck: string; hinweis: preact.ComponentChildren; antworte: (richtig: boolean, nr: number) => void; ende: () => void }) {
