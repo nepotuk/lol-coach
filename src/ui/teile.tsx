@@ -3,7 +3,8 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GLOSSAR, zerlege, type Begriff } from './glossar.ts';
 import { spricht, tr } from './uebersetzen.ts';
-import { ersterAbgleich, champBild, champName } from './zustand.ts';
+import { ersterAbgleich, champBild, champName, neueWege } from './zustand.ts';
+import { wegWeiter } from '../kern/wege.ts';
 
 type K = { children?: ComponentChildren };
 export const weg = signal(location.hash.slice(2) || 'start');
@@ -11,10 +12,13 @@ export const weg = signal(location.hash.slice(2) || 'start');
 export const fenster = { von: (_: string): string | undefined => undefined, /** 0 Startseite, 1 Infos oder Mein Coach, 2 ein Bereich darin */ tiefe: (_: string) => 0 };
 /** Wo man herkam, bevor sich das aktuelle Fenster geöffnet hat. Dorthin führt das Kreuz. */
 export const davor = signal<string | null>(null);
+let spur: string[] = [];
 addEventListener('hashchange', () => {
   const neu = location.hash.slice(2) || 'start', a = fenster.von(weg.value), b = fenster.von(neu), h = document.documentElement, setze = () => { weg.value = neu; };
   // Nur beim Öffnen und Schließen eines Fensters wächst das Symbol. Innerhalb eines Fensters bleibt es ruhig.
-  const ta = fenster.tiefe(weg.value), tb = fenster.tiefe(neu); if (tb > ta) davor.value = weg.value.split('?')[0]; else if (tb < 2) davor.value = null;
+  const ta = fenster.tiefe(weg.value), tb = fenster.tiefe(neu); 
+  spur = wegWeiter(spur, weg.value.split('?')[0], neu.split('?')[0], fenster.von);
+  if (neueWege.peek()) davor.value = spur.at(-1) ?? null; else if (tb > ta) davor.value = weg.value.split('?')[0]; else if (tb < 2) davor.value = null;
   if (ta === tb || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setze();
   const symbol = () => (document.querySelector(`[data-kachel="${tb > ta ? b : a}"] i`) as HTMLElement | null)?.style.setProperty('view-transition-name', 'fenster');
   if (tb > ta) symbol(); h.classList.add('wechselt'); h.dataset.wachs = String(Math.max(ta, tb));

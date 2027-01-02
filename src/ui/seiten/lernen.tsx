@@ -13,7 +13,7 @@ import { LANE, QUELLEN, ROLLENHILFE, THEMEN, themaFuer, type Frage, type Thema }
 import { anteil, ZIELE, type ZielName } from '../../kern/rollenwerte.ts';
 import { REGEL, type RegelId } from '../../kern/regeln.ts';
 import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
-import { bildVon, champions, champName, champSzene, echteSzenen, koennen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, tipp, zeigtHerkunft } from '../zustand.ts';
+import { quizName, neueWege, neuOderAlt, bildVon, champions, champName, champSzene, echteSzenen, koennen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, tipp, zeigtHerkunft } from '../zustand.ts';
 import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Levelkarte, niveau, serie, SpielerKopf, SprungZeile, stand as kassenstand, Stern, Tagesaufgaben, versuche, Zaehler } from '../belohnungen.tsx';
 import { FreundeKarte } from './freunde.tsx';
 import { RangErgebnis, RangKarte, RangSeite, RangZeichen } from './rang.tsx';
@@ -49,30 +49,32 @@ export function LernKarte() {
 /** Das Quiz auf der Startseite: Coins oben, dann Spielerlevel und Serie, ein Tipp führt zur Auswahl. */
 export function QuizKarte() {
   const s = serie(), k = kassenstand.value, l = levelVon(k.xp);
-  return <section class="quizkarte" aria-label="Gankmaster"><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
-    <div class="quizkarte-kopf"><h2><a href="#/lernen">Gankmaster<Icon n="vor" /></a></h2><CoinStand /></div>
+  return <section class="quizkarte" aria-label={quizName()}><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
+    <div class="quizkarte-kopf"><h2><a href="#/lernen">{quizName()}<Icon n="vor" /></a></h2><CoinStand /></div>
     <div class="quizkarte-stand"><Abzeichen xp={k.xp} /><p><b>{titelFuer(l.level)[1]}</b><span>{`Noch ${zahl(l.fehlt)} XP bis Level ${l.level + 1}`}</span></p><a class={`coinstand serienstand ${s.tage ? 'an' : ''}`} href="#/lernen" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</a></div>
-    <div class="quizkarte-fuss"><p><b>{s.tage && !s.heute ? 'Deine Serie wartet' : 'Baron Trail und Training'}</b><span>{s.tage && !s.heute ? 'Eine Runde, und sie läuft weiter.' : 'Such dir aus, was du spielst'}</span></p><a class="knopf voll" href="#/lernen">Los<Icon n="vor" /></a></div></section>;
+    <div class="quizkarte-fuss"><p><b>{s.tage && !s.heute ? 'Deine Serie wartet' : neuOderAlt('Baron Trail, Ranked, Übungen', 'Baron Trail und Training')}</b><span>{s.tage && !s.heute ? 'Eine Runde, und sie läuft weiter.' : 'Such dir aus, was du spielst'}</span></p><a class="knopf voll" href="#/lernen">Los<Icon n="vor" /></a></div></section>;
 }
 
 export function Lernen() {
   useItems(); // lädt schon einmal, damit die Bilder im Quiz sofort da sind
   const r = lernRolle.value, s = stand.value, t = themenStand(r, s), gelernt = t.reduce((n, x) => n + x.gelernt, 0), von = t.reduce((n, x) => n + x.von, 0), f = fehlerVon(r), h = ROLLENHILFE[r];
-  return <Seite titel="Gankmaster">
-    <SpielerKopf />
-    <Block titel="Was willst du spielen?">{rangOffen(kassenstand.value) ? <><RangKarte /><BaronTrail /></> : <><BaronTrail /><RangKarte /></>}<nav class="trainings" aria-label="Training">{TRAINING.map((x) => <a key={x.id} href={`#/lernen/quiz/${x.id}`} data-training={x.id}><TrainingsBild t={x} r={r} /><span class="trainingstext"><b>{x.name}</b><span>{x.text}</span></span><Lohn n={hoechstens(null, RUNDE)} /></a>)}</nav>
-      {kassenstand.value.doppel > 0 && <p class="doppelzeile"><b>2×</b>Deine nächste Runde zählt doppelt</p>}</Block>
-    <Block titel="Heute"><Tagesaufgaben /></Block>
-    <ShopKarte /><FreundeKarte />
-    <Klapp k="karte mehrueben" kopf={<span class="zeilentext"><b class="gross">Gezielt üben</b><span class="leise">Einzelne Themen und deine Rolle</span></span>}>
+  const gezielt = <Klapp k="karte mehrueben" kopf={<span class="zeilentext"><b class="gross">Gezielt üben</b><span class="leise">Einzelne Themen und deine Rolle</span></span>}>
       <a class="karte rollenkarte" href="#/lernen/quiz"><i><Icon n="blitz" /></i><div><b>Gemischte Runde</b><p>{f.length ? <>Auch zu dem, was dir gerade am meisten schadet: {REGEL[f[0]].titel}.</> : <>{RUNDE} Fragen aus allen Themen.</>}</p></div><Icon n="vor" k="pfeil" /></a>
       <nav class="themen" aria-label="Themen">{THEMEN.map((x) => themaFuer(x, r)).map((x) => { const y = t.find((z) => z.thema === x.id)!; return <a key={x.id} href={`#/lernen/quiz/${x.id}`} aria-label={`${x.name}, ${y.gelernt} von ${y.von} gelernt`}><Ring wert={y.gelernt} von={y.von} icon={THEMA_ICON[x.id]} /><b>{x.name}</b><span>{x.text}</span></a>; })}</nav>
       <p class="leise">{`${gelernt} von ${von} Fragen gelernt. Gelernt heißt: zweimal hintereinander richtig.`}</p>
-      <RollenLeiste wert={r} setze={(x) => (gewaehlt.value = x)} /><a class="karte rollenkarte" href={`#/lernen/rolle/${r}`}><i><Icon n={ROLLEN_ICON[r]} /></i><div><b>{ROLLEN_NAME[r]}</b><p>{h.satz}</p></div><Icon n="vor" k="pfeil" /></a></Klapp>
+      <RollenLeiste wert={r} setze={(x) => (gewaehlt.value = x)} /><a class="karte rollenkarte" href={`#/lernen/rolle/${r}`}><i><Icon n={ROLLEN_ICON[r]} /></i><div><b>{ROLLEN_NAME[r]}</b><p>{h.satz}</p></div><Icon n="vor" k="pfeil" /></a></Klapp>;
+  return <Seite titel={quizName()}>
+    <SpielerKopf />
+    <Block titel="Was willst du spielen?">{rangOffen(kassenstand.value) ? <><RangKarte /><BaronTrail /></> : <><BaronTrail /><RangKarte /></>}{neueWege.value && <h3 class="uebungen">Übungen</h3>}<nav class="trainings" aria-label={neuOderAlt('Übungen', 'Training')}>{TRAINING.map((x) => <a key={x.id} href={`#/lernen/quiz/${x.id}`} data-training={x.id}><TrainingsBild t={x} r={r} /><span class="trainingstext"><b>{x.name}</b><span>{x.text}</span></span><Lohn n={hoechstens(null, RUNDE)} /></a>)}</nav>
+      {kassenstand.value.doppel > 0 && <p class="doppelzeile"><b>2×</b>Deine nächste Runde zählt doppelt</p>}</Block>
+    {neueWege.value && gezielt}
+    <Block titel="Heute"><Tagesaufgaben /></Block>
+    {neueWege.value ? <a class="karte rollenkarte" href="#/lernen/laden"><i><Icon n="tasche" /></i><div><b>Shop</b><p>Bilder, Rahmen und Helfer für deine Coins</p></div><Icon n="vor" k="pfeil" /></a> : <ShopKarte />}<FreundeKarte />
+    {!neueWege.value && gezielt}
   </Seite>;
 }
 /** Wie viele Coins eine Runde höchstens bringt */
-const Lohn = ({ n }: { n: number }) => <span class="lohn" role="img" aria-label={`Bis zu ${n} Coins`}><span aria-hidden="true">bis {n}</span><Coin /></span>;
+const Lohn = ({ n }: { n: number }) => <span class="lohn" role="img" aria-label={`Bis zu ${n} Coins`}><span aria-hidden="true">{neuOderAlt(`bis zu ${n}`, `bis ${n}`)}</span><Coin /></span>;
 /** Das Hauptspiel: 36 Level bis zum Baron, für alle gleich und immer schwerer. Danach geht es im Ranked weiter. */
 function BaronTrail() {
   const k = kassenstand.value, n = naechsteStufe(k), da = WEG.filter((x) => geschafft(k, x.id)).length;
@@ -97,7 +99,7 @@ export function RollenSeite({ r }: { r: Rolle }) {
   const h = ROLLENHILFE[r], d = dabei(spiele.value, r), w = rollenWerte.value, [z, setze] = useState<ZielName>('drache'), ich = d[z], alle = anteil(w, z, r);
   // Die Figur läuft zum gewählten Ziel, damit man sieht, wie weit der Weg ist.
   const szene = useMemo(() => stelle({ figuren: LANE, ziel: z, danach: { ich: z === 'drache' ? [60.5, 65.5] : [39, 35] } }, r), [z, r]);
-  return <Seite titel={ROLLEN_NAME[r]} zurueck={['lernen', 'Gankmaster']} unter={h.satz}>
+  return <Seite titel={ROLLEN_NAME[r]} zurueck={['lernen', quizName()]} unter={h.satz}>
     <RollenLeiste wert={r} setze={(x) => { gewaehlt.value = x; location.replace(`#/lernen/rolle/${x}`); }} />
     <Block titel="Deine drei Aufgaben"><ol class="aufgaben">{h.aufgaben.map((a, i) => <li key={a}><i>{i + 1}</i><span><T t={a} /></span></li>)}</ol></Block>
     <Block titel="Was tun, wenn das Ziel kommt?"><div class="karte zielkarte"><TaktikKarte key={z + r} szene={szene} ich={r} fertig ruhig />
@@ -167,7 +169,7 @@ function Spielrunde({ thema, level, training, items, sprung = null, ranked = fal
     if (alle.length === liste.length) { const vor = start.current, b = vor ? [{ t: 0, g: '', ...vor }, ...buch.peek().filter((e) => e.k !== 'start')] : buch.peek(), hoch = Math.max(beginn.hoch, ...alleP.map((_, i) => alleP.slice(0, i + 1).reduce((a, x) => a + x, beginn.lp))), e = rechneAb(b, alle, level, Date.now(), sprung, ranked ? { vorher: beginn.hoch, hoch } : null); setzeE(e); void schreibeBuch(...(vor ? [vor] : []), ...punkt, e.eintrag); start.current = null; }
   };
   const nochmal = () => { const k = kassenstand.peek(); setzeBeginn({ lp: k.lp, hoch: k.lpHoch }); setzeP([]); setzeListe(neu()); setzeNr(0); setzeA([]); setzeE(null); scrollTo(0, 0); };
-  if (!liste.length) return <Seite titel={training?.name ?? 'Quiz'} zurueck={['lernen', 'Gankmaster']}><Leer titel="Gerade sind keine Fragen da"><p>Schau kurz, ob du Internet hast, und versuch es noch einmal.</p></Leer></Seite>;
+  if (!liste.length) return <Seite titel={training?.name ?? 'Quiz'} zurueck={['lernen', quizName()]}><Leer titel="Gerade sind keine Fragen da"><p>Schau kurz, ob du Internet hast, und versuch es noch einmal.</p></Leer></Seite>;
   if (!f && sprung) return <SprungErgebnis antworten={antworten} von={sprung} e={ergebnis} />;
   if (!f && ranked) return <RangErgebnis von={beginn.lp} bis={lp} gut={antworten.filter((a) => a.richtig).length} n={antworten.length} nochmal={nochmal} merk={<Merkliste l={antworten.filter((a) => !a.richtig)} mitFrage />}>{ergebnis && <XpBalken von={ergebnis.vorher.xp} bis={ergebnis.nachher.xp} />}{ergebnis && <CoinZeile e={ergebnis} />}</RangErgebnis>;
   if (!f) return <Auswertung antworten={antworten} r={r} thema={thema} level={level} training={training} e={ergebnis} nochmal={nochmal} />;

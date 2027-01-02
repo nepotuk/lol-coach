@@ -1,4 +1,5 @@
 // Quiz-Ranked: öffnet sich nach dem Baron. Abzeichen, Eingang, die eigene Seite und das Ergebnis einer Runde. Die Punkte rechnet kern/belohnung.ts.
+import { quizName } from '../zustand.ts';
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { geschafft, quizRang, QUIZ_RAENGE, rangHoechstens, rangOffen, RANG_FRAGEN, RANG_RICHTIG, WEG } from '../../kern/belohnung.ts';
@@ -32,8 +33,8 @@ export function RangKarte() {
 
 export function RangSeite() {
   const k = stand.value, r = quizRang(k.lp), hoch = quizRang(k.lpHoch);
-  if (!rangOffen(k)) return <Seite titel="Quiz-Ranked" zurueck={['lernen', 'Gankmaster']}><Leer titel="Erst der Baron, dann die Ränge" icon="drache"><p>Ranked öffnet sich, sobald du Baron Nashor im Baron Trail besiegt hast.</p><Knopf onClick={() => gehe('lernen/karte')}>Zum Baron Trail</Knopf></Leer></Seite>;
-  return <Seite titel="Quiz-Ranked" zurueck={['lernen', 'Gankmaster']}>
+  if (!rangOffen(k)) return <Seite titel="Quiz-Ranked" zurueck={['lernen', quizName()]}><Leer titel="Erst der Baron, dann die Ränge" icon="drache"><p>Ranked öffnet sich, sobald du Baron Nashor im Baron Trail besiegt hast.</p><Knopf onClick={() => gehe('lernen/karte')}>Zum Baron Trail</Knopf></Leer></Seite>;
+  return <Seite titel="Quiz-Ranked" zurueck={['lernen', quizName()]}>
     <div class="karte rangstand"><RangZeichen i={r.i} k="riesig" /><h2>{r.text}</h2><p class="zahlen">{r.i < 7 ? `${r.lp} von 100 Punkten` : `${zahl(r.lp)} Punkte`}</p><Balken anteil={r.anteil} />{r.naechste && <p class="leise">{`Noch ${r.naechste.fehlt} Punkte bis ${r.naechste.text}`}</p>}{k.lpHoch > k.lp && hoch.text !== r.text && <p class="leise">{`Dein bester Rang: ${hoch.text}`}</p>}</div>
     <dl class="rangregeln"><div><dt>Richtig</dt><dd class="gut">{`+${RANG_RICHTIG}`}</dd></div><div><dt>Falsch</dt><dd class="schlecht">{`−${QUIZ_RAENGE[r.i].falsch}`}</dd></div><div><dt>Fragen</dt><dd>{RANG_FRAGEN}</dd></div></dl>
     <p class="leise">Jede Antwort zählt sofort, ohne Joker. Je höher dein Rang, desto schwerer die Fragen und desto mehr kostet ein Fehler. Fällst du in einem Rang auf null, ist er noch eine Runde sicher.</p>

@@ -106,7 +106,7 @@ const server = createServer(async (q, r) => {
       if (p === '/claude') return json(r, await frageClaude(x));
       if (p === '/meta') { try { await gh(['workflow', 'run', 'meta.yml', '-R', await meinRepo(), '-f', 'minuten=120']); return json(r, { ok: true }); } catch { return json(r, { ok: false }); } }
       if (p === '/w/waehle') return json(r, werk.waehle(String(x.id), x.wahl));
-      if (p === '/w/schalte') return json(r, await werk.schalte(x.an === true));
+      if (p === '/w/schalte') return json(r, await werk.schalte(String(x.id ?? 'coachScore'), x.an === true));
       if (p === '/w/starte') return json(r, await werk.starte(CLAUDE, { ...x, id: undefined }));
       if (p === '/w/streiche') return json(r, werk.streiche(String(x.id)));
       if (p === '/w/schlange') return json(r, await werk.weiterSchlange(CLAUDE));

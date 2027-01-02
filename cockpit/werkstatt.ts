@@ -15,6 +15,7 @@ const ORT = join(DATEN, 'werkstatt');
 export const BILDER = process.env.BILDER ?? join(homedir(), '.lol-cockpit/bilder');
 type Pruefung = { tests: boolean | null; bau: boolean | null; text: string; /** Ende der Ausgabe, damit Claude beim Weitermachen den Grund kennt */ grund?: string };
 export interface Vergleich { seite: string; vorher: string | null; nachher: string }
+import { VERSUCHE } from './funktionen.ts';
 export interface Auftrag { id: string; art: Art; text: string; punkte: string[]; start: number; ende: number | null; stand: 'laeuft' | 'prueft' | 'fertig' | 'rot' | 'fehler' | 'gestoppt' | 'verworfen' | 'zurueck'; schritte: { zeit: number; text: string }[]; antwort: string; sitzung: string | null; vorher: string | null; nachher: string | null; dateien: string[]; pruefung: Pruefung | null; freigaben: Freigabe[]; veroeffentlicht?: number; bilder?: string[]; vergleich?: Vergleich[] }
 
 export const lies = <T,>(n: string, sonst: T): T => { try { return JSON.parse(readFileSync(join(ORT, n), 'utf8')) as T; } catch { return sonst; } };
@@ -247,13 +248,14 @@ export const belegt = () => !!jetzt || sperre;
 export async function gesperrt<T>(f: () => Promise<T>): Promise<T> { sperre = true; try { return await f(); } finally { sperre = false; if (!halt && CLAUDE) void weiterSchlange(CLAUDE); } }
 export function beende() { prozess?.kill(); }
 /** Schaltet eine Funktion zum Testen aus oder wieder ein. Geht sofort ins private Daten-Repo, weil die App es von dort liest. */
-export async function schalte(an: boolean) {
+export async function schalte(id: string, an: boolean) {
+  const v = VERSUCHE.find((x) => x.id === id); if (!v) return { ok: false, text: 'Diesen Schalter gibt es nicht.' };
   if (holt || sichert) return { ok: false, text: 'Einen Moment, es wird gerade etwas gesichert.' }; sichert = true;
   try {
-    const p = 'einstellungen/versuche.json', d = (...a: string[]) => ruf('git', a, DATEN), fertig = { ok: true, text: an ? 'Wieder eingeschaltet. In der App erscheint er gleich.' : 'Ausgeschaltet. In der App verschwindet er gleich.' }, setze = () => writeFileSync(join(DATEN, p), JSON.stringify({ ...versuche(), coachScore: { an, zeit: Date.now() } }, null, 1) + '\n');
+    const p = 'einstellungen/versuche.json', d = (...a: string[]) => ruf('git', a, DATEN), fertig = { ok: true, text: an ? v.an : v.aus }, setze = () => writeFileSync(join(DATEN, p), JSON.stringify({ ...versuche(), [v.id]: { an, zeit: Date.now() } }, null, 1) + '\n');
     if (PROBE) { setze(); return fertig; }
     const z = await d('pull', '--rebase', '--autostash', '-q'); if (!z.ok) { await d('rebase', '--abort'); return { ok: false, text: 'GitHub ist gerade nicht erreichbar. Es wurde nichts geändert.' }; }
-    setze(); await d('add', '--', p); if (!(await d('commit', '-m', `Coach Score ${an ? 'ein' : 'aus'}`, '--', p)).ok) return { ok: false, text: 'Das hat nicht geklappt. Versuch es gleich noch einmal.' };
+    setze(); await d('add', '--', p); if (!(await d('commit', '-m', `${v.titel} ${an ? 'ein' : 'aus'}`, '--', p)).ok) return { ok: false, text: 'Das hat nicht geklappt. Versuch es gleich noch einmal.' };
     if ((await d('push', '-q')).ok || ((await d('pull', '--rebase', '--autostash', '-q')).ok && (await d('push', '-q')).ok)) return fertig;
     // Der Schalter muss zeigen, was wirklich gilt. Deshalb kommt der eigene Schritt wieder weg, alles andere im Ordner bleibt.
     await d('rebase', '--abort'); await d('reset', '-q', '--soft', 'HEAD~1'); await d('restore', '--source=HEAD', '--staged', '--worktree', '--', p); return { ok: false, text: 'GitHub hat es nicht angenommen. Es wurde nichts geändert, versuch es gleich noch einmal.' };

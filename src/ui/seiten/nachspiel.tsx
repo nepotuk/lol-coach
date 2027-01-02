@@ -11,10 +11,11 @@ import { REGEL, wichtigste } from '../../kern/regeln.ts';
 import { zielFuer, zielStand, zielText } from '../../kern/muster.ts';
 import { planZu } from '../../kern/plan.ts';
 import { minute, prozent, vorWieLange } from '../../kern/format.ts';
-import { tipp, alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, helfer, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
+import { UEBEN } from '../../kern/wege.ts';
+import { neueWege, tipp, alleSpiele, champName, champSzene, champions, durchgegangen, fehltSpiel, helfer, holeNachSpiel, jetztLaden, ladeStatus, merkeDurchgegangen, modiSpiele, nimmZiel, offeneHand, plaene, spiele, testmodus, wartetAufLaden, werteSpiel, zielAuf, zugang } from '../zustand.ts';
 import { TodesFeld } from '../diagramme.tsx';
 import { AlleImModus, AlleZehn, GegenGegner } from '../spielwerte.tsx';
-import { Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
+import { davor, Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { PlanRueckblick } from './plan.tsx';
 import { SpielZeile } from './spiele.tsx';
 import { Schritte } from './vorspiel.tsx';
@@ -50,12 +51,14 @@ export function Durchgang({ id }: { id: string }) {
   useEffect(() => { if (k && letzter) void merkeDurchgegangen(k.start); }, [letzter, k?.start]);
   if (!k) return <Seite titel="Matchplan"><Leer titel="Dieses Spiel gibt es nicht"><p>Vielleicht wurde es noch nicht auf dieses Gerät übertragen.</p></Leer></Seite>;
   const titel = { ergebnis: k.sieg ? 'Gewonnen!' : 'Verloren, aber nicht umsonst', tod: 'Daraus lernst du', plan: 'Dein Plan und was daraus wurde', punkt: 'Fürs nächste Spiel' }[jetzt.art];
+  // Wer aus einem Spiel kommt, landet am Ende wieder dort.
+  const her = neueWege.value && davor.value?.startsWith('spiele/') ? davor.value : null;
   return <div class="seite quizseite durchgang">
-    <div class="rundenkopf"><a href="#/nachspiel" class="rund" aria-label="Schließen"><Icon n="kreuz" /></a><div class="rundenbalken" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={liste.length} aria-valuenow={n + 1}><i style={{ '--anteil': (n + 1) / liste.length } as any} /></div><span class="zahlen leise">{`${n + 1} von ${liste.length}`}</span></div>
+    <div class="rundenkopf"><a href={`#/${her ?? 'nachspiel'}`} class="rund" aria-label="Schließen"><Icon n="kreuz" /></a><div class="rundenbalken" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={liste.length} aria-valuenow={n + 1}><i style={{ '--anteil': (n + 1) / liste.length } as any} /></div><span class="zahlen leise">{`${n + 1} von ${liste.length}`}</span></div>
     <div class="schrittkarte" key={n}><header class="kopf"><h1 tabIndex={-1} ref={kopf}>{titel}</h1></header>
       {jetzt.art === 'ergebnis' ? <ErgebnisSchritt k={k} s={s} m={m} /> : jetzt.art === 'tod' ? <TodSchritt s={mitToden!} lehre={jetzt.lehre} /> : jetzt.art === 'plan' ? <PlanRueckblick s={s!} ohneTitel /> : s ? <PunktSchritt s={s} /> : <ModusSchritt m={m!} />}</div>
     <div class="schrittleiste"><div>{n > 0 && <button type="button" class="rund" aria-label="Zurück" onClick={() => setze(n - 1)}><Icon n="zurueck" /></button>}
-      <Knopf onClick={() => (letzter ? gehe('start') : setze(n + 1))}>{letzter ? 'Fertig' : 'Weiter'}</Knopf></div></div>
+      <Knopf onClick={() => (letzter ? gehe(her ?? 'start') : setze(n + 1))}>{letzter ? (her ? 'Zurück zum Spiel' : 'Fertig') : 'Weiter'}</Knopf></div></div>
   </div>;
 }
 
@@ -84,7 +87,7 @@ function PunktSchritt({ s }: { s: Spiel }) {
   // Ziele zählen nur in Ranked und Normal, deshalb gibt es hier in Swiftplay keins.
   const swift = istSwift(s), b = wichtigste(werteSpiel(s).befunde, 1)[0], eins = einRat(s), z = swift ? null : zielAuf(s.rolle), st = z && zielStand(z, spiele.value), hier = st?.spiele.find((x) => x.id === s.id)?.geschafft, neu = b && !swift && (!z || z.regel !== b.regel) ? zielFuer(b.regel, s.rolle, spiele.value) : null;
   return <>{b ? <><section class="merksatz"><h2>{REGEL[b.regel].titel}</h2><p><T t={b.was} /></p></section>
-      <Karte k="rat merkkarte"><b>So geht es besser</b><p><T t={tipp(b.regel).naechstes} /></p>{neu && <Knopf art={z ? 'sanft' : 'voll'} onClick={() => void nimmZiel(neu)}>Als Ziel nehmen</Knopf>}</Karte></>
+      <Karte k="rat merkkarte"><b>So geht es besser</b><p><T t={tipp(b.regel).naechstes} /></p>{neu && <Knopf art={z ? 'sanft' : 'voll'} onClick={() => void nimmZiel(neu)}>Als Ziel nehmen</Knopf>}{neueWege.value && <Knopf art={neu ? 'text' : 'sanft'} onClick={() => gehe(`lernen/quiz/${UEBEN[b.regel]}`)}>Passende Fragen üben</Knopf>}</Karte></>
       : eins ? <section class="merksatz"><h2>Nimm dir eins vor</h2><p><T t={eins} /></p></section>
       : <section class="merksatz"><h2>Kein auffälliger Fehler</h2><p>In diesem Spiel ist nichts aufgefallen, das dich viel gekostet hat. Spiel genau so weiter.</p></section>}
     {z && st && <Block titel={`Dein Ziel als ${ROLLEN_NAME[s.rolle]}`}><Karte><p><b><T t={zielText(z)} /></b></p>

@@ -13,7 +13,7 @@ import './ui/stil/guide.css';
 import './ui/stil/wertung.css';
 import './ui/stil/diagramme.css';
 import { ROLLEN, type Rolle } from './kern/typen.ts';
-import { alleSpiele, bereit, cockpit, inStatistik, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zaehleBereich, zurueck } from './ui/zustand.ts';
+import { neueWege, alleSpiele, bereit, cockpit, inStatistik, zeigtDesign, meldung, rolle, schema, merkeGesehen, nimmZurueck, spiele, sprache, starte, zaehleBereich, zurueck } from './ui/zustand.ts';
 import { BegriffBlatt, Icon, davor, fenster, weg } from './ui/teile.tsx';
 import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
@@ -83,7 +83,7 @@ function App() {
   const oben = !!f && t.length === 1 && (t[0] === f.id || t[0] === 'nachspiel');
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}
     <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-stufe={!f ? 0 : f.gruppe ? 2 : 1} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
-      {f && <div class="fensterkopf"><i><Symbol n={f.icon} /></i><b>{name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
+      {f && <div class="fensterkopf"><i><Symbol n={f.icon} /></i><b>{neueWege.value && t[0] === 'nachspiel' && t[1] ? 'Spielauswertung' : name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}
       {bereit.value && <><Hinweise /><div class="wechsel" key={w}><Inhalt t={t} /></div></>}</main>
     <div class="toast" role="status" aria-live="polite">{meldung.value && <span>{meldung.value}{zurueck.value && <button type="button" onClick={nimmZurueck}>Rückgängig</button>}</span>}</div><BegriffBlatt /><SymbolFarben /></>;
 }

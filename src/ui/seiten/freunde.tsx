@@ -5,7 +5,7 @@ import { gewollt, kennung, meinStand, rangliste, restTage, wocheVon, type Platz,
 import { liesRiotId } from '../../kern/riotid.ts';
 import { TEST_ID } from '../../kern/testdaten.ts';
 import { mehrzahl, zahl } from '../../kern/format.ts';
-import { freunde, freundesliste, frischeFreunde, holeFreunde, konto, quizwahl, setzeFreunde, testmodus, zeige } from '../zustand.ts';
+import { quizName, freunde, freundesliste, frischeFreunde, holeFreunde, konto, quizwahl, setzeFreunde, testmodus, zeige } from '../zustand.ts';
 import { buch } from '../belohnungen.tsx';
 import { Blatt, Block, Icon, Knopf, Leer, Portrait, Seite } from '../teile.tsx';
 
@@ -56,10 +56,10 @@ export function Freunde() {
   // Der Abgleich läuft bei GitHub und braucht einen Moment. Solange die Seite offen ist, wird ein paar Minuten lang nachgesehen.
   useEffect(() => { void frischeFreunde(10); }, []);
   useEffect(() => { let n = 0; const t = setInterval(() => { if (n++ > 9) clearInterval(t); else if (document.visibilityState === 'visible') void holeFreunde(); }, 20000); return () => clearInterval(t); }, [freundesliste.value]);
-  if (!id) return <Seite titel="Rift Friends" zurueck={['lernen', 'Gankmaster']}><Leer titel="Erst verbinden"><p>Trag auf der Startseite deine Riot-ID ein, dann kannst du Freunde hinzufügen.</p></Leer></Seite>;
-  if (!dabei) return <Seite titel="Rift Friends" zurueck={['lernen', 'Gankmaster']}><Anfragen /><div class="karte mitmachen"><Icon n="krone" /><h2>Wer holt die meisten XP?</h2><p>Jede Woche von Montag bis Sonntag. Jede Runde in Gankmaster zählt.</p><Geteilt /><Knopf onClick={() => void setzeFreunde({ dabei: true })}>Mitmachen</Knopf></div></Seite>;
+  if (!id) return <Seite titel="Rift Friends" zurueck={['lernen', quizName()]}><Leer titel="Erst verbinden"><p>Trag auf der Startseite deine Riot-ID ein, dann kannst du Freunde hinzufügen.</p></Leer></Seite>;
+  if (!dabei) return <Seite titel="Rift Friends" zurueck={['lernen', quizName()]}><Anfragen /><div class="karte mitmachen"><Icon n="krone" /><h2>Wer holt die meisten XP?</h2><p>Jede Woche von Montag bis Sonntag. Jede Runde in Gankmaster zählt.</p><Geteilt /><Knopf onClick={() => void setzeFreunde({ dabei: true })}>Mitmachen</Knopf></div></Seite>;
   const da = new Set(meineFreunde().map((x) => kennung(x.id))), wartet = gewollt(freundesliste.value).filter((x) => !da.has(kennung(x))), tage = restTage(quizTag(Date.now()));
-  return <Seite titel="Rift Friends" zurueck={['lernen', 'Gankmaster']}>
+  return <Seite titel="Rift Friends" zurueck={['lernen', quizName()]}>
     <Anfragen />
     <Block titel="Wochen-Battle" neben={<span class="leise">{tage === 1 ? 'Endet heute' : `Noch ${tage} Tage`}</span>}><Wochenliste tippe={setzeWer} /></Block>
     <Block titel="Freund hinzufügen"><Hinzufuegen /></Block>

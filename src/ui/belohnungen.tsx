@@ -5,7 +5,7 @@ import type { ComponentChildren } from 'preact';
 import { aufgaben, benutzt, geschafft, KAPITEL, kasse, levelVon, naechsteStufe, naechsterTitel, offen, quizTag, sprungOffen, sprungVon, uebersprungen, serieAus, startEintrag, stufenVon, titelFuer, TRUHE, WAREN, type Kapitel, type Sorte, type Stufe } from '../kern/belohnung.ts';
 import { mehrzahl, ort, zahl } from '../kern/format.ts';
 import { quizSchwere } from '../kern/koennen.ts';
-import { champSzene, koennen, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
+import { quizName, champSzene, koennen, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
 import { GRUBEN_BILD } from './taktik.tsx';
 import type { GrubenId } from '../kern/gruben.ts';
 import { Icon, Knopf, Seite } from './teile.tsx';
@@ -91,7 +91,7 @@ export function Levelkarte({ unten }: { /** Was nach dem Baron kommt */ unten?: 
   const s = stand.value, ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => ref.current?.querySelector('.dran')?.scrollIntoView({ block: 'center' })); return () => clearTimeout(t); }, []);
   const Kopf = ({ k, nr, zu, sterne, von }: { k: Kapitel; nr: number; zu: boolean; sterne: number; von: number }) => <header style={{ '--ton': GRUBEN_BILD[k.boss].farbe } as any} class={zu ? 'gesperrt' : ''}><div><small>{`Kapitel ${nr}`}</small><h2>{k.name}</h2><p>{k.text}</p></div><span class="sternzahl"><Stern an={sterne > 0} />{`${sterne} von ${von}`}</span></header>;
-  return <Seite titel="Baron Trail" zurueck={['lernen', 'Gankmaster']} neben={<CoinStand />}><div class="levelkarte" ref={ref}>
+  return <Seite titel="Baron Trail" zurueck={['lernen', quizName()]} neben={<CoinStand />}><div class="levelkarte" ref={ref}>
     {KAPITEL.map((k, i) => { const l = stufenVon(k), fertig = l.filter((x) => geschafft(s, x.id)).length; return <section key={k.id}><Kopf k={k} nr={i + 1} zu={!offen(s, l[0].id)} sterne={l.reduce((a, x) => a + (s.sterne.get(x.id) ?? 0), 0)} von={12} />{sprungVon(s) === k && <SprungZeile />}<Weg k={k} stufen={l} fertig={fertig} /></section>; })}
     {unten}
   </div></Seite>;

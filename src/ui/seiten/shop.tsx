@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { bildWare, HELFER, helferKauf, helferStand, kaufbar, quizTag, WAREN, type Helfer, type Sorte, type Ware } from '../../kern/belohnung.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { zahl } from '../../kern/format.ts';
-import { alleSpiele, champName, champions, champSzene, konto, rolle, schreibeBuch, setzeQuizwahl, spiele, zeige } from '../zustand.ts';
+import { quizName, alleSpiele, champName, champions, champSzene, konto, rolle, schreibeBuch, setzeQuizwahl, spiele, zeige } from '../zustand.ts';
 import { Coin, Gruss, Schild, serie, stand, wahl } from '../belohnungen.tsx';
 import { Blatt, Block, Icon, Knopf, Seite, Wahl } from '../teile.tsx';
 import { Picker } from './konter.tsx';
@@ -40,7 +40,7 @@ export function Laden() {
   const kaufe = async (w: Ware) => { setzeSicht(null); if (kaufbar(w, stand.peek()) !== 'ja') return; await schreibeBuch({ a: 'kauf', k: `kauf-${w.id}`, was: w.id, coins: -w.preis }); await benutze(w); zeige(`${w.name} gehört jetzt dir`); };
   const hilf = async (h: Helfer) => { if (helferStand(h, stand.peek(), serie(), heute) !== 'ja') return; await schreibeBuch(helferKauf(h, stand.peek(), heute)); zeige(h.id === 'schild' ? 'Dein Schild ist bereit' : 'Deine nächste Runde zählt doppelt'); };
   const z = sicht ? kaufbar(sicht, s) : 'da';
-  return <Seite titel="Shop" zurueck={['lernen', 'Gankmaster']} neben={<span class="coinstand"><Coin />{zahl(s.coins)}</span>} unter="Coins gibt es für Runden, neue Sterne, Bosse und die Tagestruhe.">
+  return <Seite titel="Shop" zurueck={['lernen', quizName()]} neben={<span class="coinstand"><Coin />{zahl(s.coins)}</span>} unter="Coins gibt es für Runden, neue Sterne, Bosse und die Tagestruhe.">
     <Wahl<Abteilung> name="Abteilung" wert={a} setze={(x) => (abteilung.value = x)} werte={[['profil', 'Dein Profil'], ['quiz', 'Dein Quiz'], ['helfer', 'Helfer']]} />
     {a === 'profil' && <Gruss champ={letzter()} vorn={konto.value ? 'Willkommen zurück,' : undefined} name={konto.value?.name ?? 'Herzlich willkommen'} />}
     {a === 'helfer' ? <ul class="helferliste">{HELFER.map((h) => { const x = helferStand(h, s, serie(), heute); return <li key={h.id} class="karte helferkarte"><HelferBild h={h} /><div><b>{h.name}</b><p>{h.text}</p><span class="leise">{h.id === 'schild' ? `Du hast ${serie().schilde} von 2` : x === 'aktiv' ? 'Bereit für deine nächste Runde' : 'Gilt für eine Runde'}</span></div>

@@ -5,7 +5,8 @@ import { Speicher, type Datei } from '../../src/abgleich/speicher.ts';
 import { ROLLEN } from '../../src/kern/typen.ts';
 import { bestand, geoeffnet, nutzung, type Nutzer } from '../bestand.ts';
 import { juengste, LEER, neuFuerAlle, vereinePost, type Bestellung, type GhCommit, type HandyAuftrag, type MacStand, type Post, type Wahlen } from '../handyregeln.ts';
-import type { Versuche } from '../../src/kern/wertung.ts';
+import { VERSUCHE } from '../funktionen.ts';
+import type { VersuchId, Versuche } from '../../src/kern/wertung.ts';
 import type { Art, Fahrplan, OhneKi, RiotPlan, Punkt, Wahl, Wartend, Weiter } from '../werkregeln.ts';
 import type { Freigabestand } from '../freigabe.ts';
 import type { Auftrag } from '../werkstatt.ts';
@@ -106,13 +107,13 @@ export async function sammle(minuten: number): Promise<boolean> {
 }
 
 export const versuche = computed(() => lies<Versuche>('einstellungen/versuche.json'));
-/** Schaltet den Coach Score aus oder wieder ein. Die App liest die Datei beim nächsten Abgleich. */
-export async function schalte(an: boolean): Promise<boolean> {
+/** Schaltet eine neue Funktion aus oder wieder ein. Die App liest die Datei beim nächsten Abgleich. */
+export async function schalte(id: VersuchId, an: boolean): Promise<boolean> {
   const p = 'einstellungen/versuche.json';
   // Hat gerade jemand anders geschrieben, wird der neue Stand geholt und es geht noch einmal los.
   for (let n = 0; n < 3; n++) try {
     const d = await gh!.datei(p); let alt: Versuche = {}; try { alt = d ? JSON.parse(d.text) : {}; } catch { /* unlesbar: neu schreiben */ }
-    const x: Versuche = { ...alt, coachScore: { an, zeit: Date.now() } }, sha = await gh!.schreibe(p, zuBase64(JSON.stringify(x, null, 1) + '\n'), d?.sha ?? null, `Coach Score ${an ? 'ein' : 'aus'}`); dateien.set(p, { pfad: p, sha, inhalt: x }); version.value++; return true;
+    const x: Versuche = { ...alt, [id]: { an, zeit: Date.now() } }, sha = await gh!.schreibe(p, zuBase64(JSON.stringify(x, null, 1) + '\n'), d?.sha ?? null, `${VERSUCHE.find((v) => v.id === id)!.titel} ${an ? 'ein' : 'aus'}`); dateien.set(p, { pfad: p, sha, inhalt: x }); version.value++; return true;
   } catch { /* nächster Versuch */ }
   return false;
 }

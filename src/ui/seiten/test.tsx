@@ -1,7 +1,7 @@
 // Testzugang für Freunde und Rückmeldungen an den Besitzer der App.
 import { useState } from 'preact/hooks';
 import { vorWieLange } from '../../kern/format.ts';
-import { feedback, konto, schickeFeedback, zeige, zugang, type Feedback } from '../zustand.ts';
+import { neueWege, feedback, konto, schickeFeedback, zeige, zugang, type Feedback } from '../zustand.ts';
 import { Block, Icon, Karte, Knopf, Seite, Wahl, gehe } from '../teile.tsx';
 import { gastRepos, verbindeMitCode } from './anmeldung.tsx';
 import { KontoFeld } from './mehr.tsx';
@@ -23,7 +23,7 @@ export function Rueckmeldung() {
 export function Testzugang() {
   const [code, setze] = useState(''), [f, setzeF] = useState(''), [l, setzeL] = useState(false), repos = gastRepos(), z = zugang.value;
   if (z && !repos.includes(z.repo)) return <Seite titel="Testzugang"><Karte><p>Dieses Gerät ist schon mit eigenen Daten verbunden. Der Testzugang ist für das Handy oder den Rechner deines Freundes.</p></Karte></Seite>;
-  return <Seite titel="Willkommen beim Test" unter="Gankmaster zeigt dir nach dem Spiel, was dich Spiele kostet.">
+  return <Seite titel="Willkommen beim Test" zurueck={neueWege.value ? ['start', 'Startseite'] : undefined} unter="Gankmaster zeigt dir nach dem Spiel, was dich Spiele kostet.">
     {!z ? <Block titel="1. Code einfügen"><form class="karte formular" onSubmit={async (e) => { e.preventDefault(); if (!code.trim()) { setzeF('Füg zuerst den Code ein, den du bekommen hast.'); return; } setzeL(true); const x = await verbindeMitCode(code.trim()); setzeL(false); setzeF(x ?? ''); if (!x) setze(''); }}>
       <label for="code">Dein Zugangscode</label><input id="code" type="password" value={code} onInput={(e) => setze(e.currentTarget.value)} autocomplete="off" autocapitalize="none" spellcheck={false} aria-describedby="cf" aria-invalid={!!f} />
       <p id="cf" class={f ? 'fehlertext' : 'leise'} role={f ? 'alert' : undefined}>{f || 'Er bleibt nur auf diesem Gerät.'}</p><Knopf type="submit" disabled={l}>{l ? 'Prüft …' : 'Weiter'}</Knopf></form></Block>

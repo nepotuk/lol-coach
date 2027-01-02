@@ -7,8 +7,8 @@ import { wissen } from '../../kern/wissen.ts';
 import { konterBild, konterGeaendert, konterStand, meineChampions, type KonterStand } from '../../kern/konter.ts';
 import { begruende, OHNE_GRUND } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent } from '../../kern/format.ts';
-import { champName, champions, konterCoach as konter, konterPlatz, lernen, metaCoach as meta, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
-import { Auswahl, Balken, Blatt, Block, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
+import { neueWege, champName, champions, konterCoach as konter, konterPlatz, lernen, metaCoach as meta, setzeLernen, spiele, sprache, zeigtHerkunft } from '../zustand.ts';
+import { davor, Auswahl, Balken, Blatt, Block, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, Zeile, gehe, type IconName } from '../teile.tsx';
 import { KannIch, KeineMeta, metaRolle, RollenWahl } from './champions.tsx';
 
 type Spielart = 'karten' | 'schwach' | 'stark' | 'runde';
@@ -48,7 +48,7 @@ function waehle(r: Rolle, zuletzt: string[], passt: (id: string) => boolean, aus
 }
 
 export function Trainer({ art }: { art: Spielart }) {
-  const r = metaRolle.value, name = ARTEN.find((a) => a[0] === art)?.[1] ?? 'Konter-Trainer', zurueck: [string, string] = ['champions', 'Trainer'];
+  const r = metaRolle.value, name = ARTEN.find((a) => a[0] === art)?.[1] ?? 'Konter-Trainer', zurueck: [string, string] = neueWege.value && davor.value === 'training' ? ['training', 'Fehler & Ziele'] : ['champions', 'Trainer'];
   if (!(art === 'runde' ? alleIds(r) : ids(r)).length) return <Seite titel={name} zurueck={zurueck}><Leer titel="Keine eindeutigen Fragen" icon="champions"><p>Hier ist noch kein Champion dabei. Wähl eine andere Gruppe.</p></Leer></Seite>;
   return <Seite titel={name} zurueck={zurueck}>{art === 'karten' ? <Karten r={r} /> : <Quiz r={r} art={art} />}</Seite>;
 }

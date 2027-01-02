@@ -6,7 +6,7 @@ import '../seite/werk.css';
 import '../seite/sammler.css';
 import './handy.css';
 import { RiotRegeln, RiotTexte, RiotTuer } from '../riotseite.tsx';
-import { COACH_SCORE, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
+import { VERSUCHE, versuchAn, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import { bestellt, MINUTEN } from '../handyregeln.ts';
 import { deineListe, gruss, istAufgabe, istFreigabe, istNeues, wegStand, type Art, type Fahrplan, type Notiz, type Punkt, type Quelle, type Schritt } from '../werkregeln.ts';
 import { regelnVeraltet } from '../../src/kern/schulfragen.ts';
@@ -108,9 +108,8 @@ function Nutzer() {
 const Mehr = () => <><ul class="liste">{([['fassungen', 'Was du schon hast und deine Tester noch nicht'], ['verlauf', 'Was Claude am Mac gebaut hat'], ['weg', 'App Store und KI abbauen'], ['kann', 'Alle Funktionen, zum Ansehen'], ['stand', 'App, Spiele und Zahlen im Blick'], ['riot', 'Was Riot hergibt und was gesperrt ist']] as [keyof typeof MEHR, string][]).map(([k, t]) => <Zeile key={k} titel={MEHR[k]} was={t} los={() => gehe(k)} />)}</ul>
   <Knopf onClick={() => d.zurApp('start')}>Zur App</Knopf></>;
 function Test() {
-  const c = d.versuche.value?.coachScore ?? { an: false }, [tut, setze] = useState(false);
-  const los = async () => { setze(true); const an = !c.an; sage((await d.schalte(an)) ? (an ? 'Wieder eingeschaltet.' : 'Ausgeschaltet. In der App verschwindet er gleich.') : 'Das hat nicht geklappt. Prüf dein Internet.'); setze(false); };
-  return <section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste"><li><div class="zeile"><h3>{COACH_SCORE.titel}</h3><span class={`marke ${c.an ? 'gut' : ''}`}>{c.an ? 'An' : 'Aus'}</span></div><p class="leise">{COACH_SCORE.text}</p><div class="reihe">{c.an && <Knopf haupt onClick={() => d.zurApp(COACH_SCORE.ziel)}>Ansehen</Knopf>}<Knopf haupt={!c.an} disabled={tut} onClick={() => void los()}>{c.an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li></ul></section>;
+  const [tut, setze] = useState(false), los = async (v: (typeof VERSUCHE)[number], an: boolean) => { setze(true); sage((await d.schalte(v.id, an)) ? (an ? v.an : v.aus) : 'Das hat nicht geklappt. Prüf dein Internet.'); setze(false); };
+  return <section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste">{VERSUCHE.map((v) => { const an = versuchAn(d.versuche.value, v.id); return <li key={v.id}><div class="zeile"><h3>{v.titel}</h3><span class={`marke ${an ? 'gut' : ''}`}>{an ? 'An' : 'Aus'}</span></div><p class="leise">{v.text}</p><div class="reihe">{an && <Knopf haupt onClick={() => d.zurApp(v.ziel)}>Ansehen</Knopf>}<Knopf haupt={!an} disabled={tut} onClick={() => void los(v, !an)}>{an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li>; })}</ul></section>;
 }
 function Fassungen() {
   useEffect(() => { void d.holeNeues(); }, []); const n = d.neues.value, f = d.freigaben.value[0], namen = d.plaetze.value.map((p) => p.name), alle = useState(false);

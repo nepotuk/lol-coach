@@ -7,7 +7,10 @@ export const ROH = ['k', 'd', 'a', 'cs', 'gold', 'schaden', 'vision', 'ziele', '
 const PFLICHT = 8;
 export type Roh = (number | null)[];
 /** Schalter in einstellungen/versuche.json. Nur ein ausdrückliches „an“ schaltet ein. */
-export interface Versuche { coachScore?: { an: boolean; zeit: number } }
+export type VersuchId = 'coachScore' | 'neueWege';
+export type Versuche = Partial<Record<VersuchId, { an: boolean; zeit: number }>>;
+/** Die klareren Wege und Namen vom 2. Januar. Sie gelten, bis sie im Cockpit zurückgenommen werden. */
+export const neueWegeAn = (v: Versuche | null | undefined) => v?.neueWege?.an !== false;
 export const wertungAn = (v: Versuche | null | undefined) => v?.coachScore?.an === true;
 
 const MONSTER = new Set(['DRAGON', 'BARON_NASHOR', 'RIFTHERALD', 'HORDE', 'ATAKHAN']);

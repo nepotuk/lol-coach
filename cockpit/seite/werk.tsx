@@ -3,7 +3,7 @@ import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { deineListe, istAufgabe, darfFragen, geplant, gruss, IDEEN_SUCHE, istFreigabe, istNeues, type Art, type Punkt, type Wahl, type Wartend, type Weiter, wegStand, type Fahrplan, type Notiz, type OhneKi, type RiotPlan, type Quelle, type Schritt } from '../werkregeln.ts';
-import { COACH_SCORE, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
+import { VERSUCHE, versuchAn, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import type { Auftrag, Probe, Vergleich } from '../werkstatt.ts';
 import { RiotRegeln, RiotTexte, RiotTuer } from '../riotseite.tsx';
 import { ChampionStand, SammlerSeite } from './sammler.tsx';
@@ -120,8 +120,7 @@ const IDEEN: [string, string, string][] = [['neu', 'Neue Funktionen', 'Das gibt 
 /** Alles Neue an einem Ort: was gerade dazukam, was dazukommen könnte und was die App schon kann */
 function Neues({ s }: { s: Stand }) {
   const frisch = FUNKTIONEN.filter((f) => istFrisch(f)), ideen = s.punkte.filter((p) => istNeues(p) && p.status === 'offen'), offen = ideen.filter((p) => !s.wahl[p.id]?.wahl).length, ja = offeneJa(s).filter(istNeues).length, sucht = s.auftrag?.art === 'vorschlaege';
-  const an = s.versuche.coachScore?.an === true;
-  return <>{<section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste"><li><div class="zeile"><div><h3>{COACH_SCORE.titel}</h3><p class="leise">{COACH_SCORE.text}</p></div><span class={`marke ${an ? 'gut' : ''}`}>{an ? 'An' : 'Aus'}</span></div><div class="reihe">{an && <Knopf onClick={() => (zeig.value = { ziel: COACH_SCORE.ziel })}>Ansehen</Knopf>}<Knopf haupt={!an} disabled={!!beschaeftigt.value} onClick={() => void sende('schalte', { an: !an })}>{an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li></ul></section>}
+  return <><section class="teil"><h2>Neu hinzugefügt (Test)</h2><ul class="liste">{VERSUCHE.map((v) => { const an = versuchAn(s.versuche, v.id); return <li key={v.id}><div class="zeile"><div><h3>{v.titel}</h3><p class="leise">{v.text}</p></div><span class={`marke ${an ? 'gut' : ''}`}>{an ? 'An' : 'Aus'}</span></div><div class="reihe">{an && <Knopf onClick={() => (zeig.value = { ziel: v.ziel })}>Ansehen</Knopf>}<Knopf haupt={!an} disabled={!!beschaeftigt.value} onClick={() => void sende('schalte', { id: v.id, an: !an })}>{an ? 'Rückgängig' : 'Wieder einschalten'}</Knopf></div></li>; })}</ul></section>
     {frisch.length > 0 && <section class="teil"><div><h2>Frisch eingebaut</h2><p class="leise">Tippe auf „Ansehen“, dann öffnet es sich rechts in deiner App.</p></div><ul class="kacheln">{frisch.map((f) => <li key={f.ziel}><h3>{f.titel}</h3><p class="leise klein">{f.text}</p><Ansehen f={f} /></li>)}</ul></section>}
     <section class="teil"><div class="reihe aus"><div><h2>{offen ? `${offen} ${offen === 1 ? 'Idee wartet' : 'Ideen warten'} auf dich` : 'Neue Ideen'}</h2><p class="leise">Ja heißt: Die Idee steht unter „Start“ zum Bauen bereit. Es startet nichts von selbst.</p></div>
       <div class="reihe">{ja > 0 && <Knopf haupt onClick={() => { art.value = 'bauen'; gehe('start'); }}>{`Zum Bauen (${ja})`}</Knopf>}<Knopf disabled={!s.claudeDa || !!s.auftrag || !!beschaeftigt.value} onClick={() => void sende('starte', { art: 'vorschlaege', text: IDEEN_SUCHE })}>Neue Ideen suchen</Knopf></div></div>
