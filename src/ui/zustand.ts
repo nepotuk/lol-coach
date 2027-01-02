@@ -20,7 +20,8 @@ import { matchupFinder, mitVergleich } from '../kern/konter.ts';
 import { letzterRang, naechsterRang, rangDatei, rangIdAus, rangIdVon, WAHL_RAENGE, type RangDatei, type RangId, type RangListe } from '../kern/rang.ts';
 import { HOECHSTENS, type Lernstand, type Notiz, type Versuch } from '../kern/abgleich.ts';
 import type { Eintrag, Quizbuch, Sorte } from '../kern/belohnung.ts';
-import { kennung, type Freundesliste, type Freundesstand } from '../kern/freunde.ts';
+import { kennung, mitLauf, type Freundesliste, type Freundesstand } from '../kern/freunde.ts';
+import { faellig } from '../kern/duell.ts';
 import { widgetDaten } from '../kern/uebersicht.ts';
 import { istSwift } from '../kern/kennzahlen.ts';
 import { alleKurz, modusVon, NUR_VON_HAND, type ModusId, type ModusMeta, type ModusSpiel } from '../kern/modus.ts';
@@ -252,11 +253,19 @@ export async function schreibeBuch(...zeilen: Omit<Eintrag, 't' | 'g'>[]) {
 }
 export const freundesliste = computed(() => lernen.value.get('freunde') as unknown as Freundesliste | undefined);
 export const freunde = lies((l) => l.lies<Freundesstand>('status/freunde.json'));
+/** Freundesliste samt den Zwischenständen laufender Runden */
+export const meinSpiel = computed(() => mitLauf(freundesliste.value, lernen.value.get('duell-lauf')));
 /** `dabei` schaltet das Teilen an und aus. Ein Name fügt hinzu oder nimmt eine Anfrage an, `null` entfernt oder lehnt ab. */
-export async function setzeFreunde(x: { dabei?: boolean; frisch?: number; wer?: Record<string, string | null> }) {
-  const t = Date.now(), alt = freundesliste.value ?? { schema: 1, id: 'freunde', versuche: [], geaendert: {} }, neu: Record<string, unknown> = { ...(x.dabei != null && { dabei: x.dabei }), ...(x.frisch && { frisch: x.frisch }), ...Object.fromEntries(Object.entries(x.wer ?? {}).map(([id, name]) => [`f:${kennung(id)}`, name ?? ''])) };
+export async function setzeFreunde(x: { dabei?: boolean; frisch?: number; wer?: Record<string, string | null>; /** Duelle und Baron-Runden, Feld für Feld */ felder?: Record<string, unknown> }) {
+  const t = Date.now(), alt = freundesliste.value ?? { schema: 1, id: 'freunde', versuche: [], geaendert: {} }, neu: Record<string, unknown> = { ...x.felder, ...(!alt.duellfaehig && { duellfaehig: true }), ...(x.dabei != null && { dabei: x.dabei }), ...(x.frisch && { frisch: x.frisch }), ...Object.fromEntries(Object.entries(x.wer ?? {}).map(([id, name]) => [`f:${kennung(id)}`, name ?? ''])) };
   await lager().aendere('lernen/freunde.json', { ...alt, ...neu, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(neu).map((f) => [f, t])) } } as any);
 }
+// Steht ein Duell oder der Baron fest, kommt die Belohnung ins Quizbuch. Auf einem neuen Gerät erst nach dem ersten Abgleich.
+effect(() => {
+  if (!bereit.value || (zugang.value && !testmodus.value && !lage.value.zuletzt)) return;
+  const neu = faellig(meinSpiel.value, freunde.value, quizbuch.value, Date.now());
+  if (neu.length) queueMicrotask(() => void schreibeBuch(...neu));
+});
 export async function setzeQuizwahl(w: Partial<Record<Sorte, string>>) {
   const t = Date.now(), alt = (lernen.value.get('quiz-wahl') as any) ?? { schema: 1, id: 'quiz-wahl', versuche: [], geaendert: {} };
   await lager().aendere('lernen/quiz-wahl.json', { ...alt, ...w, geaendert: { ...alt.geaendert, ...Object.fromEntries(Object.keys(w).map((f) => [f, t])) } });
@@ -454,7 +463,7 @@ export async function trenne() { await speicher.leere(); zugang.value = null; te
 export async function testdatenWeg() { testAus.value = true; test = new Testlager(); await speicher.setzeKv('test', undefined); await speicher.setzeKv('testAus', true); version.value++; }
 export async function testdatenAn() { testAus.value = false; await speicher.setzeKv('testAus', undefined); fuelleTest(); }
 /** Ist der Stand der Freunde älter, bittet das die Automatik um einen neuen. Jede Bitte kostet eine Freiminute bei GitHub, deshalb mit Abstand. */
-export const frischeFreunde = async (minuten: number) => { const l = freundesliste.value, jetzt = Date.now(); if (zugang.value && !testmodus.value && l?.dabei && jetzt - Math.max(freunde.value?.zeit ?? 0, l.frisch ?? 0) > minuten * 6e4) await setzeFreunde({ frisch: jetzt }); };
+export const frischeFreunde = async (minuten: number) => { const l = freundesliste.value, jetzt = Date.now(); if (zugang.value && !testmodus.value && l?.dabei && (!l.duellfaehig || jetzt - Math.max(freunde.value?.zeit ?? 0, l.frisch ?? 0) > minuten * 6e4)) await setzeFreunde({ frisch: jetzt }); };
 export const holeFreunde = () => (zugang.value ? abgleich.los() : undefined);
 export const aktualisiereJetzt = () => abgleich.los().then(uebernimm).then(ladeWennAlt);
 

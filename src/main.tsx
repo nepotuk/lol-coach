@@ -32,6 +32,7 @@ import { Zentrale } from './ui/seiten/zentrale.tsx';
 import { Coach } from './ui/seiten/coach.tsx';
 import { Statistik } from './ui/seiten/statistik.tsx';
 import { Lernen, Quiz, RollenSeite, Sprungtest, Ranked } from './ui/seiten/lernen.tsx';
+import { BaronSeite, DuellSeite } from './ui/seiten/duell.tsx';
 import { RangKarte, RangSeite } from './ui/seiten/rang.tsx';
 import { THEMEN, type Thema } from './kern/schulfragen.ts';
 import { TRAINING } from './kern/schule.ts';
@@ -53,7 +54,7 @@ function Inhalt({ t }: { t: string[] }) {
     case 'statistik': case 'infos': return <Statistik />; case 'coach': return <Coach />;
     case 'zentrale': return <Zentrale />;
     case 'spiele': return t[1] ? <SpielSeite id={decodeURIComponent(t[1])} /> : <Spiele />;
-    case 'lernen': return t[1] === 'karte' ? <Levelkarte unten={<RangKarte />} /> : t[1] === 'rang' ? (t[2] === 'spiel' ? <Ranked /> : <RangSeite />) : t[1] === 'laden' ? <Laden /> : t[1] === 'sprung' ? <Sprungtest /> : t[1] === 'freunde' ? <Freunde /> : t[1] === 'level' && stufe(t[2] ?? '') ? <Quiz key={t[2]} thema={null} level={stufe(t[2])} /> : t[1] === 'quiz' ? <Quiz key={t[2] ?? ''} training={TRAINING.find((x) => x.id === t[2]) ?? null} thema={(THEMEN.find((x) => x.id === t[2])?.id as Thema | undefined) ?? null} /> : t[1] === 'rolle' && ROLLEN.includes(t[2] as Rolle) ? <RollenSeite r={t[2] as Rolle} /> : <Lernen />;
+    case 'lernen': return t[1] === 'karte' ? <Levelkarte unten={<RangKarte />} /> : t[1] === 'rang' ? (t[2] === 'spiel' ? <Ranked /> : <RangSeite />) : t[1] === 'laden' ? <Laden /> : t[1] === 'sprung' ? <Sprungtest /> : t[1] === 'freunde' ? <Freunde /> : t[1] === 'duell' ? <DuellSeite id={decodeURIComponent(t[2] ?? '')} /> : t[1] === 'baron' ? <BaronSeite wer={decodeURIComponent(t[2] ?? '')} /> : t[1] === 'level' && stufe(t[2] ?? '') ? <Quiz key={t[2]} thema={null} level={stufe(t[2])} /> : t[1] === 'quiz' ? <Quiz key={t[2] ?? ''} training={TRAINING.find((x) => x.id === t[2]) ?? null} thema={(THEMEN.find((x) => x.id === t[2])?.id as Thema | undefined) ?? null} /> : t[1] === 'rolle' && ROLLEN.includes(t[2] as Rolle) ? <RollenSeite r={t[2] as Rolle} /> : <Lernen />;
     case 'fortschritt': return <Fortschritt />;
     case 'champions': return t[2] ? <ChampionSeite rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <Champions />;
     case 'meta': case 'champs': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;

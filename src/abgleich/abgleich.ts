@@ -3,7 +3,7 @@ import { vereine } from '../kern/abgleich.ts';
 import { GhFehler, zuBase64, type Fernlager, type GhArt } from './github.ts';
 import type { Datei, Offen, Speicher } from './speicher.ts';
 
-export const LADEN = /^(spiele|modi|client|notizen|ziele|lernen|einstellungen|meta|konter|vergleich|feedback|rang|ki|entwuerfe|plaene)\/[^/]+\.json$|^status\/(laden|meta|partie|helfer)\.json$/;
+export const LADEN = /^(spiele|modi|client|notizen|ziele|lernen|einstellungen|meta|konter|vergleich|feedback|rang|ki|entwuerfe|plaene)\/[^/]+\.json$|^status\/(laden|meta|partie|helfer|freunde)\.json$/;
 /** Die Wege je Champion sind groß. Geladen wird nur die Rolle, die gerade gebraucht wird, und einmal Geladenes bleibt aktuell. */
 export const AUF_WUNSCH = /^meta\/varianten-/;
 export interface Lage { zustand: 'bereit' | 'laedt' | 'offline' | 'fehler'; fehler: GhArt | null; offen: number; zuletzt: number | null }

@@ -5,7 +5,7 @@ import type { Thema } from './schulfragen.ts';
 
 /** Eine Zeile im Quizbuch. Mit `k` gilt sie nur einmal, auch wenn zwei Geräte sie schreiben. */
 export interface Eintrag {
-  t: number; g: string; a: 'start' | 'runde' | 'truhe' | 'kauf' | 'joker' | 'rang'; k?: string; xp?: number; coins?: number;
+  t: number; g: string; a: 'start' | 'runde' | 'truhe' | 'kauf' | 'joker' | 'rang' | 'duell' | 'baron'; k?: string; xp?: number; coins?: number;
   /** Nur bei Runden: gespieltes Level, Zahl der Fragen, richtige, längste Folge richtiger, geholte Sterne */
   level?: string; n?: number; gut?: number; folge?: number; sterne?: number; /** Zählte doppelt, dafür ist ein gekaufter Verdoppler weg */ doppel?: boolean;
   /** Nur beim Start: an welchen Tagen vorher schon geübt wurde */
@@ -14,6 +14,8 @@ export interface Eintrag {
   von?: string; bis?: string;
   /** Bei „rang“: Punkte für eine Antwort im Quiz-Ranked, gewonnen oder verloren. Bei einer Runde: Sie war Ranked. */
   lp?: number; ranked?: boolean;
+  /** Bei „duell“ und „baron“: Kennung des Freundes. `aus` ist der Ausgang eines Duells. */
+  gegen?: string; aus?: 'sieg' | 'remis' | 'niederlage';
 }
 export interface Quizbuch { schema: 1; id: string; versuche: []; buch: Eintrag[]; geaendert: Record<string, number> }
 const schluessel = (e: Eintrag) => e.k ?? `${e.t}|${e.g}`;

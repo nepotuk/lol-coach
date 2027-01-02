@@ -11,7 +11,7 @@ import { totFuer } from './tod.ts';
 import { leereWegZahl, type WegDatei } from './weg.ts';
 import type { ModusId, ModusMeta, ModusSpiel } from './modus.ts';
 import { quizTag } from './belohnung.ts';
-import type { Freundesstand } from './freunde.ts';
+import { wocheVon, type Duell, type Freundesstand } from './freunde.ts';
 
 export function zufall(saat: number) {
   let a = saat >>> 0;
@@ -175,9 +175,16 @@ export function testBauten(champions: Record<string, Champion>, meta: MetaRolle[
   return meta.map((m) => { const r = zufall(m.rolle.length * 13 + 5); return { schema: 1, bauRolle: m.rolle, herkunft: m.herkunft, champions: Object.fromEntries(m.champions.map(({ id, spiele }) => [id, denkbar(id, wissen(id)?.typ, champions[id].schaden, m.rolle).map((b, i) => { const n = Math.round(spiele * [0.7, 0.2, 0.08][i]), [items, schuh] = TEST_ITEMS[b]; return { b, spiele: n, siege: Math.round(n * (0.45 + r() * 0.1)), items: items.map((x, j): [number, number] => [x, Math.round(n * (0.8 - j * 0.13))]), schuhe: [[schuh, Math.round(n * 0.6)]] as [number, number][] }; })])) }; });
 }
 export const TEST_ID = 'Ahri#EUW';
-/** Zwei erfundene Freunde, eine Anfrage und jemand, der noch nicht geantwortet hat */
+/** Zwei erfundene Freunde, eine Anfrage und jemand, der noch nicht geantwortet hat. Dazu eine offene Herausforderung, ein beendetes Duell und ein laufender Baron. */
 export function testFreunde(): Record<string, any> {
-  const h = quizTag(Date.now()), zeit = Date.now();
-  return { 'status/freunde.json': { zeit, anfragen: ['Pix#EUW'], freunde: [{ id: 'Lulu#EUW', zeit, level: 9, sterne: 21, serie: 6, tage: { [h]: 140, [h - 7]: 210 }, titel: 'titel-ward', bild: 'Lulu' }, { id: 'Teemo#EUW', zeit, level: 4, sterne: 8, serie: 0, tage: { [h - 7]: 90 } }] } satisfies Freundesstand,
-    'lernen/freunde.json': { schema: 1, id: 'freunde', versuche: [], dabei: true, 'f:lulu#euw': 'Lulu#EUW', 'f:teemo#euw': 'Teemo#EUW', 'f:braum#euw': 'Braum#EUW', geaendert: {} } };
+  const h = quizTag(Date.now()), zeit = Date.now(), STD = 36e5;
+  // Feste Zeiten je Sechs-Stunden-Block, damit ein Duell das Neuladen übersteht
+  const block = Math.floor(zeit / (6 * STD)) * 6 * STD, neu = block - STD, alt = block - 30 * STD, lulu = `${neu}-lulu#euw`, teemo = `${alt}-ahri#euw`;
+  const fragen = ['b-nexus', 'b-turm1', 'z-drache-ort', 'l-treffer', 's-control', 'z-baron-ort', 'b-inhib'], nein = (l: number[]) => fragen.map((_, i) => !l.includes(i));
+  const meins: Duell = { gegen: 'Teemo#EUW', von: TEST_ID, beginn: alt, fragen, antworten: nein([2]), fertig: alt + STD / 10 };
+  const treffer = (woche: number, gut: number, i: number) => ({ mit: 'Lulu#EUW', woche, zeit: zeit - i * 60e3, gut });
+  return { 'status/freunde.json': { zeit, anfragen: ['Pix#EUW'], freunde: [{ id: 'Lulu#EUW', zeit, level: 9, sterne: 21, serie: 6, tage: { [h]: 140, [h - 7]: 210 }, titel: 'titel-ward', bild: 'Lulu', duell: true }, { id: 'Teemo#EUW', zeit, level: 4, sterne: 8, serie: 0, tage: { [h - 7]: 90 }, duell: true }],
+    duelle: [{ id: lulu, mit: 'Lulu#EUW', von: 'Lulu#EUW', beginn: neu, fragen, fertig: neu, antworten: nein([1, 4, 5]) }, { id: teemo, mit: 'Teemo#EUW', von: TEST_ID, beginn: alt, fragen, fertig: alt + STD, antworten: nein([1, 3, 5]) }],
+    baron: [treffer(wocheVon(h), 6, 1), treffer(wocheVon(h), 7, 2)] } satisfies Freundesstand,
+    'lernen/freunde.json': { schema: 1, id: 'freunde', versuche: [], dabei: true, duellfaehig: true, 'f:lulu#euw': 'Lulu#EUW', 'f:teemo#euw': 'Teemo#EUW', 'f:braum#euw': 'Braum#EUW', [`d:${teemo}`]: meins, [`b:${wocheVon(h)}:lulu#euw:${zeit - 3 * STD}`]: 5, geaendert: {} } };
 }

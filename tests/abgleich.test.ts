@@ -15,4 +15,4 @@ describe('3-Wege-Abgleich', () => {
     const m = vereine(L({ versuche: [v(1, 'a')] }), L({ versuche: [v(1, 'a'), v(3, 'a')], kann: true, geaendert: { kann: 3 } }), L({ versuche: [v(1, 'a'), v(2, 'b')] })); expect(m.versuche.map((x) => x.t)).toEqual([1, 2, 3]); expect(m.kann).toBe(true);
   });
 });
-it('die App holt alle Ordner ab, die sie anzeigt, und sonst nichts', () => { for (const p of ['spiele/a.json', 'modi/a.json', 'meta/modus-aram.json', 'vergleich/a.json', 'status/laden.json']) expect(LADEN.test(p), p).toBe(true); for (const p of ['status/modi.json', 'inbox/a.json', 'werkzeug/a.mjs', 'fotos/a.jpg']) expect(LADEN.test(p), p).toBe(false); });
+it('die App holt alle Ordner ab, die sie anzeigt, und sonst nichts', () => { for (const p of ['spiele/a.json', 'modi/a.json', 'meta/modus-aram.json', 'vergleich/a.json', 'status/laden.json', 'status/freunde.json', 'lernen/duell-lauf.json']) expect(LADEN.test(p), p).toBe(true); for (const p of ['status/modi.json', 'inbox/a.json', 'werkzeug/a.mjs', 'fotos/a.jpg']) expect(LADEN.test(p), p).toBe(false); });

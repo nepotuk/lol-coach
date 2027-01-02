@@ -16,6 +16,7 @@ import { mehrzahl, prozent, zahl } from '../../kern/format.ts';
 import { quizName, neueWege, neuOderAlt, bildVon, champions, champName, champSzene, echteSzenen, koennen, metaCoach, modiRolle, rolle, rollenWerte, schreibeBuch, setzeLernen, spiele, sprache, tipp, zeigtHerkunft } from '../zustand.ts';
 import { Abzeichen, buch, Coin, CoinStand, Feier, GrubenZeichen, hatStart, Levelkarte, niveau, serie, SpielerKopf, SprungZeile, stand as kassenstand, Stern, Tagesaufgaben, versuche, Zaehler } from '../belohnungen.tsx';
 import { FreundeKarte } from './freunde.tsx';
+import { OffeneDuelle } from './duell.tsx';
 import { RangErgebnis, RangKarte, RangSeite, RangZeichen } from './rang.tsx';
 import { ShopKarte } from './shop.tsx';
 import { GLOSSAR } from '../glossar.ts';
@@ -66,6 +67,7 @@ export function Lernen() {
       <RollenLeiste wert={r} setze={(x) => (gewaehlt.value = x)} /><a class="karte rollenkarte" href={`#/lernen/rolle/${r}`}><i><Icon n={ROLLEN_ICON[r]} /></i><div><b>{ROLLEN_NAME[r]}</b><p>{h.satz}</p></div><Icon n="vor" k="pfeil" /></a></Klapp>;
   return <Seite titel={quizName()}>
     <SpielerKopf />
+    <OffeneDuelle />
     <Block titel="Was willst du spielen?">{rangOffen(kassenstand.value) ? <><RangKarte /><BaronTrail /></> : <><BaronTrail /><RangKarte /></>}{neueWege.value && <h3 class="uebungen">Übungen</h3>}<nav class="trainings" aria-label={neuOderAlt('Übungen', 'Training')}>{TRAINING.map((x) => <a key={x.id} href={`#/lernen/quiz/${x.id}`} data-training={x.id}><TrainingsBild t={x} r={r} /><span class="trainingstext"><b>{x.name}</b><span>{x.text}</span></span><Lohn n={hoechstens(null, RUNDE)} /></a>)}</nav>
       {kassenstand.value.doppel > 0 && <p class="doppelzeile"><b>2×</b>Deine nächste Runde zählt doppelt</p>}</Block>
     {neueWege.value && gezielt}
@@ -184,7 +186,7 @@ function Spielrunde({ thema, level, training, items, sprung = null, ranked = fal
 function FragenBild({ b }: { b: NonNullable<Frage['bild']> }) {
   return <span class={`fragebild ${b.art}`}>{b.art === 'champ' ? <Portrait id={b.id} /> : b.art === 'item' ? <ItemBild id={b.id} /> : <Muster e={{ art: 'grube', g: b.id as keyof typeof GRUBEN_BILD }} ich={null} />}</span>;
 }
-function FrageKarte({ f, r, fertig, weiter, ohneJoker, punkte }: { ohneJoker?: boolean; /** Nur im Ranked, nach der Antwort */ punkte?: number; f: Frage; r: Rolle; fertig: (richtig: boolean, joker: boolean) => void; weiter: () => void }) {
+export function FrageKarte({ f, r, fertig, weiter, ohneJoker, punkte }: { ohneJoker?: boolean; /** Nur im Ranked, nach der Antwort */ punkte?: number; f: Frage; r: Rolle; fertig: (richtig: boolean, joker: boolean) => void; weiter: () => void }) {
   const folge = useMemo(() => { let x = mische(f.antworten.map((_, i) => i)); if (f.reihe) while (x.every((v, i) => v === i)) x = mische(x); return x; }, [f]), szene = useMemo(() => stelle(f.szene, r), [f, r]), gruben = useMemo(() => (f.bild?.art === 'grube' ? [f.bild.id as GrubenId] : grubenIn(f)), [f]), fokus = useMemo(() => fokusVon(f, szene, r, gruben), [f, szene, r, gruben]), [ganz, setzeGanz] = useState(false);
   const [wahl, setzeWahl] = useState<number[]>([]), karte = !!f.antworten[0].ort, um = f.reihe ? wahl.length === f.antworten.length : wahl.length > 0, richtig = um && (f.reihe ? wahl.every((v, i) => v === i) : wahl[0] === 0), unten = useRef<HTMLButtonElement>(null), [weg, setzeWeg] = useState(-1), coins = kassenstand.value.coins;
   const nimm = (i: number) => { if (um || i === weg || wahl.includes(i)) return; const w = [...wahl, i]; setzeWahl(w); if (!f.reihe) fertig(i === 0, weg >= 0); else if (w.length === f.antworten.length) fertig(w.every((v, k) => v === k), false); };
@@ -212,7 +214,7 @@ function XpBalken({ von, bis }: { von: number; bis: number }) {
   const level = schritt < 2 ? a.level : z.level, voll = schritt === 0 ? a.in / a.von : schritt === 1 ? 1 : schritt === 2 ? 0 : z.in / z.von;
   return <div class="xpzeile"><Abzeichen xp={schritt < 2 ? von : bis} /><div><div class="xpkopf"><b>{`Level ${level}`}</b><span class="xpplus">+<Zaehler bis={bis - von} warte={300} /> XP</span></div><div class={`rundenbalken xp ${schritt === 2 ? 'sofort' : ''}`} aria-hidden="true"><i style={{ '--anteil': voll } as any} /></div><small class="leise">{`Noch ${zahl(z.fehlt)} XP bis Level ${z.level + 1}`}</small></div></div>;
 }
-const Merkliste = ({ l, mitFrage }: { l: Antwortet[]; mitFrage?: boolean }) => (l.length ? <Block titel="Das merkst du dir"><ul class="merkliste">{l.map((a) => <li key={a.f.id}>{mitFrage && a.f.thema !== 'woerter' && <p class="leise">{a.f.frage}</p>}<b translate={a.f.roh ? false : undefined}>{a.f.reihe ? a.f.antworten.map((x) => x.text).join(', ') : a.f.antworten[0].text}</b>{a.f.zitat ? <p translate={false}>{a.f.zitat}</p> : <p>{a.f.warum}</p>}</li>)}</ul></Block> : null);
+export const Merkliste = ({ l, mitFrage, titel = 'Das merkst du dir' }: { l: Antwortet[]; mitFrage?: boolean; titel?: string }) => (l.length ? <Block titel={titel}><ul class="merkliste">{l.map((a) => <li key={a.f.id}>{mitFrage && a.f.thema !== 'woerter' && <p class="leise">{a.f.frage}</p>}<b translate={a.f.roh ? false : undefined}>{a.f.reihe ? a.f.antworten.map((x) => x.text).join(', ') : a.f.antworten[0].text}</b>{a.f.zitat ? <p translate={false}>{a.f.zitat}</p> : <p>{a.f.warum}</p>}</li>)}</ul></Block> : null);
 const CoinZeile = ({ e }: { e: Abrechnung }) => ((e.eintrag.coins ?? 0) > 0 ? <ul class="beute"><li><Coin /><span><b>+<Zaehler bis={e.eintrag.coins ?? 0} warte={600} /> Coins</b>{e.gruende.length > 0 && <small class="leise">{e.gruende.map(([g]) => g).join(', ')}</small>}</span></li></ul> : null);
 /** Nach dem Sprungtest: wie weit es ging, und was beim nächsten Mal hilft. */
 function SprungErgebnis({ antworten, von, e }: { antworten: Antwortet[]; von: Kapitel; e: Abrechnung | null }) {

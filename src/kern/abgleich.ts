@@ -26,6 +26,8 @@ export function vereine<T extends Dok>(basis: T | null, meins: T, fremd: T | nul
     if (f === 'versuche') { aus[f] = vereineVersuche(m ?? [], x ?? []); continue; }
     if (f === 'buch') { aus[f] = vereineBuch(m ?? [], x ?? []); continue; }
     if (gleich(m, x)) aus[f] = m;
+    // Im Duell zählt, was schon beantwortet ist: Ein zweites Gerät kann eine Antwort nie zurücknehmen oder ändern.
+    else if (f.startsWith('d:') && m && x) aus[f] = weiter(m, x, tm, tx);
     else if (basis && gleich(m, b)) aus[f] = x;
     else if (basis && gleich(x, b)) aus[f] = m;
     else if (f === 'text' && typeof m === 'string' && typeof x === 'string') aus[f] = vereineText(m, x, tm, tx);
@@ -36,6 +38,7 @@ export function vereine<T extends Dok>(basis: T | null, meins: T, fremd: T | nul
   if (meins.geaendert || fremd.geaendert) aus.geaendert = Object.fromEntries(Object.entries(zeit).filter(([, t]) => t));
   return aus as T;
 }
+export const weiter = (m: any, x: any, tm: number, tx: number) => { const a = m.antworten?.length ?? 0, b = x.antworten?.length ?? 0; return a === b ? (tm <= tx ? m : x) : a > b ? m : x; };
 function vereineText(m: string, x: string, tm: number, tx: number): string {
   if (!m.trim() || x.includes(m)) return x;
   if (!x.trim() || m.includes(x)) return m;
