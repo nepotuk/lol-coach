@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { meineChampions } from '../../kern/konter.ts';
 import { minute, zahl } from '../../kern/format.ts';
 import { neuer, type Item, type ItemDaten } from '../../kern/items.ts';
-import { nurModi, champName, itemDaten, itemDatenEn, spiele, sprache } from '../zustand.ts';
+import { neueWege, nurModi, champName, itemDaten, itemDatenEn, spiele, sprache } from '../zustand.ts';
 import { NurModi, Bilanz, Block, Icon, Karte, Klapp, Leer, Portrait, Seite } from '../teile.tsx';
 import { Siege, SiegeLegende, Vergleich } from '../balken.tsx';
 
@@ -29,7 +29,7 @@ export function Items() {
       : !mit.length ? <Leer titel="Noch keine eigenen Items" icon="tasche">{nurModi.value ? <NurModi /> : <p>Sobald Spiele da sind, siehst du hier dein erstes großes Item. Suchen kannst du schon jetzt.</p>}</Leer>
       : <><p class="leise">Dein erstes großes Item je Champion. Tippe darauf, um zu sehen, was es kann.</p><SiegeLegende laenge />{meineChampions(mit).filter((c) => c.spiele >= 2).map((c) => {
         const l = mit.filter((x) => x.ich.champ === c.id), gruppen = [...new Set(l.map((x) => x.ich.erstesItemId!))].map((id) => l.filter((x) => x.ich.erstesItemId === id)).sort((a, b) => b.length - a.length), g = l.flatMap((x) => (x.gegner?.erstesItem ? [x.gegner.erstesItem] : []));
-        return <Block key={c.id} titel={champName(c.id)}><Karte k="itemkopf"><Portrait id={c.id} /><Vergleich andere="Deine Gegner" reihen={[{ name: 'Im Schnitt fertig nach', ich: schnitt(l.map((x) => x.ich.erstesItem!)), andere: g.length ? schnitt(g) : null, zeige: (n) => `${minute(n)} Min.`, besser: 'tief' }]} /></Karte>
+        return <Block key={c.id} titel={champName(c.id)}><Karte k="itemkopf"><Portrait id={c.id} /><Vergleich andere="Deine Gegner" reihen={[{ name: 'Im Schnitt fertig nach', ich: schnitt(l.map((x) => x.ich.erstesItem!)), andere: g.length ? schnitt(g) : null, zeige: (n) => `${minute(n)} Min.`, besser: 'tief', worte: neueWege.value ? ['früher als sie', 'später als sie'] : undefined }]} /></Karte>
           <div class="karte liste">{gruppen.slice(0, 5).map((x) => { const id = String(x[0].ich.erstesItemId), i = d.items[id], siege = x.filter((y) => y.sieg).length; return <Klapp key={id} kopf={<><ItemBild id={id} /><span class="zeilentext"><span class="zeilentitel">{i?.name ?? `Item ${id}`}</span><span class="leise">Fertig nach {minute(schnitt(x.map((y) => y.ich.erstesItem!)))}</span><Siege siege={siege} spiele={x.length} max={gruppen[0].length} /></span><Bilanz siege={siege} spiele={x.length} /></>}>{i ? <ItemText i={i} /> : <p>Dieses Item gibt es im aktuellen Patch nicht mehr.</p>}</Klapp>; })}</div></Block>; })}</>}
   </Seite>;
 }

@@ -17,6 +17,7 @@ import { TodesFeld } from '../diagramme.tsx';
 import { AlleImModus, AlleZehn, GegenGegner } from '../spielwerte.tsx';
 import { davor, Block, Ergebnis, Icon, Karte, Knopf, Leer, Liste, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { PlanRueckblick } from './plan.tsx';
+import { HolKarte } from './laden.tsx';
 import { SpielZeile } from './spiele.tsx';
 import { Schritte } from './vorspiel.tsx';
 
@@ -33,11 +34,12 @@ export function NachSpiel() {
   if (!s && !laedt && !hand) return <Seite titel="Matchplan"><Schritte jetzt="danach" /><Leer titel="Noch kein Spiel da" icon="spiele"><p>Spiel eine Runde. Danach gehen wir sie hier zusammen durch.</p>{zugang.value ? <Knopf onClick={() => void jetztLaden(false, true)}>Spiel holen</Knopf> : <Knopf onClick={() => gehe('start')}>App verbinden</Knopf>}</Leer></Seite>;
   return <Seite titel="Matchplan"><Schritte jetzt="danach" />
     {hand && <Karte k="handkarte"><div class="handzeile">{hand.champ && <Portrait id={hand.champ} k="gross" />}<div><b>{`Dein Spiel in ${MODUS_NAME[modusVon(hand.queue)]}`}</b><p class="leise">{helfer.value ? 'Es kommt von selbst, sobald der Helfer am PC es gefunden hat. Lass League dafür kurz offen.' : 'Riot zeigt diesen Modus keiner App. Mit dem Helfer am Windows-PC kommt das Spiel trotzdem von selbst.'}</p></div></div>{!helfer.value && <Knopf onClick={() => gehe('mayhem')}>Einmal einrichten</Knopf>}</Karte>}
-    {laedt ? <Karte k="wache"><span class="dreht"><Icon n="laden" /></span><div role="status"><b>Ich hole dein Spiel</b><p>Riot gibt es meist kurz nach dem Ende frei. Du kannst die App offen lassen.</p></div></Karte>
+    {neueWege.value ? <HolKarte /> : laedt ? <Karte k="wache"><span class="dreht"><Icon n="laden" /></span><div role="status"><b>Ich hole dein Spiel</b><p>Riot gibt es meist kurz nach dem Ende frei. Du kannst die App offen lassen.</p></div></Karte>
       : fehlt && <Karte><p><b>Dein letztes Spiel ist noch nicht da.</b></p><Knopf onClick={() => void jetztLaden(false, true)}>Noch einmal nachsehen</Knopf></Karte>}
+    {s && neueWege.value && <h2 class="vorkarte">Dein letztes Spiel</h2>}
     {s && <a class={`nachspielkarte ${s.sieg ? 'gut' : 'schlecht'}`} href={`#/nachspiel/${s.id}`}><img src={champSzene(s.champ)} alt="" />
       <span class="nachspieltext"><Ergebnis sieg={s.sieg} /><b>{champName(s.champ)}</b><span>{s.gegner ? `gegen ${champName(s.gegner)}` : modusName(s.modus, s.queue)}{' · '}{vorWieLange(s.start + s.dauer * 1000)}</span><span class="knopf voll" aria-hidden="true">{neu ? 'Spiel durchgehen' : 'Noch einmal ansehen'}<Icon n="vor" /></span></span></a>}
-    {!testmodus.value && !laedt && !fehlt && zugang.value && <div class="holzeile"><span class="leise">{geladen ? `Nachgesehen ${vorWieLange(geladen)}` : 'Noch nie geladen'}</span><Knopf art="text" onClick={() => void jetztLaden(false, true)}>Neues Spiel holen</Knopf></div>}
+    {!neueWege.value && !testmodus.value && !laedt && !fehlt && zugang.value && <div class="holzeile"><span class="leise">{geladen ? `Nachgesehen ${vorWieLange(geladen)}` : 'Noch nie geladen'}</span><Knopf art="text" onClick={() => void jetztLaden(false, true)}>Neues Spiel holen</Knopf></div>}
     {rest.length > 0 && <Block titel="Frühere Spiele"><Liste>{rest.slice(0, 4).map((x) => <SpielZeile s={x} key={x.id} weg="nachspiel" />)}</Liste></Block>}
   </Seite>;
 }

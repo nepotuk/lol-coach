@@ -6,11 +6,11 @@ import { KENNZAHLEN, sag } from '../../kern/kennzahlen.ts';
 import { trend } from '../../kern/woche.ts';
 import { mehrzahl, prozent } from '../../kern/format.ts';
 import { STUFE, zaehlung } from '../../kern/rang.ts';
-import { koennen, setzeKoennen, tipp, zeige, nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { neueWege, koennen, setzeKoennen, tipp, zeige, nurModi, alleSpiele, bildVon, champName, echteSpiele, konto, ladeStatus, meinRang, meta, raenge, rolle, spiele, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
 import { Balken, Block, Icon, Karte, Knopf, Leer, Portrait, Seite, T, gehe } from '../teile.tsx';
 import { Vergleich } from '../balken.tsx';
 import { Letztes, RollenBalken, ZielKarte } from './heute.tsx';
-import { LadeKnopf, LadeStand } from './laden.tsx';
+import { HolKarte, LadeKnopf, LadeStand } from './laden.tsx';
 import { PasstZuDir } from './wissen.tsx';
 import { Kacheln } from './start.tsx';
 import { LernKarte } from './lernen.tsx';
@@ -22,6 +22,7 @@ function Aufbau() {
   const laedt = !!wartetAufLaden.value, n = echteSpiele.value, ich = meinRang.value, geladen = !!ladeStatus.value?.letzterErfolg, soll = zaehlung(ich), r = rolle.value, da = Object.values(meta.value)[0]?.herkunft.rang, zahlen = r ? meta.value[r]?.herkunft.rang ?? da : da;
   if (testmodus.value || !zugang.value || !konto.value || (n > 0 && (!ich || zahlen === soll))) return null;
   if (geladen && !laedt && nurModi.value) return <Karte k="aufbau"><h2>Dein Coach wartet auf ein Spiel</h2><p>Fehler, Ziele und Fortschritt wertet er aus Ranked und Normal aus. Eine Runde reicht für den Anfang.</p></Karte>;
+  if (n && neueWege.value) return <p class="leise aufbauzeile">{ich ? `Die Champion-Zahlen für ${STUFE[ich]} werden noch gezählt. Du kannst alles schon benutzen.` : 'Du hast noch keinen Rang. Sobald du einen hast, richtet sich dein Coach danach.'}</p>;
   return <Karte k="aufbau"><h2>{n ? 'Fast fertig' : 'Dein Coach baut sich auf'}</h2><ul>
     <Punkt s={geladen ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{!geladen ? 'Dein Rang' : ich ? `Dein Rang: ${STUFE[ich]}` : 'Du hast noch keinen Rang'}</Punkt>
     <Punkt s={n ? 'fertig' : laedt ? 'laeuft' : 'offen'}>{n ? `${mehrzahl(n, 'Spiel', 'Spiele')} ausgewertet` : 'Deine letzten 50 Spiele'}</Punkt>
@@ -49,15 +50,17 @@ function Zuletzt() {
 export function Coach() {
   const s = spiele.value[0], r = rolle.value;
   if (!alleSpiele.value.length) return <Seite titel="Mein Coach"><Aufbau />{(!zugang.value || !konto.value) && <Leer titel="Dein Coach kennt dich noch nicht" icon="ziel"><p>Verbinde die App einmal mit deinem Konto. Dann richtet sich hier alles nach deinem Rang und deinen Spielen.</p><Knopf onClick={() => gehe('einrichtung')}>App einrichten</Knopf></Leer>}<LernKarte /></Seite>;
-  return <Seite titel="Mein Coach"><Aufbau />
+  return <Seite titel="Mein Coach">{neueWege.value && <HolKarte ziel="nachspiel" />}{!neueWege.value && <Aufbau />}
     <RollenBalken />
     <Kopf />
+    {neueWege.value && <Aufbau />}
     <Kacheln gruppe="coach" />
+    {s && neueWege.value && <ZielKarte />}
     <LernKarte />
     {brauchtPause(alleSpiele.value) && <Karte k="pause"><Icon n="pause" /><div><b>Drei Niederlagen in Folge. Zeit für eine Pause?</b><p>Steh kurz auf und trink etwas. Danach spielst du meist wieder klarer.</p></div></Karte>}
     <Zuletzt />
-    {s && <ZielKarte />}
-    {s && <Block titel="Zuletzt ausgewertet" neben={!testmodus.value && <LadeKnopf />}><Letztes s={s} /><LadeStand /></Block>}
+    {s && !neueWege.value && <ZielKarte />}
+    {s && <Block titel="Zuletzt ausgewertet" neben={!testmodus.value && !neueWege.value && <LadeKnopf />}><Letztes s={s} />{!neueWege.value && <LadeStand />}</Block>}
     {r && <PasstZuDir r={r} ziel="meta" />}
   </Seite>;
 }

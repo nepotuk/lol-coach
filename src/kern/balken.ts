@@ -4,7 +4,7 @@ export function lageVon(wert: number, alle: number[]): { von: number; breit: num
   const lo = Math.min(0, ...alle), hi = Math.max(0, ...alle), w = hi - lo || 1;
   return { von: (Math.min(0, wert) - lo) / w, breit: Math.abs(wert) / w };
 }
-export interface Paar { name: string; ich: number | null; andere: number | null; zeige: (n: number) => string; /** Fehlt: weder gut noch schlecht */ besser?: 'hoch' | 'tief'; /** Fester Endpunkt der Skala, bei Anteilen 1 */ voll?: number; /** Eigener Text statt `zeige` */ texte?: [ich: string, andere: string] }
+export interface Paar { name: string; ich: number | null; andere: number | null; zeige: (n: number) => string; /** Fehlt: weder gut noch schlecht */ besser?: 'hoch' | 'tief'; /** Fester Endpunkt der Skala, bei Anteilen 1 */ voll?: number; /** Eigener Text statt `zeige` */ texte?: [ich: string, andere: string]; /** Statt „besser“ und „schlechter“, wo das nicht sofort sagt, was gemeint ist */ worte?: [gut: string, schlecht: string] }
 export type Urteil = 'gut' | 'schlecht' | 'gleich' | null;
 /** Gleich ist, was gleich dasteht. Eine eigene Grenze gibt es nicht. */
 export function urteilZu(p: Paar): Urteil {

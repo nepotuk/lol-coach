@@ -5,7 +5,7 @@ import { mehrzahl, vorWieLange } from '../../kern/format.ts';
 import type { Notiz } from '../../kern/abgleich.ts';
 import type { Spiel } from '../../kern/typen.ts';
 import { ROLLEN_NAME } from '../../kern/typen.ts';
-import { tipp, beendeZiel, bildVon, champName, nimmZiel, rolle, setzeLane, setzeNotiz, spiele, ziel } from '../zustand.ts';
+import { neueWege, tipp, beendeZiel, bildVon, champName, nimmZiel, rolle, setzeLane, setzeNotiz, spiele, ziel } from '../zustand.ts';
 import { Blatt, Block, Ergebnis, Icon, Karte, Knopf, Portrait, T } from '../teile.tsx';
 import { ROLLEN_ICON } from '../taktik.tsx';
 
@@ -57,7 +57,7 @@ export function ZielKarte() {
         : <p class="leise">{st.gewertet ? `${st.treffer} von ${st.gewertet} geschafft, noch ${z.anzahl - st.gewertet} Spiele` : `Zählt ab deinem nächsten Spiel als ${ROLLEN_NAME[z.rolle]}`}</p>}
       <div class="knoepfe">{fertig && <>{st.status === 'weiter üben' && <Knopf onClick={() => nimmZiel({ ...z } as Ziel)}>Noch einmal</Knopf>}<Knopf art={st.status === 'geschafft' ? 'voll' : 'sanft'} onClick={() => (st.status === 'geschafft' ? beendeZiel() : setze(true))}>Neues Ziel</Knopf></>}{!fertig && <Knopf art="text" onClick={() => setze(true)}>Ziel ändern</Knopf>}</div></>;
   } else if (v) innen = <><p class="ziel"><T t={zielText(v.ziel)} /></p>
-    <p class="leise">Vorschlag für 5 Spiele, weil „{REGEL[v.ziel.regel].titel}“ in {v.anzahl} von {v.von} Spielen vorkam{v.istMuster ? '.' : '. Das ist noch kein sicheres Muster.'}</p>
+    {neueWege.value ? <p class="leise">Nimm dir das für deine nächsten 5 Spiele vor, weil „{REGEL[v.ziel.regel].titel}“ in {v.anzahl} von {v.von} Spielen vorkam{v.istMuster ? '.' : '. Das ist noch kein sicheres Muster.'}</p> : <p class="leise">Vorschlag für 5 Spiele, weil „{REGEL[v.ziel.regel].titel}“ in {v.anzahl} von {v.von} Spielen vorkam{v.istMuster ? '.' : '. Das ist noch kein sicheres Muster.'}</p>}
     <div class="knoepfe"><Knopf onClick={() => nimmZiel(v.ziel)}>Annehmen</Knopf><Knopf art="sanft" onClick={() => setze(true)}>Anderes Ziel</Knopf></div></>;
   else innen = <p>{bild.spiele < 3 ? `Nach 3 Spielen als ${ROLLEN_NAME[r]} schlägt dir die App ein Ziel vor. Du hast ${bild.spiele}.` : 'Gerade gibt es keinen Fehler, der sich wiederholt. Weiter so!'}</p>;
   return <Block k="zielblock" titel="Dein Ziel"><Karte k="zielkarte">{innen}</Karte><ZielWahl offen={wahl} zu={() => setze(false)} /></Block>;

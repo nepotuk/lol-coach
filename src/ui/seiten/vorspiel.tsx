@@ -17,7 +17,7 @@ import { planSatz, REITER, REITER_NAME, type Reiter } from '../../kern/lane.ts';
 import { tipp } from '../../kern/erklaerung.ts';
 import { duellMit } from '../../kern/wissen.ts';
 import { Kaufliste } from './kaufliste.tsx';
-import { koennen, bauFuer, champLade, champName, champions, duos, istGast, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
+import { neueWege, neuOderAlt, rolle, teamsDa, koennen, bauFuer, champLade, champName, champions, duos, istGast, konter, leereTeams, letztePartie, merkePlan, type LetztePartie, meta, setzeTeams, spiele, startePartie, stoppePartie, teams, testmodus, wache, zielAuf } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Klapp, Knopf, Portrait, Seite, T, Unsicher, Wahl, gehe } from '../teile.tsx';
 import { signal } from '@preact/signals';
 import { RangZeile } from './wissen.tsx';
@@ -58,13 +58,13 @@ function VonSelbst() {
   const w = wache.value; if (testmodus.value) return null;
   if (w?.stand === 'sucht') return <Karte k="wache"><span class="dreht"><Icon n="laden" /></span><div role="status"><b>Ich warte auf dein Spiel</b><p>Sobald es lädt, stehen beide Teams hier. Lass die App offen.</p></div><Knopf art="sanft" onClick={() => void stoppePartie()}>Abbrechen</Knopf></Karte>;
   const text = !w || w.stand === 'da' ? null : w.stand === 'laeuft-schon' ? 'Dein Spiel läuft schon. Die Teams kommen nur vor dem Start.' : w.stand === 'nichts' || w.stand === 'zu-lang' ? 'Es hat kein Spiel angefangen. Tippe noch einmal, wenn du in der Champion-Auswahl bist.' : w.stand === 'offline' ? 'Keine Verbindung. Prüf dein Internet.' : istGast.value && w.fehler?.startsWith('schluessel') ? GAST_SCHLUESSEL : FEHLER[w.fehler ?? ''] ?? 'Das hat nicht geklappt. Versuch es noch einmal.';
-  return <Karte><Knopf onClick={() => { void setzeTeams({ ...teams.value, wir: {}, sie: {} }); void startePartie(); }}><Icon n="blitz" />Teams von selbst holen</Knopf>{text ? <p role="status"><b>{text}</b></p> : <p class="leise">Tippe das in der Champion-Auswahl an. Beim Laden stehen dann beide Teams hier.</p>}</Karte>;
+  return <Karte><Knopf onClick={() => { void setzeTeams({ ...teams.value, wir: {}, sie: {} }); void startePartie(); }}><Icon n="blitz" />{neuOderAlt('Teams automatisch eintragen', 'Teams von selbst holen')}</Knopf>{text ? <p role="status"><b>{text}</b></p> : <p class="leise">Tippe das in der Champion-Auswahl an. Beim Laden stehen dann beide Teams hier.</p>}</Karte>;
 }
 /** Namen tippen oder diktieren. Die App sortiert sie auf die Lanes. */
 function Schnell() {
   const [text, setze] = useState(''), suche = useMemo(() => macheSuche(champions.value, (id) => ROLLEN.reduce((a, r) => a + (meta.value[r]?.champions.find((c) => c.id === id)?.spiele ?? 0), 0)), [champions.value, meta.value]), e = suche(text);
   const nimm = (x: string) => { setze(x); const n = suche(x), t = teams.value; if (!n.wir.length && !n.sie.length) return; const mein = t.wir[t.ich]; void setzeTeams({ ...t, wir: n.wir.length ? verteile(n.wir, meta.value, { eigene: { id: mein ?? bannChamp.value[t.ich], rolle: t.ich } }) : t.wir, sie: n.sie.length ? verteile(n.sie, meta.value) : t.sie }); };
-  return <Karte><label class="feld-eins"><b>Namen sprechen oder tippen</b><textarea rows={2} value={text} placeholder="vayne lulu lee ahri garen gegen jinx …" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck={false} onInput={(x) => nimm(x.currentTarget.value)} /></label>
+  return <Karte><label class="feld-eins"><b>{neuOderAlt('Oder selbst eintragen: Namen sprechen oder tippen', 'Namen sprechen oder tippen')}</b><textarea rows={2} value={text} placeholder="vayne lulu lee ahri garen gegen jinx …" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck={false} onInput={(x) => nimm(x.currentTarget.value)} /></label>
     <p class="leise" role="status">{e.unklar.length ? `Nicht erkannt: ${e.unklar.slice(0, 3).join(', ')}` : e.wir.length + e.sie.length ? `Erkannt: ${e.wir.length} bei dir, ${e.sie.length} beim Gegner` : 'Erst dein Team, dann „gegen“ und die anderen. Die Reihenfolge ist egal, Kürzel wie mf oder yi gehen auch.'}</p></Karte>;
 }
 
@@ -72,9 +72,10 @@ type Schritt = 'bann' | 'teams' | 'danach';
 /** Die drei Schritte im Matchplan. Der letzte ist eine eigene Seite, damit man ihn direkt öffnen kann. */
 export function Schritte({ jetzt }: { jetzt: Schritt }) {
   const nimm = (x: Schritt) => { if (x === jetzt) return; if (x === 'danach') return location.replace('#/nachspiel'); teil.value = x; if (jetzt === 'danach') location.replace('#/vorspiel'); };
-  return <Wahl<Schritt> name="Was brauchst du?" wert={jetzt} setze={nimm} werte={[['bann', 'Banns'], ['teams', 'Teams'], ['danach', 'Auswertung']]} />;
+  return <Wahl<Schritt> name="Was brauchst du?" wert={jetzt} setze={nimm} werte={neueWege.value ? [['bann', '1. Bannen'], ['teams', '2. Gegner'], ['danach', '3. Danach']] : [['bann', 'Banns'], ['teams', 'Teams'], ['danach', 'Auswertung']]} />;
 }
 export function VorSpiel() {
+  useEffect(() => { if (neueWege.value && !teamsDa.value && rolle.value) teams.value = { ...teams.value, ich: rolle.value }; }, [teamsDa.value, rolle.value]);
   return <Seite titel="Matchplan"><Schritte jetzt={teil.value} />{teil.value === 'bann' ? <Banns /> : <Aufstellung />}</Seite>;
 }
 /** Der offene Reiter gehört zu einem Spiel. Beim Zurückgehen ist er noch da, ein neues Spiel fängt wieder vorn an. */
@@ -96,13 +97,14 @@ function Aufstellung() {
   const seite = t.seite ?? 'blau', Reihe = ({ farbe }: { farbe: 'blau' | 'rot' }) => { const s = farbe === seite ? 'wir' : 'sie'; return <section class={`ladereihe ${farbe}`}>
     <h2>{s === 'wir' ? 'Dein Team' : 'Gegner'}</h2>
     <div class="ladekarten">{ROLLEN.map((r) => { const c = ch(t[s][r]), bin = s === 'wir' && r === t.ich; return <button type="button" key={r} class={`ladekarte${bin ? ' bin' : ''}`} onClick={() => setze([s, r])} aria-label={`${s === 'wir' ? 'Dein Team' : 'Gegner'}, ${LANE[r]}: ${c?.name ?? 'frei'}${bin ? ', das bist du' : ''}`}>
-      <span class="ladebild">{c ? <img src={champLade(c.id)} alt="" /> : <Icon n="plus" />}{bin && <em>Du</em>}</span><b>{c?.name ?? 'Frei'}</b><span class="leise">{LANE[r]}</span></button>; })}</div></section>; };
+      <span class="ladebild">{c ? <img src={champLade(c.id)} alt="" /> : <Icon n="plus" />}{bin && <em>Du</em>}</span><b>{c?.name ?? neuOderAlt('Wählen', 'Frei')}</b><span class="leise">{LANE[r]}</span></button>; })}</div></section>; };
   const bruecke = brueckeJetzt(); if (bruecke) return <BrueckePartie p={bruecke} />;
   return <>
     {voll < 10 && <><LaneWahl /><VonSelbst /><Schnell /></>}
     <div class={`ladeschirm${voll === 10 ? ' klein' : ''}`}><Reihe farbe={seite} /><Reihe farbe={seite === 'blau' ? 'rot' : 'blau'} /></div>
     {voll > 0 && <p class="leise">Falsche Lane? Tippe auf den Champion und tausche.</p>}
     {!ich || !sie.length ? <Karte><p>{!ich ? 'Sobald dein Champion und ein Gegner eingetragen sind, steht hier dein Plan.' : 'Trage mindestens einen Gegner ein. Je mehr du einträgst, desto genauer werden die Vorschläge.'}</p></Karte> : <>
+      {neueWege.value && <h2 class="vorkarte">{lane ? `Dein Plan gegen ${lane.name}` : 'Dein Plan'}</h2>}
       <Wahl name="Ansicht" wert={sicht} setze={(x) => (offen.value = { nr: t.nr, r: t.ich, x })} werte={reiter.map((x): [Reiter, string] => [x, REITER_NAME[x]])} />
       {sicht === 'lane' && <>
         {lane ? <Duell ich={ich} bau={bau} g={lane} r={t.ich} wert={wert} /> : <Karte><p>Trage deinen Gegner auf der Lane ein, dann steht hier euer Duell.</p></Karte>}

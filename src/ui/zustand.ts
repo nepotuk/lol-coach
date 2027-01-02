@@ -294,9 +294,11 @@ export async function setzeOrdnung(o: string[]) { ordnung.value = o; await speic
 export async function merkeGesehen() { const n = alleSpiele.value[0]?.start; if (n && n !== gesehen.value) { gesehen.value = n; await speicher.setzeKv('gesehen', n); } }
 /** Beide Teams vor dem Spiel, von Hand eingetragen. Bleibt nur auf diesem Gerät. */
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
+/** Erst wenn hier etwas eingetragen wurde, gilt die Lane im Matchplan. Vorher ist es die Hauptrolle. */
+export const teamsDa = signal(false);
 /** Leert beide Teams und bietet kurz an, das zurückzunehmen. */
 export async function leereTeams(t: Teams) { const alt = teams.value; await setzeTeams(t); if (Object.keys(alt.wir).length + Object.keys(alt.sie).length) zeige('Teams geleert', async () => { teams.value = alt; await speicher.setzeKv('teams', alt); }); }
-export async function setzeTeams(t: Teams) { const n = stempel(t, teams.value); teams.value = n; await speicher.setzeKv('teams', n); }
+export async function setzeTeams(t: Teams) { const n = stempel(t, teams.value); teams.value = n; teamsDa.value = true; await speicher.setzeKv('teams', n); }
 export const plaene = lies((l) => l.alle<Plan>('plaene'));
 let planUhr: ReturnType<typeof setTimeout> | undefined;
 /** Merkt sich den Plan, sobald ein paar Sekunden lang nichts mehr geändert wurde. */
@@ -450,7 +452,7 @@ export async function starte() {
   rangWahl.value = (await speicher.kv<RangId>('rangwahl')) ?? null;
   const kw = await speicher.kv<Koennen>('koennen'); koennenWahl.value = kw === 1 || kw === 2 || kw === 3 || kw === 4 ? kw : null;
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
-  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) teams.value = te; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
+  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) { teams.value = te; teamsDa.value = true; } bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

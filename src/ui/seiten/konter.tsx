@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { ROLLEN_NAME, type Champion, type Rolle } from '../../kern/typen.ts';
 import { alsGegner, konterBild, meineChampions, metaZeilen, MIN_ZEIGEN, type Gegner } from '../../kern/konter.ts';
-import { champName, champions, cockpit, konter, meta, metaStatus, spiele } from '../zustand.ts';
+import { neuOderAlt, champName, champions, cockpit, konter, meta, metaStatus, spiele } from '../zustand.ts';
 import { Blatt, Block, Icon, Karte, Knopf, Portrait, Zeile } from '../teile.tsx';
 import { RangWahl } from './wissen.tsx';
 import { BauLeiste } from './bau.tsx';
@@ -33,8 +33,8 @@ export function Konter() {
   return <><RangWahl r={r} /><RollenWahl />
     <button type="button" class="karte konterkopf" onClick={() => setze('ich')}>{c ? <Portrait id={c.id} /> : <span class="symbol"><Icon n="champions" /></span>}<span class="zeilentext"><b class="kontername">{c?.name ?? 'Champion wählen'}</b><span class="leise">{ROLLEN_NAME[r]}</span></span><span class="wechseln">{c ? 'Ändern' : 'Wählen'}</span></button>
     {c && b && <><PatchHinweis r={r} id={c.id} /><BauLeiste c={c} r={r} /><div class="konterpaar">
-      <Paar titel={`Wer kontert ${c.name}?`} ich={c} r={r} spanne={spanne} liste={b.schwach} stark={false} leer={leer} />
-      <Paar titel={`Wen kontert ${c.name}?`} ich={c} r={r} spanne={spanne} liste={b.stark} stark leer={leer} /></div>
+      <Paar titel={neuOderAlt(`Gegen diese verliert ${c.name} oft`, `Wer kontert ${c.name}?`)} ich={c} r={r} spanne={spanne} liste={b.schwach} stark={false} leer={leer} />
+      <Paar titel={neuOderAlt(`Gegen diese gewinnt ${c.name} oft`, `Wen kontert ${c.name}?`)} ich={c} r={r} spanne={spanne} liste={b.stark} stark leer={leer} /></div>
       {k && k.herkunft.spiele > 0 && <Quelle h={k.herkunft} />}
       <Block titel="Gegen einen bestimmten Champion">{geg ? <div class="karte liste"><Matchup key={`${c.id}${geg.id}`} ich={c} r={r} g={wert ? alsGegner(wert) : { id: geg.id, quote: 0.5, spiele: 0, sicher: false }} stark={!!wert && wert.siege / wert.spiele > 0.5} offen /><Zeile onClick={() => setze('gegner')} titel="Anderen Gegner wählen" /></div> : <Knopf art="sanft" onClick={() => setze('gegner')}>Gegner wählen</Knopf>}</Block>
       <p><a class="knopf sanft" href={`#/champions/${r}/${c.id}`}>Mehr zu {c.name}</a></p></>}

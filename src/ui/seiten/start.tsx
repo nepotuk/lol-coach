@@ -9,14 +9,15 @@ import { NurModi, Block, Leer, Seite, Zeile } from '../teile.tsx';
 import { Anmeldung, Begruessung, anmeldungOffen } from './anmeldung.tsx';
 import { FehlerListe } from './fortschritt.tsx';
 import { RollenBalken, ZielKarte } from './heute.tsx';
+import { HolKarte } from './laden.tsx';
 import { QuizKarte } from './lernen.tsx';
 
 export type Gruppe = 'statistik' | 'coach' | 'mehr';
 export interface Fenster { id: string; /** Von welcher Seite aus man es öffnet. Ohne Angabe liegt es auf der Startseite */ gruppe?: Gruppe; de: string; en: string; icon: SymbolName; farbe: string; mit: string[]; /** Kein eigenes Symbol auf der Startseite, nur das Zahnrad oben */ oben?: true; /** Ein Satz dazu, was man hier findet */ text?: string; /** Name und Satz, solange „Neue Wege“ im Cockpit zurückgenommen ist */ alt?: { de: string; en: string; text: string } }
 export const FENSTER: Fenster[] = [
   { id: 'meta', gruppe: 'statistik', de: 'Meta', en: 'Meta', icon: 'meta', farbe: '#5fd9e8', mit: ['champs'], text: 'Starke Champions und wie du sie baust und spielst' },
-  { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Wer wen schlägt' },
-  { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Was sie können und kosten' },
+  { id: 'champions', gruppe: 'statistik', de: 'Konter', en: 'Counters', icon: 'champions', farbe: '#ff8f7a', mit: ['trainer'], text: 'Gegen wen du gewinnst und verlierst', alt: { de: 'Konter', en: 'Counters', text: 'Wer wen schlägt' } },
+  { id: 'items', gruppe: 'statistik', de: 'Items', en: 'Items', icon: 'tasche', farbe: '#ffb84d', mit: [], text: 'Deine ersten Items und die Suche', alt: { de: 'Items', en: 'Items', text: 'Was sie können und kosten' } },
   { id: 'spiele', gruppe: 'coach', de: 'Letzte Spiele', en: 'Recent games', icon: 'spiele', farbe: '#c8f04a', mit: ['heute', 'neu', 'mayhem', 'augments'], text: 'Jede Partie ausgewertet' },
   { id: 'lernen', gruppe: 'coach', de: 'Quiz', en: 'Quiz', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Baron Trail, Ranked, Übungen', alt: { de: 'Gankmaster', en: 'Gankmaster', text: 'Baron Trail und Training' } },
   { id: 'training', gruppe: 'coach', de: 'Fehler & Ziele', en: 'Mistakes & goals', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Was dich Spiele kostet', alt: { de: 'Training', en: 'Training', text: 'Fehler, Ziele, Konter' } },
@@ -75,7 +76,7 @@ export function Start() {
   return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>Gankmaster</h1>
     <div class="kopfrechts"><FreundeKnopf /><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
     <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></div></header>
-    <Begruessung />{neu && neueWege.value && <Anmeldung />}{!neu && <QuizKarte />}
+    <Begruessung />{neu && neueWege.value && <Anmeldung />}{!neu && neueWege.value && alleSpiele.value.length > 0 && <HolKarte ziel="nachspiel" letztes={wartetNachspiel() ? alleSpiele.value[0] : undefined} />}{!neu && <QuizKarte />}
     <nav class="bereiche" aria-label={en ? 'Areas' : 'Bereiche'}>{BEREICHE.map(K)}<div class="kleinere">{FENSTER.filter((f) => !f.gruppe && !f.oben).map(K)}</div></nav>
     {!(neu && neueWege.value) && <Anmeldung />}{neu && <QuizKarte />}
   </div>;

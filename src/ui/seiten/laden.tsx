@@ -1,7 +1,8 @@
+import type { Kurz } from '../../kern/modus.ts';
 import { vorWieLange } from '../../kern/format.ts';
-import { beispiel, cockpit, istGast, jetztLaden, konto, ladeStatus, lage, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
+import { fehltSpiel, champName, wartetAuf, beispiel, cockpit, istGast, jetztLaden, konto, ladeStatus, lage, testmodus, wartetAufLaden, zugang } from '../zustand.ts';
 import { anmeldungOffen } from './anmeldung.tsx';
-import { Icon, Knopf, gehe, weg } from '../teile.tsx';
+import { Icon, Karte, Knopf, Portrait, gehe, weg } from '../teile.tsx';
 
 export const LADE_FEHLER: Record<string, [string, string]> = {
   'schluessel-fehlt': ['Der Riot-Schlüssel fehlt noch', 'Trag RIOT_API_KEY bei GitHub ein. Die Schritte stehen unter „Einrichtung“.'],
@@ -48,6 +49,13 @@ export function Hinweise() {
   if (g.zustand === 'offline') return <aside class="hinweis"><p><b>Kein Internet.</b> Du siehst den letzten Stand{g.zuletzt ? ` (${vorWieLange(g.zuletzt)})` : ''}.{g.offen ? ` ${g.offen === 1 ? 'Eine Änderung wird' : `${g.offen} Änderungen werden`} später übertragen.` : ''}</p></aside>;
   const f = g.zustand === 'fehler' && g.fehler ? (istGast.value && GAST_FEHLER[g.fehler]) || GH_FEHLER[g.fehler] : s && !s.ok && s.fehler ? ladeFehler(s.fehler) : null;
   return f && <aside class="hinweis warn"><Icon n="warnung" /><p><b>{f[0]}.</b> {f[1]}</p><button type="button" onClick={() => gehe(s?.fehler?.startsWith('konto') && g.zustand !== 'fehler' ? 'mehr' : 'einrichtung')}>Beheben</button></aside>;
+}
+/** Steht überall oben, wo man nach dem Spielen hinschaut. `ziel`: dort sieht man danach das neue Spiel. */
+export function HolKarte({ ziel, letztes }: { ziel?: string; /** Auf der Startseite: das letzte Spiel, solange es noch nicht durchgegangen ist */ letztes?: Kurz }) {
+  if (testmodus.value || !zugang.value || !konto.value) return null;
+  const s = ladeStatus.value, holt = wartetAuf.value === 'spiele';
+  if (holt) return <Karte k="holkarte laeuft"><span class="dreht"><Icon n="laden" /></span><div role="status"><b>Dein neues Spiel wird geholt</b><p>Es erscheint gleich hier von selbst. Direkt nach dem Spiel braucht Riot ein paar Minuten.</p></div></Karte>;
+  return <Karte k="holkarte"><div><b>{fehltSpiel() ? 'Dein neues Spiel ist noch nicht da' : 'Gerade gespielt?'}</b><p>{s?.letzterErfolg ? `Zuletzt nachgesehen ${vorWieLange(s.letzterErfolg)}` : 'Hier holst du dein neues Spiel in die App.'}</p></div><Knopf disabled={!!wartetAufLaden.value} onClick={() => { void jetztLaden(false, true); if (ziel) gehe(ziel); }}>Spiel holen</Knopf>{letztes && <a class="holletztes" href={`#/nachspiel/${letztes.id}`}><Portrait id={letztes.champ} /><span><b>Dein letztes Spiel ansehen</b><span class="leise">{`${champName(letztes.champ)}, ${vorWieLange(letztes.start + letztes.dauer * 1000)}`}</span></span><Icon n="vor" /></a>}</Karte>;
 }
 export function LadeStand() {
   const s = ladeStatus.value; if (testmodus.value || !s) return null;

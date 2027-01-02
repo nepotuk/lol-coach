@@ -9,7 +9,7 @@ import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegn
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, modiRolle, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
+import { neuOderAlt, bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, modiRolle, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
 import { Bilanz, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { Mitte, MitteErklaert, MitteLegende, Reihen, Siege, spanneVon } from '../balken.tsx';
 import { TrainerStart } from './trainer.tsx';
@@ -35,7 +35,7 @@ export function KeineMeta() {
 }
 
 export function Champions() {
-  return <Seite titel="Konter"><Wahl name="Ansicht" wert={ansicht.value} setze={(v) => (ansicht.value = v)} werte={[['konter', 'Konter'], ['trainer', 'Trainer']]} />{ansicht.value === 'konter' ? <Konter /> : <TrainerStart />}</Seite>;
+  return <Seite titel="Konter"><Wahl name="Ansicht" wert={ansicht.value} setze={(v) => (ansicht.value = v)} werte={[['konter', 'Konter'], ['trainer', neuOderAlt('Üben', 'Trainer')]]} />{ansicht.value === 'konter' ? <Konter /> : <TrainerStart />}</Seite>;
 }
 
 /** Welche fünf hier stehen, entscheidet die Sicherheit der Zahlen. Gezeigt werden sie nach der Siegquote, sonst wirkt die Liste durcheinander. */

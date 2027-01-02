@@ -1,8 +1,8 @@
 // Quiz-Ranked: öffnet sich nach dem Baron. Abzeichen, Eingang, die eigene Seite und das Ergebnis einer Runde. Die Punkte rechnet kern/belohnung.ts.
-import { quizName } from '../zustand.ts';
+import { neueWege, quizName } from '../zustand.ts';
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { geschafft, quizRang, QUIZ_RAENGE, rangHoechstens, rangOffen, RANG_FRAGEN, RANG_RICHTIG, WEG } from '../../kern/belohnung.ts';
+import { naechsteStufe, geschafft, quizRang, QUIZ_RAENGE, rangHoechstens, rangOffen, RANG_FRAGEN, RANG_RICHTIG, WEG } from '../../kern/belohnung.ts';
 import { zahl } from '../../kern/format.ts';
 import { Coin, Feier, stand, Zaehler } from '../belohnungen.tsx';
 import { Block, Icon, Knopf, Leer, Seite, gehe } from '../teile.tsx';
@@ -25,7 +25,7 @@ const Balken = ({ anteil }: { anteil: number }) => <div class="rundenbalken" ari
 /** Der Eingang auf der Seite von Gankmaster: vor dem Baron nur eine Zeile, danach das große Ziel. */
 export function RangKarte() {
   const k = stand.value, r = quizRang(k.lp);
-  if (!rangOffen(k)) { const fehlt = WEG.filter((x) => !geschafft(k, x.id)).length; return <div class="karte rangzu"><RangZeichen i={3} /><div><b class="gross">Quiz-Ranked</b><p class="leise">{fehlt === 1 ? 'Besieg Baron Nashor, dann geht es los.' : `Noch ${fehlt} Level. Besieg Baron Nashor, dann geht es in Eisen los.`}</p></div><svg class="riegel" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.500 11h13v9h-13z" /></svg></div>; }
+  if (!rangOffen(k)) { const fehlt = WEG.filter((x) => !geschafft(k, x.id)).length, dran = naechsteStufe(k); if (neueWege.value && dran) return <a class="karte rangzu" href={`#/lernen/level/${dran.id}`}><RangZeichen i={3} /><div><b class="gross">Quiz-Ranked</b><p class="leise">{fehlt === 1 ? 'Noch gesperrt. Besieg Baron Nashor, dann startest du im Rang Eisen.' : `Noch gesperrt. Schaff die ${fehlt} Level bis Baron Nashor, dann startest du im Rang Eisen.`}</p></div><Icon n="vor" /></a>; return <div class="karte rangzu"><RangZeichen i={3} /><div><b class="gross">Quiz-Ranked</b><p class="leise">{fehlt === 1 ? 'Besieg Baron Nashor, dann geht es los.' : `Noch ${fehlt} Level. Besieg Baron Nashor, dann geht es in Eisen los.`}</p></div><svg class="riegel" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.500 11h13v9h-13z" /></svg></div>; }
   return <section class="rangkarte" style={{ '--ton': FARBE[r.i][1] } as any}><span class="lohn" role="img" aria-label={`Bis zu ${rangHoechstens} Coins`}><span aria-hidden="true">bis {rangHoechstens}</span><Coin /></span>
     <RangZeichen i={r.i} /><div class="rangkarte-text"><small>Quiz-Ranked</small><h3>{r.text}</h3><div class="trailstand"><Balken anteil={r.anteil} /><span class="zahlen">{r.naechste ? `Noch ${r.naechste.fehlt} Punkte bis ${r.naechste.text}` : `${zahl(r.lp)} Punkte. Höher geht es nicht.`}</span></div></div>
     <div class="quizzeile"><a class="knopf voll" href="#/lernen/rang/spiel">{k.ranked ? 'Weiter aufsteigen' : 'Erste Runde spielen'}<Icon n="vor" /></a><a class="knopf sanft" href="#/lernen/rang">Alle Ränge</a></div></section>;

@@ -5,7 +5,7 @@ import type { ComponentChildren } from 'preact';
 import { aufgaben, benutzt, geschafft, KAPITEL, kasse, levelVon, naechsteStufe, naechsterTitel, offen, quizTag, sprungOffen, sprungVon, uebersprungen, serieAus, startEintrag, stufenVon, titelFuer, TRUHE, WAREN, type Kapitel, type Sorte, type Stufe } from '../kern/belohnung.ts';
 import { mehrzahl, ort, zahl } from '../kern/format.ts';
 import { quizSchwere } from '../kern/koennen.ts';
-import { quizName, champSzene, koennen, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
+import { neuOderAlt, neueWege, quizName, champSzene, koennen, lernen, quizbuch, quizwahl, schreibeBuch, zeige } from './zustand.ts';
 import { GRUBEN_BILD } from './taktik.tsx';
 import type { GrubenId } from '../kern/gruben.ts';
 import { Icon, Knopf, Seite } from './teile.tsx';
@@ -55,7 +55,7 @@ export function Gruss({ champ, vorn, name, unter, bild = wahl('bild'), rahmen = 
 /** Oben auf der Lernseite: wer man im Quiz ist und wie weit es bis zum nächsten Level ist. */
 export function SpielerKopf() {
   const k = stand.value, l = levelVon(k.xp), t = titelFuer(l.level), n = naechsterTitel(l.level);
-  return <div class="karte spielerkopf"><Abzeichen xp={k.xp} /><div><small>{`Level ${l.level}`}</small><b class="gross">{t[1]}</b><span class="leise">{n && n[0] === l.level + 1 ? `Noch ${zahl(l.fehlt)} XP bis zum Titel ${n[1]}` : `Noch ${zahl(l.fehlt)} XP bis Level ${l.level + 1}`}</span></div><CoinStand /></div>;
+  return <div class="karte spielerkopf"><Abzeichen xp={k.xp} /><div><small>{neuOderAlt(`Dein Spielerlevel: ${l.level}`, `Level ${l.level}`)}</small><b class="gross">{t[1]}</b><span class="leise">{n && n[0] === l.level + 1 ? `Noch ${zahl(l.fehlt)} XP bis zum Titel ${n[1]}` : `Noch ${zahl(l.fehlt)} XP bis Level ${l.level + 1}`}</span></div><CoinStand /></div>;
 }
 const TAGE = () => { const heute = quizTag(Date.now()), f = new Intl.DateTimeFormat(ort.en ? 'en-GB' : 'de-DE', { weekday: 'short', timeZone: 'UTC' }); return Array.from({ length: 7 }, (_, i) => { const t = heute - 6 + i; return { t, name: f.format(t * 864e5 + 432e5).slice(0, 2), heute: i === 6 }; }); };
 export function SerienLeiste() {
@@ -90,9 +90,9 @@ export function SprungZeile({ nochmal }: { /** Direkt nach einem Fehlversuch */ 
 export function Levelkarte({ unten }: { /** Was nach dem Baron kommt */ unten?: ComponentChildren }) {
   const s = stand.value, ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => ref.current?.querySelector('.dran')?.scrollIntoView({ block: 'center' })); return () => clearTimeout(t); }, []);
-  const Kopf = ({ k, nr, zu, sterne, von }: { k: Kapitel; nr: number; zu: boolean; sterne: number; von: number }) => <header style={{ '--ton': GRUBEN_BILD[k.boss].farbe } as any} class={zu ? 'gesperrt' : ''}><div><small>{`Kapitel ${nr}`}</small><h2>{k.name}</h2><p>{k.text}</p></div><span class="sternzahl"><Stern an={sterne > 0} />{`${sterne} von ${von}`}</span></header>;
+  const Kopf = ({ k, nr, zu, sterne, von }: { k: Kapitel; nr: number; zu: boolean; sterne: number; von: number }) => <header style={{ '--ton': GRUBEN_BILD[k.boss].farbe } as any} class={zu ? 'gesperrt' : ''}><div><small>{`Kapitel ${nr}`}</small><h2>{k.name}</h2><p>{k.text}</p></div><span class="sternzahl"><Stern an={sterne > 0} />{neuOderAlt(`${sterne} von ${von} Sternen`, `${sterne} von ${von}`)}</span></header>;
   return <Seite titel="Baron Trail" zurueck={['lernen', quizName()]} neben={<CoinStand />}><div class="levelkarte" ref={ref}>
-    {KAPITEL.map((k, i) => { const l = stufenVon(k), fertig = l.filter((x) => geschafft(s, x.id)).length; return <section key={k.id}><Kopf k={k} nr={i + 1} zu={!offen(s, l[0].id)} sterne={l.reduce((a, x) => a + (s.sterne.get(x.id) ?? 0), 0)} von={12} />{sprungVon(s) === k && <SprungZeile />}<Weg k={k} stufen={l} fertig={fertig} /></section>; })}
+    {KAPITEL.map((k, i) => { const l = stufenVon(k), fertig = l.filter((x) => geschafft(s, x.id)).length; return <section key={k.id}><Kopf k={k} nr={i + 1} zu={!offen(s, l[0].id)} sterne={l.reduce((a, x) => a + (s.sterne.get(x.id) ?? 0), 0)} von={12} />{sprungVon(s) === k && <SprungZeile />}{neueWege.value && naechsteStufe(s)?.kapitel === k && <p class="leise sternhilfe">Je Level gibt es bis zu 3 Sterne. Alle 3 bekommst du, wenn jede Antwort stimmt.</p>}<Weg k={k} stufen={l} fertig={fertig} /></section>; })}
     {unten}
   </div></Seite>;
 }

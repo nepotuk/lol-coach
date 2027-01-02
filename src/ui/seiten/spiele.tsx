@@ -6,7 +6,7 @@ import { datum, mehrzahl, minute, prozent, uhrzeit, vorzeichen, zahl } from '../
 import { REGEL, wichtigste, type RegelId } from '../../kern/regeln.ts';
 import { todeZu } from '../../kern/orte.ts';
 import { istSwift, type KennzahlId } from '../../kern/kennzahlen.ts';
-import { tipp, alleSpiele, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAuf, wartetAufLaden, werteSpiel } from '../zustand.ts';
+import { neueWege, tipp, alleSpiele, cockpit, champName, entwuerfe, erklaere, kiAntwort, ladeStatus, modiSpiele, notizen, setzeNotiz, spiele, testmodus, wartetAuf, wartetAufLaden, werteSpiel } from '../zustand.ts';
 import { Auswahl, Block, Ergebnis, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, gehe } from '../teile.tsx';
 import { Linie, SpielKarte } from '../diagramme.tsx';
 import { Siege, Vergleich } from '../balken.tsx';
@@ -16,7 +16,7 @@ import { ItemBild, useItems } from './items.tsx';
 import { PlanRueckblick } from './plan.tsx';
 import { CoachScore } from '../wertung.tsx';
 import { DreiFragen, Kurzabfrage, kda } from './heute.tsx';
-import { LadeKnopf, LadeStand } from './laden.tsx';
+import { HolKarte, LadeKnopf, LadeStand } from './laden.tsx';
 import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
 
 const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
@@ -30,8 +30,8 @@ export function Spiele() {
   const gefiltert = hier.filter((s) => (rolle === 'alle' || s.rolle === rolle) && (fErgebnis.value === 'alle' || s.sieg === (fErgebnis.value === 'sieg')) && (champ === 'alle' || s.champ === champ));
   const tage = new Map<string, Kurz[]>(); gefiltert.slice(0, wieViele.value).forEach((s) => { const t = datum(s.start); tage.set(t, [...(tage.get(t) ?? []), s]); });
   const filter = rolle !== 'alle' || fErgebnis.value !== 'alle' || champ !== 'alle', siege = gefiltert.filter((s) => s.sieg).length;
-  return <Seite titel="Spiele" neben={<span class="kopfknoepfe">{!testmodus.value && <LadeKnopf />}<a class="rund" href="#/neu" aria-label="Spiel eintragen" title="Spiel eintragen"><Icon n="plus" /></a></span>} unter={gefiltert.length ? `${mehrzahl(gefiltert.length, 'Spiel', 'Spiele')}, ${mehrzahl(siege, 'Sieg', 'Siege')}` : undefined}>
-    <LadeStand />
+  return <Seite titel="Spiele" neben={<span class="kopfknoepfe">{!testmodus.value && !neueWege.value && <LadeKnopf />}{!(neueWege.value && alle.length > 0) && <a class="rund" href="#/neu" aria-label="Spiel eintragen" title="Spiel eintragen"><Icon n="plus" /></a>}</span>} unter={gefiltert.length ? `${mehrzahl(gefiltert.length, 'Spiel', 'Spiele')}, ${mehrzahl(siege, 'Sieg', 'Siege')}` : undefined}>
+    {neueWege.value && alle.length > 0 ? <><HolKarte /><p class="vonhand"><a href="#/neu">Fehlt ein Spiel? Von Hand eintragen</a></p></> : <LadeStand />}
     {entwuerfe.value.length > 0 && <Liste>{entwuerfe.value.map((e) => <Zeile key={e.id} href={`#/neu/${e.id}`} vorn={<span class="symbol"><Icon n="kamera" /></span>} titel="Foto prüfen" unter={e.status === 'bereit' ? 'Werte sind ausgelesen. Stimmen sie?' : 'Bitte von Hand ausfüllen'} />)}</Liste>}
     <ModusReiter alle={alle} />
     <ModusStand alle={alle} />
