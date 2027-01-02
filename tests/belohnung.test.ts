@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { vereine } from '../src/kern/abgleich.ts';
-import { aufgaben, BARON, benutzt, bildWare, geschafft, HELFER, helferKauf, helferStand, hoechstens, KAPITEL, kasse, kaufbar, levelVon, naechsteStufe, offen, QUIZ_RAENGE, quizRang, quizTag, rangOffen, rangPlus, rangSchwere, rechneAb, serieAus, startEintrag, sterneFuer, stufe, titelFuer, vereineBuch, WAREN, WEG, xpFuer, zielSchwere, type Eintrag, type Quizbuch } from '../src/kern/belohnung.ts';
+import { aufgaben, BARON, benutzt, bildWare, geschafft, HELFER, helferKauf, helferStand, hoechstens, KAPITEL, kasse, kaufbar, levelVon, naechsteStufe, offen, QUIZ_RAENGE, quizRang, quizTag, rangBoden, rangOffen, rangPlus, rangSchwere, rechneAb, serieAus, startEintrag, sterneFuer, stufe, titelFuer, vereineBuch, WAREN, WEG, xpFuer, zielSchwere, type Eintrag, type Quizbuch } from '../src/kern/belohnung.ts';
 import { championFragen, drachenFragen, itemFragen, rechenFragen, woerterFragen, WISSEN, WOERTER } from '../src/kern/quizwissen.ts';
-import { baueLevel, baueRang, baueRunde, faecher, kernVon, RUNDE, schwere, TRAINING } from '../src/kern/schule.ts';
+import { baueLevel, baueRang, baueRunde, faecher, istZahl, kernVon, RUNDE, schwere, TRAINING } from '../src/kern/schule.ts';
 import { PROFI_ITEMS, PROFIFRAGEN } from '../src/kern/profifragen.ts';
 import { THEMEN, type Frage } from '../src/kern/schulfragen.ts';
 import { ROLLEN } from '../src/kern/typen.ts';
@@ -60,6 +60,9 @@ describe('Quiz-Ranked', () => {
     expect(quizRang(150)).toMatchObject({ lp: 50, anteil: 0.5, naechste: { text: 'Eisen II', fehlt: 50 } }); expect(quizRang(2950)).toMatchObject({ lp: 150, naechste: { text: 'Großmeister', fehlt: 150 } }); expect(quizRang(3600)).toMatchObject({ lp: 800, naechste: null });
   });
   it('gibt und nimmt Punkte, aber nie unter null', () => { const k = kasse([lp(10), lp(10), lp(-15), lp(-30), lp(10)].map((e, i) => ({ ...e, t: i }))); expect(k.lp).toBe(10); expect(k.lpHoch).toBe(20); expect(rangPlus(3, false)).toBe(-3); expect(rangPlus(0, false)).toBe(-0); expect(rangPlus(500, true)).toBe(10); });
+  it('schützt einen Rang, bis eine Runde genau an seinem Anfang beginnt', () => {
+    expect(rangBoden(405, 405)).toBe(400); expect(rangPlus(405, false, 400)).toBe(-5); expect(rangPlus(400, false, 400)).toBe(-0); expect(rangBoden(400, 400)).toBe(0); expect(rangPlus(400, false, 0)).toBe(-7); expect(rangBoden(390, 410)).toBe(400); expect(rangBoden(0, 0)).toBe(0); expect(rangBoden(3120, 3120)).toBe(3100); expect(rangPlus(505, false, 400)).toBe(-7);
+  });
   it('wird nach oben hin schwerer und strenger', () => { const l = QUIZ_RAENGE; expect(l).toHaveLength(10); for (let i = 1; i < 10; i++) { expect(l[i].falsch).toBeGreaterThan(l[i - 1].falsch); expect(rangSchwere(l[i].ab)).toBeGreaterThanOrEqual(rangSchwere(l[i - 1].ab)); } expect(rangSchwere(0)).toBeGreaterThanOrEqual(4); });
   it('belohnt einen neuen Rang nur beim ersten Mal', () => { const neu = rechneAb([], richtig(6, 2), null, jetzt, null, { vorher: 380, hoch: 410 }); expect(neu.gruende).toContainEqual(['Neuer Rang', 50]); expect(neu.gruende).toContainEqual(['Ranked', 6]); expect(neu.eintrag.ranked).toBe(true); expect(kasse([{ ...neu.eintrag, t: 1, g: 'a' }]).ranked).toBe(1); expect(rechneAb([], richtig(6, 2), null, jetzt, null, { vorher: 410, hoch: 410 }).gruende.some((g) => g[0] === 'Neuer Rang')).toBe(false); });
 });
@@ -126,9 +129,13 @@ describe('Level-Runden', () => {
   });
   it('stellt auch nach zwanzig Ranked-Runden nur schwere, gemischte Fragen und nichts aus alten Spielen', () => {
     const mehr = [...alles(), { ...alles()[0], id: 'x-1', echt: true, stufe: 5 } as Frage];
-    for (const r of ROLLEN) for (const ziel of [4, 5]) { const v: any[] = []; for (let i = 0; i < 20; i++) { const l = baueRang(ziel, { rolle: r, stand: faecher(v), mehr }); expect(l, `${r} ${i}`).toHaveLength(8); expect(new Set(l.map(kernVon)).size).toBe(8); expect(new Set(l.map((f) => f.thema)).size, `${r} ${i}`).toBeGreaterThanOrEqual(3); expect(l.every((f) => schwere(f) >= 4 && !f.echt)).toBe(true); expect(l.filter((f) => schwere(f) === 5).length, `${r} ${i}`).toBeGreaterThanOrEqual(ziel === 5 ? 6 : 1); v.push(...l.map((f, x) => ({ t: 1e12 + i * 100 + x, r: true, art: 'schule', f: f.id }))); } }
+    for (const r of ROLLEN) for (const ziel of [4, 5]) { const v: any[] = []; for (let i = 0; i < 20; i++) { const l = baueRang(ziel, { rolle: r, stand: faecher(v), mehr }); expect(l, `${r} ${i}`).toHaveLength(8); expect(new Set(l.map(kernVon)).size).toBe(8); expect(new Set(l.map((f) => f.thema)).size, `${r} ${i}`).toBeGreaterThanOrEqual(3); expect(l.every((f) => schwere(f) >= 4 && !f.echt)).toBe(true); expect(l.filter(istZahl).length, `${r} ${i}`).toBeLessThanOrEqual(3); expect(l.filter((f) => schwere(f) === 5).length, `${r} ${i}`).toBeGreaterThanOrEqual(ziel === 5 ? 6 : 1); v.push(...l.map((f, x) => ({ t: 1e12 + i * 100 + x, r: true, art: 'schule', f: f.id }))); } }
   });
   it('gibt es auch ganz auf Englisch', () => { for (const f of [...rechenFragen(), ...drachenFragen(), ...PROFIFRAGEN, ...PROFI_ITEMS, ...championFragen(champions, Object.keys(champions), (_, f) => f.text).filter((f) => (f.stufe ?? 1) >= 4)]) for (const t of [f.frage, f.satz ?? '', f.warum, ...(f.roh ? [] : f.antworten.map((a) => a.text))]) expect(englisch(t), `${f.id}: ${t}`).not.toMatch(/[äöüß„]|\b(der|das|und|ist|ein|eine|du|ihr|wie|bei|ab|bis|rund|sekunden|von)\b/i); });
+  it('bringt im Ranked falsche Antworten am nächsten Tag zurück', () => {
+    const mehr = alles(), t = 1e12, erste = baueRang(5, { rolle: 'MIDDLE', stand: new Map(), mehr, jetzt: t }), v: any[] = erste.map((f) => ({ t, r: false, art: 'schule', f: f.id })), zurueck = (jetzt: number) => baueRang(5, { rolle: 'MIDDLE', stand: faecher(v), mehr, jetzt }).filter((f) => erste.some((x) => x.id === f.id)).length;
+    expect(zurueck(t + 1000)).toBe(0); expect(zurueck(t + 2 * TAG)).toBeGreaterThanOrEqual(2);
+  });
   it('fragt nicht mehr nach Dingen, die niemand wissen kann', () => { for (const f of alles()) { expect(f.frage, f.id).not.toMatch(/Welcher Drache ist das|wer hat (ihm|dem Jungler) geholfen/i); } });
   it('hat in jedem Training volle Runden nur aus seinen Themen, auch mehrmals hintereinander', () => { for (const t of TRAINING) for (const rolle of ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'] as const) { const v: any[] = []; for (let i = 0; i < 2; i++) { const l = baueRunde({ rolle, themen: t.themen, stand: faecher(v), wissen: alles(), jetzt: 1e12 + i }); expect(l, `${t.id} ${rolle}`).toHaveLength(RUNDE); expect(l.every((f) => t.themen.includes(f.thema))).toBe(true); expect(new Set(l.map((f) => f.id)).size).toBe(RUNDE); expect(l.some((f) => v.some((x) => x.f === f.id))).toBe(false); v.push(...l.map((f) => ({ t: 1e12 + i, r: true, art: 'schule', f: f.id }))); } } });
   it('nimmt in die freie Runde höchstens zwei Wissensfragen', () => { for (let i = 0; i < 20; i++) expect(baueRunde({ rolle: 'TOP', stand: new Map(), wissen: alles() }).filter((f) => f.wissen).length).toBe(2); });

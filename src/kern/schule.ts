@@ -120,7 +120,7 @@ export function baueLevel(s: Stufe, { rolle, stand, mehr, jetzt = Date.now(), zu
   // Eine alte falsche Antwort kommt noch einmal, frühestens am nächsten Tag. Beim Boss bis zu drei.
   nimm(faellig(s.boss ? alles : eigen).filter((f) => fach(f)!.falsch && nah(f)), s.boss ? 3 : 1);
   // Beim Baron sind mindestens sechs von acht Fragen das Schwerste, was es gibt.
-  if (baron) { const hart = (l: Frage[]) => l.filter((f) => schwere(f) === 5); nimm(hart(neu(eigen)), 4); nimm(hart(neu(davor)), 6 - runde.length); nimm(hart(alt(alles)), 6 - runde.length); }
+  if (baron) { const hart = (l: Frage[]) => l.filter((f) => schwere(f) === 5); const denk = (l: Frage[]) => hart(l).filter((f) => !istZahl(f)); nimm(denk(neu(eigen)), 4); nimm(hart(neu(davor)).filter(istZahl), 1); nimm(denk(neu(davor)), 6 - runde.length); nimm(hart(alt(alles)), 6 - runde.length); }
   nimm(neu(eigen).filter(nah), neben.length ? (s.boss ? 5 : 3) - runde.filter((f) => eigen.includes(f.thema)).length : n); if (s.boss) nimm(alt(eigen).filter(nah), 3 - runde.filter((f) => eigen.includes(f.thema)).length);
   nimm(neu(neben).filter(nah), n); nimm(neu(dazu).filter(nah), n); nimm(neu(eigen).filter(nah), n);
   nimm(faellig(alles).filter(nah), n); nimm(alt(alles).filter((f) => nah(f) && jetzt - alter(f) > TAG), n);
@@ -128,11 +128,15 @@ export function baueLevel(s: Stufe, { rolle, stand, mehr, jetzt = Date.now(), zu
   return aufsteigend(abwechselnd(runde, zufall));
 }
 
+/** Reine Zahlenfragen: Zeiten, Schaden, Abklingzeiten. Höchstens drei je Runde, sonst wird aus dem Quiz eine Rechenstunde. */
+export const istZahl = (f: Frage) => /^(g-|c-(uhr|tempo|ult)-)/.test(f.id), ZAHLEN = 3;
 /** Eine Runde Quiz-Ranked: acht Fragen aus allen Themen. Je höher der Rang, desto mehr davon sind sehr schwer, ab Smaragd sieben von acht. Zuerst Neues, dann was am längsten her ist. Nie etwas aus eigenen oder fremden Spielen. */
-export function baueRang(ziel: number, { rolle, stand, mehr, zufall = Math.random }: { rolle: Rolle; stand: Map<string, Fach>; mehr: Frage[]; zufall?: () => number }): Frage[] {
+export function baueRang(ziel: number, { rolle, stand, mehr, jetzt = Date.now(), zufall = Math.random }: { rolle: Rolle; stand: Map<string, Fach>; mehr: Frage[]; jetzt?: number; zufall?: () => number }): Frage[] {
   const alle = [...fragenFuer(rolle), ...mehr].filter((f) => !f.spiel && !f.echt && schwere(f) >= 4), runde: Frage[] = [], kerne = new Set<string>(), je = new Map<Thema, number>(), alter = (f: Frage) => stand.get(f.id)?.zuletzt ?? 0;
-  const nimm = (l: Frage[], hoechstens: number, bis: number) => { for (const f of l) { if (runde.length >= bis) return; if (kerne.has(kernVon(f)) || (je.get(f.thema) ?? 0) >= hoechstens) continue; runde.push(f); kerne.add(kernVon(f)); je.set(f.thema, (je.get(f.thema) ?? 0) + 1); } };
+  const nimm = (l: Frage[], hoechstens: number, bis: number) => { for (const f of l) { if (runde.length >= bis) return; if (kerne.has(kernVon(f)) || (je.get(f.thema) ?? 0) >= hoechstens || (istZahl(f) && runde.filter(istZahl).length >= ZAHLEN)) continue; runde.push(f); kerne.add(kernVon(f)); je.set(f.thema, (je.get(f.thema) ?? 0) + 1); } };
   const neu = jeThema(alle.filter((f) => !stand.has(f.id)), zufall, ziel, 1), alt = alle.filter((f) => stand.has(f.id)).sort((a, b) => alter(a) - alter(b));
+  // Was zuletzt falsch war, kommt frühestens am nächsten Tag wieder, höchstens zwei je Runde.
+  nimm(alt.filter((f) => stand.get(f.id)!.falsch && dran(stand.get(f.id), jetzt) && schwere(f) >= Math.floor(ziel)), 2, 2);
   const hart = Math.round(1 + (ziel - 4) * 6), aus = (s: Schwere, n: number) => { const a = neu.filter((f) => schwere(f) === s), b = alt.filter((f) => schwere(f) === s); nimm(a, 2, n); nimm(b, 2, n); nimm([...a, ...b], 3, n); };
   aus(5, hart); aus(4, RANG_FRAGEN); aus(5, RANG_FRAGEN);
   return abwechselnd(runde, zufall);

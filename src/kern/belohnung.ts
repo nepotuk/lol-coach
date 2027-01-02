@@ -128,7 +128,9 @@ export function quizRang(lp: number): QuizRang {
 const quizRangName = (lp: number) => { const i = AB.findLastIndex((x) => lp >= x); return i < 7 ? `${STUFE[RAENGE[i]]} ${DIVISION[Math.floor((lp - AB[i]) / 100)]}` : STUFE[RAENGE[i]]; };
 export const QUIZ_RAENGE = RAENGE.map((r, i) => ({ i, name: STUFE[r], ab: AB[i], falsch: RANG_FALSCH[i] }));
 /** Was eine Antwort beim jetzigen Stand bringt oder kostet */
-export const rangPlus = (lp: number, richtig: boolean) => (richtig ? RANG_RICHTIG : -Math.min(lp, RANG_FALSCH[quizRang(lp).i]));
+export const rangPlus = (lp: number, richtig: boolean, boden = 0) => (richtig ? RANG_RICHTIG : -Math.min(Math.max(0, lp - boden), RANG_FALSCH[quizRang(lp).i]));
+/** Abstiegsschutz: Unter den Anfang des Rangs fällt man erst in einer Runde, die genau dort beginnt. Divisionen sind nicht geschützt. */
+export const rangBoden = (beginn: number, hoechster: number) => { const ab = AB[quizRang(Math.max(beginn, hoechster)).i]; return beginn === ab ? 0 : ab; };
 export const rangSchwere = (lp: number) => RANG_SCHWERE[quizRang(lp).i];
 
 // ---- Sprungtest: wer mehr kann, überspringt ein Kapitel samt Boss. Den Baron muss jeder selbst besiegen.

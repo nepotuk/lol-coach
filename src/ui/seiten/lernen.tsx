@@ -5,7 +5,7 @@ import { ROLLEN, ROLLEN_NAME, type Rolle } from '../../kern/typen.ts';
 import { ausEchten } from '../../kern/szenen.ts';
 import { ausSpielen, baueLevel, baueRang, baueRunde, baueSprung, dabei, faecher, grubenIn, mische, RUNDE, schulId, schwere, sitzt, stelle, themenStand, TRAINING, type Training } from '../../kern/schule.ts';
 import { championFragen, drachenFragen, itemFragen, rechenFragen, woerterFragen, WISSEN } from '../../kern/quizwissen.ts';
-import { BARON, geschafft, hoechstens, JOKER, KAPITEL, levelVon, naechsteStufe, offen, quizRang, quizTag, rangOffen, rangPlus, rangSchwere, rechneAb, SPRUNG, sprungOffen, sprungVon, startEintrag, sterneFuer, titelFuer, WAREN, WEG, type Abrechnung, type Kapitel, type Stufe } from '../../kern/belohnung.ts';
+import { BARON, geschafft, hoechstens, JOKER, KAPITEL, levelVon, naechsteStufe, offen, quizRang, quizTag, rangBoden, rangOffen, rangPlus, rangSchwere, rechneAb, SPRUNG, sprungOffen, sprungVon, startEintrag, sterneFuer, titelFuer, WAREN, WEG, type Abrechnung, type Kapitel, type Stufe } from '../../kern/belohnung.ts';
 import { meineChampions } from '../../kern/konter.ts';
 import { sauber } from '../../kern/merkmale.ts';
 import { wissen } from '../../kern/wissen.ts';
@@ -162,7 +162,7 @@ function Spielrunde({ thema, level, training, items, sprung = null, ranked = fal
     const alt = stand.peek().get(f.id), alle = [...antworten, { f, richtig, joker, schon: !!alt && !alt.falsch && quizTag(alt.zuletzt) === quizTag(Date.now()) }]; setzeA(alle);
     void setzeLernen(schulId(f.spiel ? 'eigene' : f.echt ? 'echt' : f.thema), {}, { r: richtig, art: 'schule', f: f.id });
     // Im Ranked zählt jede Antwort sofort, auch wenn man danach abbricht.
-    const plus = ranked ? rangPlus(lp, richtig) : 0, alleP = [...punkte, plus], punkt = ranked ? [{ a: 'rang' as const, lp: plus }] : []; if (ranked) { setzeP(alleP); if (alle.length < liste.length) void schreibeBuch(...punkt); }
+    const plus = ranked ? rangPlus(lp, richtig, rangBoden(beginn.lp, Math.max(...[...punkte.keys(), punkte.length].map((i) => punkte.slice(0, i).reduce((a, x) => a + x, beginn.lp))))) : 0, alleP = [...punkte, plus], punkt = ranked ? [{ a: 'rang' as const, lp: plus }] : []; if (ranked) { setzeP(alleP); if (alle.length < liste.length) void schreibeBuch(...punkt); }
     // Mit der letzten Antwort steht das Ergebnis fest. Auch wer jetzt die App schließt, behält alles.
     if (alle.length === liste.length) { const vor = start.current, b = vor ? [{ t: 0, g: '', ...vor }, ...buch.peek().filter((e) => e.k !== 'start')] : buch.peek(), hoch = Math.max(beginn.hoch, ...alleP.map((_, i) => alleP.slice(0, i + 1).reduce((a, x) => a + x, beginn.lp))), e = rechneAb(b, alle, level, Date.now(), sprung, ranked ? { vorher: beginn.hoch, hoch } : null); setzeE(e); void schreibeBuch(...(vor ? [vor] : []), ...punkt, e.eintrag); start.current = null; }
   };

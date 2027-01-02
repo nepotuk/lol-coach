@@ -36,7 +36,7 @@ export function RangSeite() {
   return <Seite titel="Quiz-Ranked" zurueck={['lernen', 'Gankmaster']}>
     <div class="karte rangstand"><RangZeichen i={r.i} k="riesig" /><h2>{r.text}</h2><p class="zahlen">{r.i < 7 ? `${r.lp} von 100 Punkten` : `${zahl(r.lp)} Punkte`}</p><Balken anteil={r.anteil} />{r.naechste && <p class="leise">{`Noch ${r.naechste.fehlt} Punkte bis ${r.naechste.text}`}</p>}{k.lpHoch > k.lp && hoch.text !== r.text && <p class="leise">{`Dein bester Rang: ${hoch.text}`}</p>}</div>
     <dl class="rangregeln"><div><dt>Richtig</dt><dd class="gut">{`+${RANG_RICHTIG}`}</dd></div><div><dt>Falsch</dt><dd class="schlecht">{`−${QUIZ_RAENGE[r.i].falsch}`}</dd></div><div><dt>Fragen</dt><dd>{RANG_FRAGEN}</dd></div></dl>
-    <p class="leise">Jede Antwort zählt sofort, ohne Joker. Je höher dein Rang, desto schwerer die Fragen und desto mehr kostet ein Fehler.</p>
+    <p class="leise">Jede Antwort zählt sofort, ohne Joker. Je höher dein Rang, desto schwerer die Fragen und desto mehr kostet ein Fehler. Fällst du in einem Rang auf null, ist er noch eine Runde sicher.</p>
     <Knopf onClick={() => gehe('lernen/rang/spiel')}>Runde starten</Knopf>
     <Block titel="Alle Ränge"><ol class="karte alleraenge">{[...QUIZ_RAENGE].reverse().map((x) => <li key={x.i} class={x.i === r.i ? 'jetzt' : x.i > hoch.i ? 'fern' : ''} aria-current={x.i === r.i ? 'step' : undefined}><RangZeichen i={x.i} /><b>{x.name}</b><span class="leise">{x.i === r.i ? 'Hier bist du' : x.i <= hoch.i ? 'Erreicht' : `Noch ${zahl(x.ab - k.lp)} Punkte`}</span></li>)}</ol></Block>
   </Seite>;

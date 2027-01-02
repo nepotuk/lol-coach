@@ -3678,7 +3678,7 @@ export const EN: Record<string, string> = {
   "Richtig": "Correct",
   "Falsch": "Wrong",
   "Fragen": "Questions",
-  "Jede Antwort zählt sofort, ohne Joker. Je höher dein Rang, desto schwerer die Fragen und desto mehr kostet ein Fehler.": "Every answer counts right away, with no lifelines. The higher your rank, the harder the questions and the more a mistake costs.",
+  "Jede Antwort zählt sofort, ohne Joker. Je höher dein Rang, desto schwerer die Fragen und desto mehr kostet ein Fehler. Fällst du in einem Rang auf null, ist er noch eine Runde sicher.": "Every answer counts right away, with no lifelines. The higher your rank, the harder the questions and the more a mistake costs. If you drop to zero within a rank, it stays safe for one more round.",
   "Runde starten": "Start round",
   "Hier bist du": "You are here",
   "Erreicht": "Reached",
