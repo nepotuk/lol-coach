@@ -5,7 +5,7 @@ import { computed, signal } from '@preact/signals';
 import '../seite/werk.css';
 import '../seite/sammler.css';
 import './handy.css';
-import { RiotRegeln, RiotTexte, RiotTuer } from '../riotseite.tsx';
+import { RegelTuer, RiotRegelSeite, RiotStand, RiotTexte, RiotTuer } from '../riotseite.tsx';
 import { VERSUCHE, versuchAn, FUNKTIONEN, GRUPPEN, istFrisch, type Funktion } from '../funktionen.ts';
 import { bestellt, MINUTEN } from '../handyregeln.ts';
 import { deineListe, gruss, istAufgabe, istFreigabe, istNeues, wegStand, type Art, type Fahrplan, type Notiz, type Punkt, type Quelle, type Schritt } from '../werkregeln.ts';
@@ -137,10 +137,11 @@ function PlanTeil({ f, a, knopf }: { f: Plan; a: Art; knopf: string }) {
 const Lage = ({ titel, l }: { titel: string; l: Fahrplan['lage'] }) => <section class="teil"><h2>{titel}</h2><ul class="liste">{l.map((x) => <li key={x.t}><div class="zeile"><h3>{x.t}</h3><span class={`marke ${LAGE[x.stufe][1]}`}>{LAGE[x.stufe][0]}</span></div><p class="leise">{x.text}</p></li>)}</ul></section>;
 const NotizZeile = ({ x }: { x: Notiz }) => <li><div class="zeile"><h3>{x.t}</h3>{x.marke && <span class={`marke ${x.farbe ?? ''}`}>{x.marke}</span>}</div><p class="leise">{x.text}</p>{x.quelle && <Woher q={x.quelle} />}</li>;
 function Publishing() {
-  const [r, setze] = useState<'store' | 'riot' | 'ki'>('store'), q = d.riot.value, f = d.fahrplan.value, k = d.ohneki.value;
-  return <><Auswahl name="Welcher Weg" wert={r} werte={[['store', 'App Store'], ['riot', 'Riot-Schlüssel'], ['ki', 'KI abbauen']]} setze={setze} />
+  const [r, setze] = useState<'store' | 'riot' | 'ki' | 'regeln'>('store'), q = d.riot.value, f = d.fahrplan.value, k = d.ohneki.value;
+  return <><Auswahl name="Welcher Weg" wert={r} werte={[['store', 'App Store'], ['riot', 'Riot-Schlüssel'], ['ki', 'KI abbauen'], ['regeln', 'Riot-Regeln']]} setze={setze} />
     {r === 'store' ? !f ? <p class="leise">Noch kein Fahrplan da.</p> : <><PlanTeil key="s" f={f} a="fragen" knopf="Mit Claude anfangen" />{q && <RiotTuer {...wegStand(q, d.wahl.value)} los={() => { setze('riot'); scrollTo(0, 0); }} />}<Lage titel="Wo die App heute steht" l={f.lage} /><section class="teil"><h2>Womit du rechnen kannst</h2><ul class="prognose">{f.prognose.map((x) => <li class="karte" key={x.t}><small class="leise">{x.t}</small><b>{x.wert}</b><p class="klein">{x.text}</p><Woher q={x.quelle} /></li>)}</ul></section><section class="teil"><h2>So ging es anderen</h2><ul class="liste">{f.erfahrungen.map((x) => <li key={x.t}><h3>{x.t}</h3><p class="leise">{x.text}</p><p class="klein"><a href={x.url}>Bericht öffnen</a></p></li>)}</ul></section></>
-      : r === 'riot' ? !q ? <p class="leise">Noch keine Checkliste da.</p> : <><PlanTeil key="r" f={q} a="fragen" knopf="Mit Claude anfangen" /><RiotTexte p={q} /><RiotRegeln p={q} /></>
+      : r === 'regeln' ? <RiotRegelSeite r={d.riotregeln.value} stolpern={q?.stolpern} />
+      : r === 'riot' ? !q ? <p class="leise">Noch keine Checkliste da.</p> : <><PlanTeil key="r" f={q} a="fragen" knopf="Mit Claude anfangen" /><RegelTuer los={() => { setze('regeln'); scrollTo(0, 0); }} /><RiotTexte p={q} /><RiotStand p={q} /></>
       : !k ? <p class="leise">Noch kein Plan da.</p> : <><PlanTeil key="k" f={k} a="bauen" knopf="Damit anfangen" /><section class="teil"><h2>Wo heute noch KI steckt</h2><ul class="liste">{k.stellen.map((x) => <NotizZeile key={x.t} x={x} />)}</ul></section><Lage titel="Deine fünf Bausteine" l={k.bausteine} />{k.mehr.map((m) => <details class="karte phase" key={m.t}><summary><b>{m.t}</b></summary><ul class="notizen">{m.punkte.map((x) => <NotizZeile key={x.t} x={x} />)}</ul></details>)}</>}</>;
 }
 const FZeile = ({ f }: { f: Funktion }) => <Zeile titel={f.titel} was={f.text} los={() => d.zurApp(f.ziel)} />;

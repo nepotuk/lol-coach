@@ -63,3 +63,10 @@ details > summary { cursor: pointer; color: var(--leise); font-size: 14px; } det
 
 /* KI abbauen */
 .phase > summary small { display: block; color: var(--leise); font-size: 14px; font-weight: 400; } .notizen > li { display: block; } .phase .notizen .zeile { padding-left: 0; } .inhalt > .wahl { justify-self: start; background: var(--flaeche); }
+
+/* Riot-Regeln. Vier Reiter stehen auf schmalen Bildschirmen zu zweit nebeneinander. */
+.regelwerk { display: grid; gap: 28px; } .regelwerk > * { min-width: 0; } .regelwerk :is(h2, h3, p, b, a, summary) { overflow-wrap: anywhere; } .regelwerk .marke { white-space: normal; max-width: 150px; text-align: center; }
+.regelwerk .punkte > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; } .regelwerk .punkte > li > div { padding-left: 0; } .regelwerk :not(.liste).punkte > li { padding: 14px 0 0; border-top: 1px solid var(--linie); } .regelwerk .karte > .punkte { display: grid; gap: 14px; } .regelwerk .zwischen { margin-top: 8px; color: var(--akzent); }
+@media (max-width: 520px) { .inhalt > .wahl[aria-label="Welcher Weg"] { display: grid; grid-template-columns: 1fr 1fr; border-radius: 16px; } }
+@media (max-width: 520px) { .regelwerk .zeile { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; } .regelwerk .phase > summary { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; } .regelwerk .marke { max-width: 100%; text-align: left; } }
+.regelwerk .punkte summary { color: var(--akzent); }

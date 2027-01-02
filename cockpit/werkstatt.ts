@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { REGELSTAND, regelnVeraltet } from '../src/kern/schulfragen.ts';
-import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Weiter, sperrGrund, type Fahrplan, type OhneKi, type RiotPlan } from './werkregeln.ts';
+import { auftragsText, bilderAus, darfFragen, offenerBau, seitenAus, type Wartend, erlaubteWerkzeuge, freigabeRegel, brauchtPaket, istWahl, lesbar, platzText, REGELN, verboteneWerkzeuge, verraet, VORSCHLAG_SCHEMA, WERKZEUGE, type Art, type Freigabe, type Punkt, type Weiter, sperrGrund, type Fahrplan, type OhneKi, type RiotPlan, type RiotRegelwerk } from './werkregeln.ts';
 import type { Versuche } from '../src/kern/wertung.ts';
 import { juengste, neueAuftraege, type Post, type Wahlen } from './handyregeln.ts';
 
@@ -49,7 +49,7 @@ const versuche = (): Versuche => { try { return JSON.parse(readFileSync(join(DAT
 const wahlen = () => juengste(lies<Wahlen>('entscheidungen.json', {}), lies<Partial<Post>>('handy.json', {}).wahl ?? {});
 export async function stand() {
   const g = await lageGit();
-  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: wahlen(), versuche: versuche(), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), riot: lies<RiotPlan | null>('riot.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
+  return { punkte: lies<Punkt[]>('punkte.json', []), wahl: wahlen(), versuche: versuche(), schnittstellen: lies<unknown[]>('schnittstellen.json', []), fahrplan: lies<Fahrplan | null>('fahrplan.json', null), ohneki: lies<OhneKi | null>('ohneki.json', null), riot: lies<RiotPlan | null>('riot.json', null), riotregeln: lies<RiotRegelwerk | null>('riotregeln.json', null), weiter: lies<Weiter | null>('weiter.json', null), name: spielerName(), auftrag: jetzt, gesperrt: jetzt ? null : sperrGrund(g.geaendert, offenerBau(verlauf())), offen: g.geaendert.length ? offenerBau(verlauf())?.id ?? null : null, schlange: schlange(), halt, champ: letzterChamp(), verlauf: verlauf().slice(0, 12), git: g, vorschauDa: existsSync(join(APP, 'dist/index.html')) };
 }
 let champ = { stand: 0, id: null as string | null };
 /** Der zuletzt gespielte Champion, für das Bild auf der Startseite */

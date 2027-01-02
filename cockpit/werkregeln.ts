@@ -55,10 +55,12 @@ export interface Quelle { t: string; url?: string }
 export interface Schritt { id: string; t: string; wer: 'du' | 'claude' | 'beide'; text: string; quelle: Quelle; /** Damit kann Claude sofort anfangen */ frage?: string }
 export interface Fahrplan { stand: string; urteil: { titel: string; text: string }; rat: string; lage: { t: string; stufe: 'steht' | 'teilweise' | 'fehlt'; text: string }[]; prognose: { t: string; wert: string; text: string; quelle: Quelle }[]; phasen: { t: string; text: string; aufwand?: string; schritte: Schritt[] }[]; erfahrungen: { t: string; text: string; url: string }[]; hinweis: string }
 /** Der Weg zur App ohne KI, Fenster „Publishing“, Reiter „KI abbauen“. Kommt aus werkstatt/ohneki.json. */
-export interface Notiz { t: string; text: string; marke?: string; farbe?: 'gut' | 'warn' | 'schlecht'; quelle?: Quelle }
+export interface Notiz { t: string; text: string; marke?: string; farbe?: 'gut' | 'warn' | 'schlecht'; quelle?: Quelle; /** Englischer Originalsatz */ zitat?: string; /** Woher die Aussage stammt, etwa „Offizielle Regel“ */ art?: string }
 export interface OhneKi extends Pick<Fahrplan, 'stand' | 'urteil' | 'rat' | 'phasen'> { stellen: Notiz[]; bausteine: Fahrplan['lage']; mehr: { t: string; punkte: Notiz[] }[] }
 /** Alles für den Antrag bei Riot, Fenster „Publishing“, Reiter „Riot-Schlüssel“. Kommt aus werkstatt/riot.json. Gleiche Schritte haben dieselbe id wie im Fahrplan, ein Haken gilt also in beiden. */
-export interface RiotPlan extends Pick<Fahrplan, 'stand' | 'urteil' | 'rat' | 'phasen' | 'hinweis'> { pruefung: Notiz[]; stolpern: Notiz[]; texte: { t: string; text: string; inhalt: string }[] }
+export interface RiotPlan extends Pick<Fahrplan, 'stand' | 'urteil' | 'rat' | 'phasen' | 'hinweis'> { pruefung?: Notiz[]; stolpern: Notiz[]; texte: { t: string; text: string; inhalt: string }[] }
+/** Was Riot für die Freigabe verlangt, Fenster „Publishing“, Reiter „Riot-Regeln“. Kommt aus werkstatt/riotregeln.json. */
+export interface RiotRegelwerk { stand: string; urteil: Fahrplan['urteil']; spiel: { titel: string; text: string; marke: string; farbe: 'gut' | 'warn' | 'schlecht'; ablauf: Notiz[]; grenzen: Notiz[] }; gruppen: { t: string; text?: string; punkte: Notiz[] }[]; offen: Notiz[]; hinweis: string }
 /** Wie weit der Fahrplan ist. `dran` ist der erste Schritt ohne Haken, `phase` die Phase dazu. */
 export function wegStand(f: Pick<Fahrplan, 'phasen'>, wahl: Record<string, { wahl: Wahl }>) {
   const fertig = (s: Schritt) => wahl[s.id]?.wahl === 'ja', alle = f.phasen.flatMap((p) => p.schritte), phase = f.phasen.findIndex((p) => !p.schritte.every(fertig));
