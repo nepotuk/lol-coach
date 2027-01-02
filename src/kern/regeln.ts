@@ -36,8 +36,10 @@ function hinten({ s, o }: Kontext, id: KennzahlId, abSchnitt: (avg: number) => n
   if (stark < 1) return null;
   const teile = [];
   if (avg && a > 0) teile.push(`dein Schnitt liegt bei ${k.zeige(avg.wert)}`);
-  if (g != null && b > 0) teile.push(`dein Gegner hatte ${k.zeige(g)}`);
-  const satz = liste(teile);
+  // Beim ersten Item sind es Uhrzeiten. „Min. und …“ liest sich schlecht, deshalb zwei Sätze.
+  const item = id === 'erstesItem';
+  if (g != null && b > 0) teile.push(item ? `dein Gegner hatte seins bei ${k.zeige(g).replace(/ Min\.$/, '')}` : `dein Gegner hatte ${k.zeige(g)}`);
+  const satz = item ? teile.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ') : liste(teile);
   return { stark, satz: satz.charAt(0).toUpperCase() + satz.slice(1).replace(/\.$/, '') };
 }
 const schwere = (stark: number): 1 | 2 | 3 => (stark >= 2.2 ? 3 : stark >= 1.5 ? 2 : 1);
@@ -177,7 +179,7 @@ export const REGELN: Regel[] = [
   },
   {
     id: 'objekte', bereich: 'Wirkung', titel: 'Selten bei Drache und Baron dabei', kennzahl: 'objekte',
-    warum: 'Drachen und Barone stärken das ganze Team dauerhaft. Zu fünft holt ihr sie schneller und sicherer.',
+    warum: 'Drachen stärken das ganze Team dauerhaft, der Baron für 3 Minuten. Zu fünft holt ihr sie schneller und sicherer.',
     naechstes: 'Merk dir die Zeit des nächsten Drachen und sei 30 Sekunden vorher in der Nähe.',
     pruefe: (k) => {
       const w = wertVon('objekte', k.s), avg = k.o('objekte');
@@ -189,7 +191,7 @@ export const REGELN: Regel[] = [
   {
     id: 'vision', bereich: 'Vision', titel: 'Wenig Sicht auf der Karte', kennzahl: 'visionMin',
     warum: 'Ohne Wards siehst du den gegnerischen Jungler nicht kommen. Viele Tode fangen damit an.',
-    naechstes: 'Stell deinen Ward auf ein Feenlicht, einen Ring aus leuchtenden Pilzen. Dort siehst du kurz viel mehr von der Karte.',
+    naechstes: 'Stell deinen Ward in einen Busch am Fluss, bevor du nach vorn gehst. Dann siehst du früh, wer durch den Fluss kommt.',
     pruefe: (k) => {
       const h = hinten(k, 'visionMin', () => 0.25, grenze(k, 'visionMin', 0.4));
       return h && { schwere: Math.min(2, schwere(h.stark)) as 1 | 2, was: `Dein Vision Score lag bei ${zahl(wertVon('visionMin', k.s)!, 2)} pro Minute. ${h.satz}.` };

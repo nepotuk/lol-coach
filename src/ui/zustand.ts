@@ -3,8 +3,8 @@ import KLASSEN from '../kern/itemklassen.json';
 import { bauAus, bauDatei, bauten, denkbar, type Bau, type BauDatei, type ItemKlasse } from '../kern/bau.ts';
 import { wissen } from '../kern/wissen.ts';
 import { erneuere, haltAn, uebergebenerZugang, zurVorschau } from './kanal.ts';
-import { stempel, type Teams } from '../kern/vorspiel.ts';
-import { darfMerken, type Plan } from '../kern/plan.ts';
+import { beispielTeams, stempel, type Teams } from '../kern/vorspiel.ts';
+import { teamsVorbei, darfMerken, type Plan } from '../kern/plan.ts';
 import type { ItemDaten } from '../kern/items.ts';
 import { computed, effect, signal } from '@preact/signals';
 import type { PartieStand } from '../kern/partie.ts';
@@ -296,9 +296,19 @@ export async function merkeGesehen() { const n = alleSpiele.value[0]?.start; if 
 export const teams = signal<Teams>({ ich: 'BOTTOM', wir: {}, sie: {} });
 /** Erst wenn hier etwas eingetragen wurde, gilt die Lane im Matchplan. Vorher ist es die Hauptrolle. */
 export const teamsDa = signal(false);
+/** Die Aufstellung vom letzten Spiel. Sie steht im Matchplan eingeklappt unter der normalen Startseite. */
+export const alteTeams = signal<Teams | null>(null);
+/** Ist das Spiel zu den Teams vorbei, beginnt der Matchplan wieder leer. Gemerkte Pläne für den Rückblick bleiben. */
+export async function legeAlteTeamsWeg() {
+  const t = teams.value; if (!teamsVorbei(t, alleSpiele.value.map((s) => s.start))) return;
+  const leer: Teams = { ich: rolle.value ?? t.ich, wir: {}, sie: {} }; alteTeams.value = t; teams.value = leer;
+  await speicher.setzeKv('teamsAlt', t); await speicher.setzeKv('teams', leer);
+}
 /** Leert beide Teams und bietet kurz an, das zurückzunehmen. */
 export async function leereTeams(t: Teams) { const alt = teams.value; await setzeTeams(t); if (Object.keys(alt.wir).length + Object.keys(alt.sie).length) zeige('Teams geleert', async () => { teams.value = alt; await speicher.setzeKv('teams', alt); }); }
 export async function setzeTeams(t: Teams) { const n = stempel(t, teams.value); teams.value = n; teamsDa.value = true; await speicher.setzeKv('teams', n); }
+/** Das Beispielspiel bleibt nur im Arbeitsspeicher: nichts wird gespeichert oder übertragen. */
+export function zeigeBeispiel() { teams.value = beispielTeams(rolle.value ?? teams.value.ich); teamsDa.value = true; }
 export const plaene = lies((l) => l.alle<Plan>('plaene'));
 let planUhr: ReturnType<typeof setTimeout> | undefined;
 /** Merkt sich den Plan, sobald ein paar Sekunden lang nichts mehr geändert wurde. */
@@ -355,7 +365,7 @@ export async function ladeWennAlt() {
   await speicher.setzeKv('autoLaden', Date.now()); await jetztLaden(true);
 }
 /** Ist das Spiel zu den eingetragenen Teams noch nicht da? Danach sind drei Stunden Zeit, dann gilt die Aufstellung als alt. */
-export const fehltSpiel = (jetzt = Date.now()) => { const p = letztePartie.value, z = p && modusVon(p.queue) !== NUR_VON_HAND ? Math.max(p.zeit, teams.value.zeit ?? 0) : teams.value.zeit; return !!z && jetzt - z < 3 * 36e5 && !alleSpiele.value.some((s) => s.start > z - 5 * 6e4); };
+export const fehltSpiel = (jetzt = Date.now()) => { const p = letztePartie.value, z = p && modusVon(p.queue) !== NUR_VON_HAND ? Math.max(p.zeit, teams.value.zeit ?? alteTeams.value?.zeit ?? 0) : teams.value.zeit ?? alteTeams.value?.zeit; return !!z && jetzt - z < 3 * 36e5 && !alleSpiele.value.some((s) => s.start > z - 5 * 6e4); };
 /** Beim Öffnen von „Nach dem Spiel“. Fehlt das eben gespielte Spiel, wartet der Lauf bei Riot darauf, sonst reicht normales Laden. Höchstens alle fünf Minuten. */
 export async function holeNachSpiel() {
   if (!zugang.value || !konto.value || (cockpit.value && !cockpit.value.riot)) return;
@@ -452,7 +462,7 @@ export async function starte() {
   rangWahl.value = (await speicher.kv<RangId>('rangwahl')) ?? null;
   const kw = await speicher.kv<Koennen>('koennen'); koennenWahl.value = kw === 1 || kw === 2 || kw === 3 || kw === 4 ? kw : null;
   const od = await speicher.kv<string[]>('ordnung'); if (od) ordnung.value = od; gesehen.value = (await speicher.kv<number>('gesehen')) ?? null; durchgegangen.value = (await speicher.kv<number>('durchgegangen')) ?? null;
-  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) { teams.value = te; teamsDa.value = true; } bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
+  laneWahl.value = (await speicher.kv<Rolle>('lane')) ?? null; legendeBekannt.value = !!(await speicher.kv<boolean>('legende')); letztePartie.value = (await speicher.kv<LetztePartie>('partie')) ?? null; const te = await speicher.kv<Teams>('teams'); if (te) { teams.value = te; teamsDa.value = true; } alteTeams.value = (await speicher.kv<Teams>('teamsAlt')) ?? null; bauWahl.value = (await speicher.kv<Record<string, Bau>>('bauwahl')) ?? {}; const wa = await speicher.kv<Wache>('wache');
   // Ohne eigene Wahl entscheidet die Sprache des Geräts: Deutsch bleibt Deutsch, alles andere beginnt auf Englisch.
   const sp = (await speicher.kv<'de' | 'en'>('sprache')) ?? (/^de/i.test(navigator.language) ? 'de' : 'en'); if (sp === 'en') await stelleSprache(sp);
   const a = await speicher.kv<{ design: Design; schema: 'auto' | 'hell' | 'dunkel' }>('ansicht'); if (a) { design.value = a.design; schema.value = a.schema; }

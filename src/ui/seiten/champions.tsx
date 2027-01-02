@@ -9,7 +9,7 @@ import { bilanz, konterBild, konterGeaendert, konterStand, metaZeilen, type Gegn
 import { begruende, OHNE_GRUND, tipp } from '../../kern/erklaerung.ts';
 import { liste, mehrzahl, prozent, tagKurz, zahl } from '../../kern/format.ts';
 import { lernId } from '../../kern/trainer.ts';
-import { neuOderAlt, bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, modiRolle, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
+import { rolle, neuOderAlt, bauFuer, champName, champSzene, champions, istGast, konter, konterPlatz, lernen, meta, metaStatus, modiRolle, setzeLernen, spiele, testmodus, zeigtHerkunft } from '../zustand.ts';
 import { Bilanz, Block, Icon, Karte, Klapp, Knopf, Leer, Liste, Portrait, Seite, T, Wahl, Zeile, Unsicher } from '../teile.tsx';
 import { Mitte, MitteErklaert, MitteLegende, Reihen, Siege, spanneVon } from '../balken.tsx';
 import { TrainerStart } from './trainer.tsx';
@@ -17,7 +17,8 @@ import { Konter } from './konter.tsx';
 
 export const rollenWahl = signal<Rolle | null>(null);
 /** Ohne eigene Wahl: die Lane, auf der man mit einem Champion am häufigsten spielt. */
-export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? ([...spiele.value.reduce((m, s) => m.set(`${s.rolle} ${s.ich.champ}`, (m.get(`${s.rolle} ${s.ich.champ}`) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0].split(' ')[0] as Rolle | undefined) ?? modiRolle.value ?? 'MIDDLE'); const ansicht = signal<'konter' | 'trainer'>('konter');
+/** Dieselbe Vorauswahl wie überall. Wer hier umstellt, ändert nur die Ansicht. */
+export const metaRolle = computed<Rolle>(() => rollenWahl.value ?? rolle.value ?? modiRolle.value ?? 'MIDDLE'); const ansicht = signal<'konter' | 'trainer'>('konter');
 export const RollenWahl = () => <Wahl name="Rolle" wert={metaRolle.value} setze={(r) => (rollenWahl.value = r)} werte={ROLLEN.map((r): [Rolle, string] => [r, { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' }[r]])} />;
 export function Quelle({ h }: { h: Herkunft }) {
   const tage = Math.floor((Date.now() - +new Date(h.abgerufen)) / 864e5);

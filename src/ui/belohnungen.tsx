@@ -62,7 +62,7 @@ export function SerienLeiste() {
   const s = serie(), r = stand.value.runden;
   return <div class="serienleiste"><div class="serienkopf"><Icon n="flamme" k={s.heute ? 'an' : ''} /><b>{s.tage ? `${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück` : 'Starte heute deine Serie'}</b><span class="schilde" role="img" aria-label={`${s.schilde} von 2 Schilden`}><Schild an={s.schilde > 0} /><Schild an={s.schilde > 1} /></span></div>
     <ol>{TAGE().map((t) => <li key={t.t} class={`${r.has(t.t) ? 'da' : ''} ${t.heute ? 'heute' : ''}`} aria-label={`${t.name}, ${r.has(t.t) ? 'geübt' : 'nicht geübt'}`}><i>{r.has(t.t) && <Icon n="haken" />}</i><span aria-hidden="true">{t.name}</span></li>)}</ol>
-    <p class="leise klein">{s.rettbar ? `Schön, dass du da bist. Mit zwei Runden heute läuft deine Serie von ${s.rettbar} Tagen weiter.` : s.schilde ? 'Verpasst du einen Tag, rettet ein Schild deine Serie von selbst.' : 'Alle fünf Lerntage bekommst du einen neuen Schild.'}</p></div>;
+    <p class="leise klein">{s.rettbar ? `Schön, dass du da bist. Mit zwei Runden heute läuft deine Serie von ${mehrzahl(s.rettbar, 'Tag', 'Tagen')} weiter.` : s.schilde ? 'Verpasst du einen Tag, rettet ein Schild deine Serie von selbst.' : 'Alle fünf Lerntage bekommst du einen neuen Schild.'}</p></div>;
 }
 /** Drei kleine Aufgaben. Sind sie geschafft, geht die Truhe auf. Was drin ist, steht vorher dran. */
 export function Tagesaufgaben({ kurz = false }: { kurz?: boolean }) {

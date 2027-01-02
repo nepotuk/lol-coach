@@ -7,9 +7,12 @@ export const PLAN_ALT = 45 * 6e4, PLAN_SPAET = 5 * 6e4;
 
 /** null, solange Champion oder Gegner fehlen. */
 export function planAus(t: Teams, items: Vorschlag[], duell: Plan['duell']): Plan | null {
-  const champ = t.wir[t.ich]; if (!champ || !Object.keys(t.sie).length || !t.nr || !t.zeit) return null;
+  const champ = t.wir[t.ich]; if (!champ || !Object.keys(t.sie).length || !t.nr || !t.zeit || t.beispiel) return null;
   return { schema: 1, id: String(t.nr), zeit: t.zeit, rolle: t.ich, champ, gegner: t.sie[t.ich] ?? null, duell, items: items.map((v) => ({ id: v.id, gruende: v.gruende.map((g) => g.text) })) };
 }
+/** Gehören die eingetragenen Teams zu einem Spiel, das schon vorbei ist? `starts`: Beginn der geladenen Spiele. Das Beispiel wird nie alt. */
+export const teamsVorbei = (t: Teams, starts: number[], jetzt = Date.now()): boolean =>
+  !t.beispiel && Object.keys(t.wir).length + Object.keys(t.sie).length > 0 && (!t.zeit || jetzt - t.zeit > PLAN_ALT || starts.some((s) => s > t.zeit! - PLAN_SPAET));
 /** Was geplant war, darf sich hinterher nicht mehr ändern, auch wenn neue Zahlen andere Vorschläge ergäben. */
 export const darfMerken = (neu: Plan, alt: Plan | undefined, jetzt = Date.now()): boolean => JSON.stringify(alt) !== JSON.stringify(neu) && jetzt - neu.zeit < (alt ? 10 * 6e4 : PLAN_ALT);
 /** Der letzte Plan mit demselben Champion auf derselben Lane, kurz vor oder ganz am Anfang des Spiels eingetragen. */

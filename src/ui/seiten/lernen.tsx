@@ -49,10 +49,11 @@ export function LernKarte() {
 /** Das Quiz auf der Startseite: Coins oben, dann Spielerlevel und Serie, ein Tipp führt zur Auswahl. */
 export function QuizKarte() {
   const s = serie(), k = kassenstand.value, l = levelVon(k.xp);
-  return <section class="quizkarte" aria-label={quizName()}><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
+  // „Los“ startet die nächste Runde, der Rest der Karte führt zur Auswahl.
+  return <section class="quizkarte" aria-label={quizName()} onClick={(e) => { if (!(e.target as Element).closest('a, button')) gehe('lernen'); }}><TaktikKarte szene={BILD} ich="MIDDLE" ruhig ganz={false} />
     <div class="quizkarte-kopf"><h2><a href="#/lernen">{quizName()}<Icon n="vor" /></a></h2><CoinStand /></div>
     <div class="quizkarte-stand"><Abzeichen xp={k.xp} /><p><b>{titelFuer(l.level)[1]}</b><span>{`Noch ${zahl(l.fehlt)} XP bis Level ${l.level + 1}`}</span></p><a class={`coinstand serienstand ${s.tage ? 'an' : ''}`} href="#/lernen" aria-label={`${mehrzahl(s.tage, 'Tag', 'Tage')} am Stück`}><Icon n="flamme" />{s.tage}</a></div>
-    <div class="quizkarte-fuss"><p><b>{s.tage && !s.heute ? 'Deine Serie wartet' : neuOderAlt('Baron Trail, Ranked, Übungen', 'Baron Trail und Training')}</b><span>{s.tage && !s.heute ? 'Eine Runde, und sie läuft weiter.' : 'Such dir aus, was du spielst'}</span></p><a class="knopf voll" href="#/lernen">Los<Icon n="vor" /></a></div></section>;
+    <div class="quizkarte-fuss"><p><b>{s.tage && !s.heute ? 'Deine Serie wartet' : neuOderAlt('Baron Trail, Ranked, Übungen', 'Baron Trail und Training')}</b><span>{s.tage && !s.heute ? 'Eine Runde, und sie läuft weiter.' : 'Los startet die nächste Runde'}</span></p><a class="knopf voll" href={`#/${weiterZu(k)}`}>Los<Icon n="vor" /></a></div></section>;
 }
 
 export function Lernen() {

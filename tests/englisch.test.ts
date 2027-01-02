@@ -6,7 +6,7 @@ import { englisch } from '../src/ui/uebersetzen.ts';
 import { zerlege } from '../src/ui/glossar.ts';
 
 // Steht schon auf Englisch da oder ist gar kein Text für Menschen.
-const OHNE = /^(mf:|[a-z]-\w+ [a-z]-|\.\/|\.\w|\((prefers|hover)|\[data|Arrow|Escape$|Enter$|xMidYMid|de-DE|en-GB|serviceWorker|Fiddle|RGAPI|github_pat|lolcoach:|(LoL-Coach|Gankmaster)-Helfer|LoL-(Coach|Cockpit)\.js|GameComplete|Gankmaster (is a|isn)|(Marksman|Mage|Assassin|Fighter|Boots|SpellDamage|Damage|CriticalStrike|Health|ArmorPenetration|AttackSpeed|OnHit|Armor|SpellBlock)$|Shaco:KAL |Aatrox [sh]:|duo-|(Yasuo|Braum|Orianna|Lucian|Nilah|Samira|Kaisa|Jhin|Jinx|Xayah|Rakan|Elise|Nidalee|Jayce|Gnar|Hwei|Udyr|Shyvana|Kayle|Varus|Twitch|Smolder|Kayn|Gwen)$)|(Attack Damage|Ability Power|Magic Resist|Attack Speed|Critical Strike Chance|Life Steal|Ability Haste|Passive)$|(c-kann|i-wert|g-tod|g-blitz)-|\/\{0\}|\.jpg$|\.json$|^\{\d\}( · Gankmaster)?$|^[a-z]+[A-Z][A-Za-z]*$/;
+const OHNE = /^(a(\.zu,|, button)|mf:|[a-z]-\w+ [a-z]-|\.\/|\.\w|\((prefers|hover)|\[data|Arrow|Escape$|Enter$|xMidYMid|de-DE|en-GB|serviceWorker|Fiddle|RGAPI|github_pat|lolcoach:|(LoL-Coach|Gankmaster)-Helfer|LoL-(Coach|Cockpit)\.js|GameComplete|Gankmaster (is a|isn)|(Marksman|Mage|Assassin|Fighter|Boots|SpellDamage|Damage|CriticalStrike|Health|ArmorPenetration|AttackSpeed|OnHit|Armor|SpellBlock)$|Shaco:KAL |Aatrox [sh]:|duo-|(Yasuo|Braum|Orianna|Lucian|Nilah|Samira|Kaisa|Jhin|Jinx|Xayah|Rakan|Elise|Nidalee|Jayce|Gnar|Hwei|Udyr|Shyvana|Kayle|Varus|Twitch|Smolder|Kayn|Gwen|Garen|LeeSin|Ahri|Thresh|Darius|Vi|Syndra|Caitlyn|Lux)$)|(Attack Damage|Ability Power|Magic Resist|Attack Speed|Critical Strike Chance|Life Steal|Ability Haste|Passive)$|(c-kann|i-wert|g-tod|g-blitz)-|\/\{0\}|\.jpg$|\.json$|^\{\d\}( · Gankmaster)?$|^[a-z]+[A-Z][A-Za-z]*$/;
 const luecken = (t: string) => [...new Set(t.match(/\{\d\}/g) ?? [])].sort().join();
 
 describe('Englisch', () => {
@@ -34,6 +34,12 @@ describe('Englisch', () => {
     expect(englisch('Blau, ADC: Jinx, das bist du')).toBe("Blue, ADC: Jinx, that's you");
   });
   it('findet Fachbegriffe auch im englischen Satz', () => { expect(zerlege('Place a ward before the next dragon.', true).flatMap((x) => (typeof x === 'string' ? [] : [x.begriff.id]))).toEqual(['ward', 'drache']); });
+  it('trennt keinen Satz nach „Min.“ vor „und“ und kennt die zwei Sätze zum ersten Item', () => {
+    expect(englisch('Dein Schnitt liegt bei 13:02 Min. und dein Gegner hatte 9:11 Min.')).not.toMatch(/dein|Gegner/);
+    expect(englisch('Dein Schnitt liegt bei 13:02 Min. Dein Gegner hatte seins bei 9:11.')).not.toMatch(/dein|Gegner|seins/i);
+    expect(englisch('Dein Gegner hatte seins bei 9:11.')).toBe('Your opponent had theirs at 9:11.');
+    expect(englisch('Dein Plan war gegen Rell, gespielt hast du gegen Katarina.')).toBe('Your plan was against Rell, you played against Katarina.');
+  });
   it('übersetzt, wogegen ein Item hilft', () => expect(englisch('Nicht gekauft. Hilft gegen Tanks und Schilde')).toBe('Not bought. Helps against tanks and shields'));
   it('übersetzt den Abstand im Wochenvergleich', () => { expect(englisch('Diese Woche 327 Gold zurück, davor 1,051 Gold zurück.')).toBe('This week 327 gold behind, before 1,051 gold behind.'); expect(englisch('Letzte 5 Spiele 12 XP vorn, davor gleichauf.')).toBe('Last 5 games 12 XP ahead, before that even.'); expect(englisch('Eisen II')).toBe('Iron II'); expect(englisch('11 von 21')).toBe('11 of 21'); });
   it('übersetzt Siege und Niederlagen in Kurzform', () => { expect(englisch('33 S / 26 N')).toBe('33 W / 26 L'); expect(englisch('Dein Team bekam dafür 3 Kills')).toBe('Your team got 3 kills in return'); });

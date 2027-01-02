@@ -5,7 +5,9 @@ import type { Bau } from './bau.ts';
 
 export type Team = Partial<Record<Rolle, string>>;
 /** `seite` ist die eigene Farbe. Wie im Ladebildschirm steht Blau immer oben und Rot unten. */
-export interface Teams { ich: Rolle; wir: Team; sie: Team; seite?: 'blau' | 'rot'; /** Nummer dieser Aufstellung und wann sie zuletzt geändert wurde */ nr?: number; zeit?: number }
+export interface Teams { ich: Rolle; wir: Team; sie: Team; seite?: 'blau' | 'rot'; /** Nummer dieser Aufstellung und wann sie zuletzt geändert wurde */ nr?: number; zeit?: number; /** Nur zum Ansehen, ohne Zugang */ beispiel?: true }
+/** Zehn passende Champions, damit man den Plan auch ohne Spiel sieht. Ohne Nummer und Zeit: Davon wird nie ein Plan gemerkt. */
+export const beispielTeams = (ich: Rolle): Teams => ({ ich, seite: 'blau', beispiel: true, wir: { TOP: 'Garen', JUNGLE: 'LeeSin', MIDDLE: 'Ahri', BOTTOM: 'Jinx', UTILITY: 'Thresh' }, sie: { TOP: 'Darius', JUNGLE: 'Vi', MIDDLE: 'Syndra', BOTTOM: 'Caitlyn', UTILITY: 'Lux' } });
 /** Eine leere oder alte Aufstellung beginnt neu, sonst gehört die Änderung zum selben Spiel. */
 export function stempel(neu: Teams, alt: Teams, jetzt = Date.now()): Teams {
   const belegt = (t: Teams) => Object.keys(t.wir).length + Object.keys(t.sie).length > 0; if (!belegt(neu)) return { ...neu, nr: undefined, zeit: undefined };

@@ -42,7 +42,7 @@ const GRUPPEN: Record<string, string[]> = {
 };
 /** Fragen von vor dem Sprungtest, die mehr als Grundwissen brauchen. Neuere tragen ihre Stufe selbst. */
 const MITTEL = new Set(('b-turm2 b-quest b-warten b-inhibzeit r-top-split r-mid-frei r-top-tele r-mid-welle r-sup-allein r-jgl-frei z-naechster z-seele z-larven z-herold z-vorher z-ping-nein z-top-tp z-top-ohne z-top-larven z-jgl-vorher z-gegnerseele z-ahnen z-reihe l-rueckruf l-halten l-aggro l-hinten l-gewonnen l-spaeter l-level2 l-blitzweg l-kanonenwelle l-reihe j-seite j-lassen j-welle j-oben j-vorrang j-blitz '
-  + 's-control s-anzahl s-hinten s-oben s-linse s-feen s-imbusch s-alleoben s-wann k-ziel k-platz k-jagen k-warten k-hinterher k-nachkill i-wunden2 i-durchdringung i-leerenstab i-randuin i-solari i-schleier w-freeze w-split w-peel w-poke w-kite w-dive w-back w-flank w-scale').split(' '));
+  + 's-control s-anzahl s-hinten s-oben s-linse s-imbusch s-alleoben s-wann k-ziel k-platz k-jagen k-warten k-hinterher k-nachkill i-wunden2 i-durchdringung i-leerenstab i-randuin i-solari i-schleier w-freeze w-split w-peel w-poke w-kite w-dive w-back w-flank w-scale').split(' '));
 /** Wie schwer eine Frage ist: 1 Grundwissen, 2 mittel, 3 schwer, 4 für Erfahrene, 5 sehr schwer */
 export const schwere = (f: Frage): Schwere => f.stufe ?? (MITTEL.has(f.id) || f.id.startsWith('c-kann-') ? 2 : 1);
 /** Für die Auswahl: erst, was zur gewünschten Schwere passt, dann das daneben. Der Zufall mischt ab und zu etwas Leichteres oder Schwereres dazu. */

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { artVon, gruendeVon, naechsterPlatz, TABELLE, teamHinweis, vorschlaegeFuer } from '../src/kern/vorspiel.ts';
+import { planAus, PLAN_ALT, teamsVorbei } from '../src/kern/plan.ts';
+import { artVon, beispielTeams, gruendeVon, naechsterPlatz, TABELLE, teamHinweis, vorschlaegeFuer } from '../src/kern/vorspiel.ts';
 const lies = (n: string) => JSON.parse(readFileSync(new URL(`../public/daten/${n}.json`, import.meta.url), 'utf8')), ch = lies('champions').champions, items = lies('items').items;
 const l = (...ids: string[]) => ids.map((i) => { if (!ch[i]) throw Error(i); return ch[i]; });
 describe('Vor dem Spiel', () => {
@@ -20,6 +21,23 @@ describe('Vor dem Spiel', () => {
   it('Hinweis zum Team und Reihenfolge der Plätze', () => {
     expect(teamHinweis(l('Jhin', 'Zed', 'Garen'))).toBeNull(); expect(teamHinweis(l('Annie', 'Lux', 'Brand', 'Ahri'))).toMatch(/magischen/);
     expect(naechsterPlatz({ ich: 'BOTTOM', wir: {}, sie: {} })).toEqual(['wir', 'TOP']); expect(naechsterPlatz({ ich: 'BOTTOM', wir: { TOP: 'Garen', JUNGLE: 'Vi', MIDDLE: 'Ahri', BOTTOM: 'Jinx', UTILITY: 'Lulu' }, sie: {} })).toEqual(['sie', 'TOP']);
+  });
+});
+describe('Beispielspiel', () => {
+  it('hat zehn verschiedene Champions, behält die Lane und wird nie als Plan gemerkt', () => {
+    const t = beispielTeams('MIDDLE'), alle = [...Object.values(t.wir), ...Object.values(t.sie)];
+    expect(t.ich).toBe('MIDDLE'); expect(new Set(l(...alle)).size).toBe(10);
+    expect(planAus({ ...t, nr: 1, zeit: 1 }, [], null)).toBeNull();
+  });
+});
+describe('Alte Aufstellung', () => {
+  const jetzt = 1e12, t = { ich: 'MIDDLE' as const, wir: { MIDDLE: 'Ahri' }, sie: {}, nr: 1, zeit: jetzt - 6e4 };
+  it('ist vorbei, wenn ein Spiel danach begann oder sie älter als ein Plan ist', () => {
+    expect(teamsVorbei(t, [], jetzt)).toBe(false); expect(teamsVorbei(t, [t.zeit - 36e5], jetzt)).toBe(false);
+    expect(teamsVorbei(t, [t.zeit + 3e4], jetzt)).toBe(true); expect(teamsVorbei(t, [], t.zeit + PLAN_ALT + 1)).toBe(true);
+  });
+  it('lässt leere Aufstellungen und das Beispiel in Ruhe', () => {
+    expect(teamsVorbei({ ...t, wir: {} }, [], jetzt + PLAN_ALT * 9)).toBe(false); expect(teamsVorbei(beispielTeams('TOP'), [jetzt], jetzt)).toBe(false);
   });
 });
 describe('Schaden eines Teams', () => {

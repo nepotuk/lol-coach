@@ -13,6 +13,10 @@ const TAG = 864e5, jetzt = new Date(2026, 11, 27, 12).getTime(), v = (f: string,
 const drin = ([x, y]: readonly number[]) => x >= 0 && x <= 100 && y >= 0 && y <= 100;
 
 describe('Fragen', () => {
+  it('ein gespeicherter Stand zu entfernten Fragen stört die Runde nicht', () => {
+    const alt = { z: jetzt - 9 * TAG, falsch: true, kann: false } as never, r = baueRunde({ rolle: 'MIDDLE', stand: new Map([['s-feen', alt], ['w-feenlicht', alt]]), thema: 'sicht', jetzt });
+    expect(r.length).toBeGreaterThan(0); expect(r.map((f) => f.id)).not.toContain('s-feen');
+  });
   it('haben eindeutige Kennungen, drei verschiedene Antworten und eine Quelle', () => {
     expect(new Set(FRAGEN.map((f) => f.id)).size).toBe(FRAGEN.length);
     for (const f of FRAGEN) { expect(new Set(f.antworten.map((a) => a.text)).size, f.id).toBe(f.antworten.length); expect(f.antworten.length, f.id).toBeGreaterThanOrEqual(3); if (f.quelle === 'erfahrung') expect(f.art, f.id).toBe('rat'); else expect(QUELLEN[f.quelle]?.url, f.id).toMatch(/^https:/); expect(THEMEN.some((t) => t.id === f.thema), f.id).toBe(true); for (const h of f.hilft ?? []) expect(REGEL[h], `${f.id} ${h}`).toBeTruthy(); }

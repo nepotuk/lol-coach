@@ -22,7 +22,7 @@ export const FENSTER: Fenster[] = [
   { id: 'lernen', gruppe: 'coach', de: 'Quiz', en: 'Quiz', icon: 'schule', farbe: '#8fb6ff', mit: [], text: 'Baron Trail, Ranked, Übungen', alt: { de: 'Gankmaster', en: 'Gankmaster', text: 'Baron Trail und Training' } },
   { id: 'training', gruppe: 'coach', de: 'Fehler & Ziele', en: 'Mistakes & goals', icon: 'hantel', farbe: '#cda8ff', mit: ['fehler'], text: 'Was dich Spiele kostet', alt: { de: 'Training', en: 'Training', text: 'Fehler, Ziele, Konter' } },
   { id: 'fortschritt', gruppe: 'coach', de: 'Fortschritt', en: 'Progress', icon: 'fortschritt', farbe: '#6fe0b0', mit: ['woche'], text: 'Wirst du besser?' },
-  { id: 'vorspiel', de: 'Matchplan', en: 'Game plan', icon: 'flagge', farbe: '#ffe45c', mit: ['nachspiel'], text: 'Vorher planen, danach auswerten' },
+  { id: 'vorspiel', de: 'Matchplan', en: 'Game plan', icon: 'flagge', farbe: '#ffe45c', mit: ['nachspiel'], text: 'Verbinden, bannen, auswerten' },
   { id: 'mehr', de: 'Einstellungen', en: 'Settings', icon: 'regler', oben: true, farbe: '#c3cec8', mit: ['einrichtung', 'iphone', 'hilfe', 'glossar', 'feedback'], text: 'Hilfe, Konto, Design' },
 ];
 /** Die beiden großen Bereiche auf der Startseite */
@@ -69,10 +69,10 @@ function coachText(en: boolean) {
   return ich ? (en ? `Set up for ${englisch(STUFE[ich])}` : `Passend zu ${STUFE[ich]}`) : en ? 'Made for you' : 'Auf dich abgestimmt';
 }
 /** Liegt ein Spiel bereit, das noch nicht durchgegangen wurde? Beim ersten Mal zählt nur, ob überhaupt eins da ist. */
-const wartetNachspiel = () => !testmodus.value && !!alleSpiele.value[0] && alleSpiele.value[0].start > (durchgegangen.value ?? 0);
+export const wartetNachspiel = () => !testmodus.value && !!alleSpiele.value[0] && alleSpiele.value[0].start > (durchgegangen.value ?? 0);
 /** Begrüßung, Quiz, Guide und Coach, darunter der Matchplan für vor und nach dem Spiel. Wer noch nicht angemeldet ist, sieht das Quiz erst unter dem Formular. Die Einstellungen sind das Zahnrad oben. */
 export function Start() {
-  const en = sprache.value === 'en', neu = anmeldungOffen(), K = (f: Fenster) => <a key={f.id} href={`#/${f.id === 'vorspiel' && wartetNachspiel() ? 'nachspiel' : f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : f.id === 'vorspiel' && wartetNachspiel() ? (en ? 'Your game is ready' : 'Dein Spiel ist bereit') : satz(f)}</span></a>, rad = FENSTER.find((f) => f.oben)!;
+  const en = sprache.value === 'en', neu = anmeldungOffen(), K = (f: Fenster) => <a key={f.id} href={`#/${f.id}`} data-kachel={f.id} style={{ '--farbe': f.farbe } as any}><i><Symbol n={f.icon} /></i><b>{name(f)}</b><span>{f.id === 'coach' ? coachText(en) : satz(f)}</span></a>, rad = FENSTER.find((f) => f.oben)!;
   return <div class="seite start"><header class="kopf startkopf"><h1 tabIndex={-1}>Gankmaster</h1>
     <div class="kopfrechts"><FreundeKnopf /><a class="zahnrad" href={`#/${rad.id}`} data-kachel={rad.id} style={{ '--farbe': rad.farbe } as any} aria-label={name(rad)}><i><Symbol n={rad.icon} /></i></a>
     <div class="wahl sprache" role="radiogroup" aria-label={en ? 'Language' : 'Sprache'}>{(['de', 'en'] as const).map((x) => <button type="button" role="radio" key={x} aria-checked={sprache.value === x} aria-label={x === 'de' ? 'Deutsch' : 'English'} onClick={() => void setzeSprache(x)}>{x.toUpperCase()}</button>)}</div></div></header>

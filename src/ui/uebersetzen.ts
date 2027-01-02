@@ -8,7 +8,7 @@ import { folgenEnglisch } from '../kern/folgen.ts';
 const maske = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const FOLGEN = folgenEnglisch();
 /** Ein Satz endet nicht nach „Jarvan IV.“ und „Dr.“ */
-const MEHRERE = /(?<!\bIV|\bDr)[.!?] /, SATZENDE = /(?<=[.!?])(?<!\bIV\.|\bDr\.) (?![^„]*“)/u;
+const MEHRERE = /(?<!\bIV|\bDr)[.!?] /, SATZENDE = /(?<=[.!?])(?<!\bIV\.|\bDr\.) (?![^„]*“|und )/u;
 interface Muster { re: RegExp; /** Seine Lücken reichen nie in den nächsten Satz. */ eng: boolean; nr: number[]; en: string; stark: boolean }
 /** Sätze mit Lücken, die mit dem meisten festen Text zuerst. */
 const MUSTER: Muster[] = Object.entries(EN).filter(([k]) => k !== '{0} und {1}' && /\{\d\}/.test(k) && /\p{L}/u.test(k.replace(/\{\d\}/g, '')))
@@ -40,7 +40,7 @@ function suche(roh: string): string | null {
   if (e == null && /[.!?]$/.test(t)) { const x = eines(t.slice(0, -1)); if (x != null) e = x + t.slice(-1); }
   // „12 Spiele“
   if (e == null) { const z = /^([\d.,+−-]+) (.+)$/su.exec(t), x = z && suche(z[2]); if (x) e = `${z[1]} ${/^(Second|Minute|Game|Day|Death|Kill)s?$/.test(x) ? klein(x) : x}`; }
-  for (const teiler of [/( · )/u, /((?<=[.!?])(?<!\bIV\.|\bDr\.) )(?![^„]*“)/u, /( (?=\())/u, /(: )/u, /(, )/u, /( und | and | \/ )/u, null]) {
+  for (const teiler of [/( · )/u, /((?<=[.!?])(?<!\bIV\.|\bDr\.) )(?![^„]*“|und )/u, /( (?=\())/u, /(: )/u, /(, )/u, /( und | and | \/ )/u, null]) {
     if (e != null) break;
     if (!teiler) { const z = /^(.+?)([.!?:,…]+)$/su.exec(t), x = z && suche(z[1]); e = x ? x + z![2] : eines(t, false); break; }
     // „, beim Gegner“ steht mit Komma im Wörterbuch, deshalb zählt das Trennzeichen beim zweiten Teil mit.

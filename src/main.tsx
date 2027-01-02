@@ -19,7 +19,7 @@ import { BuehnenKarte } from './ui/diagramme.tsx';
 import { Hinweise } from './ui/seiten/laden.tsx';
 import { WochenSeite } from './ui/seiten/woche.tsx';
 import { Items } from './ui/seiten/items.tsx';
-import { VorSpiel } from './ui/seiten/vorspiel.tsx';
+import { Banns, VorSpiel } from './ui/seiten/vorspiel.tsx';
 import { Start, Training, fensterVon, name } from './ui/seiten/start.tsx';
 import { Spiele, SpielSeite } from './ui/seiten/spiele.tsx';
 import { Fortschritt } from './ui/seiten/fortschritt.tsx';
@@ -59,14 +59,14 @@ function Inhalt({ t }: { t: string[] }) {
     case 'meta': case 'champs': return t[2] ? <ChampionSeite von="meta" key={t[2]} rolle={ROLLEN.includes(t[1] as Rolle) ? (t[1] as Rolle) : 'MIDDLE'} id={t[2]} /> : <MetaSeite />;
     case 'trainer': return <Trainer key={t[1]} art={(['karten', 'schwach', 'stark', 'runde'] as const).find((x) => x === t[1]) ?? 'runde'} />;
     case 'mehr': case 'hilfe': return <Mehr />; case 'glossar': return <Glossar />; case 'einrichtung': return cockpit.value ? <Zentrale /> : <Einrichtung />; case 'iphone': return <IPhone />; case 'mayhem': return <MayhemSeite />; case 'augments': return <Augments />; case 'feedback': return <Rueckmeldung />; case 'test': return <Testzugang />; case 'neu': return <Neu id={t[1]} key={t[1]} />;
-    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return <VorSpiel />; case 'nachspiel': return t[1] ? <Durchgang key={t[1]} id={decodeURIComponent(t[1])} /> : <NachSpiel />; case 'fehler': case 'training': return <Training />;
+    case 'woche': return <WochenSeite />; case 'items': return <Items />; case 'vorspiel': return t[1] === 'banns' ? <Banns /> : <VorSpiel />; case 'nachspiel': return t[1] ? <Durchgang key={t[1]} id={decodeURIComponent(t[1])} /> : <NachSpiel />; case 'fehler': case 'training': return <Training />;
     default: return <Start />;
   }
 }
 /** Nur im Design „Taktikkarte“: die Karte als Bühne hinter dem Inhalt. */
 function Buehne({ t }: { t: string[] }) {
   const eins = t[0] === 'spiele' && t[1] ? spiele.value.find((s) => s.id === t[1]) : null, r = rolle.value, letzte = spiele.value.filter((s) => s.rolle === r && s.tode).slice(0, 10), tode = eins ? eins.tode ?? [] : letzte.flatMap((s) => s.tode!);
-  return <div class="buehne" aria-hidden="true" inert><BuehnenKarte tode={tode} /><p>{eins ? 'Deine Tode in diesem Spiel' : letzte.length ? `Deine Tode in den letzten ${letzte.length} Spielen` : 'Hier erscheinen deine Tode'}</p></div>;
+  return <div class="buehne" aria-hidden="true" inert><BuehnenKarte tode={tode} /><p>{eins ? 'Deine Tode in diesem Spiel' : letzte.length === 1 ? 'Deine Tode im letzten Spiel' : letzte.length ? `Deine Tode in den letzten ${letzte.length} Spielen` : 'Hier erscheinen deine Tode'}</p></div>;
 }
 const lage = new Map<string, number>(); let vorher = '';
 function App() {
@@ -80,7 +80,7 @@ function App() {
   useEffect(() => { if (bereit.value && t[0] === 'spiele') void merkeGesehen(); }, [w, bereit.value, alleSpiele.value.length]);
   useEffect(() => { if (bereit.value) void zaehleBereich(t[0] === 'nachspiel' ? t[0] : f?.id ?? 'start'); }, [w, bereit.value]);
   useEffect(() => { document.title = `${document.querySelector('.kopf h1')?.textContent || 'Start'} · Gankmaster`; }, [w, bereit.value]);
-  const oben = !!f && t.length === 1 && (t[0] === f.id || t[0] === 'nachspiel');
+  const oben = !!f && t.length === 1 && t[0] === f.id;
   return <>{d === 'karte' && bereit.value && t[0] === 'spiele' && t[1] && <Buehne t={t} />}
     <main class={f ? `fenster${oben ? ' oben' : ''}` : ''} style={{ '--farbe': f?.farbe ?? '' } as any} data-stufe={!f ? 0 : f.gruppe ? 2 : 1} data-tiefe={t.length > 1 ? 'tief' : 'oben'} data-seite={!f ? 'start' : cockpit.value && t[0] === 'einrichtung' ? 'zentrale' : t[0]}>
       {f && <div class="fensterkopf"><i><Symbol n={f.icon} /></i><b>{neueWege.value && t[0] === 'nachspiel' && t[1] ? 'Spielauswertung' : name(f)}</b><a class="zu" href={`#/${davor.value ?? f.gruppe ?? 'start'}`} aria-label={sprache.value === 'en' ? 'Close' : 'Schließen'}><Icon n="kreuz" /></a></div>}

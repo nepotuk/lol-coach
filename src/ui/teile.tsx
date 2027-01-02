@@ -12,11 +12,16 @@ export const weg = signal(location.hash.slice(2) || 'start');
 export const fenster = { von: (_: string): string | undefined => undefined, /** 0 Startseite, 1 Infos oder Mein Coach, 2 ein Bereich darin */ tiefe: (_: string) => 0 };
 /** Wo man herkam, bevor sich das aktuelle Fenster geöffnet hat. Dorthin führt das Kreuz. */
 export const davor = signal<string | null>(null);
+// Kreuz und „Zurück“ ersetzen den Verlaufsschritt. Sonst öffnet das Zurückwischen die eben geschlossene Seite wieder.
+addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a.zu, a.zurueck'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; e.preventDefault(); location.replace(a.getAttribute('href')!); });
+/** Die Seite direkt davor, auch innerhalb desselben Fensters */
+export let vorige = '';
 let spur: string[] = [];
 addEventListener('hashchange', () => {
   const neu = location.hash.slice(2) || 'start', a = fenster.von(weg.value), b = fenster.von(neu), h = document.documentElement, setze = () => { weg.value = neu; };
   // Nur beim Öffnen und Schließen eines Fensters wächst das Symbol. Innerhalb eines Fensters bleibt es ruhig.
   const ta = fenster.tiefe(weg.value), tb = fenster.tiefe(neu); 
+  vorige = weg.value.split('?')[0];
   spur = wegWeiter(spur, weg.value.split('?')[0], neu.split('?')[0], fenster.von);
   if (neueWege.peek()) davor.value = spur.at(-1) ?? null; else if (tb > ta) davor.value = weg.value.split('?')[0]; else if (tb < 2) davor.value = null;
   if (ta === tb || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setze();
@@ -38,7 +43,7 @@ export const PFADE = {
   spiele: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10', fortschritt: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7',
   champions: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.500 7-10V6l-7-3ZM9 12l2 2 4-4', mehr: 'M5 12h.01M12 12h.01M19 12h.01',
   zurueck: 'M15 5l-7 7 7 7', vor: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', lupeplus: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.3 15.3 20 20M10.5 7.800v5.400M7.800 10.5h5.400', lupeminus: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.3 15.3 20 20M7.800 10.5h5.400', freundplus: 'M9.5 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c.4-3.6 3-5.5 6.5-5.5s6.1 1.9 6.5 5.5M18.5 7.5v6M15.5 10.5h6', minus: 'M5 12h14', kamera: 'M4 8h3l2-3h6l2 3h3v11H4V8ZM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z',
-  haken: 'M5 12.500 10 17 19 7', kreuz: 'M6 6l12 12M18 6 6 18', laden: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  haken: 'M5 12.500 10 17 19 7', verbot: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.6 5.6l12.8 12.8', kreuz: 'M6 6l12 12M18 6 6 18', laden: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   drache: 'M12 3c2 3 6 5 6 10a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3-.5-3 1-5.500 2-8.500Z', schwert: 'M19 4l-1 5-8 8-3-3 8-8 4-2ZM5 14l5 5M7.500 16.500 4 20', auge: 'M2.500 12C5 7.500 8.500 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-6 6.500-9.500 6.500S5 16.500 2.500 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   flamme: 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2C10.500 9 10.500 6 12 3Z', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4.500l3 2', schule: 'M3 9.500 12 5l9 4.500-9 4.500-9-4.500ZM7 11.700V16c2.500 2.500 7.500 2.500 10 0v-4.300M21 9.500V15',
   warnung: 'M12 4 3 19h18L12 4ZM12 10v4M12 16.500v.01', auf: 'M6 9l6 6 6-6', suche: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15.500 15.500 20 20', pause: 'M9 6v12M15 6v12', karten: 'M7 7h11v13H7zM4 16V4h11', blitz: 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z', stift: 'M5 19l1-4L16 5l3 3L9 18l-4 1Z',

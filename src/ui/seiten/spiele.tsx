@@ -20,7 +20,9 @@ import { HolKarte, LadeKnopf, LadeStand } from './laden.tsx';
 import { modus, ModusReiter, ModusSpielSeite, ModusStand, modusUnter } from './modi.tsx';
 
 const fRolle = signal<Rolle | 'alle'>('alle'), fErgebnis = signal<'alle' | 'sieg' | 'niederlage'>('alle'), fChamp = signal('alle'), wieViele = signal(25);
-export const SpielZeile = ({ s, weg = 'spiele' }: { s: Kurz; weg?: 'spiele' | 'nachspiel' }) => <Zeile href={`#/${weg}/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={<>{champName(s.champ)}<span class="uhr">{uhrzeit(s.start)}</span></>} unter={!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
+/** Ohne Zwischentitel steht der Tag mit in der Zeile */
+const tagKlein = (ms: number) => { const d = datum(ms); return d === 'Heute' || d === 'Gestern' ? d.toLowerCase() : d; };
+export const SpielZeile = ({ s, weg = 'spiele', tag }: { s: Kurz; weg?: 'spiele' | 'nachspiel'; tag?: boolean }) => <Zeile href={`#/${weg}/${s.id}`} k={s.sieg ? 'gut' : 'schlecht'} vorn={<Portrait id={s.champ} />} titel={<>{champName(s.champ)}<span class="uhr">{tag && `${tagKlein(s.start)}, `}{uhrzeit(s.start)}</span></>} unter={!s.gegner && !s.platz && MIT_ROLLE.has(s.modus) && s.rolle ? ROLLEN_NAME[s.rolle] : modusUnter(s)} hinten={<><Ergebnis sieg={s.sieg} /><span class="leise zahlen">{[s.k, s.d, s.a].map((n) => n ?? '–').join(' / ')}</span></>} />;
 
 export function Spiele() {
   const alle = alleSpiele.value; if (modus.value !== 'alle' && (modus.value !== NUR_VON_HAND || !alle.length) && !alle.some((s) => s.modus === modus.value)) modus.value = 'alle';

@@ -5,7 +5,7 @@ import { gewollt, kennung, meinStand, rangliste, restTage, wocheVon, type Platz,
 import { liesRiotId } from '../../kern/riotid.ts';
 import { TEST_ID } from '../../kern/testdaten.ts';
 import { mehrzahl, zahl } from '../../kern/format.ts';
-import { quizName, freunde, freundesliste, frischeFreunde, holeFreunde, konto, quizwahl, setzeFreunde, testmodus, zeige } from '../zustand.ts';
+import { zugang, quizName, freunde, freundesliste, frischeFreunde, holeFreunde, konto, quizwahl, setzeFreunde, testmodus, zeige } from '../zustand.ts';
 import { buch } from '../belohnungen.tsx';
 import { Blatt, Block, Icon, Knopf, Leer, Portrait, Seite } from '../teile.tsx';
 
@@ -47,7 +47,7 @@ function Anfragen() {
 }
 /** Oben auf der Startseite neben den Einstellungen: antippen, Riot-ID eintragen, fertig. */
 export function FreundeKnopf() {
-  const [offen, setze] = useState(false), n = offeneAnfragen().length; if (!meineId()) return null;
+  const [offen, setze] = useState(false), n = zugang.value && !testmodus.value ? offeneAnfragen().length : 0; if (!meineId()) return null;
   return <><button type="button" class="zahnrad freundeknopf" aria-label={n ? `Freund hinzufügen, ${mehrzahl(n, 'neue Anfrage', 'neue Anfragen')}` : 'Freund hinzufügen'} onClick={() => { setze(true); void frischeFreunde(10); }}><i><Icon n="freundplus" /></i>{n > 0 && <em>{n}</em>}</button>
     <Blatt offen={offen} zu={() => setze(false)} titel="Freund hinzufügen"><div class="freundblatt"><Anfragen /><Hinzufuegen />{!freundesliste.value?.dabei && <Geteilt />}<a class="knopf text" href="#/lernen/freunde" onClick={() => setze(false)}>Zum Wochen-Battle</a></div></Blatt></>;
 }
